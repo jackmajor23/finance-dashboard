@@ -164,3 +164,5 @@
   .tx-amount-field input { width: 100%; }
   .tx-amount-separator { display: none; }
 }
+
+.rented-property-list{margin-top:18px}.rented-property-list .card{background:var(--surface);border:1px solid var(--border);box-shadow:none}
