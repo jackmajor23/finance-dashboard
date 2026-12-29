@@ -47,7 +47,7 @@ function dashboardInsights(){
  const ratio=net?Math.round(monthly/net*100):null;
  const pensionAccounts=(S.accounts||[]).filter(a=>a.type==='pension');
  const pension=pensionAccounts.reduce((n,a)=>n+Number(a.balance||0),0);
- const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary||0)*(Number(a.empP||0)+Number(a.erP||0))/1200||Number(a.contrib||0)/12),0);
+ const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary)?Number(a.salary)*(Number(a.empP||0)+Number(a.erP||0))/1200:((Number(a.contrib)||0)/12)),0);
  const projection=pension?projectPensionPot(pension,pensionMonthly,10,5):0;
  panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments & planning</span></div><div class="summary-grid" style="margin:0"><div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div><div><div class="stat-label">Bills vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':money(net-monthly)+' after bills')+'</div></div><div><div class="stat-label">Pension balances in accounts</div><div class="stat-val val">'+money(pension)+'</div><div class="stat-sub">'+(pension?'10-year estimate incl. current contributions at 5%: '+money(projection):'Add pension accounts to include them')+'</div></div></div><p class="text-xs text-muted2" style="margin:10px 0 0">Estimates only. Pension projection assumes no further contributions and steady nominal growth; fees, inflation and tax are excluded.</p>';
 }

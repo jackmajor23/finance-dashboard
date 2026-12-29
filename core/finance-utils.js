@@ -11,10 +11,8 @@ export function splitShares(total,shares=[]){
  if(cents.reduce((a,b)=>a+b,0)!==Math.round(amount*100))throw new Error('Split shares must add up to the bill total.');
  return cents.map(v=>v/100);
 }
-export function selectCurrentSalary(records=[],date=new Date()){
- const time=date instanceof Date?date.getTime():new Date(date).getTime();
- return records.filter(Boolean).filter(r=>(r.startDate?new Date(r.startDate).getTime():-Infinity)<=time&&time<=(r.endDate?new Date(r.endDate).getTime():Infinity))
- .sort((a,b)=>new Date(b.startDate||0).getTime()-new Date(a.startDate||0).getTime())[0]||null;
+export function selectCurrentSalary(records = [], date = new Date()) {
+ return selectCurrentSalaries(records, date)[0] || null;
 }
 export function projectPensionPot(balance,monthlyContribution,years,annualGrowthPct=5){
  let pot=Math.max(0,Number(balance)||0);const monthly=Math.max(0,Number(monthlyContribution)||0);
