@@ -212,7 +212,7 @@ function togglePerk(perkValue, mode = 'add') {
 function renderOtherPerkInput(mode, value = '') {
   if (!selectedPerks.includes('other')) return '';
   const id = mode === 'edit' ? 'esOtherPerk' : 'salOtherPerk';
-  return `<div class="ff perk-other-field"><label>Other perk</label><input type="text" id="${id}" value="${escSalaryAttr(value)}" placeholder="e.g. season ticket loan" /></div>`;
+  return `<div class="ff perk-other-field"><label>Other perk</label><input type="text" id="${id}" value="${escSalaryAttr(value)}" placeholder="Add one or more options, separated by commas" /></div>`;
 }
 
 function escSalaryAttr(value) {
@@ -379,7 +379,7 @@ function renderPersonSalary(el, personIdx) {
       ? s.perks.slice(0, 3).map(p => SALARY_PERKS.find(perk => perk.value === p)?.icon || '').join(' ') + (s.perks.length > 3 ? ` +${s.perks.length - 3}` : '')
       : '—';
     return `<tr>
-              <td class="font-semibold">${s.employer || '—'}</td>
+              <td class="font-semibold">${s.employer || '—'}${s.jobTitle ? '<div class="text-sm text-muted2">'+escSalaryText(s.jobTitle)+'</div>' : ''}</td>
               <td class="val">${fmt(s.gross)}</td>
               <td class="val">${formatSalaryBonusSummary(s)}</td>
               <td class="pos val">${fmt(c.takeHomeMonthly)}</td>
@@ -493,6 +493,7 @@ function toggleHousehold() {
 function addSalary() {
   const person = parseInt(document.getElementById('salPerson').value) || 0;
   const employer = (document.getElementById('salEmployer').value || '').trim();
+  const jobTitle = (document.getElementById('salJobTitle')?.value || '').trim();
   const gross = parseMoney(document.getElementById('salGross').value) || 0;
   const bonuses = readSalaryBonusRows('add');
   const bonus = bonuses.reduce((sum, b) => sum + b.amount, 0);
@@ -509,10 +510,11 @@ function addSalary() {
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
   if (!gross) { toast('Please enter a gross salary.'); return; }
   if (payDay === 'custom' && !payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
-  S.salaries.push({ person, employer, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
+  S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
   selectedPerks = [];
   renderPerksSelector();
   document.getElementById('salEmployer').value = '';
+  if (document.getElementById('salJobTitle')) document.getElementById('salJobTitle').value = '';
   document.getElementById('salGross').value = '';
   document.getElementById('salPensionPct').value = '';
   document.getElementById('salEmployerPension').value = '';
@@ -555,6 +557,7 @@ function openEditSalary(i) {
 
   document.getElementById('editSalaryGrid').innerHTML = `
     <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${sal.employer || ''}"/></div>
+    <div class="ff"><label>Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
     <div class="ff"><label>Employer pension (%)</label><input type="number" id="es-employer-pension" value="${sal.employerPension || ''}"/></div>
@@ -610,6 +613,7 @@ function saveEditSalary() {
   if (editingSalaryIdx === null) return;
   const sal = S.salaries[editingSalaryIdx];
   sal.employer = document.getElementById('es-employer').value;
+  sal.jobTitle = document.getElementById('es-job-title')?.value.trim() || '';
   sal.gross = parseMoney(document.getElementById('es-gross').value) || sal.gross;
   sal.bonuses = readSalaryBonusRows('edit');
   sal.bonus = sal.bonuses.reduce((sum, b) => sum + b.amount, 0);
