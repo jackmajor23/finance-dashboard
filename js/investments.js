@@ -647,7 +647,7 @@ function renderPriceGrid(filterType) {
     const id = w.sym.replace(/[^a-zA-Z0-9_-]/g, '_');
     const currency = d?.currency || (w.currency === '$' ? 'USD' : 'GBP');
     const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
-    const isUserWatch = (S.watchlist || []).some(x => x.sym === w.sym);
+    const isUserWatch = (S.watchlist || []).some(x => (typeof x === 'string' ? x : x.sym) === w.sym);
     const watchBtn = isUserWatch
       ? `<button class="icon-btn del" onclick="removeFromWatchlist('${w.sym}')" title="Remove">✕</button>`
       : `<button class="icon-btn" onclick="addToWatchlist('${w.sym}')" title="Add to watchlist">+</button>`;
@@ -681,7 +681,7 @@ function addWatchTicker() {
 
 function addToWatchlist(sym) {
   if (!S.watchlist) S.watchlist = [];
-  if (S.watchlist.find(w => w.sym === sym)) return;
+  if (S.watchlist.some(w => (typeof w === 'string' ? w : w.sym) === sym)) return;
   const meta = WATCHED_SYMBOLS.find(w => w.sym === sym);
   S.watchlist.push(meta || { sym, name: sym, type: 'stock', currency: '$' });
   save();
@@ -690,7 +690,7 @@ function addToWatchlist(sym) {
 }
 
 function removeFromWatchlist(sym) {
-  S.watchlist = (S.watchlist || []).filter(w => w.sym !== sym);
+  S.watchlist = (S.watchlist || []).filter(w => (typeof w === 'string' ? w : w.sym) !== sym);
   save();
   toast(`${sym} removed from watchlist`);
   renderPriceGrid();
