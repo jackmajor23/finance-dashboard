@@ -1,0 +1,29 @@
+:root {
+  --bg: #f7f8f7;
+  --surface: #ffffff;
+  --surface-subtle: #f1f3f2;
+  --border: #e2e6e4;
+  --text: #141816;
+  --text-muted: #5c6661;
+  --accent: #1f5c49;
+  --positive: #1f6f4a;
+  --negative: #a63a3a;
+  --radius: 10px;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d100f;
+    --surface: #141917;
+    --surface-subtle: #1b211e;
+    --border: #28302c;
+    --text: #edf1ef;
+    --text-muted: #98a39d;
+    --accent: #4aa382;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

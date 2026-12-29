@@ -437,3 +437,15 @@ function toggleSearchClear(inputId) {
   if (!clearBtn) return;
   clearBtn.style.display = input.value ? 'block' : 'none';
 }
+
+
+// v2 non-breaking cloud sync hook
+if (typeof save === 'function') {
+  const _origSave = save;
+  window.save = function () {
+    _origSave.apply(this, arguments);
+    if (window.vaultSync && typeof S !== 'undefined') {
+      window.vaultSync.scheduleSave(S);
+    }
+  };
+}
