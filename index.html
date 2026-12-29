@@ -91,6 +91,10 @@
             <div class="user-sub" id="lastUpdated">never saved</div>
           </div>
         </div>
+        <div class="vault-sync-panel">
+          <div class="user-sub" id="syncStatusBadge" role="status" aria-live="polite">Checking cloud...</div>
+          <button type="button" class="btn btn-secondary" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button>
+        </div>
       </div>
     </nav>
 
@@ -1674,6 +1678,30 @@
           onclick="closeConfirmModal()">Cancel</button>
         <button type="button" class="btn btn-primary" id="confirmModalConfirm"
           onclick="confirmModalAction()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase account and cloud-sync access -->
+  <div class="modal-overlay hidden" id="vaultAuthModal" role="dialog" aria-modal="true" aria-labelledby="vaultAuthTitle">
+    <div class="modal" style="max-width:440px;">
+      <h3 id="vaultAuthTitle">Cloud sync account</h3>
+      <p class="text-muted">Sign in to securely sync this finance vault across your devices.</p>
+      <div class="form-grid">
+        <div class="ff full-col">
+          <label for="vaultAuthEmail">Email</label>
+          <input type="email" id="vaultAuthEmail" autocomplete="email" required placeholder="you@example.com" />
+        </div>
+        <div class="ff full-col">
+          <label for="vaultAuthPassword">Password</label>
+          <input type="password" id="vaultAuthPassword" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+      </div>
+      <p id="vaultAuthStatus" class="user-sub" role="status" aria-live="polite"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeVaultAuth()">Close</button>
+        <button type="button" class="btn btn-secondary" id="vaultSignUpButton" onclick="vaultSignUp()">Create account</button>
+        <button type="button" class="btn btn-primary" id="vaultSignInButton" onclick="vaultSignIn()">Sign in</button>
       </div>
     </div>
   </div>
