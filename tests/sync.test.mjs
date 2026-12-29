@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSyncEngine } from '../core/sync.js';
+import { STORAGE_KEY } from '../core/config.js';
+
+function makeStorage() {
+  const values = new Map();
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    clear() { values.clear(); }
+  };
+}
+
+function makeClient(userId, vault = null) {
+  const calls = [];
+  const client = {
+    auth: {
+      async getSession() {
+        return { data: { session: userId ? { user: { id: userId } } : null }, error: null };
+      }
+    },
+    from(table) {
+      assert.equal(table, 'finance_vaults');
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                async maybeSingle() { return { data: vault, error: null }; }
+              };
+            }
+          };
+        },
+        async upsert(row, options) {
+          calls.push({ row, options });
+          return { error: null };
+        }
+      };
+    }
+  };
+  return { client, calls };
+}
+
+test('reads and preserves local data for signed-out visitors', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 't1', amount: 12 }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const engine = createSyncEngine({ getClient: async () => makeClient(null).client });
+  assert.deepEqual(await engine.pullCloud(), local);
+  assert.deepEqual(engine.readLocal(), local);
+});
+
+test('does not silently upload unclaimed device data to a new account', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'local-only' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const { client, calls } = makeClient('user-a');
+  const engine = createSyncEngine({ getClient: async () => client });
+  assert.deepEqual(await engine.pullCloud(), local);
+  assert.deepEqual(engine.readPendingBackup(), local);
+  assert.equal(calls.length, 0);
+});
+
+test('requires explicit backup permission before uploading unclaimed data', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'local-only' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const { client, calls } = makeClient('user-a');
+  const engine = createSyncEngine({ getClient: async () => client });
+  await engine.pullCloud();
+  await engine.pushCloud(engine.readPendingBackup());
+  assert.equal(calls.length, 0);
+  await engine.pushCloud(engine.readPendingBackup(), { allowUnowned: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].row.user_id, 'user-a');
+  assert.equal(localStorage.getItem(`${STORAGE_KEY}:owner`), 'user-a');
+  assert.equal(engine.readPendingBackup(), null);
+});
+
+test('loads cloud data instead of another account local cache', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'user-a-data' }] };
+  const cloud = { transactions: [{ id: 'user-b-data' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  localStorage.setItem(`${STORAGE_KEY}:owner`, 'user-a');
+  const { client, calls } = makeClient('user-b', {
+    data: cloud,
+    updated_at: '2026-01-01T00:00:00.000Z',
+    version: 1
+  });
+  const engine = createSyncEngine({ getClient: async () => client });
+  assert.deepEqual(await engine.pullCloud(), cloud);
+  assert.deepEqual(engine.readLocal(), cloud);
+  assert.deepEqual(engine.readPendingBackup(), local);
+  assert.equal(calls.length, 0);
+});
+
+test('keeps local cache when cloud upsert fails', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'safe-local' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const { client } = makeClient('user-a');
+  client.from = () => ({
+    async upsert() { return { error: new Error('network unavailable') }; }
+  });
+  const engine = createSyncEngine({ getClient: async () => client });
+  await assert.rejects(engine.pushCloud(local, { allowUnowned: true }), /network unavailable/);
+  assert.deepEqual(engine.readLocal(), local);
+});
