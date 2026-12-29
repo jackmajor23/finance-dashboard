@@ -2,89 +2,89 @@
 // JS: STOCKS / LIVE PRICES
 // ═══════════════════════════════════════════════════
 window.liveHistory = {};
-async function _fetchPrice(ticker){
-  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`;
-  try {
-    const res=await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,{headers:{'Accept':'application/json'}});
-    if(!res.ok) return null;
-    const data=await res.json();
-    const q=data?.chart?.result?.[0];
-    if(!q) return null;
-    const meta=q.meta;
-    const price=meta.regularMarketPrice??meta.previousClose??0;
-    const prev=meta.chartPreviousClose??meta.previousClose??price;
-    const change=prev?((price-prev)/prev*100):0;
-    return{price,change,currency:meta.currency||'USD',name:meta.longName||meta.shortName||ticker};
-  } catch(e){ return null; }
+function _fetchPrice(ticker) {
+  const saved = S.marketPrices?.[ticker];
+  return saved ? { price: Number(saved.price), change: 0, currency: saved.currency || 'GBP', name: ticker, updatedAt: saved.updatedAt } : null;
 }
+function _fetchHistory() { return Promise.resolve(null); }
 
-async function _fetchHistory(ticker, range='1y'){
-  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=${range}`;
-  try {
-    const res=await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,{headers:{'Accept':'application/json'}});
-    if(!res.ok) return null;
-    const data=await res.json();
-    const q=data?.chart?.result?.[0];
-    if(!q) return null;
-    const timestamps=q.timestamp;
-    const closes=q.indicators.quote[0].close;
-    const history=timestamps.map((t,i)=>({date:new Date(t*1000),price:closes[i]})).filter(p=>p.price);
-    return history;
-  } catch(e){ return null; }
-}
-
-async function refreshPrices(){
-  const tickers=[...new Set([
-    ...S.holdings.filter(h=>h.ticker).map(h=>h.ticker.toUpperCase()),
-    ...S.watchlist.map(t=>t.toUpperCase())
+function refreshPrices() {
+  const tickers = [...new Set([
+    ...(S.holdings || []).filter(h => h.ticker).map(h => h.ticker.toUpperCase()),
+    ...(S.watchlist || []).map(t => typeof t === 'string' ? t.toUpperCase() : t.sym)
   ])];
-  if(!tickers.length){ toast('No tickers to refresh. Add holdings with ticker symbols.'); return; }
-  toast(`Fetching ${tickers.length} price${tickers.length>1?'s':''}…`);
-  const results=await Promise.allSettled(tickers.map(async t=>({t,data:await _fetchPrice(t)})));
-  let ok=0;
-  results.forEach(r=>{ if(r.status==='fulfilled'&&r.value?.data){ livePrices[r.value.t]=r.value.data; ok++; } });
-  const time=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  document.getElementById('lastRefreshTime').textContent=`refreshed ${time} · ${ok}/${tickers.length} ok`;
-  toast(`Updated ${ok}/${tickers.length} prices`);
-  renderStocks(); renderHoldings();
+  const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const label = document.getElementById('lastRefreshTime');
+  if (label) label.textContent = 'manual prices · ' + time;
+  renderStocks();
+  renderHoldings();
+  toast(tickers.length ? 'Prices are manual. Edit a price on its card.' : 'Add a holding or watchlist ticker first.');
 }
 
-function renderStocks(){
-  const all=[...new Set([...S.holdings.filter(h=>h.ticker).map(h=>h.ticker.toUpperCase()),...S.watchlist])];
-  const grid=document.getElementById('stocksGrid');
-  if(!all.length){ grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="ei">◬</div><p>No tickers tracked yet.<br>Add a holding with a ticker, or use the watchlist above.</p></div>`; return; }
-  grid.innerHTML=all.map(t=>{
-    const p=livePrices[t];
-    const isWatch=!S.holdings.find(h=>(h.ticker||'').toUpperCase()===t);
-    const sym=p?.currency==='GBp'?'p':p?.currency==='GBP'?'£':'$';
-    return`<div class="stock-card">
+function renderStocks() {
+  const all = [...new Set([
+    ...(S.holdings || []).filter(h => h.ticker).map(h => h.ticker.toUpperCase()),
+    ...(S.watchlist || []).map(t => typeof t === 'string' ? t.toUpperCase() : t.sym)
+  ])];
+  const grid = document.getElementById('stocksGrid');
+  if (!grid) return;
+  if (!all.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="ei">◬</div><p>No tickers tracked yet. Add a holding with a ticker, or use the watchlist.</p></div>';
+    return;
+  }
+  grid.innerHTML = all.map(t => {
+    const p = _fetchPrice(t);
+    const id = t.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const currency = p?.currency || 'GBP';
+    const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
+    const isWatch = !(S.holdings || []).some(h => (h.ticker || '').toUpperCase() === t);
+    return `<div class="stock-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div>
-          <div class="stock-ticker">${t}</div>
-          <div class="stock-name">${p?.name||'—'}</div>
-        </div>
-        <div>
-          ${isWatch?`<button class="icon-btn" onclick="viewChart('${t}')" title="View chart">📈</button>`:''}
-          ${isWatch?`<button class="icon-btn del" onclick="removeWatch('${t}')">✕</button>`:''}
-        </div>
+        <div><div class="stock-ticker">${t}</div><div class="stock-name">${p?.name || 'Manual price'}</div></div>
+        ${isWatch ? `<button class="icon-btn del" onclick="removeWatch('${t}')">✕</button>` : ''}
       </div>
-      ${p
-        ?`<div class="stock-price val">${sym}${p.price<1?p.price.toFixed(4):p.price.toFixed(2)}</div>
-          <div class="stock-chg ${p.change>=0?'pos':'neg'}">${p.change>=0?'▲':'▼'} ${Math.abs(p.change).toFixed(2)}%</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:5px;">${p.currency} · 15-min delay</div>`
-        :`<div style="color:var(--muted);font-size:12px;margin-top:8px;">Click ↻ Refresh to load</div>`}
+      <div class="stock-price val">${p ? symbol + Number(p.price).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:4}) : 'No price entered'}</div>
+      <div style="font-size:10px;color:var(--muted);margin:5px 0 8px;">${p?.updatedAt ? 'Updated ' + new Date(p.updatedAt).toLocaleString('en-GB') : 'Enter a price below'}</div>
+      <div style="display:flex;gap:6px;">
+        <select id="stock-currency-${id}" aria-label="Currency"><option value="GBP" ${currency==='GBP'?'selected':''}>GBP £</option><option value="USD" ${currency==='USD'?'selected':''}>USD $</option><option value="EUR" ${currency==='EUR'?'selected':''}>EUR €</option></select>
+        <input id="stock-price-${id}" type="number" min="0" step="any" placeholder="Price" value="${p?.price ?? ''}" aria-label="Price for ${t}" />
+        <button class="btn btn-primary btn-sm" onclick="saveStockManualPrice('${t}')">Save</button>
+      </div>
     </div>`;
   }).join('');
 }
 
-function addWatchTicker(){
-  const t=(document.getElementById('watchTicker').value||'').trim().toUpperCase();
-  if(!t) return;
-  if(!S.watchlist.includes(t)){ S.watchlist.push(t); save(); }
-  document.getElementById('watchTicker').value='';
-  renderStocks(); toast(`Added ${t} to watchlist`);
+function saveStockManualPrice(ticker) {
+  const id = ticker.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const price = Number(document.getElementById('stock-price-' + id)?.value);
+  const currency = document.getElementById('stock-currency-' + id)?.value || 'GBP';
+  if (!Number.isFinite(price) || price <= 0) { toast('Enter a valid price greater than zero.'); return; }
+  if (!S.marketPrices) S.marketPrices = {};
+  S.marketPrices[ticker] = { price, currency, updatedAt: new Date().toISOString() };
+  livePrices[ticker] = { sym: ticker, price, currency, prevClose: price, change: 0, changePct: 0, sparkline: [price] };
+  save();
+  renderStocks();
+  renderHoldings();
+  toast(ticker + ' price updated');
 }
-function removeWatch(t){ S.watchlist=S.watchlist.filter(x=>x!==t); save(); renderStocks(); }
+
+function addWatchTicker() {
+  const input = document.getElementById('watchTicker');
+  const ticker = (input?.value || '').trim().toUpperCase();
+  if (!ticker) return;
+  if (!S.watchlist) S.watchlist = [];
+  const exists = S.watchlist.some(item => (typeof item === 'string' ? item : item.sym) === ticker);
+  if (!exists) S.watchlist.push(ticker);
+  save();
+  if (input) input.value = '';
+  renderStocks();
+  toast('Added ' + ticker + ' to watchlist');
+}
+function removeWatch(ticker) {
+  S.watchlist = (S.watchlist || []).filter(item => (typeof item === 'string' ? item : item.sym) !== ticker);
+  save();
+  renderStocks();
+}
 
 function generateChart(history, width=500, height=200){
   if(!history || history.length<2) return '<div style="color:var(--muted);font-size:14px;padding:20px;">No data available</div>';
