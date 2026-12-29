@@ -14,6 +14,8 @@ function updateSyncBadge(statusText) {
   else if (button) button.textContent = 'Sign in to sync';
   const panel = document.querySelector('.vault-sync-panel');
   if (panel) panel.classList.toggle('is-signed-in', !!window.vaultUser);
+  const chip = document.querySelector('.user-chip');
+  if (chip) chip.classList.toggle('is-signed-in', !!window.vaultUser);
   const backup = document.getElementById('vaultBackupButton');
   if (backup) backup.hidden = !window.vaultUser || !/backup available|confirmation/i.test(statusText);
 }
