@@ -1,0 +1,8 @@
+{
+  "name": "finance-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
