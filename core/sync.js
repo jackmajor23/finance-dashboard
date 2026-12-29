@@ -104,7 +104,9 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     const cloudTime = Date.parse(data.updated_at || '') || 0;
     const localTime = Date.parse(local?.lastUpdated || local?.meta?.updatedAt || '') || 0;
     const winner = sameOwner && local && localTime > cloudTime ? local : data.data;
-    writeLocal(winner);
+    if (!writeLocal(winner)) {
+      throw new Error('Cloud data was retrieved, but the local browser could not store it. Free browser storage space and retry.');
+    }
     localStorage.setItem(OWNER_KEY, user.id);
     if (sameOwner && local && localTime > cloudTime) {
       await pushCloud(winner);
