@@ -67,6 +67,7 @@ const CAT_EMOJI = {
 };
 
 // ── Full emoji library organised by section ──────────
+const FULL_EMOJI_KEYWORDS = {'🏠':'home house property','📡':'internet wifi broadband','🚗':'car vehicle road tax insurance','🛡️':'insurance','💧':'water','⚡':'electricity energy','🔥':'gas heating','📺':'television tv','📱':'phone mobile','💻':'computer technology','🎵':'music','🎬':'film streaming','🚆':'train rail','⛽':'fuel petrol','🏛️':'council tax','🧾':'bill receipt','💪':'gym fitness'};
 const FULL_EMOJI_LIBRARY = {
   'Home & Utilities': ['🏠', '🏡', '🏢', '🏗️', '🏛️', '💧', '⚡', '🔥', '🌡️', '🚰', '📡', '📺', '☎️', '📱', '💡', '🔌', '🛁', '🪟', '🚪', '🧹', '🪣'],
   'Finance & Money': ['💰', '💳', '💸', '🏦', '💼', '🧾', '📊', '📈', '📉', '🔑', '🗝️', '💎', '🪙', '💲', '🏧', '📋', '⚖️'],
@@ -95,6 +96,7 @@ function autoEmoji(name, category) {
   return CAT_EMOJI[category] || '📋';
 }
 
+function fmtBillAmount(value){return '£'+Number(value||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function ordinal(n) {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
@@ -304,13 +306,13 @@ function _filterEmojiPicker(q) {
   let html = '';
   for (const [section, emojis] of Object.entries(FULL_EMOJI_LIBRARY)) {
     // When searching, include all sections
-    const filtered = q ? emojis.filter(() => true) : emojis; // show all; search just highlights
+    const filtered = q ? emojis.filter(e => e.includes(q) || section.toLowerCase().includes(lower) || (FULL_EMOJI_KEYWORDS[e] || '').includes(lower)) : emojis;
     if (!filtered.length) continue;
     html += `<div class="emoji-section-label">${section}</div><div class="emoji-grid">`;
     html += filtered.map(e => `<button class="emoji-btn-opt" onclick="_selectEmoji('${e}')" title="${e}">${e}</button>`).join('');
     html += `</div>`;
   }
-  body.innerHTML = html;
+  body.innerHTML = html || '<p style="padding:12px;color:var(--muted2);font-size:12px;">No matching icons. Try another search.</p>';
 }
 
 function _selectEmoji(emoji) {
@@ -346,20 +348,20 @@ function _renderBillsStats(filteredBills) {
   const dueSoon = bills.filter(b => { const n = getNextPaymentDate(b); return n >= now && n <= cutoff7; });
 
   el.innerHTML = `
-    <div class="stat-card sc-accent"><div class="stat-label">Monthly total</div><div class="stat-val val">${fmt(monthlyTotal)}</div><div class="stat-sub">${recurring.length} recurring</div></div>
-    <div class="stat-card sc-amber"><div class="stat-label">Annual total</div><div class="stat-val val">${fmt(annualTotal)}</div><div class="stat-sub">${fmt(annualTotal / 365)}/day</div></div>
-    <div class="stat-card sc-blue"><div class="stat-label">Due this month</div><div class="stat-val val">${fmt(dueThisMonth)}</div><div class="stat-sub">${MONTH_NAMES[new Date().getMonth()]}</div></div>
-    <div class="stat-card ${dueSoon.length ? 'sc-red' : 'sc-green'}"><div class="stat-label">Due next 7 days</div><div class="stat-val val">${dueSoon.length ? fmt(dueSoon.reduce((s, b) => s + b.amount, 0)) : '—'}</div><div class="stat-sub">${dueSoon.length ? dueSoon.length + ' payment' + (dueSoon.length !== 1 ? 's' : '') : 'Nothing due'}</div></div>`;
+    <div class="stat-card sc-accent"><div class="stat-label">Monthly total</div><div class="stat-val val">${fmtBillAmount(monthlyTotal)}</div><div class="stat-sub">${recurring.length} recurring</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Annual total</div><div class="stat-val val">${fmtBillAmount(annualTotal)}</div><div class="stat-sub">${fmtBillAmount(annualTotal / 365)}/day</div></div>
+    <div class="stat-card sc-blue"><div class="stat-label">Due this month</div><div class="stat-val val">${fmtBillAmount(dueThisMonth)}</div><div class="stat-sub">${MONTH_NAMES[new Date().getMonth()]}</div></div>
+    <div class="stat-card ${dueSoon.length ? 'sc-red' : 'sc-green'}"><div class="stat-label">Due next 7 days</div><div class="stat-val val">${dueSoon.length ? fmtBillAmount(dueSoon.reduce((s, b) => s + b.amount, 0)) : '—'}</div><div class="stat-sub">${dueSoon.length ? dueSoon.length + ' payment' + (dueSoon.length !== 1 ? 's' : '') : 'Nothing due'}</div></div>`;
 
   // Totals bar
   const bar = document.getElementById('billsTotalBar');
   if (bar) {
     const predictedNext = monthlyTotal;
-    bar.innerHTML = `<span>Current total: <strong>${fmt(monthlyTotal)}/mo</strong></span>
+    bar.innerHTML = `<span>Current total: <strong>${fmtBillAmount(monthlyTotal)}/mo</strong></span>
       <span style="color:var(--border2);">|</span>
-      <span>Predicted next month: <strong>${fmt(predictedNext)}</strong></span>
+      <span>Predicted next month: <strong>${fmtBillAmount(predictedNext)}</strong></span>
       <span style="color:var(--border2);">|</span>
-      <span>Annual: <strong>${fmt(annualTotal)}</strong></span>`;
+      <span>Annual: <strong>${fmtBillAmount(annualTotal)}</strong></span>`;
   }
 }
 
@@ -827,7 +829,7 @@ function _renderBillsGrid(bills) {
             <div class="cost-history-row">
               <span style="color:var(--muted);">${h.date || ''}</span>
               <span style="color:var(--muted2);">${h.reason || ''}</span>
-              <span style="font-variation-settings:'wght' 600;">${fmt(h.amount)}</span>
+              <span style="font-variation-settings:'wght' 600;">${fmtBillAmount(h.amount)}</span>
             </div>`).join('')}
         </div>
       </div>` : '';
@@ -848,9 +850,9 @@ function _renderBillsGrid(bills) {
       </div>
 
       <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:6px;">
-        <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmt(b.amount)}</span>
+        <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(b.amount)}</span>
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
-        ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmt(b.firstPaymentAmount)})</span>` : ''}
+        ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>
 
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
@@ -1070,7 +1072,7 @@ function _logCostChange() {
   setVal('eb-amount', newAmt.toLocaleString('en-GB'));
 
   save();
-  toast(`Cost updated to ${fmt(newAmt)}`);
+  toast(`Cost updated to ${fmtBillAmount(newAmt)}`);
 }
 
 // ── Render upcoming bills ticker ───────────────────────
@@ -1139,7 +1141,8 @@ function _renderBillTemplates() {
     { name: 'Pet Insurance', category: 'Insurance', emoji: '🐾', amount: 20, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Health Insurance', category: 'Insurance', emoji: '🏥', amount: 50, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Travel Insurance', category: 'Insurance', emoji: '✈️', amount: 80, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
-    { name: 'Car Tax', category: 'Transport', emoji: '🚗', amount: 180, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
+    { name: 'Road Tax', category: 'Transport', emoji: '🚗', amount: 180, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
+    { name: 'Car Insurance', category: 'Insurance', emoji: '🚗', amount: 600, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
     { name: 'Train Season Ticket', category: 'Transport', emoji: '🚆', amount: 300, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Bus Pass', category: 'Transport', emoji: '�', amount: 60, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Parking Permit', category: 'Transport', emoji: '🅿️', amount: 100, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
