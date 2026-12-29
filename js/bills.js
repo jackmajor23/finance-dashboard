@@ -69,7 +69,7 @@ const CAT_EMOJI = {
 // ── Full emoji library organised by section ──────────
 const FULL_EMOJI_KEYWORDS = {'🏠':'home house property','📡':'internet wifi broadband','🚗':'car vehicle road tax insurance','🛡️':'insurance','💧':'water','⚡':'electricity energy','🔥':'gas heating','📺':'television tv','📱':'phone mobile','💻':'computer technology','🎵':'music','🎬':'film streaming','🚆':'train rail','⛽':'fuel petrol','🏛️':'council tax','🧾':'bill receipt','💪':'gym fitness'};
 const FULL_EMOJI_LIBRARY = {
-  'Home & Utilities': ['🏠', '🏡', '🏢', '🏗️', '🏛️', '💧', '⚡', '🔥', '🌡️', '🚰', '📡', '📺', '☎️', '📱', '💡', '🔌', '🛁', '🪟', '🚪', '🧹', '🪣'],
+  'Home & Utilities': ['🏠', '🏡', '🏢', '🏗️', '🏛️', '💧', '⚡', '🔥', '🌡️', '🚰', '📡', '🛜', '📺', '☎️', '📱', '💡', '🔌', '🛁', '🪟', '🚪', '🧹', '🪣'],
   'Finance & Money': ['💰', '💳', '💸', '🏦', '💼', '🧾', '📊', '📈', '📉', '🔑', '🗝️', '💎', '🪙', '💲', '🏧', '📋', '⚖️'],
   'Subscriptions': ['🎬', '🎵', '📦', '✨', '▶️', '☁️', '🎮', '📚', '🎯', '🎸', '🎤', '🎧', '🎨', '🖼️', '🎭', '📰', '📡'],
   'Insurance': ['🛡️', '❤️', '🏥', '🦷', '🐾', '🏠', '🚗', '🚆', '🚌', '⛽', '✈️', '🅿️', '⚓', '🏙️', '🔒', '☂️'],
