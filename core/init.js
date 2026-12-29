@@ -97,9 +97,15 @@ window.vaultBackupLocal = async () => {
   if (!localSnapshot || typeof localSnapshot !== 'object') return updateSyncBadge('No local data to back up');
   if (!window.confirm('Upload the finance data currently stored on this device to your signed-in Supabase account? Only continue if this is the correct account.')) return;
   try {
-    await sync.pushCloud(localSnapshot, { allowUnowned: true });
+    const result = await sync.pushCloud(localSnapshot, { allowUnowned: true });
+    if (!result?.saved) {
+      updateSyncBadge('Backup not completed — check sign-in and retry');
+      return;
+    }
     hydrateFinanceState();
-    if (typeof window.toast === 'function') window.toast('This device has been backed up to the cloud');
+    if (typeof window.toast === 'function') window.toast(result.localCached
+      ? 'This device has been backed up to the cloud'
+      : 'Cloud backup saved, but the local cache could not be updated');
   } catch (error) {
     console.error('Manual cloud backup failed:', error);
     updateSyncBadge('Backup failed');
