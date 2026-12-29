@@ -89,9 +89,11 @@
           <div class="user-info">
             <div class="user-name" id="userName">Financial Tracker</div>
             <div class="user-sub" id="lastUpdated">never saved</div>
+            <div class="user-sub vault-sync-state"><span class="vault-sync-indicator" aria-hidden="true"></span><span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span></div>
+            <div class="user-chip-actions"><button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button><button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up device</button></div>
           </div>
         </div>
-        <div class="vault-sync-panel">
+        <div class="vault-sync-panel" hidden>
           <div class="vault-sync-state">
             <span class="vault-sync-indicator" aria-hidden="true"></span>
             <span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span>
@@ -392,11 +394,6 @@
         <div id="alertBanner" class="alert alert-amber" style="display:none;"></div>
 
         <!-- ── Live status bar ── -->
-        <div class="live-status-bar">
-          <span class="live-dot"></span>
-          <span id="liveStatusBar">Manual prices · enter or update each price below</span>
-        </div>
-
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
 
@@ -1065,17 +1062,14 @@
       <!-- ─── PAGE: SALARY ─── -->
       <div class="page" id="page-salary">
         <div class="page-header">
-          <div class="flex-row-between">
-            <div>
-              <h2>Salary &amp; Income</h2>
-            </div>
-            <button class="icon-btn undo-btn" title="Undo last deletion" id="salaryUndoBtn"
-              onclick="undoLastSalaryDelete()">↺</button>
+          <div class="flex-row-between"><div><h2>Salary &amp; Income</h2></div>
+            <div class="flex-row gap-8"><button class="btn btn-primary" id="salaryAddToggle" onclick="toggleSalaryAddForm()">＋ Add salary</button>
+            <button class="icon-btn undo-btn" title="Undo last deletion" id="salaryUndoBtn" onclick="undoLastSalaryDelete()">↺</button></div>
           </div>
         </div>
         <div class="person-tab" id="personTabs"></div>
         <div id="salaryContent"></div>
-        <div class="form-box" id="salaryAddForm">
+        <div class="form-box hidden" id="salaryAddForm">
           <h3>Add salary</h3>
           <div class="form-grid wide">
             <div class="ff"><label>Person</label>
@@ -1354,8 +1348,8 @@
           <input type="date" id="txDateTo" class="tx-date-input" onchange="setTxCustomDate('to', this.value)">
         </div>
 
-        <!-- Advanced filter dropdown -->
-        <div class="tx-advanced-filter">
+        <details class="tx-advanced-filter tx-amount-details">
+          <summary class="tx-filter-summary">＋ Filter by amount</summary>
           <div class="tx-amount-filter">
             <span class="tx-amount-title">Amount</span>
             <label class="tx-amount-field"><span>Min £</span>
@@ -1367,7 +1361,7 @@
             </label>
             <button class="btn btn-ghost btn-sm" onclick="clearTxAmountRange()">Reset</button>
           </div>
-        </div>
+        </details>
 
         <!-- Table -->
         <div class="table-wrap">
