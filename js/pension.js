@@ -150,7 +150,7 @@ function rOverview() {
 
 // ── Accounts tab ──
 function rAccounts() {
-  document.getElementById('accC').innerHTML = '<div class="pen-stack">' + accs.map(a => {
+  document.getElementById('accC').innerHTML = '<div class="flex-row-between" style="margin-bottom:12px;"><span class="section-label" style="margin:0;">Your pension accounts</span><button class="btn btn-primary" onclick="openPensionEditor()">＋ Add pension</button></div><div class="pen-stack">' + accs.map(a => {
     const m     = monthlyContrib(a);
     const ann   = m * 12;
     const empM  = a.salary ? a.salary * a.empP / 100 / 12 : 0;
@@ -164,7 +164,7 @@ function rAccounts() {
             ${penTypePill(a.type)}
             <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${a.provider}</span>
           </div>
-          <div class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</div>
+          <div style="display:flex;align-items:center;gap:8px;"><div class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</div><button class="icon-btn" onclick="openPensionEditor(${a.id})" title="Edit pension">✎</button></div>
         </div>
         ${penDivider()}
         ${a.salary ? `
@@ -421,16 +421,11 @@ function renderPension() {
       type: 'SIPP',
       provider: a.provider || '',
       balance: a.balance || 0,
-      fixedM: (a.contrib || 0) / 12
+      fixedM: a.fixedM ?? ((a.contrib || 0) / 12), empP:a.empP||0, erP:a.erP||0, salary:a.salary||0
     })));
   }
 
-  if (!accs.length) {
-    el.innerHTML = '<div class="empty"><div class="ei">🔒</div><p>No pension accounts tracked yet.</p></div>';
-    return;
-  }
-
-  el.innerHTML = `
+    el.innerHTML = `
     <div class="tab-row">
       <button type="button" class="tab-btn active" onclick="swTab('overview', this)">Overview</button>
       <button type="button" class="tab-btn" onclick="swTab('accounts', this)">Accounts</button>
@@ -489,4 +484,22 @@ function renderPension() {
   rAccounts();
   rAllowances();
   setTimeout(() => { updProj(); updTax(); }, 50);
+}
+let pensionEditingId=null;
+function openPensionEditor(id=null){
+  pensionEditingId=id;
+  const a=id==null?{}:(accs.find(x=>String(x.id)===String(id))||{});
+  let modal=document.getElementById('pensionEditModal');
+  if(!modal){modal=document.createElement('div');modal.id='pensionEditModal';modal.className='modal-overlay';modal.innerHTML='<div class="modal" style="max-width:560px;"><div class="modal-header"><h3>Pension details</h3><button class="icon-btn" onclick="document.getElementById(\'pensionEditModal\').remove()">✕</button></div><div class="form-grid"><div class="ff"><label>Account name</label><input id="penName"></div><div class="ff"><label>Provider</label><input id="penProvider"></div><div class="ff"><label>Type</label><select id="penType"><option>Workplace</option><option>SIPP</option><option>Personal</option></select></div><div class="ff"><label>Current balance (£)</label><input id="penBalance" type="number" min="0" step="0.01"></div><div class="ff"><label>Your contribution (%)</label><input id="penEmp" type="number" min="0" step="0.1"></div><div class="ff"><label>Employer contribution (%)</label><input id="penEr" type="number" min="0" step="0.1"></div><div class="ff"><label>Annual salary (£)</label><input id="penSalary" type="number" min="0" step="0.01"></div><div class="ff"><label>Fixed monthly contribution (£)</label><input id="penFixed" type="number" min="0" step="0.01"></div></div><div class="form-actions"><button class="btn btn-primary" onclick="savePensionEditor()">Save pension</button></div></div>';document.body.appendChild(modal);}
+  const vals={penName:a.name||'',penProvider:a.provider||'',penType:a.type||'Workplace',penBalance:a.balance||0,penEmp:a.empP||0,penEr:a.erP||0,penSalary:a.salary||0,penFixed:a.fixedM||0};
+  Object.entries(vals).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v;});
+  modal.classList.remove('hidden');
+}
+function savePensionEditor(){
+  const v=id=>document.getElementById(id)?.value||'';
+  const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:Number(v('penBalance'))||0,empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0};
+  if(!item.name){toast('Enter a pension account name.');return;}
+  const i=accs.findIndex(x=>String(x.id)===String(pensionEditingId));if(i>=0)accs[i]=item;else accs.push(item);
+  if(window.S){window.S.accounts=(window.S.accounts||[]).filter(x=>x.type!=='pension');window.S.accounts.push({...item,type:'pension',contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100});if(typeof save==='function')save();}
+  document.getElementById('pensionEditModal')?.remove();renderPension();
 }
