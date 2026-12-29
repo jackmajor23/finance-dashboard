@@ -68,7 +68,15 @@ let livePrices = {};
  */
 function save() {
   S.lastUpdated = new Date().toISOString();
-  try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) { }
+  try {
+    const previous = localStorage.getItem(SK);
+    if (previous) {
+      const backups = JSON.parse(localStorage.getItem(SK + ':backups') || '[]');
+      backups.unshift({ savedAt: new Date().toISOString(), data: JSON.parse(previous) });
+      localStorage.setItem(SK + ':backups', JSON.stringify(backups.slice(0, 5)));
+    }
+    localStorage.setItem(SK, JSON.stringify(S));
+  } catch (e) { console.warn('Could not create an automatic local backup:', e); }
   _updateSidebarMeta();
 }
 
