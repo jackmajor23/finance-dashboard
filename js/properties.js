@@ -189,6 +189,18 @@ function renderProperties() {
   const isHH = showHousehold && currentPropPersonIdx === S.settings.personNames.length;
   if (isHH) renderHouseholdProperties(el);
   else renderPersonProperties(el, currentPropPersonIdx);
+  _renderRentedPropertiesPanel(el);
+}
+
+function _renderRentedPropertiesPanel(el) {
+  const rentals = S.rentedProperties || [];
+  if (!el || !rentals.length) return;
+  const panel = document.createElement('section');
+  panel.className = 'rented-property-list';
+  panel.innerHTML = '<div class="section-label" style="margin-top:20px;">Rented homes</div><div class="rented-property-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">' +
+    rentals.map((r,i)=>`<article class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div><strong>${r.nickname || 'Rented home'}</strong><div class="text-sm text-muted2" style="margin-top:4px;">${r.landlordName ? 'Landlord: '+r.landlordName : 'Rental property'}</div></div><span class="val" style="font-weight:700;">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}/mo</span></div><div class="text-sm text-muted2" style="margin-top:10px;">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>${r.landlordContact?'<div class="text-sm" style="margin-top:6px;">'+r.landlordContact+'</div>':''}${r.notes?'<p class="text-sm text-muted2" style="margin-top:8px;">'+r.notes+'</p>':''}<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button class="icon-btn del" onclick="deleteRentedProperty(${i})" title="Delete rental">Delete</button></div></article>`).join('') +
+    '</div>';
+  el.appendChild(panel);
 }
 
 function switchPropPerson(idx) {
