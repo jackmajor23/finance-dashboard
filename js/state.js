@@ -10,7 +10,7 @@ const SK = 'wealth-dashboard-v4';
 // This is the initial state when no data exists in localStorage
 let S = {
   // App settings and user preferences
-  settings: { name: '', title: 'Financial Tracker', currency: '£', household: false, privacyMode: false, personNames: ['Person 1', 'Person 2'] },
+  settings: { name: '', title: 'Financial Tracker', currency: '£', household: false, privacyMode: false, gradientEnabled: true, gradientStart: '#153c2b', gradientEnd: '#1b6041', personNames: ['Person 1', 'Person 2'] },
   // Investment holdings and closed positions
   holdings: [], closedHoldings: [],
   // Bank accounts, ISAs, and savings accounts
@@ -97,7 +97,7 @@ function loadState() {
       const p = JSON.parse(raw);
       S = { ...S, ...p };
       // Merge settings with defaults to handle new fields
-      S.settings = Object.assign({ name: '', title: 'Financial Tracker', currency: '£', household: false, privacyMode: false, personNames: ['Person 1', 'Person 2'] }, p.settings || {});
+      S.settings = Object.assign({ name: '', title: 'Financial Tracker', currency: '£', household: false, privacyMode: false, gradientEnabled: true, gradientStart: '#153c2b', gradientEnd: '#1b6041', personNames: ['Person 1', 'Person 2'] }, p.settings || {});
     }
   } catch (e) { }
   // Guard all arrays - ensure they exist and are arrays
@@ -111,6 +111,7 @@ function loadState() {
   // Ensure all person indices are valid
   normalizePeopleAndLinks();
   document.body.classList.toggle('hidden-vals', !!S.settings.privacyMode);
+  initPrivacyMasking();
 }
 
 /**
@@ -231,16 +232,15 @@ function removePersonLinkedData(removedIdx) {
  * Called after save() to refresh the sidebar display
  */
 function _updateSidebarMeta() {
-  const name = S.settings.name || S.settings.title || 'Financial Tracker';
-  document.getElementById('sidebarTitle').textContent = S.settings.title || 'Financial Tracker';
-  document.title = S.settings.title || 'Financial Tracker';
-  document.getElementById('userName').textContent = name;
-  document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
-  if (S.lastUpdated) {
-    const d = new Date(S.lastUpdated);
-    document.getElementById('lastUpdated').textContent =
-      'saved ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' +
-      d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const name=String(S.settings.name||'').trim()||'Personal workspace';
+  document.title=S.settings.title||'Finance Tracker';
+  const nameNode=document.getElementById('userName'),avatar=document.getElementById('userAvatar'),saved=document.getElementById('lastUpdated');
+  if(nameNode)nameNode.textContent=name;
+  if(avatar)avatar.textContent=name==='Personal workspace'?'P':name.charAt(0).toUpperCase();
+  if(saved){
+    if(!S.lastUpdated)saved.textContent='Not saved yet';
+    else {const d=new Date(S.lastUpdated),today=d.toDateString()===new Date().toDateString();
+      saved.textContent=(today?'Saved today · ':'Saved '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
   }
 }
 
@@ -408,6 +408,24 @@ function confirmModalAction() {
   if (cb) cb();
 }
 
+
+let _privacyObserver=null;
+function applyPrivacyMask(root=document){
+  if(!document.body.classList.contains('hidden-vals')||!root)return;
+  const selector='.val,.stat-val,.stat-sub,.hm-val,.card-price,.card-change-row,.range-bar-wrap,.week52-row,[data-sensitive="true"],td,dd,output,span,div';
+  const nodes=[];if(root.nodeType===1&&root.matches(selector))nodes.push(root);if(root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
+  const numericValue=/(?:[£$€]\s*[-+]?\d[\d,]*(?:\.\d+)?|[-+]?\d[\d,]*(?:\.\d+)?\s*%|^\s*[-+]?\d[\d,]*(?:\.\d+)?\s*$)/;
+  nodes.forEach(el=>{if(el.closest('input,textarea,select,button,.nav-item,.user-info,.page-header'))return;
+    const known=el.matches('.val,.stat-val,.stat-sub,.hm-val,.card-price,.card-change-row,.range-bar-wrap,.week52-row,[data-sensitive="true"]');
+    if(known||(el.children.length===0&&numericValue.test((el.textContent||'').trim())))el.setAttribute('data-sensitive','true');});
+}
+function initPrivacyMasking(){
+  applyPrivacyMask();if(_privacyObserver||!document.body||typeof MutationObserver==='undefined')return;
+  _privacyObserver=new MutationObserver(records=>{if(!document.body.classList.contains('hidden-vals'))return;
+    records.forEach(record=>{if(record.target?.nodeType===1)applyPrivacyMask(record.target);record.addedNodes.forEach(node=>{if(node.nodeType===1)applyPrivacyMask(node);});});});
+  _privacyObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+
 /**
  * Toggle visibility of sensitive values (hide/show)
  * Adds/removes 'hidden-vals' class from body
@@ -416,7 +434,9 @@ function toggleHide() {
   const isHidden = document.body.classList.toggle('hidden-vals');
   const icon = document.getElementById('eyeBtn').querySelector('span');
   icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+  document.getElementById('eyeBtn')?.setAttribute('aria-pressed', String(isHidden));
   S.settings.privacyMode = isHidden;
+  if (isHidden) applyPrivacyMask();
   save();
 }
 

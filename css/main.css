@@ -669,19 +669,16 @@ a {
   z-index: 20;
 }
 
-.logo {
   padding: 20px 18px 16px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
-.logo-name {
   font-size: 18px;
   font-variation-settings: 'wght' 800;
   letter-spacing: -.5px;
 }
 
-.logo-sub {
   font-size: 10px;
   color: var(--muted);
   margin-top: 1px;
@@ -4489,7 +4486,6 @@ td.notes-cell {
     box-shadow: 18px 0 44px rgba(0, 0, 0, .18);
   }
 
-  .logo {
     padding-left: 18px;
     padding-right: 54px;
   }
@@ -4709,3 +4705,5 @@ td.notes-cell {
     grid-template-columns: 1fr;
   }
 }
+
+body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body.hidden-vals .hm-val,body.hidden-vals .card-price,body.hidden-vals .card-change-row,body.hidden-vals .range-bar-wrap,body.hidden-vals .week52-row,body.hidden-vals [data-sensitive="true"]{filter:blur(7px)!important;pointer-events:none!important;user-select:none!important}

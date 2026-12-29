@@ -2,6 +2,7 @@
 // ── INIT ──
 console.log('init.js loaded');
 loadState();
+if (typeof applyDashboardGradient === 'function') applyDashboardGradient();
 _updateSidebarMeta();
 const privacyIcon = document.querySelector('#eyeBtn span');
 if (privacyIcon) privacyIcon.textContent = S.settings.privacyMode ? 'visibility_off' : 'visibility';

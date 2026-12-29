@@ -35,10 +35,7 @@
 
     <!-- ─── SIDEBAR ─── -->
     <nav class="sidebar" id="sidebar">
-      <div class="logo">
-        <div class="logo-name" id="sidebarTitle">Financial Tracker</div>
-        <div class="logo-sub">personal finance dashboard</div>
-      </div>
+
 
       <div class="nav-scroll">
         <div class="nav-group">
@@ -84,32 +81,18 @@
         </div>
       </div>
 
-      <div class="sidebar-bottom">
-        <div class="user-chip">
-          <div class="user-avatar" id="userAvatar">W</div>
-          <div class="user-info">
-            <div class="user-name" id="userName">Financial Tracker</div>
-            <div class="user-sub" id="lastUpdated">never saved</div>
-            <div class="user-sub vault-sync-state"><span class="vault-sync-indicator" aria-hidden="true"></span><span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span></div>
-            <div class="user-chip-actions"><button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button><button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up device</button></div>
-          </div>
-        </div>
-        <div class="vault-sync-panel" hidden>
-          <div class="vault-sync-state">
-            <span class="vault-sync-indicator" aria-hidden="true"></span>
-            <span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span>
-          </div>
-          <button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button>
-          <button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up device</button>
-        </div>
-      </div>
+      <div class="sidebar-bottom"><div class="user-chip">
+        <div class="user-avatar" id="userAvatar" aria-hidden="true">P</div><div class="user-info">
+          <div class="user-name" id="userName">Personal workspace</div><div class="user-sub" id="lastUpdated">Not saved yet</div>
+          <div class="user-sub vault-sync-state"><span class="vault-sync-indicator" aria-hidden="true"></span><span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span></div>
+          <div class="user-chip-actions"><button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in</button><button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up</button></div>
+        </div></div></div>
     </nav>
 
     <!-- ═══════════════════════════════════════════════════
      6. HTML PAGES
      ═══════════════════════════════════════════════════ -->
     <main class="main">
-      <div class="workspace-topbar" aria-label="Workspace status"><div class="workspace-kicker"><span class="workspace-kicker-mark" aria-hidden="true"></span>Personal finance workspace</div><div class="workspace-topbar-note">A clearer view of your money</div></div>
 
       <!-- ─── PAGE: OVERVIEW ─── -->
       <div class="page active" id="page-overview">
@@ -1442,6 +1425,14 @@
             <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
           </div>
         </div>
+        <div class="form-box appearance-settings"><h3>Appearance</h3>
+          <p class="settings-help">Choose the colours used in the dashboard gradient. Changes preview immediately and are saved with your settings.</p>
+          <div class="gradient-setting-row"><label class="gradient-toggle" for="setGradientEnabled"><input type="checkbox" id="setGradientEnabled" onchange="previewDashboardGradient()" /> Use dashboard gradient</label><div class="gradient-preview" id="dashboardGradientPreview" aria-label="Gradient preview"></div></div>
+          <div class="form-grid gradient-colour-fields">
+            <div class="ff"><label for="setGradientStart">Start colour</label><input type="color" id="setGradientStart" value="#153c2b" oninput="previewDashboardGradient()" /></div>
+            <div class="ff"><label for="setGradientEnd">End colour</label><input type="color" id="setGradientEnd" value="#1b6041" oninput="previewDashboardGradient()" /></div>
+          </div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="resetDashboardGradient()">Reset colours</button></div>
+        </div>
         <div class="form-box">
           <h3>Manage people</h3>
           <div id="personManagement" class="accounts-grid" style="margin-bottom:16px;"></div>
@@ -1655,11 +1646,10 @@
 
   <!-- Chart.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-  <script src="js/design-system.js?v=signature-1"></script>
 
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js"></script>
-  <script src="js/state.js?v=ui-refine-2"></script>
+  <script src="js/state.js?v=privacy-gradient-4"></script>
   <script src="js/overview.js?v=ui-refine-2"></script>
   <script src="js/investments.js?v=ui-refine-2"></script>
   <script src="js/accounts.js?v=ui-refine-2"></script>
@@ -1674,7 +1664,7 @@
   <script src="js/transactions.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/tax.js?v=ui-refine-2"></script>
-  <script src="js/settings.js"></script>
+  <script src="js/settings.js?v=privacy-gradient-4"></script>
   <script src="js/nav.js?v=mobile-nav-2"></script>
   <script src="js/init.js"></script>
   <script type="module" src="core/enhancements.js?v=sync-review-1"></script>

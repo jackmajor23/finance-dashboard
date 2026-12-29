@@ -1,3 +1,26 @@
+const DEFAULT_GRADIENT = { start: '#153c2b', end: '#1b6041' };
+function validGradientColour(v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); }
+function applyDashboardGradient() {
+  const start=validGradientColour(S.settings.gradientStart)?S.settings.gradientStart:DEFAULT_GRADIENT.start;
+  const end=validGradientColour(S.settings.gradientEnd)?S.settings.gradientEnd:DEFAULT_GRADIENT.end;
+  const enabled=S.settings.gradientEnabled!==false;
+  document.documentElement.style.setProperty('--gradient-start',start);
+  document.documentElement.style.setProperty('--gradient-end',end);
+  document.body.classList.toggle('gradient-enabled',enabled);
+  const preview=document.getElementById('dashboardGradientPreview');
+  if(preview) preview.style.background=enabled?`linear-gradient(120deg,${start},${end})`:'var(--surface3)';
+}
+function previewDashboardGradient() {
+  S.settings.gradientEnabled=document.getElementById('setGradientEnabled')?.checked??true;
+  S.settings.gradientStart=document.getElementById('setGradientStart')?.value||DEFAULT_GRADIENT.start;
+  S.settings.gradientEnd=document.getElementById('setGradientEnd')?.value||DEFAULT_GRADIENT.end;
+  applyDashboardGradient();
+}
+function resetDashboardGradient() {
+  S.settings.gradientEnabled=true;S.settings.gradientStart=DEFAULT_GRADIENT.start;S.settings.gradientEnd=DEFAULT_GRADIENT.end;
+  renderSettings();save();toast('Gradient reset');
+}
+
 // ── Settings, sample data & clear ───────────────────
 // JS: SETTINGS
 // ═══════════════════════════════════════════════════
@@ -6,6 +29,10 @@ function saveSettings() {
   S.settings.title = (document.getElementById('setTitle').value || '').trim() || 'My Wealth';
   S.settings.currency = (document.getElementById('setCurrency').value || '£').trim();
   S.settings.country = document.getElementById('setCountry')?.value || 'england';
+  S.settings.gradientEnabled = document.getElementById('setGradientEnabled')?.checked ?? true;
+  S.settings.gradientStart = document.getElementById('setGradientStart')?.value || DEFAULT_GRADIENT.start;
+  S.settings.gradientEnd = document.getElementById('setGradientEnd')?.value || DEFAULT_GRADIENT.end;
+  applyDashboardGradient();
   normalizePeopleAndLinks();
   save();
   renderSettings();
@@ -22,6 +49,11 @@ function renderSettings() {
   if (sc) sc.value = S.settings.currency || '£';
   const country = document.getElementById('setCountry');
   if (country) country.value = S.settings.country || 'england';
+  const gradientEnabled=document.getElementById('setGradientEnabled'), gradientStart=document.getElementById('setGradientStart'), gradientEnd=document.getElementById('setGradientEnd');
+  if(gradientEnabled) gradientEnabled.checked=S.settings.gradientEnabled!==false;
+  if(gradientStart) gradientStart.value=validGradientColour(S.settings.gradientStart)?S.settings.gradientStart:DEFAULT_GRADIENT.start;
+  if(gradientEnd) gradientEnd.value=validGradientColour(S.settings.gradientEnd)?S.settings.gradientEnd:DEFAULT_GRADIENT.end;
+  applyDashboardGradient();
   normalizePeopleAndLinks();
   renderPersonManagement();
   renderFeatureRequests();
