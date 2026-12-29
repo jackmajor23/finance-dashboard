@@ -4,6 +4,17 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
   let saveTimer = null;
   let writeQueue = Promise.resolve();
   let latestRevision = 0;
+  const OWNER_KEY = `${STORAGE_KEY}:owner`;
+  const PENDING_BACKUP_KEY = `${STORAGE_KEY}:pending-backup`;
+
+  function readPendingBackup() {
+    try {
+      const raw = localStorage.getItem(PENDING_BACKUP_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
 
   function readLocal() {
     try {
@@ -63,25 +74,43 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     }
 
     const local = readLocal();
+    const localOwner = localStorage.getItem(OWNER_KEY);
     if (!data) {
-      // Never silently upload browser-local finance data to a newly signed-in
-      // account. The user can explicitly back it up after checking this device.
-      onStatus(local ? 'No cloud backup — local data kept' : 'Cloud vault ready');
+      // Do not associate unclaimed data (or another user's data) with this
+      // account without explicit confirmation.
+      if (local && localOwner !== user.id) {
+        try { localStorage.setItem(PENDING_BACKUP_KEY, JSON.stringify(local)); } catch (error) {
+          console.error('Could not preserve the unclaimed local backup:', error);
+        }
+        onStatus('Device data needs backup confirmation');
+      } else if (local) {
+        await pushCloud(local);
+      } else {
+        localStorage.setItem(OWNER_KEY, user.id);
+        onStatus('Cloud vault ready');
+      }
       return local;
     }
     if (!data.data || typeof data.data !== 'object' || Array.isArray(data.data)) {
       throw new Error('The cloud vault contains invalid data; local data was left untouched.');
     }
 
+    const sameOwner = localOwner === user.id;
+    if (local && !sameOwner) {
+      try { localStorage.setItem(PENDING_BACKUP_KEY, JSON.stringify(local)); } catch (error) {
+        console.error('Could not preserve the unclaimed local backup:', error);
+      }
+    }
     const cloudTime = Date.parse(data.updated_at || '') || 0;
     const localTime = Date.parse(local?.lastUpdated || local?.meta?.updatedAt || '') || 0;
-    const winner = local && localTime > cloudTime ? local : data.data;
+    const winner = sameOwner && local && localTime > cloudTime ? local : data.data;
     writeLocal(winner);
-    onStatus('Synced');
+    localStorage.setItem(OWNER_KEY, user.id);
+    onStatus(readPendingBackup() ? 'Synced — device backup available' : 'Synced');
     return winner;
   }
 
-  async function pushCloud(snapshot = readLocal()) {
+  async function pushCloud(snapshot = readLocal(), { allowUnowned = false } = {}) {
     if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return;
     const revision = ++latestRevision;
     writeLocal(snapshot);
@@ -98,6 +127,11 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         onStatus('Sign in to sync');
         return;
       }
+      const ownerId = localStorage.getItem(OWNER_KEY);
+      if (ownerId !== user.id && !allowUnowned) {
+        onStatus('Confirm device backup before uploading');
+        return;
+      }
 
       onStatus('Saving...');
       const updatedAt = snapshot.lastUpdated || snapshot.meta?.updatedAt || new Date().toISOString();
@@ -111,6 +145,8 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         onStatus('Save failed');
         throw error;
       }
+      localStorage.setItem(OWNER_KEY, user.id);
+      localStorage.removeItem(PENDING_BACKUP_KEY);
       if (revision === latestRevision) onStatus('Synced');
     };
 
@@ -140,5 +176,5 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  return { readLocal, writeLocal, pullCloud, pushCloud, scheduleSave, exportJson };
+  return { readLocal, readPendingBackup, writeLocal, pullCloud, pushCloud, scheduleSave, exportJson };
 }
