@@ -929,6 +929,7 @@ function addBill() {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   if (emojiBtn) { emojiBtn.textContent = '📋'; delete emojiBtn.dataset.emoji; delete emojiBtn.dataset.userSet; }
+  const splitInput=document.getElementById('billSplitCount');if(splitInput)splitInput.value='1';
   const diffFirst = document.getElementById('billDiffFirst');
   if (diffFirst) { diffFirst.checked = false; _toggleFirstPayment('add'); }
   toggleAddBillForm();
