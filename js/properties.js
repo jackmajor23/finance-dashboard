@@ -275,8 +275,18 @@ function renderPersonProperties(el, personIdx) {
       ${props.map(p => renderPropertyCard(p, S.properties.indexOf(p))).join('')}
     `;
   } else {
-    summaryHTML = `<div class="empty"><div class="ei">🏠</div>
-      <p>No properties added for ${personName} yet. Use the form below to add one.</p></div>`;
+    summaryHTML = `
+      <div class="empty"><div class="ei">🏠</div>
+        <p>No properties added for ${personName} yet.</p>
+        <p>Add your home or an investment property to start tracking its value, mortgage and equity.</p>
+      </div>
+      <div class="property-empty-actions">
+        <button class="btn btn-primary" onclick="toggleAddPropertyForm()">＋ Add property</button>
+        <button class="btn btn-secondary" onclick="toggleAddRentedPropertyForm()">I rent a property</button>
+      </div>
+      ${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
+      ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
+    `;
   }
 
   el.innerHTML = summaryHTML;
