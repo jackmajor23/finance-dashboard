@@ -12,6 +12,8 @@ function updateSyncBadge(statusText) {
   const button = document.getElementById('vaultAuthButton');
   if (button && window.vaultUser) button.textContent = 'Sign out';
   else if (button) button.textContent = 'Sign in to sync';
+  const backup = document.getElementById('vaultBackupButton');
+  if (backup) backup.hidden = !window.vaultUser;
 }
 
 const sync = createSyncEngine({
@@ -88,7 +90,20 @@ async function submitVaultAuth(mode) {
   }
 }
 
-window.vaultSignIn = () => submitVaultAuth('signin');
+
+window.vaultBackupLocal = async () => {
+  if (!window.vaultUser) return updateSyncBadge('Sign in before backing up');
+  if (!window.S || typeof window.S !== 'object') return updateSyncBadge('No local data to back up');
+  if (!window.confirm('Upload the finance data currently stored on this device to your signed-in Supabase account? Only continue if this is the correct account.')) return;
+  try {
+    await sync.pushCloud(window.S);
+    if (typeof window.toast === 'function') window.toast('This device has been backed up to the cloud');
+  } catch (error) {
+    console.error('Manual cloud backup failed:', error);
+    updateSyncBadge('Backup failed');
+  }
+};
+\nwindow.vaultSignIn = () => submitVaultAuth('signin');
 window.vaultSignUp = () => submitVaultAuth('signup');
 window.vaultSignOut = async () => {
   try {
