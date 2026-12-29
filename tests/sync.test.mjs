@@ -109,3 +109,26 @@ test('keeps local cache when cloud upsert fails', async () => {
   await assert.rejects(engine.pushCloud(local, { allowUnowned: true }), /network unavailable/);
   assert.deepEqual(engine.readLocal(), local);
 });
+
+test('reports cloud success separately when the local cache cannot be updated', async () => {
+  const values = new Map();
+  let failWrites = false;
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      if (failWrites) throw new Error('quota exceeded');
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const local = { transactions: [{ id: 'cloud-only-save' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const { client } = makeClient('user-a');
+  const statuses = [];
+  const engine = createSyncEngine({ getClient: async () => client, onStatus: value => statuses.push(value) });
+  failWrites = true;
+  const result = await engine.pushCloud(local, { allowUnowned: true });
+  assert.deepEqual(result, { saved: true, localCached: false });
+  assert.ok(statuses.includes('Cloud saved — local cache failed'));
+  assert.equal(localStorage.getItem(`${STORAGE_KEY}:owner`), null);
+});
