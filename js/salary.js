@@ -175,7 +175,7 @@ function renderPerksSelector() {
   if (!container) return;
   container.innerHTML = SALARY_PERKS.map(perk => `
     <label class="perk-chip ${selectedPerks.includes(perk.value) ? 'selected' : ''}">
-      <input type="checkbox" value="${perk.value}" 
+      <input type="checkbox" value="${perk.value}"
         ${selectedPerks.includes(perk.value) ? 'checked' : ''}
         onchange="togglePerk('${perk.value}', 'add')">
       <span>${perk.value === 'other' ? perk.label : `${perk.icon} ${perk.label}`}</span>
@@ -185,13 +185,28 @@ function renderPerksSelector() {
 
 function togglePerk(perkValue, mode = 'add') {
   const index = selectedPerks.indexOf(perkValue);
-  if (index > -1) {
-    selectedPerks.splice(index, 1);
-  } else {
-    selectedPerks.push(perkValue);
+  if (index > -1) selectedPerks.splice(index, 1);
+  else selectedPerks.push(perkValue);
+
+  const containerId = mode === 'edit' ? 'esPerksContainer' : 'salPerksContainer';
+  const container = document.getElementById(containerId);
+  const checkbox = container?.querySelector(`input[type="checkbox"][value="${perkValue}"]`);
+  if (checkbox) {
+    checkbox.checked = selectedPerks.includes(perkValue);
+    checkbox.closest('.perk-chip')?.classList.toggle('selected', checkbox.checked);
   }
-  if (mode === 'edit') renderEditPerksSelector();
-  else renderPerksSelector();
+
+  const otherId = mode === 'edit' ? 'esOtherPerk' : 'salOtherPerk';
+  const otherField = document.getElementById(otherId);
+  if (perkValue === 'other') {
+    if (selectedPerks.includes('other') && !otherField) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = renderOtherPerkInput(mode, mode === 'edit' ? (S.salaries[editingSalaryIdx]?.otherPerkLabel || '') : '');
+      container?.appendChild(wrap.firstElementChild);
+    } else if (!selectedPerks.includes('other')) {
+      otherField?.closest('.perk-other-field')?.remove();
+    }
+  }
 }
 
 function renderOtherPerkInput(mode, value = '') {
@@ -532,7 +547,7 @@ function undoLastSalaryDelete() {
 function openEditSalary(i) {
   const sal = S.salaries[i];
   editingSalaryIdx = i;
-  selectedPerks = sal.perks || [];
+  selectedPerks = [...(sal.perks || [])];
   normalizeSalaryRecord(sal);
   const ongoing = sal.ongoing !== false;
 

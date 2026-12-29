@@ -12,7 +12,7 @@ let sparkHistory = {};
 let sparkCharts = {};
 let invAllocDoughnut = null, invHoldingsValueBar = null, invPlBar = null;
 let liveInterval = null;
-let fxRate = 1.27;   // USD → GBP default; refreshed on load
+let fxRate = 1.27;   // Display conversion estimate only; prices are entered manually
 let displayCcy = 'GBP';  // 'GBP' | 'USD'
 
 // Sort state per tab: { col, dir }
@@ -54,78 +54,23 @@ const WATCHED_SYMBOLS = [
 const MKT_SUMMARY_SYMS = ['^GSPC', '^IXIC', '^FTSE', '^DJI'];
 const LIVE_REFRESH_MS = 60_000;
 
-// ─── FX fetch ────────────────────────────────────────────────────
-async function fetchFxRate() {
-  try {
-    const r = await fetchQuote('GBPUSD=X');
-    if (r && r.price) {
-      fxRate = r.price;
-      const el = document.getElementById('fxRateChip');
-      if (el) el.textContent = `£1 = $${fxRate.toFixed(4)}`;
-    }
-  } catch { /* keep default */ }
-}
-
-// ─── Quote fetch ─────────────────────────────────────────────────
-async function fetchQuote(sym) {
-  try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1m&range=1d`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    const result = data?.chart?.result?.[0];
-    if (!result) throw new Error('empty');
-    const meta = result.meta;
-    const closes = result.indicators?.quote?.[0]?.close || [];
-    const sparkline = closes.filter(v => v != null).slice(-30);
-    const prevClose = meta.chartPreviousClose || meta.previousClose || 0;
-    const change = meta.regularMarketPrice - prevClose;
-    const changePct = prevClose ? (change / prevClose) * 100 : 0;
-    return {
-      sym,
-      price: meta.regularMarketPrice,
-      prevClose,
-      open: meta.regularMarketOpen,
-      high: meta.regularMarketDayHigh,
-      low: meta.regularMarketDayLow,
-      fiftyTwoWeekHigh: meta.fiftyTwoWeekHigh,
-      fiftyTwoWeekLow: meta.fiftyTwoWeekLow,
-      volume: meta.regularMarketVolume,
-      currency: meta.currency,
-      marketState: meta.marketState,
-      sparkline, change, changePct,
+// ─── Manual market prices ────────────────────────────────────────
+// Prices are stored in the dashboard state; no external quote service is used.
+function fetchAllLivePrices() {
+  if (!S.marketPrices) S.marketPrices = {};
+  livePrices = {};
+  Object.entries(S.marketPrices).forEach(([sym, entry]) => {
+    const price = Number(entry?.price);
+    if (!Number.isFinite(price) || price <= 0) return;
+    livePrices[sym] = {
+      sym, price, currency: entry.currency || 'GBP',
+      prevClose: price, change: 0, changePct: 0,
+      updatedAt: entry.updatedAt || null,
+      sparkline: [price],
     };
-  } catch { return null; }
-}
-
-async function fetchAllLivePrices() {
-  const btn = document.getElementById('liveRefreshBtn');
-  if (btn) btn.disabled = true;
-  setStatusBar('Fetching live prices…');
-
-  // also get all tickers in user's watchlist that aren't already in WATCHED_SYMBOLS
-  const extraSyms = (S.watchlist || []).filter(
-    w => !WATCHED_SYMBOLS.find(x => x.sym === w.sym)
-  );
-  const allSyms = [...WATCHED_SYMBOLS, ...extraSyms];
-
-  const results = await Promise.all(allSyms.map(w => fetchQuote(w.sym)));
-  let loaded = 0;
-  results.forEach((r, i) => {
-    if (!r) return;
-    lastPrices[r.sym] = livePrices[r.sym]?.price;
-    livePrices[r.sym] = r;
-    sparkHistory[r.sym] = r.sparkline;
-    loaded++;
+    sparkHistory[sym] = [price];
   });
-
-  // Check price alerts after fresh data
-  checkPriceAlerts();
-
-  const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  setStatusBar(`${loaded} symbols loaded · ${now}`);
-  if (btn) btn.disabled = false;
-
+  setStatusBar('Manual prices · enter or update each price below');
   renderTickerTape();
   renderMarketSummary();
   renderPriceGrid();
@@ -138,7 +83,6 @@ async function fetchAllLivePrices() {
 
 function startLiveRefresh() {
   clearInterval(liveInterval);
-  liveInterval = setInterval(fetchAllLivePrices, LIVE_REFRESH_MS);
 }
 
 function setStatusBar(msg) {
@@ -146,24 +90,23 @@ function setStatusBar(msg) {
   if (el) el.textContent = msg;
 }
 
-// ─── Currency helpers ─────────────────────────────────────────────
-function toDisplayCcy(usdVal) {
-  return displayCcy === 'GBP' ? usdVal / fxRate : usdVal;
-}
-
-function displayCcySymbol() {
-  return displayCcy === 'GBP' ? '£' : '$';
-}
-
-function toggleDisplayCurrency() {
-  displayCcy = displayCcy === 'GBP' ? 'USD' : 'GBP';
-  const btn = document.getElementById('ccyToggleBtn');
-  if (btn) btn.textContent = `Show in ${displayCcy === 'GBP' ? 'USD $' : 'GBP £'}`;
-  renderHoldingsWithLive();
-  renderInvestmentStats();
-  renderStocksStats();
-  renderCryptoStats();
-  renderPortfolioSnapshot();
+function saveManualPrice(sym) {
+  const input = document.getElementById('manual-price-' + sym.replace(/[^a-zA-Z0-9_-]/g, '_'));
+  const currencyEl = document.getElementById('manual-currency-' + sym.replace(/[^a-zA-Z0-9_-]/g, '_'));
+  const price = Number(String(input?.value || '').replace(/,/g, '').trim());
+  if (!Number.isFinite(price) || price <= 0) {
+    toast('Enter a valid price greater than zero.');
+    return;
+  }
+  if (!S.marketPrices) S.marketPrices = {};
+  S.marketPrices[sym] = {
+    price,
+    currency: currencyEl?.value || 'GBP',
+    updatedAt: new Date().toISOString(),
+  };
+  save();
+  fetchAllLivePrices();
+  toast(sym + ' price updated');
 }
 
 // ─── Ticker tape ─────────────────────────────────────────────────
@@ -183,7 +126,7 @@ function renderTickerTape() {
       </span>`;
     });
   const doubled = items.join('') + items.join('');
-  el.innerHTML = doubled || '<span class="ticker-item">Loading market data…</span>';
+  el.innerHTML = doubled || '<span class="ticker-item">Enter prices manually in the cards below</span>';
 }
 
 // ─── Market summary ───────────────────────────────────────────────
@@ -689,125 +632,36 @@ function renderPriceGrid(filterType) {
   if (!grid) return;
   const type = filterType || window._priceGridFilter || 'all';
   window._priceGridFilter = type;
-
-  // Build symbol list: default WATCHED + user watchlist
   const watchlistSyms = (S.watchlist || []).map(w => ({
-    sym: w.sym, name: w.name || w.sym, type: w.type || 'stock', currency: w.currency || '$'
+    sym: w.sym, name: w.name || w.sym, type: w.type || 'stock', currency: w.currency || 'GBP'
   }));
-  const allWatched = [
-    ...WATCHED_SYMBOLS,
-    ...watchlistSyms.filter(w => !WATCHED_SYMBOLS.find(x => x.sym === w.sym))
-  ];
-
+  const allWatched = [...WATCHED_SYMBOLS, ...watchlistSyms.filter(w => !WATCHED_SYMBOLS.find(x => x.sym === w.sym))];
   const filtered = type === 'all' ? allWatched
     : type === 'stocks' ? allWatched.filter(w => w.type === 'stock' || w.type === 'etf')
-      : type === 'crypto' ? allWatched.filter(w => w.type === 'crypto')
-        : allWatched.filter(w => w.type === 'index');
-
-  Object.values(sparkCharts).forEach(c => { try { c.destroy(); } catch { } });
+    : type === 'crypto' ? allWatched.filter(w => w.type === 'crypto')
+    : allWatched.filter(w => w.type === 'index');
+  Object.values(sparkCharts).forEach(c => { try { c.destroy(); } catch {} });
   sparkCharts = {};
-
-  if (!Object.keys(livePrices).length) {
-    grid.innerHTML = Array(8).fill(null).map(() => `<div class="loading-card">
-      <div class="loading-bar wide"></div><div class="loading-bar short"></div>
-      <div class="loading-bar price"></div>
-    </div>`).join('');
-    return;
-  }
-
   grid.innerHTML = filtered.map(w => {
     const d = livePrices[w.sym];
-    if (!d) return `<div class="price-card">
-      <div class="card-sym">${w.sym.replace('-USD', '').replace('.L', '')}</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px;">Price unavailable</div>
-    </div>`;
-
-    const prev = lastPrices[w.sym];
-    const flashCls = prev && d.price > prev ? 'flash-up' : prev && d.price < prev ? 'flash-dn' : '';
-    const dir = d.changePct >= 0;
-    const pfx = d.currency === 'GBP' ? '£' : d.currency === 'USD' ? '$' : (d.currency || '');
-    const badgeCls = w.type === 'crypto' ? 'badge-crypto' : w.type === 'index' ? 'badge-index' : w.type === 'etf' ? 'badge-etf' : 'badge-stock';
-    const cardId = 'card-' + w.sym.replace(/[\^.\-]/g, '_');
-    const spkId = 'spk-' + w.sym.replace(/[\^.\-]/g, '_');
-
-    const dayRange = d.low && d.high ? `
-      <div class="range-bar-wrap">
-        <div class="range-labels"><span>${pfx}${fmtPrice(d.low, w.sym)}</span><span>${pfx}${fmtPrice(d.high, w.sym)}</span></div>
-        <div class="range-track"><div class="range-thumb" style="left:${Math.min(95, Math.max(5, Math.round(((d.price - d.low) / (d.high - d.low || 1)) * 100)))}%"></div></div>
-      </div>` : '';
-
-    // 52-week badge
-    let week52 = '';
-    if (d.fiftyTwoWeekHigh && d.fiftyTwoWeekLow) {
-      const range52 = d.fiftyTwoWeekHigh - d.fiftyTwoWeekLow;
-      const pos52 = range52 > 0 ? ((d.price - d.fiftyTwoWeekLow) / range52) * 100 : 50;
-      const nearHigh = pos52 >= 90;
-      const nearLow = pos52 <= 10;
-      week52 = `<div class="week52-row">
-        <span>${pfx}${fmtPrice(d.fiftyTwoWeekLow, w.sym)} <span class="w52-badge ${nearLow ? 'w52-near-low' : ''}">52w low</span></span>
-        <span>${nearHigh ? '<span class="w52-badge w52-near-high">Near high</span>' : ''}${pfx}${fmtPrice(d.fiftyTwoWeekHigh, w.sym)}</span>
-      </div>`;
-    }
-
-    // alert badge
-    const activeAlert = window.priceAlerts.find(a => a.sym === w.sym && !a.triggered);
-    const alertBadge = activeAlert ? `<span class="alert-active" style="font-size:9px;padding:1px 4px;">🔔 ${activeAlert.dir} ${activeAlert.targetPrice}</span>` : '';
-
-    const isUserWatch = (S.watchlist || []).find(x => x.sym === w.sym);
+    const id = w.sym.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const currency = d?.currency || (w.currency === '$' ? 'USD' : 'GBP');
+    const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
+    const isUserWatch = (S.watchlist || []).some(x => (typeof x === 'string' ? x : x.sym) === w.sym);
     const watchBtn = isUserWatch
-      ? `<button class="icon-btn del" style="font-size:10px;" onclick="removeFromWatchlist('${w.sym}')" title="Remove">✕</button>`
-      : `<button class="icon-btn"    style="font-size:10px;" onclick="addToWatchlist('${w.sym}')" title="Add to watchlist">+</button>`;
-
-    return `<div class="price-card ${flashCls}" id="${cardId}">
-      <div class="card-top">
-        <div>
-          <div class="card-sym">${w.sym.replace('-USD', '').replace('.L', '')}</div>
-          <div class="card-name">${w.name}</div>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-          <span class="card-type-badge ${badgeCls}">${w.type}</span>
-          ${watchBtn}
-        </div>
+      ? `<button class="icon-btn del" onclick="removeFromWatchlist('${w.sym}')" title="Remove">✕</button>`
+      : `<button class="icon-btn" onclick="addToWatchlist('${w.sym}')" title="Add to watchlist">+</button>`;
+    return `<div class="price-card">
+      <div class="card-top"><div><div class="card-sym">${w.sym}</div><div class="card-name">${w.name}</div></div><div>${watchBtn}</div></div>
+      <div class="card-price">${d ? symbol + fmtPrice(d.price, w.sym) : 'No price entered'}</div>
+      <div class="card-vol" style="margin:6px 0 10px;">${d?.updatedAt ? 'Updated ' + new Date(d.updatedAt).toLocaleString('en-GB') : 'Enter your latest price below'}</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="manual-currency-${id}" aria-label="Currency" style="width:76px;"><option value="GBP" ${currency === 'GBP' ? 'selected' : ''}>GBP £</option><option value="USD" ${currency === 'USD' ? 'selected' : ''}>USD $</option><option value="EUR" ${currency === 'EUR' ? 'selected' : ''}>EUR €</option></select>
+        <input id="manual-price-${id}" type="number" min="0" step="any" placeholder="Enter price" value="${d ? d.price : ''}" aria-label="Manual price for ${w.name}" style="min-width:0;width:100%;" />
+        <button class="btn btn-primary btn-sm" onclick="saveManualPrice('${w.sym}')">Save</button>
       </div>
-      <div class="card-price"><span class="card-currency">${pfx}</span>${fmtPrice(d.price, w.sym)}</div>
-      <div class="card-change-row">
-        <span class="chg-badge ${dir ? 'chg-up' : 'chg-dn'}">${dir ? '▲' : '▼'} ${Math.abs(d.changePct).toFixed(2)}%</span>
-        <span class="card-vol">${dir ? '+' : ''}${d.change.toFixed(2)}</span>
-      </div>
-      ${d.volume ? `<div class="card-vol" style="margin-top:4px;">Vol: ${fmtVol(d.volume)}</div>` : ''}
-      ${dayRange}
-      ${week52}
-      ${alertBadge}
-      <div class="sparkline-wrap"><canvas id="${spkId}" role="img" aria-label="Price sparkline for ${w.name}"></canvas></div>
     </div>`;
-  }).join('');
-
-  // Draw sparklines
-  filtered.forEach(w => {
-    const spark = sparkHistory[w.sym];
-    if (!spark?.length) return;
-    const d = livePrices[w.sym];
-    const up = d ? d.changePct >= 0 : true;
-    const color = up ? '#639922' : '#E24B4A';
-    const bg = up ? 'rgba(99,153,34,0.08)' : 'rgba(226,75,74,0.08)';
-    const spkId = 'spk-' + w.sym.replace(/[\^.\-]/g, '_');
-    const el = document.getElementById(spkId);
-    if (!el) return;
-    try {
-      sparkCharts[w.sym] = new Chart(el, {
-        type: 'line',
-        data: {
-          labels: spark.map((_, i) => i),
-          datasets: [{ data: spark, borderColor: color, borderWidth: 1.5, pointRadius: 0, fill: true, backgroundColor: bg, tension: 0.3 }],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { display: false }, tooltip: { enabled: false } },
-          scales: { x: { display: false }, y: { display: false } },
-        },
-      });
-    } catch { }
-  });
+  }).join('') || '<p class="text-muted">No symbols in this view.</p>';
 }
 
 // ─── Watchlist add / remove ───────────────────────────────────────
@@ -821,16 +675,13 @@ function addWatchTicker() {
   S.watchlist.push({ sym, name: sym, type: 'stock', currency: '$' });
   save();
   input.value = '';
-  toast(`Added ${sym} to watchlist — fetching price…`);
-  fetchQuote(sym).then(r => {
-    if (r) { livePrices[sym] = r; sparkHistory[sym] = r.sparkline; }
-    renderPriceGrid();
-  });
+  toast(`Added ${sym} to watchlist. Enter its price below.`);
+  renderPriceGrid();
 }
 
 function addToWatchlist(sym) {
   if (!S.watchlist) S.watchlist = [];
-  if (S.watchlist.find(w => w.sym === sym)) return;
+  if (S.watchlist.some(w => (typeof w === 'string' ? w : w.sym) === sym)) return;
   const meta = WATCHED_SYMBOLS.find(w => w.sym === sym);
   S.watchlist.push(meta || { sym, name: sym, type: 'stock', currency: '$' });
   save();
@@ -839,7 +690,7 @@ function addToWatchlist(sym) {
 }
 
 function removeFromWatchlist(sym) {
-  S.watchlist = (S.watchlist || []).filter(w => w.sym !== sym);
+  S.watchlist = (S.watchlist || []).filter(w => (typeof w === 'string' ? w : w.sym) !== sym);
   save();
   toast(`${sym} removed from watchlist`);
   renderPriceGrid();

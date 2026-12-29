@@ -20,6 +20,7 @@ function renderSettings() {
   if (sn) sn.value = S.settings.name || '';
   if (st) st.value = S.settings.title || '';
   if (sc) sc.value = S.settings.currency || '£';
+  const country = document.getElementById('setCountry');
   if (country) country.value = S.settings.country || 'england';
   normalizePeopleAndLinks();
   renderPersonManagement();

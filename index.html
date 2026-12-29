@@ -93,7 +93,7 @@
         </div>
         <div class="vault-sync-panel">
           <div class="user-sub" id="syncStatusBadge" role="status" aria-live="polite">Checking cloud...</div>
-          <button type="button" class="btn btn-secondary" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button>
+          <button type="button" class="btn btn-secondary" id="vaultAuthButton" onclick="document.getElementById('vaultAuthModal')?.classList.remove('hidden')">Sign in to sync</button>
           <button type="button" class="btn btn-secondary" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up this device</button>
         </div>
       </div>
@@ -378,13 +378,10 @@
           style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
           <div>
             <h2>Investments</h2>
-            <p>Live prices, holdings &amp; portfolio analytics · Yahoo Finance (15-min delayed)</p>
+            <p>Holdings, portfolio analytics &amp; prices you update manually</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="fx-chip" id="fxRateChip">£1 = $1.2700</span>
-            <button class="currency-toggle" id="ccyToggleBtn" onclick="toggleDisplayCurrency()">Show in USD $</button>
-            <button class="icon-btn" id="liveRefreshBtn" onclick="fetchAllLivePrices()" title="Refresh prices">↻
-              Refresh</button>
+            <button class="icon-btn" id="liveRefreshBtn" onclick="fetchAllLivePrices()" title="Reload saved manual prices">↻ Refresh</button>
             <button class="export-csv-btn" onclick="exportHoldingsCSV()">↓ CSV</button>
           </div>
         </div>
@@ -395,7 +392,7 @@
         <!-- ── Live status bar ── -->
         <div class="live-status-bar">
           <span class="live-dot"></span>
-          <span id="liveStatusBar">Loading live prices…</span>
+          <span id="liveStatusBar">Manual prices · enter or update each price below</span>
         </div>
 
         <!-- ── Ticker tape ── -->
@@ -1476,8 +1473,6 @@
           </div>
           <div class="form-actions">
             <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
-            <button class="btn btn-ghost" onclick="loadSample()">Sample Data</button>
-            <button class="btn btn-danger" onclick="clearAll()">Clear all data</button>
           </div>
         </div>
         <div class="form-box">
@@ -1487,24 +1482,6 @@
             <button class="btn btn-secondary" onclick="addNewPerson()">+ Add person</button>
           </div>
         </div>
-		<div class="form-box">
-      		  <h3>Request a feature</h3>
-      		  	<div class="form-grid wide">
-      		  	  <div class="ff"><label>Feature title</label><input type="text" id="featureTitle" placeholder="e.g. Bank sync for goals" /></div>
-      		  	  <div class="ff"><label>Priority</label>
-      		  	    <select id="featurePriority">
-      		  	      <option value="Nice to have">Nice to have</option>
-      		  	      <option value="Important">Important</option>
-      		  	      <option value="Blocking">Blocking</option>
-      		  	    </select>
-      		  	  </div>
-      		  	  <div class="ff full-col"><label>Details</label><textarea id="featureDetails" placeholder="What should it do?"></textarea></div>
-      		  	</div>
-      		  	<div class="form-actions">
-      		  	  <button class="btn btn-primary" onclick="addFeatureRequest()">Submit request</button>
-      		  	</div>
-      		  	<div id="featureRequestsList" class="mt-12"></div>
-      		</div>
       	</div>
     </main>
   </div><!-- /.app -->
@@ -1731,7 +1708,7 @@
   <script src="js/settings.js"></script>
   <script src="js/nav.js?v=mobile-nav-2"></script>
   <script src="js/init.js"></script>
-  <script type="module" src="core/init.js"></script>
+  <script type="module" src="core/init.js" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
 
 </html>
