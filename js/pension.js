@@ -500,6 +500,6 @@ function savePensionEditor(){
   const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:Number(v('penBalance'))||0,empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0};
   if(!item.name){toast('Enter a pension account name.');return;}
   const i=accs.findIndex(x=>String(x.id)===String(pensionEditingId));if(i>=0)accs[i]=item;else accs.push(item);
-  if(window.S){window.S.accounts=(window.S.accounts||[]).filter(x=>x.type!=='pension');window.S.accounts.push({...item,type:'pension',contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100});if(typeof save==='function')save();}
+  if(window.S){const accounts=window.S.accounts||(window.S.accounts=[]);const existing=accounts.find(x=>x.type==='pension'&&String(x.id)===String(item.id));const record={...item,type:'pension',contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100};if(existing)Object.assign(existing,record);else accounts.push(record);if(typeof save==='function')save();}
   document.getElementById('pensionEditModal')?.remove();renderPension();
 }
