@@ -1,9 +1,9 @@
 import {monthlyBillCost,annualBillCost,selectCurrentSalary,projectPensionPot,isFinanceSnapshot} from './finance-utils.js';
 const KEY='wealth-dashboard-v4', BACKUPS=KEY+':backups';
-const money=n=>(window.S?.settings?.currency||'£')+(Number(n)||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>((typeof S !== 'undefined' ? S.settings?.currency : null)||'£')+(Number(n)||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 function exportBackup(){
- if(!window.S||!isFinanceSnapshot(window.S))return window.toast?.('No finance data available to back up.');
- const blob=new Blob([JSON.stringify({app:'Finance Tracker',version:1,exportedAt:new Date().toISOString(),data:window.S},null,2)],{type:'application/json'});
+ if(typeof S === 'undefined'||!isFinanceSnapshot(S))return window.toast?.('No finance data available to back up.');
+ const blob=new Blob([JSON.stringify({app:'Finance Tracker',version:1,exportedAt:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finance-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
 }
 async function importBackup(file){
@@ -38,7 +38,7 @@ function safetyPanel(){
  if(meta)meta.textContent=list.length?list.length+' restore point(s); latest '+new Date(list[0].savedAt).toLocaleString('en-GB'):'No automatic restore point yet — one is created after your next save.';
 }
 function dashboardInsights(){
- const page=document.getElementById('page-overview'),summary=document.getElementById('summarycards');if(!page||!summary||!window.S)return;
+ const page=document.getElementById('page-overview'),summary=document.getElementById('summarycards');if(!page||!summary||typeof S === 'undefined')return;
  let panel=document.getElementById('financeInsights');
  if(!panel){panel=document.createElement('section');panel.id='financeInsights';panel.className='card';panel.style.margin='0 0 16px';summary.insertAdjacentElement('afterend',panel);}
  const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off'),monthly=recurring.reduce((n,b)=>n+monthlyBillCost(b),0),annual=recurring.reduce((n,b)=>n+annualBillCost(b),0);
