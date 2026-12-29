@@ -301,7 +301,7 @@ function renderPersonSalary(el, personIdx) {
   }
 
   const orderedSals = [...personSals].sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
-  const sal = orderedSals.find(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))) || orderedSals[orderedSals.length-1];
+  const sal = orderedSals.filter(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))).pop() || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
   const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal);
   const taxBand = getTaxBand(calc.totalIncome);
@@ -445,7 +445,7 @@ function renderHouseholdSalary(el) {
     S.settings.personNames.forEach((p, i) => {
       const personSals = S.salaries.filter(s => (s.person || 0) === i);
       if (!personSals.length) return;
-      const sal = personSals.find(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))) || personSals[personSals.length-1];
+      const sal = personSals.filter(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))).pop() || personSals[personSals.length-1];
       const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, getSalaryBonusTotal(sal));
       totals.gross += calc.gross;
       totals.bonus += calc.bonus;
@@ -762,7 +762,7 @@ function renderSalaryTimeline(el, personIdx) {
                   <div class="salary-event-bar"><span style="width:${width.toFixed(1)}%;"></span></div>
                   <div class="salary-event-caption">
                     <strong class="val">${fmt(s.gross)}</strong>
-                    <span>${getSalaryBonusTotal(s) ? `Bonus ${fmt(getSalaryBonusTotal(s))}` : 'No bonus logged'}</span>
+                    <span>${s.jobTitle ? escSalaryText(s.jobTitle) + ' · ' : ''}${getSalaryBonusTotal(s) ? `Bonus ${fmt(getSalaryBonusTotal(s))}` : 'No bonus logged'}</span>
                   </div>
                 </div>
                 <div class="salary-event-takehome val">${fmt(calc.takeHomeMonthly)}/mo</div>
