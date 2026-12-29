@@ -1075,8 +1075,8 @@
             <div class="ff"><label>Person</label>
               <select id="salPerson"></select>
             </div>
-            <div class="ff"><label>Employer</label><input type="text" id="salEmployer" placeholder="e.g. Acme Ltd" />
-            </div>
+            <div class="ff"><label>Employer</label><input type="text" id="salEmployer" placeholder="e.g. Acme Ltd" /></div>
+            <div class="ff"><label>Job role / title</label><input type="text" id="salJobTitle" placeholder="e.g. Senior Analyst" /></div>
             <div class="ff money-field"><label>Gross annual salary</label><input type="text" id="salGross"
                 placeholder="45,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff"><label>Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
@@ -1097,10 +1097,9 @@
                 bonus</button>
             </div>
             <div class="ff full-col">
-              <label>Job perks (optional)</label>
-              <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;"></div>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="renderPerksSelector()">+ Add
-                perks</button>
+              <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
+                <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div>
+              </details>
             </div>
             <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
                 placeholder="e.g. benefit renews in April" /></div>
