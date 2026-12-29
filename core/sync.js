@@ -32,9 +32,11 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
   async function authenticatedClient() {
     const supabase = await getClient();
     if (!supabase) return { supabase: null, user: null };
-    const { data, error } = await supabase.auth.getUser();
+    // getSession is the correct no-session-safe check; getUser returns an
+    // AuthSessionMissingError for visitors who have not signed in yet.
+    const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
-    return { supabase, user: data?.user || null };
+    return { supabase, user: data?.session?.user || null };
   }
 
   async function pullCloud() {
@@ -62,8 +64,9 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
 
     const local = readLocal();
     if (!data) {
-      if (local) await pushCloud(local);
-      else onStatus('Synced');
+      // Never silently upload browser-local finance data to a newly signed-in
+      // account. The user can explicitly back it up after checking this device.
+      onStatus(local ? 'No cloud backup — local data kept' : 'Cloud vault ready');
       return local;
     }
     if (!data.data || typeof data.data !== 'object' || Array.isArray(data.data)) {
