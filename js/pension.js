@@ -164,7 +164,7 @@ function rAccounts() {
             ${penTypePill(a.type)}
             <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${a.provider}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;"><div class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</div><button class="icon-btn" onclick="openPensionEditor(${a.id})" title="Edit pension">✎</button></div>
+          <div style="display:flex;align-items:center;gap:8px;"><div class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</div><button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension">✎</button></div>
         </div>
         ${penDivider()}
         ${a.salary ? `
