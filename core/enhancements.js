@@ -61,5 +61,5 @@ function install(){
  if(typeof window.renderOverview==='function'&&!window.renderOverview._ft){const f=window.renderOverview;const w=function(...a){const r=f.apply(this,a);dashboardInsights();return r;};w._ft=true;window.renderOverview=w;dashboardInsights();}
  if(typeof window.renderBills==='function'&&!window.renderBills._ft){const f=window.renderBills;const w=function(...a){const r=f.apply(this,a);billSummary();return r;};w._ft=true;window.renderBills=w;}
 }
-window.financeTools={monthlyBillCost,annualBillCost,selectCurrentSalary,projectPensionPot};
+window.financeTools={monthlyBillCost,annualBillCost,selectCurrentSalary,projectPensionPot,splitShares};
 window.addEventListener('DOMContentLoaded',install);install();

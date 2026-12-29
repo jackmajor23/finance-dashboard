@@ -483,6 +483,8 @@ function _buildBillsPageStructure(pageEl) {
         <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
         <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
         <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
+        <div class="ff"><label>Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
+        <div class="ff"><label>Individual shares (optional)</label><input type="text" id="billSplitAmounts" placeholder="60, 40"><span class="field-hint">Comma-separated amounts; must total the bill.</span></div>
         <div class="ff"><label>Link to property</label>
           <select id="billProperty">
             <option value="">— none —</option>
@@ -614,6 +616,8 @@ function _buildBillsPageStructure(pageEl) {
             <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" oninput="formatMoney(this)"/><span class="currency">£</span></div>
             <div class="ff"><label>Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
             <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
+            <div class="ff"><label>Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
+            <div class="ff"><label>Individual shares</label><input type="text" id="eb-split-amounts" placeholder="60, 40"></div>
             <div class="ff"><label>Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
             <div class="ff"><label>Payment mode</label>
               <select id="eb-paymode">
@@ -896,6 +900,18 @@ function addBill() {
   const person = personVal !== '' ? parseInt(personVal) : null;
   const propertyIdx = propVal !== '' ? parseInt(propVal) : null;
   const splitCount = Math.max(1, Math.min(20, parseInt(document.getElementById('billSplitCount')?.value,10)||1));
+  const splitParticipants = (document.getElementById('billSplitNames')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
+  const splitRaw = (document.getElementById('billSplitAmounts')?.value || '').trim();
+  let splitAmounts = [];
+  if (splitParticipants.length || splitRaw) {
+    const names = splitParticipants.length ? splitParticipants : (S.settings.personNames || []).slice(0, splitCount);
+    if (names.length !== splitCount) { toast('Enter exactly one participant name per split.'); return; }
+    const values = splitRaw ? splitRaw.split(',').map(v => parseMoney(v.trim())) : Array.from({length: splitCount}, () => amount / splitCount);
+    try {
+      if (values.length !== splitCount || values.some(v => !Number.isFinite(v)) || !window.financeTools?.splitShares) throw new Error('Enter one valid amount per participant.');
+      splitAmounts = window.financeTools.splitShares(amount, values);
+    } catch (error) { toast(error.message); return; }
+  }
 
   const paymentDay = parseInt(document.getElementById('billPaymentDay')?.value) || 1;
   const paymentMonth = parseInt(document.getElementById('billPaymentMonth')?.value) || 0;
@@ -916,7 +932,7 @@ function addBill() {
     id: Date.now(),
     name, category, emoji, company, amount, occurrence,
     paymentDay, paymentMonth, paymentDate, paymentDayOfWeek,
-    firstPaymentAmount, notes, payMode, person, propertyIdx, splitCount,
+    firstPaymentAmount, notes, payMode, person, propertyIdx, splitCount, splitParticipants, splitAmounts,
     costHistory: [],
     createdDate: new Date().toISOString().split('T')[0],
   });
@@ -925,7 +941,7 @@ function addBill() {
   toast(`Added: ${emoji} ${name}`);
 
   // Reset form
-  ['billName', 'billAmount', 'billNotes', 'billCompany'].forEach(id => {
+  ['billName', 'billAmount', 'billNotes', 'billCompany', 'billSplitNames', 'billSplitAmounts'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   if (emojiBtn) { emojiBtn.textContent = '📋'; delete emojiBtn.dataset.emoji; delete emojiBtn.dataset.userSet; }
@@ -983,6 +999,8 @@ function openEditBillV2(i) {
   setVal('eb-company', b.company || '');
   setVal('eb-amount', b.amount ? b.amount.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}) : '');
   setVal('eb-split-count', b.splitCount || 1);
+  setVal('eb-split-names', (b.splitParticipants || []).join(', '));
+  setVal('eb-split-amounts', (b.splitAmounts || []).join(', '));
   setVal('eb-occurrence', occ);
   setVal('eb-day', b.paymentDay || 1);
   setVal('eb-month', b.paymentMonth || 0);
@@ -1045,6 +1063,19 @@ function saveEditBillV2() {
   b.person = personVal !== '' ? parseInt(personVal) : null;
   b.propertyIdx = propVal !== '' ? parseInt(propVal) : null;
   b.splitCount = Math.max(1,Math.min(20,parseInt(document.getElementById('eb-split-count')?.value,10)||1));
+  const names = (document.getElementById('eb-split-names')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
+  const rawShares = (document.getElementById('eb-split-amounts')?.value || '').trim();
+  b.splitParticipants = [];
+  b.splitAmounts = [];
+  if (names.length || rawShares) {
+    b.splitParticipants = names.length ? names : (S.settings.personNames || []).slice(0, b.splitCount);
+    if (b.splitParticipants.length !== b.splitCount) { toast('Enter exactly one participant name per split.'); return; }
+    const shares = rawShares ? rawShares.split(',').map(v => parseMoney(v.trim())) : Array.from({length:b.splitCount}, () => b.amount / b.splitCount);
+    try {
+      if (shares.length !== b.splitCount || shares.some(v => !Number.isFinite(v)) || !window.financeTools?.splitShares) throw new Error('Enter one valid amount per participant.');
+      b.splitAmounts = window.financeTools.splitShares(b.amount, shares);
+    } catch (error) { toast(error.message); return; }
+  }
   b.firstPaymentAmount = hasDiff
     ? (parseMoney(document.getElementById('eb-first-amount')?.value || '') || null)
     : null;
