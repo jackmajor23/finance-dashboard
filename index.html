@@ -381,10 +381,7 @@
             <p>Holdings, portfolio analytics &amp; prices you update manually</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="fx-chip" id="fxRateChip">£1 = $1.2700</span>
-            <button class="currency-toggle" id="ccyToggleBtn" onclick="toggleDisplayCurrency()">Show in USD $</button>
-            <button class="icon-btn" id="liveRefreshBtn" onclick="fetchAllLivePrices()" title="Refresh prices">↻
-              Refresh</button>
+            <button class="icon-btn" id="liveRefreshBtn" onclick="fetchAllLivePrices()" title="Reload saved manual prices">↻ Refresh</button>
             <button class="export-csv-btn" onclick="exportHoldingsCSV()">↓ CSV</button>
           </div>
         </div>
@@ -1476,8 +1473,6 @@
           </div>
           <div class="form-actions">
             <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
-            <button class="btn btn-ghost" onclick="loadSample()">Sample Data</button>
-            <button class="btn btn-danger" onclick="clearAll()">Clear all data</button>
           </div>
         </div>
         <div class="form-box">
@@ -1487,24 +1482,6 @@
             <button class="btn btn-secondary" onclick="addNewPerson()">+ Add person</button>
           </div>
         </div>
-		<div class="form-box">
-      		  <h3>Request a feature</h3>
-      		  	<div class="form-grid wide">
-      		  	  <div class="ff"><label>Feature title</label><input type="text" id="featureTitle" placeholder="e.g. Bank sync for goals" /></div>
-      		  	  <div class="ff"><label>Priority</label>
-      		  	    <select id="featurePriority">
-      		  	      <option value="Nice to have">Nice to have</option>
-      		  	      <option value="Important">Important</option>
-      		  	      <option value="Blocking">Blocking</option>
-      		  	    </select>
-      		  	  </div>
-      		  	  <div class="ff full-col"><label>Details</label><textarea id="featureDetails" placeholder="What should it do?"></textarea></div>
-      		  	</div>
-      		  	<div class="form-actions">
-      		  	  <button class="btn btn-primary" onclick="addFeatureRequest()">Submit request</button>
-      		  	</div>
-      		  	<div id="featureRequestsList" class="mt-12"></div>
-      		</div>
       	</div>
     </main>
   </div><!-- /.app -->
