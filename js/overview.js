@@ -118,13 +118,20 @@ function computeOverviewFinancials() {
 function computeFinancialForecast(totals) {
   const now = new Date();
   const remainingMonths = Math.max(0, 12 - now.getMonth() - 1);
-  const annualIncome = (S.salaries || []).reduce((sum, sal) => sum + Number(sal.gross || 0) + Number(sal.bonus || 0), 0);
+  const today = now.toISOString().slice(0, 10);
+  const activeByPerson = new Map();
+  (S.salaries || []).forEach(sal => {
+    const start = sal.startDate || '';
+    const end = sal.endDate || (sal.ongoing === false ? '' : '9999-12-31');
+    if ((start && start > today) || !end || end < today) return;
+    const key = sal.person || 0, previous = activeByPerson.get(key);
+    if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
+  });
+  const annualIncome = [...activeByPerson.values()].reduce((sum, sal) => sum + Number(sal.gross || 0) + Number(sal.bonus || 0), 0);
   const monthlyBills = (S.bills || []).reduce((sum, bill) => {
     const amount = Number(bill.amount || 0);
-    if (bill.occurrence === 'weekly') return sum + amount * 52 / 12;
-    if (bill.occurrence === 'yearly') return sum + amount / 12;
-    if (bill.occurrence === 'one-off') return sum;
-    return sum + amount;
+    const factors = { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 1 / 3, annually: 1 / 12, yearly: 1 / 12, 'one-off': 0 };
+    return sum + amount * (factors[bill.occurrence || 'monthly'] ?? 1);
   }, 0);
   const monthlyIncome = annualIncome / 12;
   const txSavings = (S.transactions || []).reduce((sum, tx) => {

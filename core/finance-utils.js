@@ -26,3 +26,17 @@ export function projectPensionPot(balance,monthlyContribution,years,annualGrowth
 export function isFinanceSnapshot(value){
  return !!value&&typeof value==='object'&&!Array.isArray(value)&&['holdings','accounts','debts','goals','salaries','bills','properties','transactions'].some(k=>Array.isArray(value[k]));
 }
+
+export function selectCurrentSalaries(records = [], date = new Date()) {
+ const today = date instanceof Date ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
+ const people = new Map();
+ for (const record of records.filter(Boolean)) {
+  const start = record.startDate || '';
+  const end = record.endDate || (record.ongoing === false ? '' : '9999-12-31');
+  if ((start && start > today) || !end || end < today) continue;
+  const key = record.person ?? 0;
+  const current = people.get(key);
+  if (!current || (record.startDate || '') > (current.startDate || '')) people.set(key, record);
+ }
+ return [...people.values()];
+}

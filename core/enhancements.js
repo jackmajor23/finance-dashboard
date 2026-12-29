@@ -1,4 +1,4 @@
-import {monthlyBillCost,annualBillCost,selectCurrentSalary,projectPensionPot,isFinanceSnapshot} from './finance-utils.js';
+import {monthlyBillCost,annualBillCost,selectCurrentSalary,selectCurrentSalaries,projectPensionPot,isFinanceSnapshot} from './finance-utils.js';
 const KEY='wealth-dashboard-v4', BACKUPS=KEY+':backups';
 const money=n=>((typeof S !== 'undefined' ? S.settings?.currency : null)||'£')+(Number(n)||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 function exportBackup(){
@@ -42,12 +42,14 @@ function dashboardInsights(){
  let panel=document.getElementById('financeInsights');
  if(!panel){panel=document.createElement('section');panel.id='financeInsights';panel.className='card';panel.style.margin='0 0 16px';summary.insertAdjacentElement('afterend',panel);}
  const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off'),monthly=recurring.reduce((n,b)=>n+monthlyBillCost(b),0),annual=recurring.reduce((n,b)=>n+annualBillCost(b),0);
- const salary=selectCurrentSalary(S.salaries||[]),gross=Number(salary?.salary||salary?.gross||salary?.annualSalary||0);
- const net=gross&&typeof window.calcUKTax==='function'?window.calcUKTax(gross,Number(salary?.pensionPct||salary?.pension||0),Number(salary?.bonus||0)).takeHomeMonthly:0;
+ const activeSalaries=selectCurrentSalaries(S.salaries||[]);
+ const net=activeSalaries.reduce((sum,sal)=>sum+(typeof window.calcUKTax==='function'?window.calcUKTax(Number(sal.gross||sal.salary||0),Number(sal.pensionPct||0),Number(sal.bonus||0)).takeHomeMonthly:0),0);
  const ratio=net?Math.round(monthly/net*100):null;
- const pension=(S.accounts||[]).filter(a=>/pension/i.test(a.type||'')).reduce((n,a)=>n+Number(a.balance||0),0);
- const projection=pension?projectPensionPot(pension,0,10,5):0;
- panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments & planning</span></div><div class="summary-grid" style="margin:0"><div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div><div><div class="stat-label">Bills vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':money(net-monthly)+' after bills')+'</div></div><div><div class="stat-label">Pension balances in accounts</div><div class="stat-val val">'+money(pension)+'</div><div class="stat-sub">'+(pension?'Illustrative 10-year value at 5%: '+money(projection):'Add pension accounts to include them')+'</div></div></div><p class="text-xs text-muted2" style="margin:10px 0 0">Estimates only. Pension projection assumes no further contributions and steady nominal growth; fees, inflation and tax are excluded.</p>';
+ const pensionAccounts=(S.accounts||[]).filter(a=>a.type==='pension');
+ const pension=pensionAccounts.reduce((n,a)=>n+Number(a.balance||0),0);
+ const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary||0)*(Number(a.empP||0)+Number(a.erP||0))/1200||Number(a.contrib||0)/12),0);
+ const projection=pension?projectPensionPot(pension,pensionMonthly,10,5):0;
+ panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments & planning</span></div><div class="summary-grid" style="margin:0"><div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div><div><div class="stat-label">Bills vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':money(net-monthly)+' after bills')+'</div></div><div><div class="stat-label">Pension balances in accounts</div><div class="stat-val val">'+money(pension)+'</div><div class="stat-sub">'+(pension?'10-year estimate incl. current contributions at 5%: '+money(projection):'Add pension accounts to include them')+'</div></div></div><p class="text-xs text-muted2" style="margin:10px 0 0">Estimates only. Pension projection assumes no further contributions and steady nominal growth; fees, inflation and tax are excluded.</p>';
 }
 function billSummary(){
  const root=document.getElementById('billsPageStructure');if(!root)return;
@@ -61,5 +63,5 @@ function install(){
  if(typeof window.renderOverview==='function'&&!window.renderOverview._ft){const f=window.renderOverview;const w=function(...a){const r=f.apply(this,a);dashboardInsights();return r;};w._ft=true;window.renderOverview=w;dashboardInsights();}
  if(typeof window.renderBills==='function'&&!window.renderBills._ft){const f=window.renderBills;const w=function(...a){const r=f.apply(this,a);billSummary();return r;};w._ft=true;window.renderBills=w;}
 }
-window.financeTools={monthlyBillCost,annualBillCost,selectCurrentSalary,projectPensionPot,splitShares};
+window.financeTools={monthlyBillCost,annualBillCost,selectCurrentSalary,selectCurrentSalaries,projectPensionPot,splitShares};
 window.addEventListener('DOMContentLoaded',install);install();
