@@ -93,10 +93,11 @@ async function submitVaultAuth(mode) {
 
 window.vaultBackupLocal = async () => {
   if (!window.vaultUser) return updateSyncBadge('Sign in before backing up');
-  if (!window.S || typeof window.S !== 'object') return updateSyncBadge('No local data to back up');
+  const localSnapshot = sync.readLocal();
+  if (!localSnapshot || typeof localSnapshot !== 'object') return updateSyncBadge('No local data to back up');
   if (!window.confirm('Upload the finance data currently stored on this device to your signed-in Supabase account? Only continue if this is the correct account.')) return;
   try {
-    await sync.pushCloud(window.S);
+    await sync.pushCloud(localSnapshot);
     if (typeof window.toast === 'function') window.toast('This device has been backed up to the cloud');
   } catch (error) {
     console.error('Manual cloud backup failed:', error);
