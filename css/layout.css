@@ -35,3 +35,31 @@
   border-radius: 999px;
   margin-left: 8px;
 }
+
+
+/* Supabase vault account and sync controls */
+.vault-sync-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+.vault-sync-panel #syncStatusBadge {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.vault-sync-panel .btn {
+  width: 100%;
+  justify-content: center;
+}
+#vaultAuthModal .text-muted {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0 0 14px;
+}
+#vaultAuthStatus {
+  min-height: 1.2em;
+  overflow-wrap: anywhere;
+}

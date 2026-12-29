@@ -2,6 +2,12 @@
  * Flexible Niche Trackers Module
  * Spin up quick ledgers (e.g. Car Fund, Holiday Pot, Allowance) without editing core code.
  */
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
 export default {
   id: 'custom-trackers',
   label: 'Custom Trackers',
@@ -27,7 +33,7 @@ export default {
               const total = (t.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
               return `
                 <div class="v2-tracker-row">
-                  <span>${t.name}</span>
+                  <span>${escapeHtml(t.name)}</span>
                   <span class="num">${total.toFixed(2)}${t.target ? ` / ${Number(t.target).toFixed(2)}` : ''}</span>
                 </div>
               `;
@@ -35,9 +41,14 @@ export default {
       </div>
     `;
     container.querySelector('#addCustomTrackerBtn')?.addEventListener('click', () => {
-      const name = prompt('Tracker name (e.g. Car Maintenance):');
+      const name = prompt('Tracker name (e.g. Car Maintenance):')?.trim();
       if (!name) return;
-      const target = Number(prompt('Optional target amount:') || 0);
+      const rawTarget = prompt('Optional target amount:') || '0';
+      const target = Number(rawTarget);
+      if (!Number.isFinite(target) || target < 0) {
+        alert('Enter a valid target amount of zero or more.');
+        return;
+      }
       store.update((draft) => {
         draft.customTrackers = draft.customTrackers || [];
         draft.customTrackers.push({ id: crypto.randomUUID(), name, target, items: [] });

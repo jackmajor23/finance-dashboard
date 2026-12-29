@@ -203,7 +203,7 @@ const MONTHS = [
 // STORAGE KEY - Used in state.js for localStorage key
 // Note: The actual key used in state.js is 'wealth-dashboard-v4' (SK constant)
 // This STORAGE_KEY constant is for reference only
-const STORAGE_KEY = 'wealth_v4';
+const STORAGE_KEY = 'wealth-dashboard-v4';
 
 // CHART PERIOD CUTOFFS - Used in overview.js for net worth chart time range filtering
 // Maps period keys to millisecond values for date filtering
