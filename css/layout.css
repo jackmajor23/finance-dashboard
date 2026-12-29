@@ -63,3 +63,104 @@
   min-height: 1.2em;
   overflow-wrap: anywhere;
 }
+
+
+/* Minimal, unmistakable cloud-sync control */
+.vault-sync-panel {
+  gap: 5px;
+  padding: 8px 16px 12px;
+}
+.vault-sync-state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.vault-sync-state #syncStatusBadge {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.vault-sync-indicator {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #d18b27;
+}
+.vault-sync-panel.is-signed-in .vault-sync-indicator { background: #159766; }
+.vault-auth-link {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.vault-auth-link:hover { text-decoration: underline; }
+.investment-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.property-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.tx-advanced-filter {
+  margin: 10px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.tx-amount-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tx-amount-title {
+  margin-right: 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tx-amount-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tx-amount-field input {
+  width: 118px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.tx-amount-separator { color: var(--muted); font-size: 11px; }
+@media (max-width: 620px) {
+  .tx-amount-filter { align-items: stretch; }
+  .tx-amount-title { width: 100%; }
+  .tx-amount-field { flex: 1 1 125px; flex-direction: column; align-items: stretch; gap: 4px; }
+  .tx-amount-field input { width: 100%; }
+  .tx-amount-separator { display: none; }
+}
