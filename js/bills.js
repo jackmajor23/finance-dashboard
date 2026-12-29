@@ -13,6 +13,7 @@ const MONTHLY_FACTOR = {
   monthly: 1,
   quarterly: 4 / 12,
   annually: 1 / 12,
+  yearly: 1 / 12,
   'one-off': 0,
 };
 
@@ -23,6 +24,7 @@ const FREQ_LABEL = {
   monthly: '/mo',
   quarterly: '/qtr',
   annually: '/yr',
+  yearly: '/yr',
   'one-off': '',
 };
 
@@ -853,7 +855,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:6px;">
         <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(b.amount)}</span>
-        ${(b.splitCount||1)>1 ? `<span style="font-size:11px;color:var(--muted2);">· ${fmtBillAmount(b.amount/(b.splitCount||1))} each (${b.splitCount} people)</span>` : ''}
+        ${(b.splitAmounts || []).length ? `<span style="font-size:11px;color:var(--muted2);">· ${b.splitParticipants.map((name, i) => name + ': ' + fmtBillAmount(b.splitAmounts[i])).join(' · ')}</span>` : ((b.splitCount||1)>1 ? `<span style="font-size:11px;color:var(--muted2);">· ${fmtBillAmount(b.amount/(b.splitCount||1))} each (${b.splitCount} people)</span>` : '')}
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
         ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>
@@ -900,12 +902,13 @@ function addBill() {
   const person = personVal !== '' ? parseInt(personVal) : null;
   const propertyIdx = propVal !== '' ? parseInt(propVal) : null;
   const splitCount = Math.max(1, Math.min(20, parseInt(document.getElementById('billSplitCount')?.value,10)||1));
-  const splitParticipants = (document.getElementById('billSplitNames')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
+  let splitParticipants = (document.getElementById('billSplitNames')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
   const splitRaw = (document.getElementById('billSplitAmounts')?.value || '').trim();
   let splitAmounts = [];
   if (splitParticipants.length || splitRaw) {
     const names = splitParticipants.length ? splitParticipants : (S.settings.personNames || []).slice(0, splitCount);
     if (names.length !== splitCount) { toast('Enter exactly one participant name per split.'); return; }
+    splitParticipants = names;
     const values = splitRaw ? splitRaw.split(',').map(v => parseMoney(v.trim())) : Array.from({length: splitCount}, () => amount / splitCount);
     try {
       if (values.length !== splitCount || values.some(v => !Number.isFinite(v)) || !window.financeTools?.splitShares) throw new Error('Enter one valid amount per participant.');
