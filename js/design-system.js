@@ -1,7 +1,7 @@
 /* Shared visual defaults for every Chart.js view. Loaded after Chart.js and before app modules. */
 (function () {
   'use strict';
-  if (!window.Chart) return;
+  if (window.Chart) {
   const C = window.Chart;
   C.defaults.color = '#728177';
   C.defaults.font.family = "'DM Sans', system-ui, sans-serif";
