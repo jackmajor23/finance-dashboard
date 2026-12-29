@@ -520,3 +520,5 @@ body.gradient-enabled .btn-primary{background:linear-gradient(120deg,var(--gradi
 body.gradient-enabled .nav-item.active{background:linear-gradient(100deg,color-mix(in srgb,var(--gradient-start) 48%,transparent),color-mix(in srgb,var(--gradient-end) 24%,transparent))}
 body:not(.gradient-enabled) .gradient-preview{opacity:.55}
 @media(max-width:620px){.user-chip{padding:8px}.gradient-setting-row{align-items:flex-start;flex-direction:column}.gradient-preview{flex-basis:auto;width:100%}}
+
+body:not(.gradient-enabled) .sidebar{background:#12251d!important}body:not(.gradient-enabled) #summarycards .stat-card:first-child{background:#1b6041!important;border-color:#1b6041!important}body:not(.gradient-enabled) .nav-item.active{background:rgba(139,195,157,.13)!important}body:not(.gradient-enabled) .btn-primary{background:var(--accent)!important;border-color:var(--accent)!important}
