@@ -106,7 +106,11 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     const winner = sameOwner && local && localTime > cloudTime ? local : data.data;
     writeLocal(winner);
     localStorage.setItem(OWNER_KEY, user.id);
-    onStatus(readPendingBackup() ? 'Synced — device backup available' : 'Synced');
+    if (sameOwner && local && localTime > cloudTime) {
+      await pushCloud(winner);
+    } else {
+      onStatus(readPendingBackup() ? 'Synced — device backup available' : 'Synced');
+    }
     return winner;
   }
 
