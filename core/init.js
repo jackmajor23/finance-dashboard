@@ -104,7 +104,7 @@ window.vaultBackupLocal = async () => {
     updateSyncBadge('Backup failed');
   }
 };
-\nwindow.vaultSignIn = () => submitVaultAuth('signin');
+window.vaultSignIn = () => submitVaultAuth('signin');
 window.vaultSignUp = () => submitVaultAuth('signup');
 window.vaultSignOut = async () => {
   try {
