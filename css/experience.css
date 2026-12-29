@@ -361,3 +361,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
 }
+
+/* Interaction finish: purposeful overlays, tooltips and chart language. */
+html { scroll-behavior:smooth; }
+.modal-overlay:not(.hidden) { animation:overlay-appear .22s ease both; }
+.modal-overlay:not(.hidden) .modal { animation:dialog-arrive .34s var(--ease-out) both; }
+@keyframes overlay-appear { from { opacity:0; } to { opacity:1; } }
+@keyframes dialog-arrive { from { opacity:0;transform:translateY(12px) scale(.985); } to { opacity:1;transform:translateY(0) scale(1); } }
+.toast:not(:empty) { animation:toast-arrive .28s var(--ease-out) both; }
+@keyframes toast-arrive { from { opacity:0;transform:translateY(10px); } to { opacity:1;transform:translateY(0); } }
+.search-wrapper { border-radius:11px; }
+.search-box { background:#fbfcfb; }
+.progress-fill,.allowance-gauge span { transition:width .8s var(--ease-out); }
+.events-upcoming-strip { scrollbar-width:thin;scrollbar-color:#cbd9ce transparent; }
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  .modal-overlay:not(.hidden),.modal-overlay:not(.hidden) .modal,.toast:not(:empty) { animation:none; }
+}
