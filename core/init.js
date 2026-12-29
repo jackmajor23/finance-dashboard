@@ -98,6 +98,7 @@ window.vaultBackupLocal = async () => {
   if (!window.confirm('Upload the finance data currently stored on this device to your signed-in Supabase account? Only continue if this is the correct account.')) return;
   try {
     await sync.pushCloud(localSnapshot, { allowUnowned: true });
+    hydrateFinanceState();
     if (typeof window.toast === 'function') window.toast('This device has been backed up to the cloud');
   } catch (error) {
     console.error('Manual cloud backup failed:', error);
