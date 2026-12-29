@@ -6,6 +6,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
   let latestRevision = 0;
   const OWNER_KEY = `${STORAGE_KEY}:owner`;
   const PENDING_BACKUP_KEY = `${STORAGE_KEY}:pending-backup`;
+  const PENDING_CONFLICT_KEY = `${STORAGE_KEY}:sync-conflict`;
 
   function readPendingBackup() {
     try {
@@ -14,6 +15,11 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     } catch {
       return null;
     }
+  }
+
+  function readPendingConflict() {
+    try { return JSON.parse(localStorage.getItem(PENDING_CONFLICT_KEY) || 'null'); }
+    catch { return null; }
   }
 
   function readLocal() {
@@ -103,6 +109,22 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     }
     const cloudTime = Date.parse(data.updated_at || '') || 0;
     const localTime = Date.parse(local?.lastUpdated || local?.meta?.updatedAt || '') || 0;
+    const snapshotsDiffer = local && JSON.stringify(local) !== JSON.stringify(data.data);
+    // When both copies have diverged beyond a short autosave window, preserve
+    // both and require an explicit choice instead of silently overwriting either.
+    if (sameOwner && snapshotsDiffer && localTime && cloudTime && Math.abs(localTime - cloudTime) > 120000) {
+      try {
+        localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify({
+          local, cloud: data.data, localUpdatedAt: localTime, cloudUpdatedAt: cloudTime,
+          detectedAt: new Date().toISOString(), userId: user.id
+        }));
+      } catch (error) {
+        console.error('Could not preserve both sync conflict versions:', error);
+        throw new Error('A sync conflict was detected but could not be saved locally. Export a backup before continuing.');
+      }
+      onStatus('Sync conflict — review in Settings');
+      return local;
+    }
     const winner = sameOwner && local && localTime > cloudTime ? local : data.data;
     if (!writeLocal(winner)) {
       throw new Error('Cloud data was retrieved, but the local browser could not store it. Free browser storage space and retry.');
@@ -116,7 +138,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     return winner;
   }
 
-  async function pushCloud(snapshot = readLocal(), { allowUnowned = false } = {}) {
+  async function pushCloud(snapshot = readLocal(), { allowUnowned = false, allowConflict = false } = {}) {
     if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return;
     const revision = ++latestRevision;
 
@@ -133,6 +155,10 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
       if (!user) {
         onStatus('Sign in to sync');
         return { saved: false, reason: 'signed-out' };
+      }
+      if (readPendingConflict() && !allowConflict) {
+        onStatus('Sync conflict — review in Settings');
+        return { saved: false, reason: 'conflict-review-required' };
       }
       const ownerId = localStorage.getItem(OWNER_KEY);
       if (ownerId !== user.id && !allowUnowned) {
@@ -158,6 +184,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
       }
       localStorage.setItem(OWNER_KEY, user.id);
       localStorage.removeItem(PENDING_BACKUP_KEY);
+      if (allowConflict) localStorage.removeItem(PENDING_CONFLICT_KEY);
       if (revision === latestRevision) onStatus('Synced');
       return { saved: true, localCached: true };
     };
@@ -188,5 +215,16 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  return { readLocal, readPendingBackup, writeLocal, pullCloud, pushCloud, scheduleSave, exportJson };
+  async function resolveConflict(choice) {
+    const conflict = readPendingConflict();
+    if (!conflict || !['local', 'cloud'].includes(choice)) throw new Error('No sync conflict is waiting for review.');
+    const snapshot = choice === 'cloud' ? conflict.cloud : conflict.local;
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw new Error('The selected copy is invalid.');
+    if (!writeLocal(snapshot)) throw new Error('Could not save the selected copy on this device.');
+    const result = await pushCloud(snapshot, { allowConflict: true });
+    if (!result?.saved) throw new Error('The selected copy could not be synced. Both versions have been kept for review.');
+    return result;
+  }
+
+  return { readLocal, readPendingBackup, readPendingConflict, resolveConflict, writeLocal, pullCloud, pushCloud, scheduleSave, exportJson };
 }

@@ -134,22 +134,6 @@
     const originalRenderDebts = window.renderDebts;
     window.renderDebts = function () { originalRenderDebts.apply(this, arguments); enhanceDebts(); };
   }
-  if (typeof window.renderOverview === 'function') {
-    const originalRenderOverview = window.renderOverview;
-    window.renderOverview = function () {
-      originalRenderOverview.apply(this, arguments);
-      const host = document.getElementById('summarycards');
-      if (!host || typeof S === 'undefined') return;
-      const factors = { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 1 / 3, annually: 1 / 12, yearly: 1 / 12, 'one-off': 0 };
-      const bills = (S.bills || []).reduce(function (sum, b) { return sum + Number(b.amount || 0) * (factors[b.occurrence || 'monthly'] ?? 1); }, 0);
-      const debtPayments = (S.debts || []).reduce(function (sum, d) { return sum + Number(d.monthly || 0); }, 0);
-      let card = host.querySelector('.ux-commitment-card');
-      if (!card) { card = document.createElement('div'); card.className = 'stat-card sc-amber ux-commitment-card'; host.appendChild(card); }
-      const currency = (S.settings && S.settings.currency) || '£';
-      const money = function (n) { return currency + Math.round(n).toLocaleString('en-GB'); };
-      card.innerHTML = '<div class="stat-label">Monthly commitments</div><div class="stat-val val">' + money(bills + debtPayments) + '</div><div class="stat-sub">' + money(bills) + ' bills · ' + money(debtPayments) + ' debt payments</div>';
-    };
-  }
   document.addEventListener('DOMContentLoaded', function () {
     if (document.getElementById('page-overview')?.classList.contains('active') && typeof renderOverview === 'function') renderOverview();
   });

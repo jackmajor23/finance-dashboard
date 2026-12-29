@@ -36,6 +36,22 @@ function safetyPanel(){
  }
  const list=JSON.parse(localStorage.getItem(BACKUPS)||'[]'),meta=panel.querySelector('#ftBackupMeta');
  if(meta)meta.textContent=list.length?list.length+' restore point(s); latest '+new Date(list[0].savedAt).toLocaleString('en-GB'):'No automatic restore point yet — one is created after your next save.';
+ let conflictBox=panel.querySelector('#ftSyncConflict');
+ const conflict=window.vaultSync?.readPendingConflict?.();
+ if(conflict){
+  if(!conflictBox){
+   conflictBox=document.createElement('div');conflictBox.id='ftSyncConflict';conflictBox.className='tx-advanced-filter';conflictBox.style.marginTop='14px';
+   conflictBox.innerHTML='<strong>Sync conflict needs your choice</strong><p class="text-sm text-muted2">This device and the cloud have different saved versions. Neither copy has been discarded. Choose which version should become the main copy.</p><div class="flex-row gap-8 flex-wrap"><button type="button" class="btn btn-primary" id="ftKeepDevice">Keep this device</button><button type="button" class="btn btn-secondary" id="ftUseCloud">Use cloud copy</button><button type="button" class="btn btn-secondary" id="ftExportConflict">Download both copies</button></div>';
+   panel.appendChild(conflictBox);
+   const resolve=async choice=>{try{await window.vaultSync.resolveConflict(choice);conflictBox.remove();window.toast?.(choice==='local'?'This device is now the synced copy':'Cloud copy restored and synced');}catch(error){window.toast?.(error.message||'Could not resolve sync conflict');}};
+   conflictBox.querySelector('#ftKeepDevice').onclick=()=>resolve('local');
+   conflictBox.querySelector('#ftUseCloud').onclick=()=>resolve('cloud');
+   conflictBox.querySelector('#ftExportConflict').onclick=()=>{
+    const blob=new Blob([JSON.stringify({app:'Finance Tracker sync conflict',exportedAt:new Date().toISOString(),local:conflict.local,cloud:conflict.cloud},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finance-tracker-sync-conflict.json';a.click();URL.revokeObjectURL(url);
+   };
+  }
+ } else if(conflictBox) conflictBox.remove();
 }
 function dashboardInsights(){
  const page=document.getElementById('page-overview'),summary=document.getElementById('summarycards');if(!page||!summary||typeof S === 'undefined')return;

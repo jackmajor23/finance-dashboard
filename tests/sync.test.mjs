@@ -132,3 +132,25 @@ test('reports cloud success separately when the local cache cannot be updated', 
   assert.ok(statuses.includes('Cloud saved — local cache failed'));
   assert.equal(localStorage.getItem(`${STORAGE_KEY}:owner`), null);
 });
+
+test('preserves divergent same-account versions until the user chooses one', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { lastUpdated: '2026-12-29T10:00:00.000Z', transactions: [{ id: 'local-copy' }] };
+  const cloud = { lastUpdated: '2026-12-29T10:10:00.000Z', transactions: [{ id: 'cloud-copy' }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  localStorage.setItem(`${STORAGE_KEY}:owner`, 'user-a');
+  const { client, calls } = makeClient('user-a', { data: cloud, updated_at: '2026-12-29T10:10:00.000Z', version: 1 });
+  const statuses = [];
+  const engine = createSyncEngine({ getClient: async () => client, onStatus: value => statuses.push(value) });
+  assert.deepEqual(await engine.pullCloud(), local);
+  assert.deepEqual(engine.readPendingConflict().local, local);
+  assert.deepEqual(engine.readPendingConflict().cloud, cloud);
+  assert.ok(statuses.includes('Sync conflict — review in Settings'));
+  const blocked = await engine.pushCloud(local);
+  assert.equal(blocked.reason, 'conflict-review-required');
+  assert.equal(calls.length, 0);
+  await engine.resolveConflict('cloud');
+  assert.deepEqual(engine.readLocal(), cloud);
+  assert.equal(engine.readPendingConflict(), null);
+  assert.equal(calls.length, 1);
+});

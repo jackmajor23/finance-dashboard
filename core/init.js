@@ -18,6 +18,20 @@ function updateSyncBadge(statusText) {
   if (chip) chip.classList.toggle('is-signed-in', !!window.vaultUser);
   const backup = document.getElementById('vaultBackupButton');
   if (backup) backup.hidden = !window.vaultUser || !/backup available|confirmation/i.test(statusText);
+  const actions = document.querySelector('.user-chip-actions');
+  if (actions) {
+    let review = document.getElementById('vaultConflictReviewButton');
+    if (/sync conflict/i.test(statusText)) {
+      if (!review) {
+        review = document.createElement('button');
+        review.type = 'button'; review.id = 'vaultConflictReviewButton';
+        review.className = 'vault-auth-link'; review.textContent = 'Review sync conflict';
+        review.addEventListener('click', () => window.nav?.('settings'));
+        actions.appendChild(review);
+      }
+      review.hidden = false;
+    } else if (review) review.hidden = true;
+  }
 }
 
 const sync = createSyncEngine({
