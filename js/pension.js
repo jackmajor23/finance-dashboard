@@ -7,8 +7,8 @@
 let accs = [];
 
 // ── Constants ──
-const AA       = 60000;    // Annual Allowance 2025/26
-const SP_FULL  = 11502;    // Full new State Pension 2025/26
+const AA       = 60000;    // Annual Allowance 2026/27
+const SP_FULL  = 12547.60; // Full new State Pension 2026/27 (£241.30 × 52)
 const SP_YRS   = 35;       // NI years for full State Pension
 
 // ── State ──
@@ -353,7 +353,7 @@ function rAllowances() {
   document.getElementById('allC').innerHTML = `
     <div class="card">
       <div class="card-header" style="margin-bottom:12px;">
-        <span class="card-title">Annual allowance 2025/26</span>
+        <span class="card-title">Annual allowance 2026/27</span>
       </div>
       <div class="pen-row" style="margin-bottom:8px;"><span style="font-size:13px;color:var(--muted2);">Contributions this tax year</span><span class="val" style="font-size:15px;font-variation-settings:'wght' 600;">${fmt(used)}</span></div>
       <div class="prog-outer"><div class="prog-fill" style="width:${pct}%;background:${gaugeCol};"></div></div>
