@@ -292,7 +292,7 @@ function getTaxCodeCard() {
 }
 
 function renderPersonSalary(el, personIdx) {
-  const personSals = S.salaries.filter(s => (s.person || 0) === personIdx);
+  const personSals = S.salaries.filter(s => (s.person || 0) === personIdx).sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
 
   if (!personSals.length) {
     const personName = S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'this person';
@@ -300,7 +300,8 @@ function renderPersonSalary(el, personIdx) {
     return;
   }
 
-  const sal = personSals[personSals.length - 1];
+  const orderedSals = [...personSals].sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
+  const sal = orderedSals.find(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))) || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
   const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal);
   const taxBand = getTaxBand(calc.totalIncome);
@@ -319,6 +320,7 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE 2025/26</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(calc.ni)}</div><div class="sal-sub">employee NI</div></div>
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>
+      <div class="sal-card"><div class="sal-label">Employer pension</div><div class="sal-val pos val">${fmt((sal.gross||0)*(sal.employerPension||0)/100)}</div><div class="sal-sub">${sal.employerPension||0}% · annual contribution</div></div>
       <div class="sal-card border-green"><div class="sal-label">Take-home (annual)</div><div class="sal-val pos val">${fmt(calc.takeHome)}</div><div class="sal-sub">after tax & NI</div></div>
       <div class="sal-card border-green"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
     </div>
@@ -443,7 +445,7 @@ function renderHouseholdSalary(el) {
     S.settings.personNames.forEach((p, i) => {
       const personSals = S.salaries.filter(s => (s.person || 0) === i);
       if (!personSals.length) return;
-      const sal = personSals[personSals.length - 1];
+      const sal = personSals.find(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))) || personSals[personSals.length-1];
       const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, getSalaryBonusTotal(sal));
       totals.gross += calc.gross;
       totals.bonus += calc.bonus;
@@ -555,6 +557,7 @@ function openEditSalary(i) {
     <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${sal.employer || ''}"/></div>
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
+    <div class="ff"><label>Employer pension (%)</label><input type="number" id="es-employer-pension" value="${sal.employerPension || ''}"/></div>
     <div class="ff"><label>Start date</label><input type="date" id="es-start" value="${sal.startDate || ''}"/></div>
     <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
       <label class="cb-row"><input type="checkbox" id="es-ongoing" ${ongoing ? 'checked' : ''} onchange="toggleSalaryOngoing('edit')"> Ongoing (no end date)</label>
@@ -566,9 +569,8 @@ function openEditSalary(i) {
       <button type="button" class="btn btn-secondary btn-sm" onclick="addSalaryBonusRow('edit')">+ Add bonus</button>
     </div>
     <div class="ff full-col">
-      <label>Job perks (optional)</label>
-      <div id="esPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;"></div>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="renderEditPerksSelector()">+ Add perks</button>
+      <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
+      <div id="esPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div></details>
     </div>
     <div class="ff full-col"><label>Perks notes</label><input type="text" id="es-perks-notes" value="${escSalaryAttr(sal.perksNotes || '')}" placeholder="e.g. negotiated at annual review" /></div>
     <div class="ff">
@@ -612,6 +614,7 @@ function saveEditSalary() {
   sal.bonuses = readSalaryBonusRows('edit');
   sal.bonus = sal.bonuses.reduce((sum, b) => sum + b.amount, 0);
   sal.pensionPct = parseFloat(document.getElementById('es-pension').value) || 0;
+  sal.employerPension = parseFloat(document.getElementById('es-employer-pension')?.value) || 0;
   sal.startDate = document.getElementById('es-start').value;
   sal.ongoing = document.getElementById('es-ongoing').checked;
   sal.endDate = sal.ongoing ? null : (document.getElementById('es-end').value || null);
@@ -1143,3 +1146,5 @@ function deleteInvoice(idx) {
     toast('Invoice deleted');
   }
 }
+
+function toggleSalaryAddForm(){const f=document.getElementById('salaryAddForm');if(!f)return;f.classList.toggle('hidden');const b=document.getElementById('salaryAddToggle');if(b)b.textContent=f.classList.contains('hidden')?'＋ Add salary':'✕ Close form';}
