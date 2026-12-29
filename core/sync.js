@@ -124,18 +124,20 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
       // A newer local save supersedes this queued snapshot.
       if (revision !== latestRevision) return;
       const { supabase, user } = await authenticatedClient();
+      // A newer save may arrive while session lookup is in flight.
+      if (revision !== latestRevision) return { saved: false, reason: 'superseded' };
       if (!supabase) {
         onStatus('Saved locally');
-        return;
+        return { saved: false, reason: 'not-configured' };
       }
       if (!user) {
         onStatus('Sign in to sync');
-        return;
+        return { saved: false, reason: 'signed-out' };
       }
       const ownerId = localStorage.getItem(OWNER_KEY);
       if (ownerId !== user.id && !allowUnowned) {
         onStatus('Confirm device backup before uploading');
-        return;
+        return { saved: false, reason: 'confirmation-required' };
       }
 
       onStatus('Saving...');
@@ -150,10 +152,14 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         onStatus('Save failed');
         throw error;
       }
-      writeLocal(snapshot);
+      if (!writeLocal(snapshot)) {
+        onStatus('Cloud saved — local cache failed');
+        return { saved: true, localCached: false };
+      }
       localStorage.setItem(OWNER_KEY, user.id);
       localStorage.removeItem(PENDING_BACKUP_KEY);
       if (revision === latestRevision) onStatus('Synced');
+      return { saved: true, localCached: true };
     };
 
     writeQueue = writeQueue.catch(() => {}).then(task);
