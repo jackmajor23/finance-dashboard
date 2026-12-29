@@ -301,7 +301,11 @@ function renderPersonSalary(el, personIdx) {
   }
 
   const orderedSals = [...personSals].sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
-  const sal = orderedSals.filter(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))).pop() || orderedSals[orderedSals.length-1];
+  const today = new Date();
+  const todayKey = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+  const activeSal = orderedSals.filter(record => (!record.startDate || record.startDate <= todayKey) && (record.endDate ? record.endDate >= todayKey : record.ongoing !== false)).pop();
+  const hasActiveSalary = !!activeSal;
+  const sal = activeSal || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
   const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal);
   const taxBand = getTaxBand(calc.totalIncome);
@@ -310,12 +314,13 @@ function renderPersonSalary(el, personIdx) {
       `<div style="font-size:11px;color:var(--muted2);margin-top:4px;">${b.label || 'Bonus'}${b.date ? ' · ' + fmtDate(b.date) : ''}: ${fmt(b.amount)}</div>`
     ).join('') : '';
 
+  const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
   el.innerHTML = `
+    ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
     <div class="sal-breakdown-grid">
-      <div class="sal-card"><div class="sal-label">Gross salary</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${sal.employer || '—'}</div></div>
+      <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${sal.employer || '—'}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
-            <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
-      ${getTaxCodeCard()}
+            ${getTaxCodeCard()}
       <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
       <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE 2025/26</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(calc.ni)}</div><div class="sal-sub">employee NI</div></div>
@@ -742,7 +747,7 @@ function renderSalaryTimeline(el, personIdx) {
               <p>${fmtDate(first.startDate)} - ${latest.ongoing !== false ? 'Now' : fmtDate(latest.endDate)} · ${duration}</p>
             </div>
             <div class="salary-timeline-current">
-              <span>Current take-home</span>
+              <span>Latest take-home</span>
               <strong class="val">${fmt(latestCalc.takeHomeMonthly)}/mo</strong>
             </div>
           </div>

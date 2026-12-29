@@ -26,7 +26,7 @@ export function isFinanceSnapshot(value){
 }
 
 export function selectCurrentSalaries(records = [], date = new Date()) {
- const today = date instanceof Date ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
+ const today = date instanceof Date ? [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-') : String(date).slice(0, 10);
  const people = new Map();
  for (const record of records.filter(Boolean)) {
   const start = record.startDate || '';

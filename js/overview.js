@@ -118,7 +118,7 @@ function computeOverviewFinancials() {
 function computeFinancialForecast(totals) {
   const now = new Date();
   const remainingMonths = Math.max(0, 12 - now.getMonth() - 1);
-  const today = now.toISOString().slice(0, 10);
+  const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   const activeByPerson = new Map();
   (S.salaries || []).forEach(sal => {
     const start = sal.startDate || '';
