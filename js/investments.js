@@ -126,7 +126,7 @@ function renderTickerTape() {
       </span>`;
     });
   const doubled = items.join('') + items.join('');
-  el.innerHTML = doubled || '<span class="ticker-item">Loading market data…</span>';
+  el.innerHTML = doubled || '<span class="ticker-item">Enter prices manually in the cards below</span>';
 }
 
 // ─── Market summary ───────────────────────────────────────────────
@@ -675,11 +675,8 @@ function addWatchTicker() {
   S.watchlist.push({ sym, name: sym, type: 'stock', currency: '$' });
   save();
   input.value = '';
-  toast(`Added ${sym} to watchlist — fetching price…`);
-  fetchQuote(sym).then(r => {
-    if (r) { livePrices[sym] = r; sparkHistory[sym] = r.sparkline; }
-    renderPriceGrid();
-  });
+  toast(`Added ${sym} to watchlist. Enter its price below.`);
+  renderPriceGrid();
 }
 
 function addToWatchlist(sym) {
