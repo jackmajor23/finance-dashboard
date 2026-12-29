@@ -168,3 +168,5 @@
 .rented-property-list{margin-top:18px}.rented-property-list .card{background:var(--surface);border:1px solid var(--border);box-shadow:none}
 
 .user-chip{align-items:flex-start;gap:10px}.user-chip-actions{display:flex;gap:12px;flex-wrap:wrap}.vault-sync-panel[hidden]{display:none!important}.vault-sync-state{margin-top:4px}.tx-amount-details{padding:0;background:transparent;border:0}.tx-filter-summary{cursor:pointer;font-size:12px;color:var(--muted2);padding:8px 0;list-style:none}.tx-filter-summary::-webkit-details-marker{display:none}.tx-amount-details[open]{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}.salary-perks-details summary{cursor:pointer;color:var(--muted2);font-size:12px;padding:6px 0}
+
+.user-chip.is-signed-in .vault-sync-indicator{background:#159766}.user-chip .vault-sync-indicator{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#d18b27;margin-right:5px}.user-chip .vault-sync-state{display:flex;align-items:center;gap:4px}
