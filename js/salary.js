@@ -547,7 +547,7 @@ function undoLastSalaryDelete() {
 function openEditSalary(i) {
   const sal = S.salaries[i];
   editingSalaryIdx = i;
-  selectedPerks = sal.perks || [];
+  selectedPerks = [...(sal.perks || [])];
   normalizeSalaryRecord(sal);
   const ongoing = sal.ongoing !== false;
 
