@@ -481,11 +481,8 @@ function _buildBillsPageStructure(pageEl) {
         </div>
         <div class="ff"><label>Provider / Company</label><input type="text" id="billCompany" placeholder="e.g. Octopus Energy"/></div>
         <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-        <div class="ff"><label>Assigned to</label>
-          <select id="billPerson">
-            <option value="">Household</option>
-          </select>
-        </div>
+        <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
+        <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
         <div class="ff"><label>Link to property</label>
           <select id="billProperty">
             <option value="">— none —</option>
@@ -616,6 +613,7 @@ function _buildBillsPageStructure(pageEl) {
             <div class="ff"><label>Provider / Company</label><input type="text" id="eb-company" placeholder="e.g. Octopus Energy"/></div>
             <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" oninput="formatMoney(this)"/><span class="currency">£</span></div>
             <div class="ff"><label>Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
+            <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
             <div class="ff"><label>Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
             <div class="ff"><label>Payment mode</label>
               <select id="eb-paymode">
@@ -851,6 +849,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:6px;">
         <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(b.amount)}</span>
+        ${(b.splitCount||1)>1 ? `<span style="font-size:11px;color:var(--muted2);">· ${fmtBillAmount(b.amount/(b.splitCount||1))} each (${b.splitCount} people)</span>` : ''}
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
         ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>
@@ -896,6 +895,7 @@ function addBill() {
   const propVal = document.getElementById('billProperty')?.value;
   const person = personVal !== '' ? parseInt(personVal) : null;
   const propertyIdx = propVal !== '' ? parseInt(propVal) : null;
+  const splitCount = Math.max(1, Math.min(20, parseInt(document.getElementById('billSplitCount')?.value,10)||1));
 
   const paymentDay = parseInt(document.getElementById('billPaymentDay')?.value) || 1;
   const paymentMonth = parseInt(document.getElementById('billPaymentMonth')?.value) || 0;
@@ -916,7 +916,7 @@ function addBill() {
     id: Date.now(),
     name, category, emoji, company, amount, occurrence,
     paymentDay, paymentMonth, paymentDate, paymentDayOfWeek,
-    firstPaymentAmount, notes, payMode, person, propertyIdx,
+    firstPaymentAmount, notes, payMode, person, propertyIdx, splitCount,
     costHistory: [],
     createdDate: new Date().toISOString().split('T')[0],
   });
@@ -980,7 +980,8 @@ function openEditBillV2(i) {
   setVal('eb-name', b.name || '');
   setVal('eb-category', b.category || 'Utilities');
   setVal('eb-company', b.company || '');
-  setVal('eb-amount', b.amount ? b.amount.toLocaleString('en-GB') : '');
+  setVal('eb-amount', b.amount ? b.amount.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}) : '');
+  setVal('eb-split-count', b.splitCount || 1);
   setVal('eb-occurrence', occ);
   setVal('eb-day', b.paymentDay || 1);
   setVal('eb-month', b.paymentMonth || 0);
@@ -1042,6 +1043,7 @@ function saveEditBillV2() {
   b.notes = document.getElementById('eb-notes')?.value || '';
   b.person = personVal !== '' ? parseInt(personVal) : null;
   b.propertyIdx = propVal !== '' ? parseInt(propVal) : null;
+  b.splitCount = Math.max(1,Math.min(20,parseInt(document.getElementById('eb-split-count')?.value,10)||1));
   b.firstPaymentAmount = hasDiff
     ? (parseMoney(document.getElementById('eb-first-amount')?.value || '') || null)
     : null;
@@ -1122,7 +1124,7 @@ function _renderBillTemplates() {
     { name: 'Electricity', category: 'Utilities', emoji: '⚡', amount: 120, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Gas', category: 'Utilities', emoji: '🔥', amount: 80, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Water', category: 'Utilities', emoji: '💧', amount: 35, occurrence: 'monthly', paymentDay: 15 },
-    { name: 'Internet', category: 'Utilities', emoji: '�', amount: 45, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Internet', category: 'Utilities', emoji: '📡', amount: 45, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Mobile Phone', category: 'Utilities', emoji: '📱', amount: 35, occurrence: 'monthly', paymentDay: 1 },
     { name: 'TV Licence', category: 'Utilities', emoji: '📺', amount: 169.50, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
     { name: 'Spotify', category: 'Subscriptions', emoji: '🎵', amount: 10.99, occurrence: 'monthly', paymentDay: 1 },
