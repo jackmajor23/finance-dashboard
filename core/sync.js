@@ -117,7 +117,6 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
   async function pushCloud(snapshot = readLocal(), { allowUnowned = false } = {}) {
     if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return;
     const revision = ++latestRevision;
-    writeLocal(snapshot);
 
     const task = async () => {
       // A newer local save supersedes this queued snapshot.
@@ -149,6 +148,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         onStatus('Save failed');
         throw error;
       }
+      writeLocal(snapshot);
       localStorage.setItem(OWNER_KEY, user.id);
       localStorage.removeItem(PENDING_BACKUP_KEY);
       if (revision === latestRevision) onStatus('Synced');
