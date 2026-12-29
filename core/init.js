@@ -134,7 +134,6 @@ window.vaultSignOut = async () => {
     window.vaultUser = data.session?.user || null;
     client.auth.onAuthStateChange((event, session) => {
       window.vaultUser = session?.user || null;
-      if (event === 'SIGNED_IN') refreshCloudState();
       if (event === 'SIGNED_OUT') updateSyncBadge('Signed out — saved locally');
     });
     await refreshCloudState();
