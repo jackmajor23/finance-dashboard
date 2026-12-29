@@ -92,9 +92,12 @@
           </div>
         </div>
         <div class="vault-sync-panel">
-          <div class="user-sub" id="syncStatusBadge" role="status" aria-live="polite">Checking cloud...</div>
-          <button type="button" class="btn btn-secondary" id="vaultAuthButton" onclick="document.getElementById('vaultAuthModal')?.classList.remove('hidden')">Sign in to sync</button>
-          <button type="button" class="btn btn-secondary" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up this device</button>
+          <div class="vault-sync-state">
+            <span class="vault-sync-indicator" aria-hidden="true"></span>
+            <span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span>
+          </div>
+          <button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in to sync</button>
+          <button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up device</button>
         </div>
       </div>
     </nav>
@@ -378,11 +381,10 @@
           style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
           <div>
             <h2>Investments</h2>
-            <p>Holdings, portfolio analytics &amp; prices you update manually</p>
+            <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="icon-btn" id="liveRefreshBtn" onclick="fetchAllLivePrices()" title="Reload saved manual prices">↻ Refresh</button>
-            <button class="export-csv-btn" onclick="exportHoldingsCSV()">↓ CSV</button>
+            <button class="btn btn-primary" onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">＋ Add holding</button>
           </div>
         </div>
 
@@ -394,16 +396,6 @@
           <span class="live-dot"></span>
           <span id="liveStatusBar">Manual prices · enter or update each price below</span>
         </div>
-
-        <!-- ── Ticker tape ── -->
-        <div class="ticker-tape">
-          <div class="ticker-inner" id="tickerInner">
-            <span class="ticker-item"><span class="ticker-sym">Loading…</span></span>
-          </div>
-        </div>
-
-        <!-- ── Market summary strip ── -->
-        <div id="mktSummaryStrip"></div>
 
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
@@ -422,11 +414,6 @@
           <button class="tab-btn" onclick="invTab('other',this)">
             Other <span class="holdings-count-badge" id="otherBadge">0</span>
           </button>
-          <button class="tab-btn" onclick="invTab('watchlist',this)">Watchlist</button>
-          <button class="tab-btn" onclick="invTab('closed',this)">Closed</button>
-          <button class="tab-btn" onclick="invTab('heatmap',this)">Heatmap</button>
-          <button class="tab-btn" onclick="invTab('dividends',this)">Dividends</button>
-          <button class="tab-btn" onclick="invTab('alerts',this)">Alerts 🔔</button>
           <button class="tab-btn" onclick="invTab('add',this)">+ Add</button>
         </div>
 
@@ -437,13 +424,10 @@
           <div id="investmentStats"></div>
 
           <!-- Filter chips -->
-          <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+          <div class="investment-filter-row">
             <button class="filter-btn active" onclick="setHFilter('all',this)">All</button>
-            <button class="filter-btn" onclick="setHFilter('stocks',this)">Stocks</button>
-            <button class="filter-btn" onclick="setHFilter('isa',this)">ISA</button>
+            <button class="filter-btn" onclick="setHFilter('stocks',this)">Stocks &amp; funds</button>
             <button class="filter-btn" onclick="setHFilter('crypto',this)">Crypto</button>
-            <button class="filter-btn" onclick="setHFilter('pension',this)">Pension</button>
-            <button class="filter-btn" onclick="setHFilter('cash',this)">Cash</button>
             <button class="filter-btn" onclick="setHFilter('other',this)">Other</button>
           </div>
 
@@ -1372,29 +1356,17 @@
 
         <!-- Advanced filter dropdown -->
         <div class="tx-advanced-filter">
-          <details>
-            <summary class="tx-advanced-filter-toggle">Filter by amount</summary>
-            <div class="tx-advanced-filter-content">
-              <div class="tx-amount-filter">
-                <label>Amount range (£)</label>
-                <div class="tx-amount-inputs">
-                  <div class="ff money-field">
-                    <label>Min</label>
-                    <input type="number" id="txAmountMin" placeholder="0" step="0.01" min="0"
-                      oninput="setTxAmountRange()">
-                    <span class="currency">£</span>
-                  </div>
-                  <div class="ff money-field">
-                    <label>Max</label>
-                    <input type="number" id="txAmountMax" placeholder="Any" step="0.01" min="0"
-                      oninput="setTxAmountRange()">
-                    <span class="currency">£</span>
-                  </div>
-                  <button class="btn btn-ghost btn-sm" onclick="clearTxAmountRange()">Clear</button>
-                </div>
-              </div>
-            </div>
-          </details>
+          <div class="tx-amount-filter">
+            <span class="tx-amount-title">Amount</span>
+            <label class="tx-amount-field"><span>Min £</span>
+              <input type="number" id="txAmountMin" aria-label="Minimum transaction amount" placeholder="0" step="0.01" min="0" oninput="setTxAmountRange()">
+            </label>
+            <span class="tx-amount-separator">to</span>
+            <label class="tx-amount-field"><span>Max £</span>
+              <input type="number" id="txAmountMax" aria-label="Maximum transaction amount" placeholder="No limit" step="0.01" min="0" oninput="setTxAmountRange()">
+            </label>
+            <button class="btn btn-ghost btn-sm" onclick="clearTxAmountRange()">Reset</button>
+          </div>
         </div>
 
         <!-- Table -->
