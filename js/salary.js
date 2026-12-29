@@ -529,7 +529,10 @@ function addSalary() {
   toggleSalaryOngoing('add');
   toggleSalaryPayDayCustom('add');
   renderSalaryBonusRows('add', []);
-  save(); toast('Salary saved'); renderSalary();
+  save(); toast('Salary saved');
+  document.getElementById('salaryAddForm')?.classList.add('hidden');
+  const addToggle=document.getElementById('salaryAddToggle');if(addToggle)addToggle.textContent='＋ Add salary';
+  renderSalary();
 }
 
 function deleteSalary(i) {
