@@ -412,7 +412,6 @@ function openEditGoal(i) {
     <div class="modal">
       <div class="flex-row-between">
         <h3>${g.emoji || '◐'} ${g.name}</h3>
-        <button onclick="closeEditGoal()" class="icon-btn">✕</button>
       </div>
 
       ${schedNote}
@@ -424,7 +423,7 @@ function openEditGoal(i) {
         </div>
         <div class="ff">
           <label>Target Amount</label>
-          <input id="_eg-target" class="form-input" type="number" min="0" value="${g.target}">
+          <div class="money-field"><input id="_eg-target" class="form-input" type="text" inputmode="decimal" oninput="formatMoney(this)" value="${Number(g.target).toLocaleString('en-GB')}"><span class="currency">£</span></div>
         </div>
         <div class="ff">
           <label>Start Date</label>
@@ -448,11 +447,11 @@ function openEditGoal(i) {
       </div>
 
       <div class="modal-section">
-        <div class="modal-section-title">Log a Contribution</div>
+        <div class="modal-section-title" style="color:var(--text);">Log a Contribution</div>
         <div class="form-grid">
           <div class="ff">
             <label>Amount</label>
-            <input id="_eg-add" class="form-input" type="number" min="0" placeholder="Amount">
+            <div class="money-field"><input id="_eg-add" class="form-input" type="text" inputmode="decimal" oninput="formatMoney(this)" placeholder="Amount"><span class="currency">£</span></div>
           </div>
           <div class="ff">
             <label>Note (optional)</label>

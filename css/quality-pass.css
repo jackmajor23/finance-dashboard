@@ -315,3 +315,25 @@ body.form-modal-open { overflow:hidden; }
 
 #page-properties .property-value-history { margin:0 0 16px;padding:13px 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
 #page-properties .property-value-history-chart { position:relative;height:165px;max-width:100%; }
+
+
+/* Premium Bonds summary mirrors the overview summary-card colour language. */
+#page-premium-bonds #pbSummary .stat-card:nth-child(1) { background:linear-gradient(145deg,#edf4f8,#fbfcfd);border-color:#dbe7ee; }
+#page-premium-bonds #pbSummary .stat-card:nth-child(2) { background:linear-gradient(145deg,#eaf5ed,#f9fcf9);border-color:#d7e9dc; }
+#page-premium-bonds #pbSummary .stat-card:nth-child(3) { background:linear-gradient(145deg,#fbefed,#fffafa);border-color:#f0ddda; }
+#page-premium-bonds #pbHistorySection:empty { display:none; }
+#page-premium-bonds #pbHistorySection:not(:empty) { margin-bottom:7px; }
+#page-premium-bonds .pb-wins-section { margin-top:7px!important;padding-top:10px!important; }
+#page-premium-bonds .pb-wins-title { margin-top:0!important;margin-bottom:7px!important; }
+
+/* Account cards support a saved user-selected tint and clear balance semantics. */
+#page-accounts .acc-card { background:linear-gradient(145deg,color-mix(in srgb,var(--account-card-color,#e8f1eb) 32%,var(--surface) 68%),var(--surface));border-color:color-mix(in srgb,var(--account-card-color,#e8f1eb) 42%,var(--border)); }
+#page-accounts .acc-bal.pos { color:var(--green)!important; }
+#page-accounts .acc-bal.neg { color:var(--red)!important; }
+#page-accounts .acc-card-color-control { display:inline-flex;align-items:center;cursor:pointer; }
+#page-accounts .acc-card-color-control input[type=color] { width:25px;height:25px;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer; }
+#page-accounts #accCardColor { width:100%;height:42px;padding:3px;border:1px solid var(--border2);border-radius:9px;background:var(--surface);cursor:pointer; }
+#_goalEditModal .modal-section-title { color:var(--text)!important; }
+
+#page-premium-bonds .pb-wins-section { margin-bottom:8px!important; }
+#page-premium-bonds .pb-wins-section .table-wrap { margin-bottom:0!important; }

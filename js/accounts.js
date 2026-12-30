@@ -36,6 +36,11 @@ function updateAccountContribVisibility() {
   const show = isIsaType(type);
   if (field) field.style.display = show ? '' : 'none';
   if (!show && input) input.value = '';
+  const lifetimeField = document.getElementById('accLifetimeContribField');
+  const lifetimeInput = document.getElementById('accLifetimeContrib');
+  const showLifetime = type === 'help-to-buy-isa';
+  if (lifetimeField) lifetimeField.style.display = showLifetime ? '' : 'none';
+  if (!showLifetime && lifetimeInput) lifetimeInput.value = '';
 
   // Show overdraft field for accounts where a negative balance can be deliberate.
   const overdraftField = document.getElementById('accOverdraftField');
@@ -148,7 +153,7 @@ function renderAccounts() {
     const age = ageFor(index);
     const personAccounts = S.accounts.filter(a => Number(a.person || 0) === index);
     const existingTypes = [...new Set(personAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
-    const adultIsaKeys = ['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa', 'help-to-buy-isa'];
+    const adultIsaKeys = ['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa'];
     const adultSharedUsed = personAccounts.filter(a => adultIsaKeys.includes(a.type)).reduce((sum, account) => sum + Number(account.contrib || 0), 0);
     const ukResident = residencyList[index];
     let types = existingTypes;
@@ -171,17 +176,21 @@ function renderAccounts() {
           const matching = personAccounts.filter(a => a.type === key);
           const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
           const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
+          const helpToBuyLifetimeUsed = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0) : 0;
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
           const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
+            : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyLifetimeUsed + used))
             : adultIsaKeys.includes(key) ? Math.min(wrapperLimit, sharedAdultRemaining + used) : wrapperLimit;
-          const remaining = limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
+          const remaining = key === 'help-to-buy-isa' ? Math.max(0, Math.min(2400 - used, 12000 - helpToBuyLifetimeUsed))
+            : limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
           const percentage = wrapperLimit ? Math.min(used / wrapperLimit * 100, 100) : 0;
           const allowanceNote = ['stocks-isa', 'cash-isa', 'innovative-isa'].includes(key)
             ? `Shared adult ISA allowance: ${fmt(sharedAdultRemaining)} remaining across adult ISA types`
             : key === 'lifetime-isa' ? `£4,000 yearly LISA cap; ${fmt(sharedAdultRemaining)} remains of the shared adult allowance`
             : key === 'junior-isa' ? '£9,000 yearly Junior ISA limit'
+            : key === 'help-to-buy-isa' ? `Max £200 per month (£2,400 over 12 months) and £12,000 lifetime contributions; ${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))} lifetime room remains`
             : key === 'cash-isa' && age !== null && age < 18 ? 'Cash ISA available from age 16; Junior ISA remains available until 18'
-            : 'Existing Help to Buy ISA (closed to new applications)';
+            : 'Existing ISA wrapper';
           return `<div class="isa-card">
             <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Eligible ISA type</div>
             <div class="isa-name">${info.name}</div>
@@ -214,9 +223,9 @@ function renderAccounts() {
     const interestRate = Number(a.interestRate || 0);
     const isOverdrawn = !isCreditCard && Number(a.balance || 0) < 0;
     const exceedsOverdraft = isOverdrawn && Math.abs(Number(a.balance || 0)) > overdraft;
-    const balanceClass = isCreditCard || isOverdrawn ? 'neg' : '';
+    const balanceClass = isCreditCard || isOverdrawn ? 'neg' : Number(a.balance || 0) > 0 ? 'pos' : '';
     const lastUpdatedText = formatLastUpdated(a.lastUpdated);
-    return `<div class="acc-card" draggable="true" data-acc-index="${i}" ondragstart="dragStartAccount(event)" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)" ondragend="dragEndAccount(event)">
+    return `<div class="acc-card" style="--account-card-color:${a.cardColor || '#e8f1eb'};" draggable="true" data-acc-index="${i}" ondragstart="dragStartAccount(event)" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)" ondragend="dragEndAccount(event)">
       <div class="acc-top">
         <div>
           <div class="acc-name">${a.name}</div>
@@ -224,12 +233,13 @@ function renderAccounts() {
         </div>
         <div class="flex-row gap-6">
           <span style="font-size:22px;">${ACC_ICONS[a.type] || '◈'}</span>
+          <label class="acc-card-color-control" title="Change card background colour"><input type="color" value="${a.cardColor || '#e8f1eb'}" aria-label="Change ${a.name} card background colour" onchange="updateAccountCardColor(${i},this.value)"></label>
           <span class="drag-handle" title="Drag to reorder">⠿</span>
           <button class="icon-btn del" onclick="deleteAccount(${i})">✕</button>
         </div>
       </div>
       <div class="acc-bal-edit flex-row gap-8" style="cursor:pointer;" onclick="toggleEditBalance(${i})">
-        <span class="acc-bal val ${balanceClass}" style="color:${isOverdrawn ? 'var(--red)' : col};">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</span>
+        <span class="acc-bal val ${balanceClass}" style="color:${isCreditCard || isOverdrawn ? 'var(--red)' : Number(a.balance || 0) > 0 ? 'var(--green)' : 'var(--muted2)'};">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</span>
         <span class="text-sm text-muted2">✎</span>
       </div>
       <div class="acc-bal-input" id="accBalInput${i}" style="display:none;gap:6px;">
@@ -327,21 +337,43 @@ function addAccount() {
   const balance = parseMoney(document.getElementById('accBalance').value) || 0;
   const contrib = parseMoney(document.getElementById('accContrib').value) || 0;
   const overdraft = parseMoney(document.getElementById('accOverdraft').value) || 0;
+  const lifetimeContrib = parseMoney(document.getElementById('accLifetimeContrib')?.value) || 0;
+  const cardColor = document.getElementById('accCardColor')?.value || '#e8f1eb';
   const maxCreditLimit = parseMoney(document.getElementById('accCreditLimit').value) || 0;
   const interestRate = parseFloat(document.getElementById('accInterestRate').value) || 0;
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
   if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
+  if (type === 'help-to-buy-isa') {
+    const existing = S.accounts.filter(account => account.type === type && Number(account.person || 0) === owner);
+    const alreadyThisYear = existing.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
+    const alreadyLifetime = existing.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0);
+    if (alreadyThisYear + contrib > 2400 || alreadyLifetime + lifetimeContrib + contrib > 12000) {
+      toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
+      document.getElementById(alreadyThisYear + contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return;
+    }
+  }
   if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }
-  S.accounts.push({ name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
+  S.accounts.push({ name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
   save(); toast(`Added ${name}`);
-  ['accName', 'accProvider', 'accBalance', 'accContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => document.getElementById(id).value = '');
+  ['accName', 'accProvider', 'accBalance', 'accContrib', 'accLifetimeContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
+  const colourInput = document.getElementById('accCardColor'); if (colourInput) colourInput.value = '#e8f1eb';
   accountsFormOpen = false;
   updateAccountsFormVisibility();
   renderAccounts();
+}
+
+function updateAccountCardColor(i, colour) {
+  const account = S.accounts[i];
+  if (!account || !/^#[0-9a-f]{6}$/i.test(colour)) return;
+  account.cardColor = colour;
+  save();
+  const card = document.querySelector(`.acc-card[data-acc-index="${i}"]`);
+  if (card) card.style.setProperty('--account-card-color', colour);
+  toast('Card colour updated');
 }
 
 function deleteAccount(i) {

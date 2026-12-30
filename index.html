@@ -195,8 +195,8 @@
         <div class="person-tab" id="accountsPersonTabs"></div>
         <div class="form-box hidden" id="accountsFormBox">
           <h3>+ Add account or ISA</h3>
-          <div class="form-grid">
-            <div class="ff"><label>Account name</label><input type="text" id="accName"
+          <div class="form-grid" autocomplete="off" data-form-type="other">
+            <div class="ff"><label>Account name</label><input type="text" id="accName" autocomplete="organization" data-lpignore="true" data-1p-ignore="true"
                 placeholder="e.g. Vanguard ISA" /></div>
             <div class="ff"><label>Type</label>
               <select id="accType" onchange="updateAccountContribVisibility()">
@@ -222,20 +222,22 @@
                 </optgroup>
               </select>
             </div>
-            <div class="ff"><label>Provider</label><input type="text" id="accProvider" placeholder="e.g. Vanguard" />
+            <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="organization" data-lpignore="true" data-1p-ignore="true" placeholder="e.g. Vanguard" />
             </div>
             <div class="ff"><label>Owner</label>
-              <select id="accOwner" onchange="switchAccountsPerson(this.value)">
+              <select id="accOwner" autocomplete="off" onchange="switchAccountsPerson(this.value)">
                 <option value="0">Person 1</option>
                 <option value="1">Person 2</option>
               </select>
             </div>
-            <div class="ff money-field"><label>Balance</label><input type="text" id="accBalance" placeholder="5,000"
+            <div class="ff money-field"><label>Balance</label><input type="text" id="accBalance" autocomplete="off" data-lpignore="true" placeholder="5,000"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff money-field" id="accContribField"><label>Contributed this tax year</label><input type="text"
-                id="accContrib" placeholder="0" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+                id="accContrib" autocomplete="off" data-lpignore="true" placeholder="0" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+            <div class="ff money-field" id="accLifetimeContribField" style="display:none;"><label>Help to Buy ISA contributions before this tax year</label><input type="text" id="accLifetimeContrib" autocomplete="off" placeholder="0" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+            <div class="ff" id="accCardColorField"><label>Card background colour</label><input type="color" id="accCardColor" value="#e8f1eb" aria-label="Account card background colour" /></div>
             <div class="ff money-field" id="accOverdraftField" style="display:none;"><label>Overdraft
-                limit</label><input type="text" id="accOverdraft" placeholder="0" oninput="formatMoney(this)" /><span
+                limit</label><input type="text" id="accOverdraft" autocomplete="off" placeholder="0" oninput="formatMoney(this)" /><span
                 class="currency">£</span></div>
             <div class="ff money-field" id="accCreditLimitField" style="display:none;"><label>Max credit
                 limit</label><input type="text" id="accCreditLimit" placeholder="0" oninput="formatMoney(this)" /><span
@@ -298,24 +300,7 @@
                   <option value="1000000">£1,000,000</option>
                 </select>
               </div>
-              <div class="ff"><label>Month</label>
-                <select id="pbWinMonth">
-                  <option value="1">January</option>
-                  <option value="2">February</option>
-                  <option value="3">March</option>
-                  <option value="4">April</option>
-                  <option value="5">May</option>
-                  <option value="6">June</option>
-                  <option value="7">July</option>
-                  <option value="8">August</option>
-                  <option value="9">September</option>
-                  <option value="10">October</option>
-                  <option value="11">November</option>
-                  <option value="12">December</option>
-                </select>
-              </div>
-              <div class="ff"><label>Year</label><input type="number" id="pbWinYear" placeholder="2025" min="2000"
-                  max="2100" /></div>
+              <div class="ff"><label>Prize winning day</label><input type="date" id="pbWinDate" /></div>
             </div>
             <div class="mb-8">
               <label class="toggle-wrap">
@@ -344,7 +329,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Month / year</th>
+                    <th>Prize date</th>
                     <th>Amount</th>
                     <th>Cumulative total</th>
                     <th>Where went</th>
@@ -373,7 +358,6 @@
           style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
           <div>
             <h2>Investments</h2>
-            <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="openModal('addHoldingModal')">＋ Add holding</button>
@@ -898,7 +882,6 @@
           <div class="flex-row-between">
             <div>
               <h2>Properties</h2>
-              <p>Track your property investments and manage your portfolio</p>
             </div>
             <div class="property-header-actions">
               <button class="icon-btn undo-btn" title="Undo last deletion" id="propertiesUndoBtn"
