@@ -223,12 +223,12 @@ function renderTax() {
   }
 
   document.getElementById('taxGrid').innerHTML = `
-    <div class="tax-card"><div class="stat-label">Realised P&amp;L (total)</div><div class="stat-val ${cls(netGain)} val">${fmtS(netGain)}</div><div class="stat-sub val">Gains: ${fmt(realisedGains)} · Losses: ${fmt(realisedLosses)}</div></div>
-    <div class="tax-card"><div class="stat-label">CGT allowance ${taxYearStr} <span class="info-icon" data-tooltip="Capital Gains Tax: tax on profit from selling assets such as investments or property.">i</span></div><div class="stat-val val">${fmt(CGT_ALLOWANCE)}</div><div class="stat-sub ${cgtLiable > 0 ? 'neg' : 'pos'}">${fmt(cgtRemaining)} remaining · ${cgtLiable > 0 ? fmt(cgtLiable) + ' liable' : 'Within allowance'}</div><div class="allowance-gauge"><span style="width:${cgtUtil.toFixed(1)}%;"></span></div></div>
-    <div class="tax-card"><div class="stat-label">ISA allowance left</div><div class="stat-val val" style="color:${isaLeft === 0 ? '#212433' : 'var(--green)'};">${fmt(isaLeft)}</div><div class="stat-sub">of <span class="val">${fmt(isaLimit)}</span> · <span class="val">${fmt(isaUsed)}</span> used</div></div>
-    <div class="tax-card"><div class="stat-label">Premium bond wins</div><div class="stat-val pos val">${fmt(pbWins)}</div><div class="stat-sub">Tax-free ✓</div></div>
-    <div class="tax-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-val ${cls(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))} val">${fmtS(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))}</div><div class="stat-sub">Not yet taxable</div></div>
-    <div class="tax-card"><div class="stat-label">Gross salary</div><div class="stat-val val">${sal ? fmt(sal.gross) : '—'}</div><div class="stat-sub">Personal allowance: ${fmt(UK_TAX.personalAllowance)}</div></div>`;
+    <div class="stat-card"><div class="stat-label">Realised P&amp;L (total)</div><div class="stat-val ${cls(netGain)} val">${fmtS(netGain)}</div><div class="stat-sub val">Gains: ${fmt(realisedGains)} · Losses: ${fmt(realisedLosses)}</div></div>
+    <div class="stat-card"><div class="stat-label">CGT allowance ${taxYearStr} <span class="info-icon" data-tooltip="Capital Gains Tax: tax on profit from selling assets such as investments or property.">i</span></div><div class="stat-val val">${fmt(CGT_ALLOWANCE)}</div><div class="stat-sub ${cgtLiable > 0 ? 'neg' : 'pos'}">${fmt(cgtRemaining)} remaining · ${cgtLiable > 0 ? fmt(cgtLiable) + ' liable' : 'Within allowance'}</div><div class="allowance-gauge"><span style="width:${cgtUtil.toFixed(1)}%;"></span></div></div>
+    <div class="stat-card"><div class="stat-label">ISA allowance left</div><div class="stat-val val" style="color:${isaLeft === 0 ? '#212433' : 'var(--green)'};">${fmt(isaLeft)}</div><div class="stat-sub">of <span class="val">${fmt(isaLimit)}</span> · <span class="val">${fmt(isaUsed)}</span> used</div></div>
+    <div class="stat-card"><div class="stat-label">Premium bond wins</div><div class="stat-val pos val">${fmt(pbWins)}</div><div class="stat-sub">Tax-free ✓</div></div>
+    <div class="stat-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-val ${cls(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))} val">${fmtS(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))}</div><div class="stat-sub">Not yet taxable</div></div>
+    <div class="stat-card"><div class="stat-label">Gross salary</div><div class="stat-val val">${sal ? fmt(sal.gross) : '—'}</div><div class="stat-sub">Personal allowance: ${fmt(UK_TAX.personalAllowance)}</div></div>`;
 
   // Update tax year display in header
   const taxYearDisplay = document.getElementById('taxYearDisplay');
