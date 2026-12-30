@@ -431,7 +431,7 @@ function renderPension() {
     id: a.id ?? i + 1, name: a.name || a.provider || `Pension ${i + 1}`,
     type: a.pensionType || 'Workplace', provider: a.provider || '', balance: Number(a.balance) || 0,
     fixedM: Number(a.fixedM) || 0, empP: Number(a.empP) || 0, erP: Number(a.erP) || 0, salary: Number(a.salary) || 0, salaryId: a.salaryId || '', annualFeePct: Number(a.annualFeePct) || 0
-  }).map(a => { const linked = linkedSalaryFor(a); if (linked) { a.salary = Number(linked.gross) || 0; a.empP = Number(linked.pensionPct) || 0; a.erP = Number(linked.employerPension) || 0; } return a; }));
+  })).map(a => { const linked = linkedSalaryFor(a); if (linked) { a.salary = Number(linked.gross) || 0; a.empP = Number(linked.pensionPct) || 0; a.erP = Number(linked.employerPension) || 0; } return a; });
 
     el.innerHTML = `
     <div class="tab-row">
