@@ -567,7 +567,7 @@ function renderCryptoHoldings() {
 
 function renderOtherHoldings() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
-  let H = S.holdings.filter(h => h.type === 'other');
+  let H = S.holdings.filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
   H = sortHoldingsByCols(H, 'other');
   const tb = document.getElementById('otherBody');
   if (!tb) return;
@@ -795,75 +795,106 @@ function openAddHoldingModal() {
   openModal('addHoldingModal');
 }
 
+function nextHoldingId() {
+  const ids = (Array.isArray(S.holdings) ? S.holdings : []).map(h => Number(h.id)).filter(Number.isFinite);
+  return Math.max(Date.now(), ...ids.map(id => id + 1));
+}
+
+function refreshInvestmentViews() {
+  renderHoldingsWithLive();
+  renderInvestmentStats();
+  renderStocksStats();
+  renderCryptoStats();
+  if (typeof renderOtherStats === 'function') renderOtherStats();
+  renderPortfolioSnapshot();
+  renderOverview();
+  renderOverviewCharts();
+  renderClosed();
+  renderDividends();
+}
+
 function quickAddHoldingFromModal() {
-  const name = (document.getElementById('qhName')?.value || '').trim();
-  const ticker = (document.getElementById('qhTicker')?.value || '').trim().toUpperCase();
-  const type = document.getElementById('qhType')?.value || 'stocks';
-  const invested = parseMoney(document.getElementById('qhInvested')?.value || '');
-  const current = parseMoney(document.getElementById('qhCurrent')?.value || '');
-  const buyDate = document.getElementById('qhBuyDate')?.value || '';
-  if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Please complete the highlighted fields.'); return; }
-  if (isNaN(invested) || invested < 0) { window.setFormFieldError?.('qhInvested', 'Enter a valid invested amount.'); toast('Please complete the highlighted fields.'); return; }
-  if (isNaN(current) || current < 0) { window.setFormFieldError?.('qhCurrent', 'Enter a valid current value.'); toast('Please complete the highlighted fields.'); return; }
-  const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
-  const holding = { id: Date.now(), name, ticker, type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '' };
   if (!Array.isArray(S.holdings)) S.holdings = [];
+  const field = id => document.getElementById(id);
+  const name = (field('qhName')?.value || '').trim();
+  const ticker = (field('qhTicker')?.value || '').trim().toUpperCase();
+  const type = field('qhType')?.value || 'stocks';
+  const investedRaw = field('qhInvested')?.value || '';
+  const currentRaw = field('qhCurrent')?.value || '';
+  const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
+  const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
+  const buyDate = field('qhBuyDate')?.value || new Date().toISOString().slice(0, 10);
+  if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Enter a holding name.'); field('qhName')?.focus(); return false; }
+  if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
+  if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
+  const current = Number.isNaN(currentParsed) ? invested : currentParsed;
+  const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
+  const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '' };
   S.holdings.push(holding);
-  _addTx({ txtype: 'buy', date: buyDate || new Date().toISOString().slice(0, 10), desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountIds.length ? 'Linked account IDs: ' + linkedAccountIds.join(', ') : '' });
-  save(); closeModal('addHoldingModal');
-  ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate'].forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
-  renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOtherHoldings();
-  renderInvestmentStats(); renderPortfolioSnapshot(); renderOverview(); renderOverviewCharts(); renderHeatmap();
+  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountIds.length ? 'Linked account IDs: ' + linkedAccountIds.join(', ') : '' });
+  save();
+  closeModal('addHoldingModal');
+  ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate'].forEach(id => { const input = field(id); if (input) input.value = ''; });
+  document.querySelectorAll('#qhAccountOptions input[type="checkbox"]').forEach(input => { input.checked = false; });
+  refreshInvestmentViews();
   toast('Added ' + name);
+  return true;
 }
 function addHolding() {
-  const name = (document.getElementById('hName').value || '').trim();
-  const ticker = (document.getElementById('hTicker').value || '').trim().toUpperCase();
-  const type = document.getElementById('hType').value;
-  const invested = parseMoney(document.getElementById('hInvested').value);
-  const current = parseMoney(document.getElementById('hCurrent').value);
-  const buyPrice = document.getElementById('hBuyPrice').value;
-  const shares = document.getElementById('hShares').value;
-  const buyDate = document.getElementById('hBuyDate').value;
-  const wrapper = document.getElementById('hWrapper').value;
-  const notes = document.getElementById('hNotes').value;
-  const thesis = (document.getElementById('hThesis') || {}).value || '';
-  if (!name || isNaN(invested) || isNaN(current)) { toast('Please fill: name, invested, and current value.'); return; }
-  S.holdings.push({ id: Date.now(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, notes, thesis });
-  _addTx({ txtype: 'buy', date: buyDate || new Date().toISOString().split('T')[0], desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
-  save(); closeModal('addHoldingModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOtherHoldings(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); toast(`Added ${name}`);
-  ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hNotes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  document.getElementById('hType').value = 'stocks';
-  document.getElementById('hWrapper').value = '';
+  if (!Array.isArray(S.holdings)) S.holdings = [];
+  const field = id => document.getElementById(id);
+  const name = (field('hName')?.value || '').trim();
+  const ticker = (field('hTicker')?.value || '').trim().toUpperCase();
+  const type = field('hType')?.value || 'stocks';
+  const invested = parseMoney(field('hInvested')?.value || '');
+  const currentRaw = field('hCurrent')?.value || '';
+  const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
+  const buyPrice = field('hBuyPrice')?.value || '';
+  const shares = field('hShares')?.value || '';
+  const buyDate = field('hBuyDate')?.value || new Date().toISOString().slice(0, 10);
+  const wrapper = field('hWrapper')?.value || '';
+  const notes = field('hNotes')?.value || '';
+  const thesis = field('hThesis')?.value || '';
+  if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
+  if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid amount invested (zero is allowed).'); field('hInvested')?.focus(); return false; }
+  if ((!Number.isNaN(currentParsed) && currentParsed < 0) || (!Number.isNaN(currentParsed) && !Number.isFinite(currentParsed))) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
+  const current = Number.isNaN(currentParsed) ? invested : currentParsed;
+  S.holdings.push({ id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, notes, thesis, linkedAccountIds: [] });
+  _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
+  save();
+  ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
+  if (field('hType')) field('hType').value = 'stocks';
+  if (field('hWrapper')) field('hWrapper').value = '';
+  refreshInvestmentViews();
+  toast(`Added ${name}`);
+  return true;
 }
 
 function addInlineHolding(kind) {
+  if (!Array.isArray(S.holdings)) S.holdings = [];
   const prefix = kind === 'crypto' ? 'cryptoInline' : 'stockInline';
-  const name = (document.getElementById(prefix + 'Name')?.value || '').trim();
-  const ticker = (document.getElementById(prefix + 'Ticker')?.value || '').trim().toUpperCase();
-  const invested = parseMoney(document.getElementById(prefix + 'Invested')?.value);
-  const current = parseMoney(document.getElementById(prefix + 'Current')?.value);
-  const shares = document.getElementById(prefix + 'Shares')?.value || '';
-  if (!name || isNaN(invested) || isNaN(current)) {
-    toast(`Add ${kind === 'crypto' ? 'token' : 'stock'} name, invested amount and current value.`);
-    return;
-  }
-  const buyDate = new Date().toISOString().split('T')[0];
-  S.holdings.push({ id: Date.now(), name, ticker, type: kind, invested, current, shares, buyDate, wrapper: kind === 'stocks' ? 'GIA' : '', notes: '', thesis: '' });
+  const field = suffix => document.getElementById(prefix + suffix);
+  const name = (field('Name')?.value || '').trim();
+  const ticker = (field('Ticker')?.value || '').trim().toUpperCase();
+  const investedRaw = field('Invested')?.value || '';
+  const currentRaw = field('Current')?.value || '';
+  const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
+  const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
+  const shares = field('Shares')?.value || '';
+  if (!name) { toast(`Enter a ${kind === 'crypto' ? 'token' : 'stock'} name.`); field('Name')?.focus(); return false; }
+  if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either invested amount or current value.'); field('Invested')?.focus(); return false; }
+  if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
+  const current = Number.isNaN(currentParsed) ? invested : currentParsed;
+  const buyDate = new Date().toISOString().slice(0, 10);
+  S.holdings.push({ id: nextHoldingId(), name, ticker, type: kind, invested, current, shares, buyDate, wrapper: kind === 'stocks' ? 'GIA' : '', notes: '', thesis: '', linkedAccountIds: [] });
   _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes: 'Inline entry' });
-  ['Name', 'Ticker', 'Invested', 'Current', 'Shares'].forEach(id => {
-    const el = document.getElementById(prefix + id);
-    if (el) el.value = '';
-  });
+  ['Name', 'Ticker', 'Invested', 'Current', 'Shares'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
   save();
-  renderHoldings();
-  renderStocksHoldings();
-  renderCryptoHoldings();
-  renderStocksStats();
-  renderCryptoStats();
-  renderPortfolioSnapshot();
-  renderHeatmap();
+  refreshInvestmentViews();
   toast(`Added ${name}`);
+  return true;
 }
 
 function deleteHolding(id) {
@@ -900,7 +931,7 @@ function openEditHolding(id) {
     <div class="ff"><label>Name</label><input type="text" id="em-name" value="${h.name}"/></div>
     <div class="ff"><label>Ticker</label><input type="text" id="em-ticker" value="${h.ticker || ''}"/></div>
     <div class="ff"><label>Type</label>
-      <select id="em-type">${['stocks', 'crypto', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="em-type">${['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
     </div>
     <div class="ff money-field"><label>Invested</label><input type="text" id="em-invested" value="${h.invested.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label>Current value</label><input type="text" id="em-current" value="${h.current.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
