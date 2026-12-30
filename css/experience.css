@@ -972,3 +972,15 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 .person-isa-profile-row input,.person-isa-profile-row select { box-sizing:border-box;flex:1 1 145px;min-width:0;max-width:100%; }
 .person-isa-profile-row .btn { flex:0 0 auto; }
 @media(max-width:520px) { .person-isa-profile-row > * { flex:1 1 100%;width:100%; } }
+
+/* Salary take-home priority and income tabs. */
+#page-salary .sal-breakdown-grid .take-home-primary { order:-1; grid-column:span 1; background:linear-gradient(145deg,#e5f5e9 0%,#d1eedb 100%); border:1px solid #9ed2ad; box-shadow:0 5px 18px rgba(10,143,92,.12); }
+#page-salary .take-home-primary .sal-label { color:#24633c; }
+#page-salary .take-home-primary .sal-val { color:#176b3b!important; font-size:30px; }
+.salary-income-tabs { display:flex; gap:8px; margin:0 0 14px; border-bottom:1px solid var(--border); }
+.salary-income-tab { border:0; border-bottom:2px solid transparent; padding:10px 14px; background:transparent; color:var(--muted2); font:inherit; font-size:13px; cursor:pointer; }
+.salary-income-tab.active { color:var(--green); border-bottom-color:var(--green); font-weight:700; }
+.salary-employer-row-wrap { display:flex; align-items:center; gap:6px; }
+.salary-employer-row-wrap .salary-employer-row { flex:1; }
+.salary-ongoing-option { align-self:end; padding-bottom:10px; }
+@media(max-width:600px){#page-salary .sal-breakdown-grid .take-home-primary{grid-column:1/-1}.salary-income-tab{flex:1;padding-inline:8px}}
