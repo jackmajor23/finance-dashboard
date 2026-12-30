@@ -335,7 +335,7 @@ function renderPersonSalary(el, personIdx) {
   const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
   el.innerHTML = `
     ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
-    <div class="sal-breakdown-grid">
+    <div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
       <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${sal.employer || '—'}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
@@ -356,26 +356,7 @@ function renderPersonSalary(el, personIdx) {
       </div>
     </div>
 
-    <div class="grid-2col mb-16">
-      <div class="card">
-        <div class="card-header"><span class="card-title">UK tax bands 2026/27</span></div>
-        <table class="tax-band-table">
-          ${UK_TAX.bands.map(b => {
-    const from = b.from, to = Math.min(b.to, calc.totalIncome);
-    const taxable = Math.max(0, to - from);
-    const amt = taxable * b.rate / 100;
-    if (calc.totalIncome < b.from) return '';
-    return `<tr>
-              <td><span class="band-dot" style="background:${b.color};"></span>${b.name}</td>
-              <td class="text-sm text-muted">${fmt(b.from)} – ${b.to === Infinity ? 'above' : fmt(b.to)}</td>
-              <td class="font-semibold">${b.rate}%</td>
-              <td class="font-semibold ${b.rate > 0 ? 'text-muted' : 'text-muted'} val" style="color:${b.rate > 0 ? 'var(--red)' : 'var(--green)'};">${b.rate > 0 ? '-' + fmt(amt) : '✓ Tax-free'}</td>
-            </tr>`;
-  }).join('')}
-        </table>
-        ${renderTaxBandsWithGaps(calc)}
-        ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
-      </div>
+    
       <div class="card">
         <div class="card-header"><span class="card-title">Annual breakdown</span></div>
         <div class="sal-chart-wrap"><canvas id="salChart"></canvas></div>
