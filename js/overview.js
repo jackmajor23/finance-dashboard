@@ -498,9 +498,13 @@ function _renderEventsTicker(now = new Date()) {
   const isaDays = daysDiff(isaReset);
   if (isaDays <= 60) events.push({ emoji: '🏦', label: `ISA year resets`, days: isaDays });
 
-  // Premium bond draw (1st of each month)
+  // Premium Bond draw: first working day of the next month, excluding
+  // weekends and England/Wales bank holidays (same rule as the PB tracker).
   if (S.premiumBonds?.amount) {
-    const pbDraw = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const pbDrawDate = getPBPrizeDrawDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1);
+    const [pbYear, pbMonth, pbDay] = pbDrawDate.split('-').map(Number);
+    const pbDraw = new Date(pbYear, pbMonth - 1, pbDay);
     events.push({ emoji: '🎟️', label: `Premium Bond draw`, days: daysDiff(pbDraw) });
   }
 
