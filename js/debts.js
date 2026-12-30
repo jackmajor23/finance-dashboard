@@ -208,6 +208,10 @@ function toggleAddDebtForm() {
   if (formBox) {
     if (addDebtFormOpen) {
       populateDebtForm();
+      const studentRate = document.getElementById('dRate');
+      const studentWriteoff = document.getElementById('dWriteoffDate');
+      if (studentRate) delete studentRate.dataset.userEdited;
+      if (studentWriteoff) delete studentWriteoff.dataset.userEdited;
       formBox.classList.remove('hidden');
       if (btn) {
         btn.style.borderColor = 'var(--blue)';
@@ -249,157 +253,99 @@ function populateDebtForm() {
     `;
     container.className = "ff";
   }
+  if (!container.dataset.studentLoanEstimateBound) {
+    container.addEventListener('change', updateStudentLoanEstimate);
+    container.dataset.studentLoanEstimateBound = 'true';
+  }
+}
+
+function getStudentLoanSalary(personIdx) {
+  const today = new Date().toISOString().slice(0, 10);
+  return (S.salaries || []).filter(sal => Number(sal.person || 0) === Number(personIdx || 0)
+    && (!sal.startDate || sal.startDate <= today)
+    && (sal.ongoing !== false || (sal.endDate && sal.endDate >= today)))
+    .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0] || null;
+}
+
+function getStudentLoanRulesForIncome(plan, gross = 0) {
+  const rules = UK_STUDENT_LOAN_RULES[plan];
+  if (!rules) return null;
+  let interestRate = Number(rules.interestRate || 0);
+  if (plan === 'plan2') {
+    const lower = Number(rules.threshold || 0), upper = Number(rules.interestUpperThreshold || lower);
+    interestRate = gross <= lower ? Number(rules.interestRate || 0)
+      : Math.min(Number(rules.interestRateMax || 6), Number(rules.interestRate || 0)
+        + (Number(rules.interestRateMax || 6) - Number(rules.interestRate || 0)) * Math.min(1, (gross - lower) / Math.max(1, upper - lower)));
+  }
+  return { ...rules, interestRate };
+}
+
+function getEstimatedStudentLoanWriteoffDate(plan, repaymentStartDate) {
+  const years = Number(UK_STUDENT_LOAN_RULES[plan]?.writeoffYears || 0);
+  if (!years || !repaymentStartDate) return '';
+  const date = new Date(`${repaymentStartDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return '';
+  date.setFullYear(date.getFullYear() + years);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function getStudentLoanMonthlyEstimate(personIdx, plan) {
+  const salary = getStudentLoanSalary(personIdx);
+  if (!salary || !plan || !UK_STUDENT_LOAN_RULES[plan]) return 0;
+  const gross = Math.max(0, Number(salary.gross || 0) + Number(salary.bonus || 0));
+  const rules = UK_STUDENT_LOAN_RULES[plan];
+  return Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 / 12;
+}
+
+function getStudentLoanInterestRateForDebt(debt) {
+  if (debt?.studentLoanRateOverride !== null && debt?.studentLoanRateOverride !== undefined
+    && Number.isFinite(Number(debt.studentLoanRateOverride))) return Number(debt.studentLoanRateOverride);
+  const salary = getStudentLoanSalary(debt?.person || 0);
+  const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
+  return Number(getStudentLoanRulesForIncome(debt?.studentLoanPlan || 'plan1', gross)?.interestRate || debt?.rate || 0);
+}
+
+function selectedDebtPersonForStudentForm() {
+  const personInput = document.getElementById('dPerson');
+  if (personInput && personInput.value !== 'shared') return Number(personInput.value || 0);
+  const checked = [...document.querySelectorAll('.d-person-cb:checked')];
+  return checked.length === 1 ? Number(checked[0].value) : 0;
 }
 
 function toggleStudentLoanPlanField() {
-  const typeSelect = document.getElementById('dType');
+  const isStudent = document.getElementById('dType')?.value === 'Student';
   const studentLoanField = document.getElementById('studentLoanPlanField');
-  if (!typeSelect || !studentLoanField) return;
-  const isStudent = typeSelect.value === 'Student';
+  if (!studentLoanField) return;
   studentLoanField.classList.toggle('hidden', !isStudent);
-  const monthlyLabel = document.querySelector('label[for="dMonthly"]') || document.getElementById('dMonthly')?.closest('.ff')?.querySelector('label');
-  if (monthlyLabel) monthlyLabel.textContent = isStudent ? 'Estimated payroll deduction / month' : 'Monthly payment';
+  ['dMonthlyWrap', 'dPaymentTypeWrap', 'dEndWrap', 'dLenderWrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isStudent));
+  const rateLabel = document.querySelector('#dRateWrap label');
+  if (rateLabel) rateLabel.textContent = isStudent ? 'Current annual interest rate (estimated)' : 'Interest rate (%)';
+  const startLabel = document.getElementById('dStart')?.closest('.ff')?.querySelector('label');
+  if (startLabel) startLabel.textContent = isStudent ? 'First repayment date' : 'Start date';
   if (isStudent) updateStudentLoanEstimate();
-  else { const monthlyInput = document.getElementById('dMonthly'); if (monthlyInput) monthlyInput.readOnly = false; }
+  else if (document.getElementById('dMonthly')) document.getElementById('dMonthly').readOnly = false;
 }
 
 function updateStudentLoanEstimate() {
   const plan = document.getElementById('dStudentLoanPlan')?.value;
-  const personInput = document.getElementById('dPerson');
-  if (personInput && !personInput.dataset.studentLoanEstimateBound) {
-    personInput.addEventListener('change', updateStudentLoanEstimate);
-    personInput.dataset.studentLoanEstimateBound = 'true';
-  }
-  const personIdx = Number(personInput?.value || 0);
-  const rules = UK_STUDENT_LOAN_RULES[plan];
-  const salaries = (S.salaries || []).filter(sal => Number(sal.person || 0) === personIdx).sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
-  const salary = salaries.find(sal => sal.ongoing !== false) || salaries[0];
+  const personIdx = selectedDebtPersonForStudentForm();
+  const salary = getStudentLoanSalary(personIdx);
   const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
-  const annual = rules ? Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : 0;
-  const monthlyInput = document.getElementById('dMonthly');
-  if (monthlyInput) { monthlyInput.value = (annual / 12).toFixed(2); monthlyInput.readOnly = true; }
-  const help = document.getElementById('studentLoanPlanHelp');
-  if (help) help.textContent = salary ? `Based on ${fmt(gross)} gross annual salary: ${fmt(annual / 12)} per month at the ${fmt(rules.threshold)} threshold. This is an estimate; payroll uses pay-period rules.` : 'Add a salary for the selected person to estimate the payroll deduction. The Overview forecast will calculate it from salary.';
-}
-
-// Calculate student loan balance based on salary history and interest
-function calculateStudentLoanBalance(personIdx, studentLoanPlan, overrideBalance = null) {
-  if (!studentLoanPlan || studentLoanPlan === 'none') return 0;
-  if (overrideBalance !== null && overrideBalance >= 0) return overrideBalance;
-
-  // Get salary history for this person
-  const personSals = S.salaries.filter(s => (s.person || 0) === personIdx);
-  if (!personSals.length) return 0;
-
-  const rules = UK_STUDENT_LOAN_RULES[studentLoanPlan] || { threshold: 0, rate: 9 };
-  let balance = 0;
-
-  // Sum all repayments from salary history
-  personSals.forEach(sal => {
-    if (sal.studentLoan === studentLoanPlan || (sal.studentLoan === 'none' && !sal.studentLoan)) {
-      const gross = sal.gross || 0;
-      const repayment = gross > rules.threshold ? (gross - rules.threshold) * rules.rate / 100 : 0;
-
-      // Calculate interest accrual for months this salary was active
-      const startDate = sal.startDate ? new Date(sal.startDate) : new Date();
-      const endDate = sal.endDate && !sal.ongoing ? new Date(sal.endDate) : new Date();
-      const months = Math.max(1, Math.round((endDate - startDate) / (1000 * 60 * 60 * 24 * 30.5)));
-
-      // Simple accrual: interest accrues while balance exists
-      for (let i = 0; i < months; i++) {
-        balance = (balance - repayment) * (1 + rules.rate / 100 / 12);
-      }
-    }
-  });
-
-  return Math.max(0, balance);
-}
-
-function renderStudentLoanSection(personIdx) {
-  const personSals = S.salaries.filter(s => (s.person || 0) === personIdx);
-  if (!personSals.length) return '';
-
-  const latestSal = personSals[personSals.length - 1];
-  const plan = latestSal.studentLoan || 'none';
-  if (plan === 'none') return '';
-
-  const rules = UK_STUDENT_LOAN_RULES[plan];
-  const calcBalance = calculateStudentLoanBalance(personIdx, plan);
-
-  return `
-    <div class="form-box" style="background:var(--accent-dim);border:1px solid var(--accent);">
-      <h3>Student Loan (${plan})</h3>
-      <div class="grid-2col mb-16" style="gap:12px;">
-        <div>
-          <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;margin-bottom:4px;">Plan</div>
-          <div class="font-semibold" style="font-size:14px;">${plan.toUpperCase()}</div>
-          <div class="text-sm text-muted" style="margin-top:2px;">Threshold: £${fmt(rules.threshold)}</div>
-        </div>
-        <div>
-          <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;margin-bottom:4px;">Calculated Balance</div>
-          <div class="font-semibold" style="font-size:14px;color:var(--accent);">${fmt(calcBalance)}</div>
-          <div class="text-sm text-muted" style="margin-top:2px;">Based on salary history</div>
-        </div>
-      </div>
-
-      <div class="grid-2col-sm mb-16">
-        <div class="ff">
-          <label>Current balance (override)</label>
-          <input type="text" id="slBalance" placeholder="${calcBalance.toLocaleString('en-GB')}" oninput="formatMoney(this)"/>
-        </div>
-        <div class="ff">
-          <label>Interest rate</label>
-          <input type="number" id="slRate" value="${rules.rate}" step="0.1" min="0" max="15" style="background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:7px 10px;"/>
-          <span class="text-xs text-muted" style="position:absolute;margin-top:2px;">% per annum</span>
-        </div>
-      </div>
-
-      <div class="ff full-col mb-16">
-        <label>Notes</label>
-        <textarea id="slNotes" placeholder="e.g. Started repayments June 2022, on Plan 2..." style="background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:7px 10px;min-height:50px;"></textarea>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn btn-primary" onclick="saveStudentLoan(${personIdx},'${plan}')">Update student loan in debts</button>
-      </div>
-    </div>
-  `;
-}
-
-function saveStudentLoan(personIdx, plan) {
-  const overrideBalance = parseMoney(document.getElementById('slBalance').value) || null;
-  const finalBalance = overrideBalance !== null ? overrideBalance : calculateStudentLoanBalance(personIdx, plan);
-  const rate = parseFloat(document.getElementById('slRate').value) || 9;
-  const notes = document.getElementById('slNotes').value;
-
-  let slDebt = S.debts.find(d => d.type === 'Student' && (d.person || 0) === personIdx && !d.shared);
-
-  if (slDebt) {
-    slDebt.remaining = finalBalance;
-    slDebt.rate = rate;
-    slDebt.notes = notes;
-  } else {
-    S.debts.push({
-      name: `Student Loan (${plan})`,
-      type: 'Student',
-      total: finalBalance,
-      remaining: finalBalance,
-      monthly: 0,
-      rate: rate,
-      start: new Date().toISOString().split('T')[0],
-      end: null,
-      lender: 'UK Government',
-      notes: notes,
-      person: personIdx,
-      shared: false,
-      paymentType: 'automatic',
-      contributions: []
-    });
+  const rules = getStudentLoanRulesForIncome(plan, gross);
+  const monthlyEstimate = rules ? Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 / 12 : 0;
+  const rateInput = document.getElementById('dRate');
+  if (rateInput && rateInput.dataset.userEdited !== 'true' && rules) rateInput.value = rules.interestRate.toFixed(1);
+  const startInput = document.getElementById('dStart');
+  const writeoffInput = document.getElementById('dWriteoffDate');
+  if (writeoffInput && writeoffInput.dataset.userEdited !== 'true' && startInput?.value) {
+    writeoffInput.value = getEstimatedStudentLoanWriteoffDate(plan, startInput.value);
   }
-
-  save();
-  toast('Student loan updated');
-  renderDebts();
+  const startLabel = startInput?.closest('.ff')?.querySelector('label');
+  if (startLabel) startLabel.textContent = document.getElementById('dType')?.value === 'Student' ? 'First repayment date' : 'Start date';
+  const help = document.getElementById('studentLoanPlanHelp');
+  if (help) help.textContent = salary
+    ? `Estimated payroll deduction: ${fmt(monthlyEstimate)} per month from ${fmt(gross)} gross annual pay. Threshold ${fmt(rules.threshold)}; repayment rate ${rules.rate}%; current estimated interest ${rules.interestRate.toFixed(1)}% APR. Actual PAYE deductions use each pay period and may differ.`
+    : 'Choose the person with this loan and add their current salary to estimate payroll deductions. No fixed monthly repayment is assumed.';
 }
 
 // Collapsible detail toggling state cache
@@ -519,11 +465,14 @@ function renderDebts() {
   }
 
   const totOwed = debts.reduce((s, d) => s + (d.remaining ?? d.total ?? 0), 0);
-  const totMonthly = debts.reduce((s, d) => s + (d.monthly || 0), 0);
-  const estMonths = totMonthly > 0 ? Math.ceil(totOwed / totMonthly) : 0;
+  const totMonthly = debts.reduce((s, d) => s + (d.type === 'Student'
+    ? getStudentLoanMonthlyEstimate(d.person || 0, d.studentLoanPlan || 'plan1') : Number(d.monthly || 0)), 0);
+  const conventionalDebtOwed = debts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Number(d.remaining ?? d.total ?? 0), 0);
+  const conventionalDebtPayments = debts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Number(d.monthly || 0), 0);
+  const estMonths = conventionalDebtPayments > 0 ? Math.ceil(conventionalDebtOwed / conventionalDebtPayments) : 0;
   document.getElementById('debtSummaryCards').innerHTML = `
     <div class="stat-card sc-red"><div class="stat-label">Total owed</div><div class="stat-val neg val">${fmt(totOwed)}</div><div class="stat-sub">${debts.length} debt${debts.length !== 1 ? 's' : ''}</div></div>
-    <div class="stat-card sc-amber"><div class="stat-label">Monthly payments</div><div class="stat-val val">${fmt(totMonthly)}</div><div class="stat-sub">combined</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Monthly payments</div><div class="stat-val val">${fmt(totMonthly)}</div><div class="stat-sub">includes estimated salary-linked student loan deductions</div></div>
     <div class="stat-card sc-blue"><div class="stat-label">Est. payoff</div><div class="stat-val" style="font-size:20px;">${estMonths ? estMonths + ' months' : '—'}</div><div class="stat-sub">at current rate</div></div>`;
 
   const slSection = document.getElementById('studentLoanSection');
@@ -548,8 +497,11 @@ function renderDebts() {
     const original = d.total ?? remaining;
     const paid = Math.max(0, original - remaining);
     const paidPct = original > 0 ? Math.min((paid / original) * 100, 100) : 0;
-    const now = new Date(), end = d.end ? new Date(d.end) : null;
-    const monthsLeft = end ? Math.max(0, Math.round((end - now) / (1000 * 60 * 60 * 24 * 30.5))) : d.monthly > 0 ? Math.ceil(remaining / d.monthly) : null;
+    const now = new Date(), endDate = d.type === 'Student' ? (d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)) : d.end;
+    const end = endDate ? new Date(endDate) : null;
+    const monthsLeft = end ? Math.max(0, Math.round((end - now) / (1000 * 60 * 60 * 24 * 30.5))) : d.type !== 'Student' && d.monthly > 0 ? Math.ceil(remaining / d.monthly) : null;
+    const displayedMonthly = d.type === 'Student' ? getStudentLoanMonthlyEstimate(d.person || 0, d.studentLoanPlan || 'plan1') : Number(d.monthly || 0);
+    const displayedRate = d.type === 'Student' ? getStudentLoanInterestRateForDebt(d) : Number(d.rate || 0);
     
     let assignedTo = '';
     if (d.shared) {
@@ -589,7 +541,7 @@ function renderDebts() {
       <div class="flex-row-between" style="align-items:flex-start;margin-bottom:6px;">
         <div>
           <div class="debt-name">${d.name}</div>
-          <div class="debt-meta">${d.lender || d.type || 'Debt'} · ${d.rate || 0}% APR · ${assignedTo}</div>
+          <div class="debt-meta">${d.type === 'Student' ? `UK student loan · ${String(d.studentLoanPlan || 'plan1').toUpperCase()} · ${displayedRate.toFixed(1)}% current interest` : `${d.lender || d.type || 'Debt'} · ${d.rate || 0}% APR`} · ${assignedTo}</div>
         </div>
         <div class="flex-row gap-6">
           <span class="pill p-debt">${(d.type || 'other').toLowerCase().replace(/-/g, ' ')}</span>
@@ -602,10 +554,10 @@ function renderDebts() {
       <div class="text-sm text-muted" style="margin-bottom:4px;">of <span class="val">${fmt(original)}</span> original · ${paidPct.toFixed(0)}% paid</div>
       <div class="prog-outer"><div class="prog-fill" style="width:${paidPct.toFixed(1)}%;background:var(--green);"></div></div>
       <div class="debt-stats">
-        <div><div class="ds-lbl">Monthly</div><div class="ds-val val">${fmt(d.monthly || 0)} <span style="font-size:9px; font-weight:normal; color:var(--muted);">${d.paymentType === 'manual' ? '(Manual)' : '(Auto)'}</span></div></div>
-        <div><div class="ds-lbl">Months left</div><div class="ds-val">${monthsLeft ?? '—'}</div></div>
+        <div><div class="ds-lbl">${d.type === 'Student' ? 'Est. payroll' : 'Monthly'}</div><div class="ds-val val">${fmt(displayedMonthly)} <span style="font-size:9px; font-weight:normal; color:var(--muted);">${d.type === 'Student' ? '(Salary-linked)' : d.paymentType === 'manual' ? '(Manual)' : '(Auto)'}</span></div></div>
+        <div><div class="ds-lbl">${d.type === 'Student' ? 'Months to write-off' : 'Months left'}</div><div class="ds-val">${monthsLeft ?? '—'}</div></div>
         <div><div class="ds-lbl">Started</div><div class="ds-val">${fmtDate(d.start)}</div></div>
-        <div><div class="ds-lbl">End date</div><div class="ds-val">${fmtDate(d.end)}</div></div>
+        <div><div class="ds-lbl">${d.type === 'Student' ? 'Write-off date' : 'End date'}</div><div class="ds-val">${fmtDate(d.type === 'Student' ? (d.writeoffDate || d.end) : d.end)}</div></div>
       </div>
       ${d.notes ? `<div style="margin-top:8px; background:var(--surface2); border-radius:6px; padding:7px 10px;" class="text-sm text-muted2">📝 ${d.notes}</div>` : ''}
       
@@ -737,7 +689,7 @@ function deleteContribution(debtIndex, historyIndex) {
 }
 
 function addDebt() {
-  const name = (document.getElementById('dName').value || '').trim();
+  let name = (document.getElementById('dName').value || '').trim();
   const type = document.getElementById('dType').value;
   
   let shared = false;
@@ -763,16 +715,25 @@ function addDebt() {
   }
   
   const total = parseMoney(document.getElementById('dTotal').value) || 0;
-  const remaining = parseMoney(document.getElementById('dRemaining').value) || total;
-  const monthly = parseMoney(document.getElementById('dMonthly').value) || 0;
-  const rate = parseFloat(document.getElementById('dRate').value) || 0;
-  const start = document.getElementById('dStart').value;
-  const end = document.getElementById('dEnd').value;
-  const lender = (document.getElementById('dLender').value || '').trim();
-  const notes = document.getElementById('dNotes').value;
+  const enteredRemaining = parseMoney(document.getElementById('dRemaining').value);
+  const remaining = Number.isFinite(enteredRemaining) ? enteredRemaining : total;
   const studentLoanPlan = type === 'Student' ? document.getElementById('dStudentLoanPlan').value : null;
-  const paymentType = document.getElementById('dPaymentType').value;
+  const salary = type === 'Student' ? getStudentLoanSalary(person) : null;
+  const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
+  const defaultRules = studentLoanPlan ? getStudentLoanRulesForIncome(studentLoanPlan, gross) : null;
+  const rateInput = document.getElementById('dRate');
+  const enteredRate = parseFloat(rateInput?.value);
+  const hasStudentRateOverride = type === 'Student' && rateInput?.dataset.userEdited === 'true';
+  const monthly = type === 'Student' ? 0 : (parseMoney(document.getElementById('dMonthly').value) || 0);
+  const rate = type === 'Student' ? (hasStudentRateOverride && Number.isFinite(enteredRate) ? enteredRate : Number(defaultRules?.interestRate || 0)) : (enteredRate || 0);
+  const start = document.getElementById('dStart').value;
+  const end = type === 'Student' ? (document.getElementById('dWriteoffDate')?.value || getEstimatedStudentLoanWriteoffDate(studentLoanPlan, start)) : document.getElementById('dEnd').value;
+  const lender = type === 'Student' ? 'Student Loans Company' : (document.getElementById('dLender').value || '').trim();
+  const notes = document.getElementById('dNotes').value;
+  const paymentType = type === 'Student' ? 'payroll' : document.getElementById('dPaymentType').value;
   
+  if (type === 'Student' && shared) { toast('A student loan must be assigned to one person, not shared.'); return; }
+  if (type === 'Student' && !name) { name = `Student loan — ${studentLoanPlan.toUpperCase()}`; document.getElementById('dName').value = name; }
   if (!validateRequiredFields([
     'dName',
     { id: 'dTotal', type: 'money' },
@@ -793,6 +754,8 @@ function addDebt() {
     shared, 
     sharedPeople,
     studentLoanPlan,
+    studentLoanRateOverride: hasStudentRateOverride && Number.isFinite(enteredRate) ? enteredRate : null,
+    writeoffDate: type === 'Student' ? end : '',
     paymentType,
     contributions: []
   });
@@ -802,7 +765,7 @@ function addDebt() {
   renderDebts(); 
   renderOverview();
   
-  ['dName', 'dTotal', 'dRemaining', 'dMonthly', 'dRate', 'dStart', 'dEnd', 'dLender', 'dNotes'].forEach(id => {
+  ['dName', 'dTotal', 'dRemaining', 'dMonthly', 'dRate', 'dStart', 'dEnd', 'dWriteoffDate', 'dLender', 'dNotes'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -838,7 +801,12 @@ function openEditDebt(i) {
   const d = S.debts[i];
   
   let personSelectorHtml = '';
-  if (S.settings.personNames.length > 2) {
+  if (d.type === 'Student') {
+    personSelectorHtml = `
+      <div class="ff"><label>Assigned to</label><select id="ed-person" style="width:100%;">
+        ${S.settings.personNames.map((p, idx) => `<option value="${idx}" ${(d.person || 0) === idx ? 'selected' : ''}>${p}</option>`).join('')}
+      </select></div>`;
+  } else if (S.settings.personNames.length > 2) {
     const selectedPeople = d.shared ? (d.sharedPeople || []) : (d.person !== undefined ? [d.person] : [0]);
     personSelectorHtml = `
       <div class="ff full-col">
@@ -877,20 +845,22 @@ function openEditDebt(i) {
     </div>
   `;
 
+  const isStudentLoan = d.type === 'Student';
+  const studentPlanOptions = Object.keys(UK_STUDENT_LOAN_RULES).map(plan => `<option value="${plan}"${(d.studentLoanPlan || 'plan1') === plan ? ' selected' : ''}>${plan === 'postgrad' ? 'Postgraduate' : plan.toUpperCase()}</option>`).join('');
   document.getElementById('editDebtGrid').innerHTML = `
     <div class="ff"><label>Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
     <div class="ff"><label>Type</label>
-      <select id="ed-type" style="width:100%;">${['Loan', 'Mortgage', 'Credit-card', 'Student', 'Car', 'Other'].map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
+${isStudentLoan
+        ? '<select id="ed-type" style="width:100%;" disabled><option value="Student" selected>Student loan</option></select>'
+        : `<select id="ed-type" style="width:100%;">${['Loan', 'Mortgage', 'Credit-card', 'Car', 'Other'].map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`}
     </div>
     ${personSelectorHtml}
-    ${paymentTypeSelectorHtml}
-    <div class="ff money-field"><label>Original total</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff money-field"><label>Remaining</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>
-    <div class="ff"><label>Start date</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
-    <div class="ff"><label>End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div>
-    <div class="ff"><label>Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>
+    ${isStudentLoan ? `<div class="ff"><label>Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
+    <div class="ff money-field"><label>Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+    <div class="ff money-field"><label>Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+    ${isStudentLoan ? `<div class="ff"><label>Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label>Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
+    <div class="ff"><label>${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
+    ${isStudentLoan ? '' : `<div class="ff"><label>End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label>Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
     <div class="ff full-col"><label>Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
   document.getElementById('editDebtModal').classList.remove('hidden');
 }
@@ -902,15 +872,31 @@ function saveEditDebt() {
   d.type = document.getElementById('ed-type').value;
   d.total = parseMoney(document.getElementById('ed-total').value) || d.total;
   d.remaining = parseMoney(document.getElementById('ed-remaining').value) ?? d.remaining;
-  d.monthly = parseMoney(document.getElementById('ed-monthly').value) || 0;
-  d.rate = parseFloat(document.getElementById('ed-rate').value) || 0;
   d.start = document.getElementById('ed-start').value;
-  d.end = document.getElementById('ed-end').value;
-  d.lender = document.getElementById('ed-lender').value;
   d.notes = document.getElementById('ed-notes').value;
-  d.paymentType = document.getElementById('ed-paymentType').value;
+  if (d.type === 'Student') {
+    d.studentLoanPlan = document.getElementById('ed-studentPlan')?.value || d.studentLoanPlan || 'plan1';
+    const editedRate = document.getElementById('ed-rate')?.value ?? '';
+    d.studentLoanRateOverride = editedRate === '' ? null : Number(editedRate);
+    d.rate = Number.isFinite(d.studentLoanRateOverride) ? d.studentLoanRateOverride : getStudentLoanInterestRateForDebt(d);
+    d.writeoffDate = document.getElementById('ed-writeoff')?.value || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start);
+    d.end = d.writeoffDate;
+    d.monthly = 0;
+    d.paymentType = 'payroll';
+    d.lender = 'Student Loans Company';
+  } else {
+    d.monthly = parseMoney(document.getElementById('ed-monthly').value) || 0;
+    d.rate = parseFloat(document.getElementById('ed-rate').value) || 0;
+    d.end = document.getElementById('ed-end').value;
+    d.lender = document.getElementById('ed-lender').value;
+    d.paymentType = document.getElementById('ed-paymentType').value;
+  }
   
-  if (S.settings.personNames.length > 2) {
+  if (d.type === 'Student') {
+    d.shared = false;
+    d.person = parseInt(document.getElementById('ed-person')?.value, 10) || 0;
+    delete d.sharedPeople;
+  } else if (S.settings.personNames.length > 2) {
     const checkedCheckboxes = Array.from(document.querySelectorAll('.ed-person-cb:checked'));
     const checkedIndices = checkedCheckboxes.map(cb => parseInt(cb.value));
     if (checkedIndices.length > 1) {

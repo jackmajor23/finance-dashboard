@@ -2,7 +2,7 @@
 // JS: SALARY (UK tax calculation)
 // ═══════════════════════════════════════════════════
 
-function calcUKTax(gross, pensionPct, bonus) {
+function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
   const pensionAmt = gross * (pensionPct || 0) / 100;
   const taxable = Math.max(0, gross - pensionAmt); // simplified: ignoring salary sacrifice nuance
   const totalIncome = taxable + (bonus || 0);
@@ -21,8 +21,13 @@ function calcUKTax(gross, pensionPct, bonus) {
   if (totalIncome > ptAnnual) ni += Math.min(totalIncome, uelAnnual) - ptAnnual > 0 ? (Math.min(totalIncome, uelAnnual) - ptAnnual) * UK_TAX.ni.mainRate / 100 : 0;
   if (totalIncome > uelAnnual) ni += (totalIncome - uelAnnual) * UK_TAX.ni.upperRate / 100;
 
-  // Student loan (no longer calculated here - moved to debts page)
-  const slRepayment = 0;
+  // Student loan repayments are salary deductions, separate from ordinary debt instalments.
+  const plans = [...new Set((Array.isArray(studentLoanPlans) ? studentLoanPlans : [studentLoanPlans])
+    .filter(plan => plan && plan !== 'none'))];
+  const slRepayment = plans.reduce((sum, plan) => {
+    const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
+    return rules ? sum + Math.max(0, totalIncome - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : sum;
+  }, 0);
 
   const totalDeductions = incomeTax + ni + pensionAmt + slRepayment;
   const takeHome = totalIncome - totalDeductions;
@@ -307,7 +312,11 @@ function renderPersonSalary(el, personIdx) {
   const hasActiveSalary = !!activeSal;
   const sal = activeSal || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
-  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal);
+  const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
+    && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
+    .map(debt => debt.studentLoanPlan).filter(Boolean);
+  const studentLoanPlans = linkedStudentPlans.length ? linkedStudentPlans : (sal.studentLoan || 'none');
+  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, studentLoanPlans);
   const taxBand = getTaxBand(calc.totalIncome);
   const bonusBreakdown = getSalaryBonuses(sal).length > 1
     ? getSalaryBonuses(sal).map(b =>
