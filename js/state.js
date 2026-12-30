@@ -355,11 +355,32 @@ function toast(msg) {
 }
 
 /**
- * Close modal and reset editing state
+ * Open a standard modal overlay by ID.
+ * Kept alongside closeModal so page actions share one reliable controller.
+ * @param {string} id - Modal element ID
+ * @returns {boolean} Whether the modal was found and opened.
+ */
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return false;
+  modal.classList.remove('hidden');
+  const firstField = modal.querySelector('input:not([type="hidden"]), select, textarea');
+  if (firstField) {
+    const focus = () => firstField.focus({ preventScroll: true });
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
+    else focus();
+  }
+  return true;
+}
+
+/**
+ * Close modal and reset editing state.
  * @param {string} id - Modal element ID
  */
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  modal.classList.add('hidden');
   editingId = null;
   editingDebtIdx = null;
   editingSalaryIdx = null;

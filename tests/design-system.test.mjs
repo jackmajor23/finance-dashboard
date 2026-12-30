@@ -158,3 +158,33 @@ test('remaining UI fixes parse and expose the requested popup and validation beh
   assert.doesNotMatch(htmlSource, /onclick="closeVaultAuth\(\)">Close/);
   assert.doesNotMatch(htmlSource, /<details class="mobile-section-dropdown" open aria-label="Winnings history">/);
 });
+
+
+test('standard modal open helper exposes the add holding overlay', () => {
+  const stateSource = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  assert.match(stateSource, /function openModal\(id\)/);
+  assert.match(stateSource, /modal\.classList\.remove\('hidden'\)/);
+  assert.match(htmlSource, /onclick="openModal\('addHoldingModal'\)"/);
+  assert.match(investmentsSource(), /function quickAddHoldingFromModal\(\)/);
+});
+
+function investmentsSource() {
+  return readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+}
+
+
+test('property views avoid duplicate rental summaries and edit action rows', () => {
+  const properties = readFileSync(new URL('../js/properties.js', import.meta.url), 'utf8');
+  const settings = readFileSync(new URL('../js/settings.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const editStart = properties.indexOf('function openEditProperty(globalIdx)');
+  const editEnd = properties.indexOf('function saveEditProperty(globalIdx)', editStart);
+  const edit = properties.slice(editStart, editEnd);
+  assert.equal(edit.split('onclick="cancelEditProperty(${globalIdx})"').length - 1, 1);
+  assert.equal(edit.split('onclick="saveEditProperty(${globalIdx})"').length - 1, 1);
+  assert.doesNotMatch(properties, /property-rent-overview|totalRental > 0|property-content-actions/);
+  assert.match(settings, /cardGradientsEnabled/);
+  assert.match(htmlSource, /id="setCardGradientsEnabled"/);
+  assert.ok(css.includes('body.card-gradients-enabled'));
+  assert.ok(css.includes('body:not(.card-gradients-enabled)'));
+});

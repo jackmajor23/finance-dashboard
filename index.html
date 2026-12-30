@@ -1394,8 +1394,9 @@
           </div>
         </div>
         <div class="form-box appearance-settings"><h3>Appearance</h3>
-          <p class="settings-help">Choose the colours used in the dashboard gradient. Changes preview immediately and are saved with your settings.</p>
+          <p class="settings-help">Choose the dashboard gradient colours and whether summary cards use a softer gradient finish. Changes preview immediately and are saved with your settings.</p>
           <div class="gradient-setting-row"><label class="gradient-toggle" for="setGradientEnabled"><input type="checkbox" id="setGradientEnabled" onchange="previewDashboardGradient()" /> Use dashboard gradient</label><div class="gradient-preview" id="dashboardGradientPreview" aria-label="Gradient preview"></div></div>
+          <div class="gradient-setting-row"><label class="gradient-toggle" for="setCardGradientsEnabled"><input type="checkbox" id="setCardGradientsEnabled" onchange="previewCardGradientStyle()" /> Use gradient card backgrounds</label></div>
           <div class="form-grid gradient-colour-fields">
             <div class="ff"><label for="setGradientStart">Start colour</label><input type="color" id="setGradientStart" value="#153c2b" oninput="previewDashboardGradient()" /></div>
             <div class="ff"><label for="setGradientEnd">End colour</label><input type="color" id="setGradientEnd" value="#1b6041" oninput="previewDashboardGradient()" /></div>
