@@ -906,3 +906,15 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   #page-premium-bonds .page-header .flex-row-between { padding-right:48px; align-items:flex-start; }
   #page-premium-bonds .page-header .flex-row.gap-8 { justify-content:flex-start; }
 }
+
+#page-bills .form-disclosure > summary::after { content:'⌄'; flex:0 0 auto; font-size:17px; color:var(--muted2); transition:transform .16s ease; }
+#page-bills .form-disclosure[open] > summary::after { transform:rotate(180deg); }
+#page-bills .bill-split-details > summary { display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--muted2); }
+#page-bills .bill-split-details > summary::after { content:'⌄'; display:inline-block; font-size:14px; transition:transform .16s ease; }
+#page-bills .bill-split-details[open] > summary::after { transform:rotate(180deg); }
+#page-bills .bill-split-details > div { margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--surface2); color:var(--muted2); font-size:11px; }
+#page-bills .bills-ticker-wrapper .bills-upcoming-strip { background:transparent; }
+#page-premium-bonds .pb-summary { margin-bottom:16px; }
+#page-premium-bonds #pbHistorySection { margin:12px 0 20px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+#page-premium-bonds #pbHistorySection:empty { display:none; }
+#page-premium-bonds .page-header .flex-row.gap-8 .btn { min-height:40px; }
