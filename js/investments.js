@@ -435,6 +435,11 @@ function setSortCol(tab, col) {
 }
 
 // ─── Holdings rendering — All tab ────────────────────────────────
+function holdingAccountLabel(holding) {
+  const names = (holding.linkedAccountIds || []).map(id => S.accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean);
+  return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
+}
+
 function renderInvestments() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'all');
   const q = (document.getElementById('investmentsSearch') || {}).value || '';
@@ -457,7 +462,7 @@ function renderInvestments() {
     const plDisp = toDisplayCcy(pl);
     return `<tr>
       <td>
-        <span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}
+        <span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}
         ${h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${h.id}')">▸ thesis</button><div class="thesis-panel" id="th-${h.id}">${escHtml(h.thesis)}</div></div>` : ''}
       </td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
@@ -500,7 +505,7 @@ function renderStocksHoldings() {
     const liveTag = live ? `<span class="live-tag">live</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td>${h.wrapper ? `<span class="pill p-isa">${h.wrapper}</span>` : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
@@ -540,7 +545,7 @@ function renderCryptoHoldings() {
     const liveTag = live ? `<span class="live-tag">live</span>` : '';
     const liveUnit = live ? `<span class="live-tag">$${live.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>` : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toLocaleString() : '—'}</td>
       <td class="val">${liveUnit || '—'}</td>
@@ -573,7 +578,7 @@ function renderOtherHoldings() {
     const ret = pct(h.current, h.invested);
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="alt-asset-chip">${category}</span></td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${fmt(h.invested)}</td>
@@ -610,7 +615,7 @@ function renderClosed() {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
