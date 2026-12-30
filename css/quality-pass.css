@@ -788,3 +788,78 @@ body.form-modal-open { overflow:hidden; }
 #eventsTicker .events-ticker-amount { color:var(--text);font-weight:700;white-space:nowrap; }
 #eventsTicker .events-ticker-chip strong { color:#286342;font-size:10px;white-space:nowrap; }
 #eventsTicker .events-ticker-chip.is-urgent strong { color:#a56b1d; }
+
+
+/* Student loan balances are optional in the Overview debt headline. */
+#summarycards .debt-student-loan-toggle {
+  display:inline-flex;
+  align-items:center;
+  width:auto;
+  min-height:24px;
+  margin-top:4px;
+  padding:3px 8px;
+  border:1px solid var(--border2);
+  border-radius:7px;
+  background:rgba(255,255,255,.62);
+  color:var(--muted2);
+  font:inherit;
+  font-size:10px;
+  font-weight:650;
+  cursor:pointer;
+}
+#summarycards .debt-student-loan-toggle:hover { border-color:var(--accent);color:var(--accent); }
+
+/* Bills cards: denser grid and less vertical padding. */
+#page-bills #billsGridV2.bills-grid-v2 {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));
+  gap:10px;
+}
+#page-bills #billsGridV2 .bill-card-v2 {
+  min-width:0;
+  padding:12px!important;
+  border-radius:12px;
+}
+#page-bills #billsGridV2 .bill-card-v2 .bill-mark-paid-btn {
+  min-height:30px;
+  margin-top:7px;
+  padding:5px 9px;
+  font-size:10px;
+}
+
+/* The Bills Quick Add popover is viewport-positioned to avoid clipping by page containers. */
+#page-bills .bills-quick-add-dropdown { position:relative;z-index:1002; }
+#page-bills .bills-quick-add-dropdown[open] { z-index:1003; }
+#page-bills .bills-quick-add-dropdown .bills-quick-add-body {
+  position:fixed!important;
+  z-index:1004!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  inset:auto auto auto auto;
+  width:min(360px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:min(520px,calc(100vh - 24px))!important;
+  overflow:auto!important;
+  padding:12px!important;
+  background:var(--surface,#fff)!important;
+  border:1px solid var(--border2)!important;
+  border-radius:12px!important;
+  box-shadow:0 16px 42px rgba(20,30,25,.18)!important;
+}
+#page-bills .bills-quick-add-dropdown .bills-quick-add-body #billTemplates {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  min-width:0!important;
+}
+#page-bills .bills-quick-add-dropdown .bills-quick-add-body #billTemplates > button {
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:36px!important;
+  height:auto!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:480px) {
+  #page-bills #billsGridV2.bills-grid-v2 { grid-template-columns:minmax(0,1fr); }
+  #page-bills .bills-quick-add-dropdown .bills-quick-add-body #billTemplates { grid-template-columns:minmax(0,1fr)!important; }
+}
