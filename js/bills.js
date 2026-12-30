@@ -185,9 +185,16 @@ function _injectBillsCSS() {
     /* person tabs */
     .bills-person-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
 
-    .bills-quick-add-dropdown { margin:0 0 16px;padding:0 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
-    .bills-quick-add-dropdown > summary { padding:11px 2px;cursor:pointer;color:var(--text);font-size:12px;font-weight:650; }
+    .bills-quick-add-dropdown { margin:0;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.72);position:relative; }
+    .bills-quick-add-dropdown > summary { min-height:38px;display:flex;align-items:center;gap:7px;padding:0 2px;cursor:pointer;color:var(--muted2);font-size:12px;font-weight:650;list-style:none; }
+    .bills-quick-add-dropdown > summary::-webkit-details-marker { display:none; }
+    .bills-quick-add-dropdown > summary::after { content:'⌄';font-size:15px;color:var(--muted); }
+    .bills-quick-add-dropdown[open] { background:var(--surface);border-color:var(--border2); }
     .bills-quick-add-body { padding:0 0 12px; }
+    .bills-header-actions { display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-right:56px;flex:0 0 auto; }
+    .bills-header-quick-add { min-width:116px; }
+    .bills-header-quick-add .bills-quick-add-body { position:absolute;z-index:20;top:calc(100% + 7px);right:0;width:min(340px,calc(100vw - 40px));max-height:55vh;overflow:auto;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(20,42,29,.12); }
+    .bills-header-quick-add .bills-quick-add-body #billTemplates { display:flex;flex-wrap:wrap;gap:7px; }
 
     /* stat cards row */
     .bills-stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
@@ -451,7 +458,13 @@ function _buildBillsPageStructure(pageEl) {
           <h2>Bills</h2>
           <p>Track recurring payments, subscriptions & one-off expenses</p>
         </div>
-        <button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button>
+        <div class="bills-header-actions">
+          <details class="bills-quick-add-dropdown bills-header-quick-add">
+            <summary>Quick add</summary>
+            <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
+          </details>
+          <button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button>
+        </div>
       </div>`;
   } else {
     const h = document.createElement('div');
@@ -568,12 +581,6 @@ function _buildBillsPageStructure(pageEl) {
         <button class="btn btn-secondary" onclick="toggleAddBillForm()">Cancel</button>
       </div>
     </div>
-
-    <!-- Quick add: collapsed near the top so templates are easy to find without taking space. -->
-    <details class="bills-quick-add-dropdown">
-      <summary>Quick add</summary>
-      <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
-    </details>
 
     <!-- Stats -->
     <div id="billsStatsGrid" class="bills-stats-grid"></div>
