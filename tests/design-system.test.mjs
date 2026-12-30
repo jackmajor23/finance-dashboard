@@ -575,6 +575,6 @@ test('Investments All renderer displays valid and legacy holdings without one ma
   assert.match(elements.holdingsBody.innerHTML, /Crypto holding/);
   assert.match(elements.holdingsBody.innerHTML, /Cash account/);
   assert.equal(elements.allHoldingsBadge.textContent, '2');
-  assert.match(elements.holdingsBody.innerHTML, /<td class="notes-cell">7<\\/td>/);
+  assert.ok(elements.holdingsBody.innerHTML.includes('<td class="notes-cell">7</td>'));
   assert.match(elements.investmentStats.innerHTML, /Total invested/);
 });
