@@ -74,6 +74,17 @@ function renderGoalTemplates() {
   }
 }
 
+function toggleGoalForm() {
+  const form = document.getElementById('goalAddFormBox');
+  if (!form) return;
+  const opening = form.classList.contains('hidden');
+  form.classList.toggle('hidden', !opening);
+  if (opening) {
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('gName')?.focus({ preventScroll: true });
+  }
+}
+
 function applyGoalTemplate(name, target, monthly, emoji) {
   document.getElementById('gName').value = name;
   document.getElementById('gTarget').value = target;
