@@ -148,6 +148,8 @@ function renderAccounts() {
     const age = ageFor(index);
     const personAccounts = S.accounts.filter(a => Number(a.person || 0) === index);
     const existingTypes = [...new Set(personAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
+    const adultIsaKeys = ['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa', 'help-to-buy-isa'];
+    const adultSharedUsed = personAccounts.filter(a => adultIsaKeys.includes(a.type)).reduce((sum, account) => sum + Number(account.contrib || 0), 0);
     const ukResident = residencyList[index];
     let types = existingTypes;
     if (age !== null && ukResident === true) {
@@ -168,11 +170,15 @@ function renderAccounts() {
           const info = ISA_INFO[key];
           const matching = personAccounts.filter(a => a.type === key);
           const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
-          const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0 : info.limit;
-          const percentage = limit ? Math.min(used / limit * 100, 100) : 0;
+          const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
+          const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
+          const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
+            : adultIsaKeys.includes(key) ? Math.min(wrapperLimit, sharedAdultRemaining + used) : wrapperLimit;
+          const remaining = limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
+          const percentage = wrapperLimit ? Math.min(used / wrapperLimit * 100, 100) : 0;
           const allowanceNote = ['stocks-isa', 'cash-isa', 'innovative-isa'].includes(key)
-            ? 'Uses the shared £20,000 adult ISA allowance'
-            : key === 'lifetime-isa' ? '£4,000 yearly limit (part of the shared adult ISA allowance)'
+            ? `Shared adult ISA allowance: ${fmt(sharedAdultRemaining)} remaining across adult ISA types`
+            : key === 'lifetime-isa' ? `£4,000 yearly LISA cap; ${fmt(sharedAdultRemaining)} remains of the shared adult allowance`
             : key === 'junior-isa' ? '£9,000 yearly Junior ISA limit'
             : key === 'cash-isa' && age !== null && age < 18 ? 'Cash ISA available from age 16; Junior ISA remains available until 18'
             : 'Existing Help to Buy ISA (closed to new applications)';
@@ -181,7 +187,7 @@ function renderAccounts() {
             <div class="isa-name">${info.name}</div>
             <div class="isa-desc">${info.desc}</div>
             <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
-            <div class="isa-stats"><span class="val">${fmt(used)} contributed</span><strong class="val">${limit ? fmt(Math.max(0, limit - used)) + ' left' : 'No further contributions'}</strong></div>
+            <div class="isa-stats"><span class="val">${fmt(used)} contributed</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
             <p class="isa-allowance-note">${allowanceNote}</p>
             ${matching.length ? `<div class="text-sm text-muted2">${matching.map(a => a.name).join(' · ')}</div>` : '<div class="text-sm text-muted2">No account added yet</div>'}
           </div>`;
