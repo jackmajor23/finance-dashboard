@@ -103,7 +103,7 @@ test('account and ISA form saves preserve the entered values', () => {
   const start = accountSource.indexOf('function addAccount() {');
   const end = accountSource.indexOf('\n}\n\nfunction deleteAccount', start);
   assert.ok(start >= 0 && end > start);
-  const addAccount = vm.runInNewContext(accountSource.slice(start, end + 2) + '; addAccount;', {
+  const context = {
     S: { accounts: [] },
     ISA_INFO: { 'stocks-isa': { name: 'Stocks & Shares ISA', limit: 20000 } },
     isIsaType: type => type === 'stocks-isa',
@@ -118,7 +118,11 @@ test('account and ISA form saves preserve the entered values', () => {
       accCreditLimit: '', accInterestRate: '4.5', accOwner: '0'
     })[id] ?? '', focus: () => {} }) },
     Date
-  });
-  addAccount();
-  assert.equal(addAccount.toString().includes('S.accounts.push'), true);
+  };
+  vm.runInNewContext(accountSource.slice(start, end + 2), context);
+  context.addAccount();
+  assert.equal(context.S.accounts.length, 1);
+  assert.equal(context.S.accounts[0].type, 'stocks-isa');
+  assert.equal(context.S.accounts[0].balance, 12500);
+  assert.equal(context.S.accounts[0].contrib, 4000);
 });
