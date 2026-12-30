@@ -40,7 +40,9 @@ function renderPremiumBonds(){
     </div>`;
 
   const prizeDateInput = document.getElementById('pbWinDate');
-  if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const localToday = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+  if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = localToday;
   _renderPBHoldingForm();
   const historySection = document.getElementById('pbHistorySection');
   if (historySection) historySection.innerHTML = _buildPBHistoryList();
@@ -316,7 +318,9 @@ function deletePBHistoryEntry(idx){
 function addPBWin(){
   const tier    = parseInt(document.getElementById('pbWinTier').value) || 25;
   const dateInput = document.getElementById('pbWinDate');
-  const date = dateInput?.value || new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const localToday = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const date = dateInput?.value || localToday;
   const [year, month] = date.split('-').map(Number);
   const day = Number(date.slice(8, 10));
   const autoAdd = document.getElementById('pbAutoAdd').checked;
