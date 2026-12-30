@@ -690,7 +690,7 @@ function renderRentedPropertyCard(r, idx) {
 
 function renderAddRentedPropertyForm() {
   return `
-    <div class="card" style="margin-top:16px;display:flex;flex-direction:column;">
+    <div class="card" id="addRentedPropertyCard" style="margin-top:16px;display:flex;flex-direction:column;">
       <div class="card-header" style="justify-content:flex-end;">
         <button class="icon-btn del" onclick="toggleAddRentedPropertyForm()">✕</button>
       </div>

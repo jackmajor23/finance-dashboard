@@ -56,34 +56,46 @@ function renderOverview() {
 
   // ── Stat cards (now clickable) ────────────────────────────────────
   document.getElementById('summarycards').innerHTML = `
-    <div class="stat-card sc-accent clickable-card" data-modal="networth" style="cursor:pointer;">
-      <div class="stat-label">Net worth</div>
-      <div class="stat-val val">${fmt(netWorth)}</div>
-      <div class="stat-sub val">${H.length + A.length + (S.properties || []).length} assets tracked</div>
-      <div class="card-expand-hint">↗ breakdown</div>
+    <div class="stat-card sc-accent clickable-card" data-modal="networth" role="button" tabindex="0">
+      <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
+      <div class="stat-sub val">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View breakdown ↗</div>
     </div>
-    <div class="stat-card ${pl >= 0 ? 'sc-green' : 'sc-red'} clickable-card" data-modal="pl" style="cursor:pointer;">
-      <div class="stat-label">Unrealised P&amp;L</div>
-      <div class="stat-val ${cls(pl)} val">${fmtS(pl)}</div>
-      <div class="stat-sub ${cls(pl)} val">${fmtP(pct(totCur, totInv))}</div>
-      <div class="card-expand-hint">↗ by holding</div>
+    <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
+      <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
+      <div class="stat-sub">After regular bills and debt payments</div><div class="card-expand-hint">View assumptions ↗</div>
     </div>
-    <div class="stat-card sc-green clickable-card" data-modal="isa" style="cursor:pointer;">
-      <div class="stat-label">ISA holdings</div>
-      <div class="stat-val pos val">${fmt(isaTot)}</div>
-      <div class="stat-sub">tax-free wrapper</div>
-      <div class="card-expand-hint">↗ details</div>
+    <div class="stat-card sc-blue clickable-card" data-modal="isa" role="button" tabindex="0">
+      <div class="stat-label">Liquid assets</div><div class="stat-val val">${fmt(bankBal + pbBal)}</div>
+      <div class="stat-sub">Cash and Premium Bonds</div><div class="card-expand-hint">View details ↗</div>
     </div>
-    <div class="stat-card sc-blue clickable-card" data-modal="forecast" style="cursor:pointer;">
-      <div class="stat-label">Projected EOY net worth</div>
-      <div class="stat-val val">${fmt(forecast.projectedNetWorth)}</div>
-      <div class="stat-sub val">${fmt(forecast.predictedCashAssets)} predicted cash/assets</div>
-      <div class="card-expand-hint">↗ forecast inputs</div>
+    <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
+      <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
+      <div class="stat-sub">Outstanding balances</div><div class="card-expand-hint">View breakdown ↗</div>
     </div>`;
 
-  // Attach click handlers for modals
-  document.querySelectorAll('.clickable-card').forEach(card => {
-    card.addEventListener('click', () => _openStatModal(card.dataset.modal, { ...totals, isaTot, pl, forecast }));
+  let forecastPanel = document.getElementById('overviewForecastPanel');
+  if (!forecastPanel) {
+    forecastPanel = document.createElement('section');
+    forecastPanel.id = 'overviewForecastPanel';
+    forecastPanel.className = 'overview-forecast-panel';
+    document.getElementById('summarycards')?.insertAdjacentElement('afterend', forecastPanel);
+  }
+  forecastPanel.innerHTML = `
+    <div class="forecast-heading">
+      <div><span class="eyebrow">PLANNING OUTLOOK</span><h3>Year-end projection</h3><p>Based on recorded salary, recurring bills and debt repayments.</p></div>
+      <div class="forecast-total"><span>Projected net worth</span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
+    </div>
+    <div class="forecast-metrics">
+      <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
+      <div><span>Recurring bills / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
+      <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
+      <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
+    </div><p class="forecast-caveat">${forecast.assumptions}</p>`;
+
+  document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
+    const open = () => _openStatModal(card.dataset.modal, { ...totals, isaTot, pl, forecast });
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
   });
 
   _renderDonut();
@@ -106,7 +118,6 @@ function computeOverviewFinancials() {
   const pbAccountBal = accounts.filter(a => a.type === 'premium-bonds-acc').reduce((s, a) => s + Number(a.balance || 0), 0);
   const pbBal = Math.max(0, Number(S.premiumBonds?.amount || 0) - pbAccountBal);
   const propertyEquity = (S.properties || []).reduce((sum, p) => {
-    if (p.isRented) return sum;
     const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
     const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
     return sum + Math.max(0, value - mortgage);
@@ -117,39 +128,56 @@ function computeOverviewFinancials() {
 
 function computeFinancialForecast(totals) {
   const now = new Date();
-  const remainingMonths = Math.max(0, 12 - now.getMonth() - 1);
+  const remainingMonths = Math.max(0, 11 - now.getMonth());
   const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   const activeByPerson = new Map();
   (S.salaries || []).forEach(sal => {
-    const start = sal.startDate || '';
-    const end = sal.endDate || (sal.ongoing === false ? '' : '9999-12-31');
-    if ((start && start > today) || !end || end < today) return;
-    const key = sal.person || 0, previous = activeByPerson.get(key);
+    const startDate = sal.startDate || '';
+    const endDate = sal.endDate || (sal.ongoing === false ? '' : '9999-12-31');
+    if ((startDate && startDate > today) || !endDate || endDate < today) return;
+    const key = Number(sal.person || 0), previous = activeByPerson.get(key);
     if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
   });
-  const annualIncome = [...activeByPerson.values()].reduce((sum, sal) => sum + Number(sal.gross || 0) + Number(sal.bonus || 0), 0);
+
+  const taxConfig = typeof UK_TAX_NEXT !== 'undefined' ? UK_TAX_NEXT : {
+    personalAllowance: 12570, bands: [
+      { from: 12570, to: 50270, rate: 20 }, { from: 50270, to: 125140, rate: 40 }, { from: 125140, to: Infinity, rate: 45 }
+    ], ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
+  };
+  let annualTakeHome = 0, annualGrossIncome = 0;
+  [...activeByPerson.values()].forEach(sal => {
+    const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
+    annualGrossIncome += gross;
+    const allowance = Math.max(0, Number(taxConfig.personalAllowance || 12570) - Math.max(0, gross - 100000) / 2);
+    let incomeTax = 0;
+    (taxConfig.bands || []).forEach(band => {
+      const from = Math.max(allowance, Number(band.from || 0));
+      const to = Number.isFinite(Number(band.to)) ? Number(band.to) : gross;
+      incomeTax += Math.max(0, Math.min(gross, to) - from) * Number(band.rate || 0) / 100;
+    });
+    const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
+    const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
+    const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
+      + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
+    const pension = gross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
+  });
+
+  const monthlyIncome = annualTakeHome / 12;
   const monthlyBills = (S.bills || []).reduce((sum, bill) => {
-    const amount = Number(bill.amount || 0);
-    const factors = { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 1 / 3, annually: 1 / 12, yearly: 1 / 12, 'one-off': 0 };
+    const amount = Math.max(0, Number(bill.amount || 0));
+    const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
     return sum + amount * (factors[bill.occurrence || 'monthly'] ?? 1);
   }, 0);
-  const monthlyIncome = annualIncome / 12;
-  const txSavings = (S.transactions || []).reduce((sum, tx) => {
-    const type = String(tx.txtype || '').toLowerCase();
-    const amount = Number(tx.amount || 0);
-    if (type === 'income') return sum + amount;
-    if (type === 'payment' || type === 'withdrawal') return sum - amount;
-    return sum;
-  }, 0);
-  const inferredMonthlySavings = Math.max(0, monthlyIncome - monthlyBills);
-  const avgSavings = txSavings > 0 ? Math.max(txSavings / Math.max(1, Math.min(12, S.transactions.length)), inferredMonthlySavings) : inferredMonthlySavings;
-  const predictedCashAssets = totals.bankBal + totals.pbBal + Math.round(avgSavings * remainingMonths);
+  const monthlyDebtPayments = (S.debts || []).reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
+    + (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0);
+  const monthlySurplus = monthlyIncome - monthlyBills - monthlyDebtPayments;
+  const predictedCashAssets = totals.bankBal + totals.pbBal + Math.round(monthlySurplus * remainingMonths);
   return {
-    avgSavings,
-    monthlyIncome,
-    monthlyBills,
-    predictedCashAssets,
-    projectedNetWorth: Math.round(totals.netWorth + avgSavings * remainingMonths),
+    annualGrossIncome, monthlyIncome, monthlyBills, monthlyDebtPayments, monthlySurplus,
+    avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
+    projectedNetWorth: Math.round(totals.netWorth + monthlySurplus * remainingMonths),
+    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance and employee pension contributions. Excludes student loans, variable spending, rental income, tax relief differences and changes in rates or income.'
   };
 }
 
@@ -247,9 +275,11 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Predicted cash/assets value', value: f.predictedCashAssets, color: 'pos' });
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
     rows.push({ divider: true });
-    rows.push({ label: 'Average monthly savings run-rate', value: f.avgSavings, color: 'pos' });
-    rows.push({ label: 'Estimated monthly income', value: f.monthlyIncome, color: 'neu' });
-    rows.push({ label: 'Estimated monthly bills', value: -f.monthlyBills, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
+    rows.push({ label: 'Estimated take-home income', value: f.monthlyIncome, color: 'neu' });
+    rows.push({ label: 'Recurring monthly bills', value: -f.monthlyBills, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Debt and mortgage payments', value: -f.monthlyDebtPayments, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Assumptions', value: 0, color: 'neu', sub: f.assumptions });
   }
 
   // Build HTML

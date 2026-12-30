@@ -484,9 +484,14 @@ function _buildBillsPageStructure(pageEl) {
         <div class="ff"><label>Provider / Company</label><input type="text" id="billCompany" placeholder="e.g. Octopus Energy"/></div>
         <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
         <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
-        <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
-        <div class="ff"><label>Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
-        <div class="ff"><label>Individual shares (optional)</label><input type="text" id="billSplitAmounts" placeholder="60, 40"><span class="field-hint">Comma-separated amounts; must total the bill.</span></div>
+        <details class="form-disclosure full-col">
+          <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
+          <div class="form-grid">
+            <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
+            <div class="ff"><label>Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
+            <div class="ff"><label>Individual shares (optional)</label><input type="text" id="billSplitAmounts" placeholder="60, 40"><span class="field-hint">Comma-separated amounts; must total the bill.</span></div>
+          </div>
+        </details>
         <div class="ff"><label>Link to property</label>
           <select id="billProperty">
             <option value="">— none —</option>
@@ -617,9 +622,14 @@ function _buildBillsPageStructure(pageEl) {
             <div class="ff"><label>Provider / Company</label><input type="text" id="eb-company" placeholder="e.g. Octopus Energy"/></div>
             <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" oninput="formatMoney(this)"/><span class="currency">£</span></div>
             <div class="ff"><label>Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
-            <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
-            <div class="ff"><label>Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
-            <div class="ff"><label>Individual shares</label><input type="text" id="eb-split-amounts" placeholder="60, 40"></div>
+            <details class="form-disclosure full-col">
+              <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
+              <div class="form-grid">
+                <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
+                <div class="ff"><label>Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
+                <div class="ff"><label>Individual shares</label><input type="text" id="eb-split-amounts" placeholder="60, 40"></div>
+              </div>
+            </details>
             <div class="ff"><label>Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
             <div class="ff"><label>Payment mode</label>
               <select id="eb-paymode">
@@ -855,7 +865,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:6px;">
         <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(b.amount)}</span>
-        ${(b.splitAmounts || []).length ? `<span style="font-size:11px;color:var(--muted2);">· ${b.splitParticipants.map((name, i) => name + ': ' + fmtBillAmount(b.splitAmounts[i])).join(' · ')}</span>` : ((b.splitCount||1)>1 ? `<span style="font-size:11px;color:var(--muted2);">· ${fmtBillAmount(b.amount/(b.splitCount||1))} each (${b.splitCount} people)</span>` : '')}
+        ${(b.splitCount || 1) > 1 ? `<details class="bill-split-details"><summary>Split between ${b.splitCount} people</summary><div>${(b.splitAmounts || []).length ? b.splitParticipants.map((name, i) => name + ': ' + fmtBillAmount(b.splitAmounts[i])).join(' · ') : fmtBillAmount(b.amount/(b.splitCount||1)) + ' each'}</div></details>` : ''}
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
         ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>

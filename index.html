@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=consistency-2">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261230">
 </head>
 
 <body>
@@ -83,7 +84,7 @@
 
       <div class="sidebar-bottom"><div class="user-chip">
         <div class="user-avatar" id="userAvatar" aria-hidden="true">P</div><div class="user-info">
-          <div class="user-name" id="userName">Personal workspace</div><div class="user-sub" id="lastUpdated">Not saved yet</div>
+          <div class="user-name" id="userName">Personal workspace</div>
           <div class="user-sub vault-sync-state"><span class="vault-sync-indicator" aria-hidden="true"></span><span id="syncStatusBadge" role="status" aria-live="polite">Checking sync…</span></div>
           <div class="user-chip-actions"><button type="button" class="vault-auth-link" id="vaultAuthButton" onclick="openVaultAuth()">Sign in</button><button type="button" class="vault-auth-link" id="vaultBackupButton" onclick="vaultBackupLocal()" hidden>Back up</button></div>
         </div></div></div>
@@ -153,7 +154,7 @@
           </div>
         </div>
         <div class="card mb-16">
-          <div class="card-header"><span class="card-title">ISA allowances 2025/26</span></div>
+          <div class="card-header"><span class="card-title">ISA allowances 2026/27</span></div>
           <div class="isa-mini-grid" id="isaMiniGrid"></div>
         </div>
         <div class="chart-section">
@@ -176,7 +177,7 @@
           <div class="flex-row-between">
             <div>
               <h2>Accounts &amp; ISAs</h2>
-              <p>Bank accounts, ISA wrappers and savings · 2025/26 annual ISA allowance: <strong
+              <p>Bank accounts, ISA wrappers and savings · 2026/27 annual ISA allowance: <strong
                   class="pos">£20,000</strong></p>
             </div>
             <div class="flex-row gap-8 flex-wrap">
@@ -1380,7 +1381,7 @@
       <div class="page" id="page-tax">
         <div class="page-header">
           <h2>Tax summary</h2>
-          <p><span id="taxYearDisplay">2025/26</span> tax year · <span id="taxYearCountdown"
+          <p><span id="taxYearDisplay">2026/27</span> tax year · <span id="taxYearCountdown"
               style="font-variation-settings:'wght' 600;color:var(--accent);"></span> · guidance only — please consult a
             qualified professional</p>
         </div>
@@ -1447,76 +1448,6 @@
   <!-- ═══════════════════════════════════════════════════
      7. HTML MODALS
      ═══════════════════════════════════════════════════ -->
-
-  <!-- Edit holding modal -->
-  <div class="modal-overlay hidden" id="editModal">
-    <div class="modal">
-      <h3>Edit holding</h3>
-      <div class="form-grid" id="editFormGrid"></div>
-      <div class="modal-section">
-        <div class="modal-section-title">Mark as sold</div>
-        <div class="form-grid">
-          <div class="ff money-field"><label>Sell price / unit</label><input type="text" id="editSellPrice"
-              placeholder="200.00" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-          <div class="ff"><label>Sell date</label><input type="date" id="editSellDate" /></div>
-          <div class="ff money-field"><label>Total sold for</label><input type="text" id="editSellTotal"
-              placeholder="2,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button>
-        <button class="btn btn-danger" onclick="sellHolding()">Mark sold</button>
-        <button class="btn btn-primary" onclick="saveEditHolding()">Save changes</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add holding modal -->
-  <div class="modal-overlay hidden" id="addHoldingModal">
-    <div class="modal">
-      <h3>Add holding</h3>
-      <div class="form-grid">
-        <div class="ff"><label>Name</label><input type="text" id="hName" placeholder="e.g. Apple Inc." /></div>
-        <div class="ff"><label>Ticker (optional)</label><input type="text" id="hTicker" placeholder="AAPL" /></div>
-        <div class="ff"><label>Asset type</label>
-          <select id="hType">
-            <option value="stocks">Stock</option>
-            <option value="isa">ISA holding</option>
-            <option value="crypto">Crypto</option>
-            <option value="cash">Cash</option>
-            <option value="pension">Pension</option>
-            <option value="property">Property</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="ff money-field"><label>Amount invested</label><input type="text" id="hInvested" placeholder="1,000"
-            oninput="formatMoney(this)" /><span class="currency">£</span></div>
-        <div class="ff money-field"><label>Current value</label><input type="text" id="hCurrent" placeholder="1,200"
-            oninput="formatMoney(this)" /><span class="currency">£</span></div>
-        <div class="ff money-field"><label>Buy price / unit</label><input type="text" id="hBuyPrice"
-            placeholder="150.00" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-        <div class="ff"><label>Shares / units</label><input type="number" id="hShares" placeholder="10" step="any" />
-        </div>
-        <div class="ff"><label>Buy date</label><input type="date" id="hBuyDate" /></div>
-        <div class="ff"><label>Wrapper</label>
-          <select id="hWrapper">
-            <option value="">— none —</option>
-            <option value="stocks-isa">S&amp;S ISA</option>
-            <option value="cash-isa">Cash ISA</option>
-            <option value="lifetime-isa">Lifetime ISA</option>
-            <option value="pension">Pension/SIPP</option>
-            <option value="gia">GIA</option>
-          </select>
-        </div>
-        <div class="ff full-col"><label>Notes</label><textarea id="hNotes"
-            placeholder="e.g. Long-term hold, bought the dip…"></textarea></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>
-        <button class="btn btn-primary" onclick="addHolding()">Save holding</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Edit bill modal -->
   <div class="modal-overlay hidden" id="editBillModal">
@@ -1667,6 +1598,7 @@
   <script src="js/settings.js?v=privacy-gradient-4"></script>
   <script src="js/nav.js?v=mobile-nav-2"></script>
   <script src="js/init.js"></script>
+  <script src="js/form-modals.js?v=20261230"></script>
   <script type="module" src="core/enhancements.js?v=sync-review-1"></script>
   <script type="module" src="core/init.js?v=sync-review-1" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>

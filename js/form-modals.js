@@ -1,0 +1,75 @@
+/* Shared popup presentation for add forms that previously expanded inline. */
+(function () {
+  'use strict';
+  let active = null, observer = null;
+  function closeFormModal(syncToggle) {
+    if (!active) return;
+    const current = active; active = null;
+    if (observer) { observer.disconnect(); observer = null; }
+    if (current.target && current.placeholder && current.placeholder.parentNode) {
+      current.placeholder.parentNode.insertBefore(current.target, current.placeholder);
+      current.placeholder.remove(); current.target.classList.add('hidden');
+    } else if (current.target && current.target.isConnected) current.target.remove();
+    current.overlay.remove(); document.body.classList.remove('form-modal-open');
+    if (syncToggle && typeof current.onClose === 'function') current.onClose();
+    if (current.trigger && current.trigger.isConnected) current.trigger.focus({ preventScroll: true });
+  }
+  function openFormModal(target, title, onClose) {
+    if (!target || active) return;
+    const placeholder = document.createComment('form-modal-return');
+    target.parentNode.insertBefore(placeholder, target);
+    const overlay = document.createElement('div');
+    overlay.className = 'form-modal-overlay';
+    overlay.innerHTML = '<section class="form-modal-dialog" role="dialog" aria-modal="true" aria-label="Form dialog"><header class="form-modal-header"><h2></h2><button type="button" class="form-modal-close" aria-label="Close dialog">×</button></header><div class="form-modal-content"></div></section>';
+    overlay.querySelector('h2').textContent = title;
+    overlay.querySelector('.form-modal-content').appendChild(target);
+    target.classList.remove('hidden'); document.body.appendChild(overlay); document.body.classList.add('form-modal-open');
+    const trigger = document.activeElement; active = { target, placeholder, overlay, trigger, onClose };
+    const close = () => closeFormModal(true);
+    overlay.querySelector('.form-modal-close').addEventListener('click', close);
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+    observer = new MutationObserver(() => { if (active && (!target.isConnected || target.classList.contains('hidden'))) closeFormModal(false); });
+    observer.observe(target, { attributes: true, attributeFilter: ['class'] });
+    const first = target.querySelector('input:not([type=hidden]),select,textarea,button');
+    if (first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
+  }
+  function wrapToggle(name, targetId, title) {
+    const original = window[name];
+    if (typeof original !== 'function' || original.__modalWrapped) return;
+    const wrapped = function () {
+      const target = document.getElementById(targetId);
+      if (active && active.target === target) { closeFormModal(false); return original.apply(this, arguments); }
+      const result = original.apply(this, arguments);
+      const candidate = document.getElementById(targetId);
+      if (candidate && !candidate.classList.contains('hidden')) openFormModal(candidate, title, () => original.apply(this, []));
+      return result;
+    };
+    wrapped.__modalWrapped = true; window[name] = wrapped;
+  }
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && active) closeFormModal(true); });
+  wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
+  wrapToggle('toggleAddDebtForm', 'addDebtFormBox', 'Add debt');
+  wrapToggle('toggleSalaryAddForm', 'salaryAddForm', 'Add salary');
+  wrapToggle('toggleAddBillForm', 'addBillDrawer', 'Add bill');
+
+  const originalProperty = window.toggleAddPropertyForm;
+  if (typeof originalProperty === 'function' && !originalProperty.__modalWrapped) {
+    const wrapped = function () {
+      if (active?.target?.id === 'addPropertyCard') { closeFormModal(false); return originalProperty.apply(this, arguments); }
+      const result = originalProperty.apply(this, arguments), target = document.getElementById('addPropertyCard');
+      if (target) openFormModal(target, 'Add property', () => originalProperty.apply(this, []));
+      return result;
+    };
+    wrapped.__modalWrapped = true; window.toggleAddPropertyForm = wrapped;
+  }
+  const originalRented = window.toggleAddRentedPropertyForm;
+  if (typeof originalRented === 'function' && !originalRented.__modalWrapped) {
+    const wrapped = function () {
+      if (active?.target?.id === 'addRentedPropertyCard') { closeFormModal(false); return originalRented.apply(this, arguments); }
+      const result = originalRented.apply(this, arguments), target = document.getElementById('addRentedPropertyCard');
+      if (target) openFormModal(target, 'Add rental details', () => originalRented.apply(this, []));
+      return result;
+    };
+    wrapped.__modalWrapped = true; window.toggleAddRentedPropertyForm = wrapped;
+  }
+})();
