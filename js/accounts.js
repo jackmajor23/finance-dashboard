@@ -349,7 +349,7 @@ function addAccount() {
     const alreadyThisYear = existing.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
     const alreadyLifetime = existing.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0);
     if (alreadyThisYear + contrib > 2400 || alreadyLifetime + lifetimeContrib + contrib > 12000) {
-      toast('Help to Buy ISA contributions are limited to £200 per month, £2,400 over 12 months and £12,000 over the lifetime of the account.');
+      toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
       document.getElementById(alreadyThisYear + contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return;
     }
   }
