@@ -255,7 +255,7 @@ function getStudentLoanSalary(personIdx) {
   const today = new Date().toISOString().slice(0, 10);
   return (S.salaries || []).filter(sal => Number(sal.person || 0) === Number(personIdx || 0)
     && (!sal.startDate || sal.startDate <= today)
-    && (sal.ongoing !== false || !sal.endDate || sal.endDate >= today))
+    && (sal.ongoing !== false || (sal.endDate && sal.endDate >= today)))
     .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0] || null;
 }
 
@@ -783,7 +783,7 @@ function deleteContribution(debtIndex, historyIndex) {
 }
 
 function addDebt() {
-  const name = (document.getElementById('dName').value || '').trim();
+  let name = (document.getElementById('dName').value || '').trim();
   const type = document.getElementById('dType').value;
   
   let shared = false;
@@ -826,7 +826,7 @@ function addDebt() {
   const paymentType = type === 'Student' ? 'payroll' : document.getElementById('dPaymentType').value;
   
   if (type === 'Student' && shared) { toast('A student loan must be assigned to one person, not shared.'); return; }
-  if (type === 'Student' && !name) document.getElementById('dName').value = `Student loan — ${studentLoanPlan.toUpperCase()}`;
+  if (type === 'Student' && !name) { name = `Student loan — ${studentLoanPlan.toUpperCase()}`; document.getElementById('dName').value = name; }
   if (!validateRequiredFields([
     'dName',
     { id: 'dTotal', type: 'money' },
@@ -962,8 +962,9 @@ function saveEditDebt() {
   d.notes = document.getElementById('ed-notes').value;
   if (d.type === 'Student') {
     d.studentLoanPlan = document.getElementById('ed-studentPlan')?.value || d.studentLoanPlan || 'plan1';
-    d.studentLoanRateOverride = document.getElementById('ed-rate')?.value === '' ? null : Number(document.getElementById('ed-rate')?.value);
-    d.rate = d.studentLoanRateOverride ?? getStudentLoanInterestRateForDebt(d);
+    const editedRate = document.getElementById('ed-rate')?.value ?? '';
+    d.studentLoanRateOverride = editedRate === '' ? null : Number(editedRate);
+    d.rate = Number.isFinite(d.studentLoanRateOverride) ? d.studentLoanRateOverride : getStudentLoanInterestRateForDebt(d);
     d.writeoffDate = document.getElementById('ed-writeoff')?.value || '';
     d.end = d.writeoffDate;
     d.monthly = 0;
