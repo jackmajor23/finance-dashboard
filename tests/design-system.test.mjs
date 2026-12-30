@@ -579,3 +579,21 @@ test('Investments All renderer displays valid and legacy holdings without one ma
   assert.ok(elements.holdingsBody.innerHTML.includes('<td class="notes-cell">7</td>'));
   assert.match(elements.investmentStats.innerHTML, /Total invested/);
 });
+
+
+// Runtime dependency regressions: investments must not call missing FX helpers,
+// and the ES-module enhancement must explicitly import its split calculator.
+test('Investments defines its currency render helpers and does not call an unavailable FX fetcher', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  assert.match(investments, /function displayCcySymbol\(\)/);
+  assert.match(investments, /function toDisplayCcy\(value\)/);
+  assert.match(investments, /return displayCcy === 'USD' \? amount \* fxRate : amount/);
+  assert.doesNotMatch(investments, /\bfetchFxRate\s*\(/);
+  assert.match(investments, /function initInvestments\(\)[\s\S]*?fetchAllLivePrices\(\)/);
+});
+
+test('Cloud enhancement imports splitShares before exposing financeTools', () => {
+  const enhancement = readFileSync(new URL('../core/enhancements.js', import.meta.url), 'utf8');
+  assert.match(enhancement, /import \{[^}]*\bsplitShares\b[^}]*\} from '\.\/finance-utils\.js'/);
+  assert.match(enhancement, /window\.financeTools=\{[^}]*splitShares/);
+});
