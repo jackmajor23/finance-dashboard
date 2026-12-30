@@ -197,8 +197,9 @@ function renderAccounts() {
           const matching = personAccounts.filter(a => a.type === key);
           const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
           const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
-          const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0), 0) : 0;
+          const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.lifetimeContrib || 0)), 0) : 0;
           const helpToBuyLifetimeUsed = helpToBuyPriorLifetime + used;
+          const helpToBuyBalance = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0) : 0;
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
           const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
             : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyPriorLifetime))
@@ -220,8 +221,9 @@ function renderAccounts() {
             <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
             <div class="isa-stats"><span class="val">${fmt(used)} ${key === 'help-to-buy-isa' ? 'contributed this tax year' : 'contributed'}</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
             <p class="isa-allowance-note">${allowanceNote}</p>
-            ${key === 'help-to-buy-isa' ? `<p class="isa-allowance-note">Lifetime contributed: ${fmt(helpToBuyLifetimeUsed)} of £12,000. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
-            ${matching.length ? `<div class="text-sm text-muted2">${matching.map(a => a.name).join(' · ')}</div>` : '<div class="text-sm text-muted2">No account added yet</div>'}
+            ${key === 'help-to-buy-isa' ? `<p class="isa-allowance-note">Lifetime contributions recorded: <strong>${fmt(helpToBuyLifetimeUsed)}</strong> of £12,000. Lifetime contribution room: <strong>${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))}</strong>. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
+            ${matching.length ? `<div class="isa-linked-accounts"><div class="isa-linked-heading">Linked account${matching.length === 1 ? '' : 's'}</div>${matching.map(account => `<div class="isa-linked-account"><span class="isa-linked-name">${escHtml(account.name || info.name)}</span><span class="isa-linked-balance">Balance ${fmt(Number(account.balance || 0))}</span></div>`).join('')}${key === 'help-to-buy-isa' ? `<div class="isa-linked-total">Combined account balance: <strong>${fmt(helpToBuyBalance)}</strong></div>` : ''}</div>` : '<div class="text-sm text-muted2">No linked account added yet</div>'}
+            ${key === 'help-to-buy-isa' && helpToBuyBalance >= 12000 && helpToBuyLifetimeUsed < 12000 ? '<p class="isa-allowance-note isa-contribution-warning">Your account balance is at least £12,000, but the lifetime contribution tracker is below the limit. Balance can include interest or growth, so it is not treated as contributions paid in. Edit the account and enter previous contributions to reconcile the lifetime total.</p>' : ''}
           </div>`;
         }).join('') : '<div class="isa-empty-hint">No ISA types are currently shown. Add a date of birth in Settings to determine eligibility.</div>'}
       </section>`;
