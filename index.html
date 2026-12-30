@@ -1137,13 +1137,14 @@
               </select>
             </div>
             <div class="ff hidden" id="studentLoanPlanField"><label>Student loan plan</label>
-              <select id="dStudentLoanPlan">
+              <select id="dStudentLoanPlan" onchange="updateStudentLoanEstimate()">
                 <option value="plan1">Plan 1 (pre-2012)</option>
                 <option value="plan2">Plan 2 (2012–2023)</option>
                 <option value="plan4">Plan 4 (Scotland)</option>
                 <option value="plan5">Plan 5 (2023+)</option>
                 <option value="postgrad">Postgraduate</option>
               </select>
+              <p class="field-hint" id="studentLoanPlanHelp">Repayments are based on the selected plan and linked salary.</p>
             </div>
             <div id="addDebtPersonWrap" class="ff">
               <!-- Dynamically populated select or checkboxes -->
@@ -1159,7 +1160,7 @@
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff money-field"><label>Remaining balance</label><input type="text" id="dRemaining"
                 placeholder="6,500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff money-field"><label>Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
+            <div class="ff money-field"><label for="dMonthly">Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff"><label>Interest rate (%)</label><input type="number" id="dRate" placeholder="6.5%" step=".1"
                 min="0" /></div>

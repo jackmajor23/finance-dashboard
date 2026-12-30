@@ -255,12 +255,26 @@ function toggleStudentLoanPlanField() {
   const typeSelect = document.getElementById('dType');
   const studentLoanField = document.getElementById('studentLoanPlanField');
   if (!typeSelect || !studentLoanField) return;
+  const isStudent = typeSelect.value === 'Student';
+  studentLoanField.classList.toggle('hidden', !isStudent);
+  const monthlyLabel = document.querySelector('label[for="dMonthly"]') || document.getElementById('dMonthly')?.closest('.ff')?.querySelector('label');
+  if (monthlyLabel) monthlyLabel.textContent = isStudent ? 'Estimated payroll deduction / month' : 'Monthly payment';
+  if (isStudent) updateStudentLoanEstimate();
+  else { const monthlyInput = document.getElementById('dMonthly'); if (monthlyInput) monthlyInput.readOnly = false; }
+}
 
-  if (typeSelect.value === 'Student') {
-    studentLoanField.classList.remove('hidden');
-  } else {
-    studentLoanField.classList.add('hidden');
-  }
+function updateStudentLoanEstimate() {
+  const plan = document.getElementById('dStudentLoanPlan')?.value;
+  const personIdx = Number(document.getElementById('dPerson')?.value || 0);
+  const rules = UK_STUDENT_LOAN_RULES[plan];
+  const salaries = (S.salaries || []).filter(sal => Number(sal.person || 0) === personIdx).sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
+  const salary = salaries.find(sal => sal.ongoing !== false) || salaries[0];
+  const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
+  const annual = rules ? Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : 0;
+  const monthlyInput = document.getElementById('dMonthly');
+  if (monthlyInput) { monthlyInput.value = (annual / 12).toFixed(2); monthlyInput.readOnly = true; }
+  const help = document.getElementById('studentLoanPlanHelp');
+  if (help) help.textContent = salary ? `Based on ${fmt(gross)} gross annual salary: ${fmt(annual / 12)} per month at the ${fmt(rules.threshold)} threshold. This is an estimate; payroll uses pay-period rules.` : 'Add a salary for the selected person to estimate the payroll deduction. The Overview forecast will calculate it from salary.';
 }
 
 // Calculate student loan balance based on salary history and interest

@@ -147,12 +147,13 @@ function renderGoals() {
 
     // ── Linked account label ───────────────────────────
     let accountLabel = '';
-    if (g.linkedAccountId != null && S.accounts[g.linkedAccountId]) {
-      const acc = S.accounts[g.linkedAccountId];
-      accountLabel = `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--surface2);color:var(--muted2);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;">
-        🏦 ${acc.name}
-      </span>`;
-    }
+    const linkedFunding = Array.isArray(g.fundingAllocations) && g.fundingAllocations.length
+      ? g.fundingAllocations.filter(item => S.accounts[item.accountId])
+      : (g.linkedAccountId != null && S.accounts[g.linkedAccountId] ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
+    if (linkedFunding.length) accountLabel = linkedFunding.map(item => {
+      const acc = S.accounts[item.accountId];
+      return `<span class="goal-funding-chip">${acc.name}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
+    }).join('');
 
     // ── Schedule badge ────────────────────────────────
     // Shows exact £ delta. Redness scales with how far behind.

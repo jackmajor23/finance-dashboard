@@ -203,6 +203,14 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.match(overviewSource, /cash-forecast-svg/);
 });
 
+test('Student loan form estimates payroll deductions from selected plan and salary', () => {
+  const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+  assert.match(debts, /function updateStudentLoanEstimate/);
+  assert.match(debts, /UK_STUDENT_LOAN_RULES\[plan\]/);
+  assert.match(htmlSource, /id="studentLoanPlanHelp"/);
+  assert.match(htmlSource, /onchange="updateStudentLoanEstimate\(\)"/);
+});
+
 test('Goals support multiple editable per-account funding allocations in add and edit flows', () => {
   const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
   assert.match(htmlSource, /id="gFundingAllocations"/);
