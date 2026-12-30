@@ -662,7 +662,7 @@ test('salary take-home and generated income can deduct one or multiple student l
   const noLoan = calc(60000, 0, 0, 'none');
   const twoLoans = calc(60000, 0, 0, ['plan2', 'postgrad']);
   assert.ok(Math.abs(twoLoans.slRepayment - ((60000 - 29385) * 0.09 + (60000 - 21000) * 0.06)) < 1e-8);
-  assert.equal(noLoan.takeHome - twoLoans.takeHome, twoLoans.slRepayment);
+  assert.ok(Math.abs((noLoan.takeHome - twoLoans.takeHome) - twoLoans.slRepayment) < 1e-8);
   assert.match(transactions, /linkedStudentPlans/);
   assert.match(salary, /const plans = \[\.\.\.new Set/);
   assert.match(salary, /linkedStudentPlans/);
