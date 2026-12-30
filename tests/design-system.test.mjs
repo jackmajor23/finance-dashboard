@@ -353,6 +353,11 @@ test('Premium Bonds winnings history paginates to twenty results per page', () =
   assert.match(bonds, /function setPBWinsPage\(page\)/);
 });
 
+test('Premium Bonds summary cards follow the Overview green, green and blue palette', () => {
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\)/);
+});
+
 test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card/);
   assert.match(qualityCss, /#page-premium-bonds #pbHistorySection \{ padding-top:0!important/);

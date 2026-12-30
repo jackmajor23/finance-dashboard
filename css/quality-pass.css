@@ -503,6 +503,8 @@ body.form-modal-open { overflow:hidden; }
 #page-premium-bonds #pbSummary > .stat-card { background:linear-gradient(145deg,#fff 0%,rgba(226,245,235,.96) 100%)!important;border:1px solid rgba(90,135,108,.24)!important;box-shadow:0 8px 24px rgba(26,55,38,.075)!important;border-radius:15px!important; }
 #page-premium-bonds #pbSummary > .stat-card.sc-accent { background:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;border-color:#1d6244!important;color:#fff!important; }
 #page-premium-bonds #pbSummary > .stat-card.sc-accent :is(.stat-label,.stat-val,.stat-sub) { color:#fff!important; }
+#page-premium-bonds #pbSummary > .stat-card:nth-child(2) { background:linear-gradient(145deg,#fff,rgba(226,245,235,.96))!important;border-color:#d7e9dc!important; }
+#page-premium-bonds #pbSummary > .stat-card:nth-child(3) { background:linear-gradient(145deg,#fff,rgba(229,240,250,.97))!important;border-color:#dbe7ee!important; }
 .pb-pagination { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:11px; }
 .pb-pagination > div { display:flex;align-items:center;gap:10px; }
 #page-investments .table-toolbar { border-radius:14px 14px 0 0;overflow:hidden; }
@@ -528,7 +530,5 @@ body.form-modal-open { overflow:hidden; }
 .goal-funding-chip { display:inline-flex;align-items:center;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);font-size:11px;color:var(--muted2); }
 .freelance-form > label.ff { display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px;color:var(--muted2); }
 .freelance-form > label.ff input,.freelance-form > label.ff select { width:100%;min-width:0; }
-@media(max-width:520px){.goal-funding-row{grid-template-columns:minmax(0,1fr) auto}.goal-funding-row .money-field{grid-column:1}.goal-funding-row .icon-btn{grid-column:2;grid-row:1/3}}
-#accountsFormBox input[type="text"],#accountsFormBox input[type="number"] { }
-#page-investments .inline-ingest-row input[id$="Invested"],#page-investments .inline-ingest-row input[id$="Current"] { min-width:0; }
+@media(max-width:520px){.goal-funding-row{grid-template-columns:minmax(0,1fr) auto}.goal-funding-row .money-field{grid-column:1}.goal-funding-row .icon-btn{grid-column:2;grid-row:1/3}}#page-investments .inline-ingest-row input[id$="Invested"],#page-investments .inline-ingest-row input[id$="Current"] { min-width:0; }
 #page-investments .inv-table thead th:nth-child(3),#page-investments .inv-table thead th:nth-child(5),#page-investments .inv-table thead th:nth-child(6),#page-investments .inv-table thead th:nth-child(7) { white-space:nowrap; }
