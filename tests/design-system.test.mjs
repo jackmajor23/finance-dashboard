@@ -531,3 +531,50 @@ test('Premium Bonds amber card and forecast toggle use consistent requested styl
   assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
   assert.match(overview, /if \(arrow\) arrow\.textContent = '⌄'/);
 });
+
+test('Investments All renderer displays valid and legacy holdings without one malformed record blanking the table', () => {
+  const source = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const elements = {
+    'page-investments': { setAttribute(name, value) { this[name] = value; } },
+    investmentsSearch: { value: '' },
+    holdingsBody: { innerHTML: '' },
+    allHoldingsBadge: { textContent: '' },
+    investmentStats: { innerHTML: '', className: '' },
+  };
+  const context = {
+    window: {},
+    console: { error() {} },
+    document: {
+      getElementById: id => elements[id] || null,
+      querySelectorAll: () => [],
+    },
+    S: {
+      holdings: [
+        { id: 101, name: 'Index fund', ticker: 'VUSA.L', type: 'etf', invested: 1000, current: 1250, linkedAccountIds: 'legacy-string', thesis: 42, notes: 7 },
+        { id: 102, name: 'Crypto holding', type: 'crypto', invested: 500, current: 450, linkedAccountIds: ['cash-1'] },
+        null,
+      ],
+      accounts: [{ id: 'cash-1', name: 'Cash account' }],
+      dividends: [],
+    },
+    livePrices: {},
+    displayCcySymbol: () => '£',
+    toDisplayCcy: value => Number(value) || 0,
+    fmt2: value => Number(value).toFixed(2),
+    pct: (current, invested) => invested ? (current / invested - 1) * 100 : 0,
+    fmtP: value => `${Number(value).toFixed(2)}%`,
+    cls: value => value >= 0 ? 'pos' : 'neg',
+    fmtDate: value => value || '—',
+    tickerBadge: value => `<b>${value}</b>`,
+    pctBadge: value => `<i>${value}</i>`,
+    CUR: () => '£',
+    emptyRow: (cols, message) => `<tr><td colspan="${cols}">${message}</td></tr>`,
+  };
+  vm.runInNewContext(source + '\\nrenderInvestments();', context);
+  assert.match(elements.holdingsBody.innerHTML, /Index fund/);
+  assert.match(elements.holdingsBody.innerHTML, /Crypto holding/);
+  assert.match(elements.holdingsBody.innerHTML, /Cash account/);
+  assert.equal(elements.allHoldingsBadge.textContent, '2');
+  assert.match(elements.holdingsBody.innerHTML, /<td class="notes-cell">7<\\/td>/);
+  assert.match(elements.investmentStats.innerHTML, /Total invested/);
+});
