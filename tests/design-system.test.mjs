@@ -127,3 +127,34 @@ test('account and ISA form saves preserve the entered values', () => {
   assert.equal(context.S.accounts[0].balance, 12500);
   assert.equal(context.S.accounts[0].contrib, 4000);
 });
+
+
+test('remaining UI fixes parse and expose the requested popup and validation behaviours', () => {
+  const changedScripts = [
+    'js/overview.js', 'js/investments.js', 'js/accounts.js', 'js/settings.js',
+    'js/premium-bonds.js', 'js/salary.js', 'js/form-modals.js', 'js/properties.js', 'js/bills.js'
+  ];
+  for (const path of changedScripts) {
+    const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+    assert.doesNotThrow(() => new Function(source), path + ' should parse');
+  }
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const settings = readFileSync(new URL('../js/settings.js', import.meta.url), 'utf8');
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const modal = readFileSync(new URL('../js/form-modals.js', import.meta.url), 'utf8');
+  const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  assert.match(settings, /personDob/);
+  assert.match(settings, /personUkResident/);
+  assert.match(accounts, /age < 16/);
+  assert.match(accounts, /age < 18/);
+  assert.match(accounts, /age <= 39/);
+  assert.match(salary, /Save &amp; add another/);
+  assert.match(salary, /group\.jobTitle/);
+  assert.match(investments, /function quickAddHoldingFromModal/);
+  assert.match(modal, /window\.validateRequiredFields/);
+  assert.match(bonds, /_buildPBHistoryList\(\)/);
+  assert.match(htmlSource, /quickAddHoldingFromModal\(\)/);
+  assert.doesNotMatch(htmlSource, /onclick="closeVaultAuth\(\)">Close/);
+  assert.doesNotMatch(htmlSource, /<details class="mobile-section-dropdown" open aria-label="Winnings history">/);
+});
