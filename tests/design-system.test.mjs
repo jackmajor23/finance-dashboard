@@ -78,7 +78,7 @@ test('net worth includes owned rental property equity and avoids counting linked
 test('every sidebar destination has a matching page and render handler', () => {
   const destinations = [...htmlSource.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]);
   const pageIds = [...htmlSource.matchAll(/id="page-([^"]+)"/g)].map(match => match[1]);
-  const renderKeys = [...navSource.matchAll(/^\\s*'([^']+)'\\s*:/gm)].map(match => match[1]);
+  const renderKeys = [...navSource.matchAll(/^\s*'([^']+)'\s*:/gm)].map(match => match[1]);
   assert.deepEqual([...new Set(destinations)].sort(), [...new Set(pageIds)].sort());
   for (const page of destinations) assert.ok(renderKeys.includes(page), `Missing renderer for ${page}`);
 });
