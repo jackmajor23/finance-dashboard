@@ -333,10 +333,8 @@
         <div id="pbHistorySection"></div>
 
         <section class="pb-wins-section" aria-label="Winnings history">
-            <div class="flex-row-between mb-8">
-              <button class="icon-btn undo-btn" title="Undo last deletion" id="pbUndoBtn"
-                onclick="undoLastPBDelete()">↺</button>
-            </div>
+            <button class="icon-btn undo-btn pb-undo-btn" title="Undo last deletion" id="pbUndoBtn"
+              onclick="undoLastPBDelete()">↺</button>
 
             <!-- Filter bar — rendered by _renderPBWins() -->
             <div id="pbWinsFilterBar"></div>
@@ -1111,9 +1109,9 @@
 
       <!-- ─── PAGE: PENSION ─── -->
       <div class="page" id="page-pension">
-        <div class="page-header">
-          <h2>Pension</h2>
-          <p>Track pension pots and retirement planning</p>
+        <div class="page-header pension-page-header">
+          <div><h2>Pension</h2><p>Track pension pots and retirement planning</p></div>
+          <button type="button" class="btn btn-primary" id="pensionAddToggle" onclick="openPensionEditor()">＋ Add pension</button>
         </div>
         <div id="pensionContent"></div>
       </div>
@@ -1315,7 +1313,7 @@
         </div>
 
         <details class="tx-advanced-filter tx-amount-details">
-          <summary class="tx-filter-summary">＋ Filter by amount</summary>
+          <summary class="tx-filter-summary">Filter by amount</summary>
           <div class="tx-amount-filter">
             <span class="tx-amount-title">Amount</span>
             <label class="tx-amount-field"><span>Min £</span>
