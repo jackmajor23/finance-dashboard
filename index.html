@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
-  <link rel="stylesheet" href="css/experience.css?v=consistency-2">
+  <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1">
   <link rel="stylesheet" href="css/quality-pass.css?v=20261230">
 </head>
 
@@ -332,8 +332,7 @@
         <!-- Only populated when "Track history" mode is active and entries exist -->
         <div id="pbHistorySection"></div>
 
-        <details class="mobile-section-dropdown" open aria-label="Winnings history">
-          <div class="mobile-section-dropdown-body">
+        <section class="pb-wins-section" aria-label="Winnings history">
             <div class="flex-row-between mb-8">
               <button class="icon-btn undo-btn" title="Undo last deletion" id="pbUndoBtn"
                 onclick="undoLastPBDelete()">↺</button>
@@ -356,8 +355,7 @@
                 <tbody id="pbWinsBody"></tbody>
               </table>
             </div>
-          </div>
-        </details>
+        </section>
 
       </div><!-- /page-premium-bonds -->
 
@@ -889,17 +887,7 @@
           </div>
           <div class="modal-actions">
             <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>
-            <button class="btn btn-primary" onclick="
-        const n=document.getElementById('qhName').value.trim();
-        const t=(document.getElementById('qhTicker').value||'').trim().toUpperCase();
-        const ty=document.getElementById('qhType').value;
-        const inv=parseMoney(document.getElementById('qhInvested').value);
-        const cur=parseMoney(document.getElementById('qhCurrent').value);
-        const bd=document.getElementById('qhBuyDate').value;
-        if(!n||isNaN(inv)||isNaN(cur)){toast('Fill name, invested and current value.');return;}
-        S.holdings.push({id:Date.now(),name:n,ticker:t,type:ty,invested:inv,current:cur,buyDate:bd,notes:'',thesis:''});
-        save();closeModal('addHoldingModal');renderHoldings();renderPortfolioSnapshot();renderHeatmap();toast('Added '+n);
-      ">Add</button>
+            <button class="btn btn-primary" onclick="quickAddHoldingFromModal()">Add holding</button>
           </div>
         </div>
       </div>
@@ -1099,7 +1087,7 @@
           </div>
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" onclick="toggleSalaryAddForm()">Cancel</button>
-            <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another</button>
+            <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another role / salary change</button>
             <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
           </div>
           </div>
@@ -1558,7 +1546,6 @@
       </div>
       <p id="vaultAuthStatus" class="user-sub" role="status" aria-live="polite"></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="closeVaultAuth()">Close</button>
         <button type="button" class="btn btn-secondary" id="vaultSignUpButton" onclick="vaultSignUp()">Create account</button>
         <button type="button" class="btn btn-primary" id="vaultSignInButton" onclick="vaultSignIn()">Sign in</button>
       </div>
@@ -1573,13 +1560,13 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js"></script>
   <script src="js/state.js?v=privacy-gradient-4"></script>
-  <script src="js/overview.js?v=ui-refine-2"></script>
-  <script src="js/investments.js?v=ui-refine-2"></script>
-  <script src="js/accounts.js?v=ui-refine-2"></script>
-  <script src="js/properties.js"></script>
-  <script src="js/premium-bonds.js"></script>
-  <script src="js/salary.js?v=salary-refine-2"></script>
-  <script src="js/bills.js"></script>
+  <script src="js/overview.js?v=remaining-fixes-1"></script>
+  <script src="js/investments.js?v=remaining-fixes-1"></script>
+  <script src="js/accounts.js?v=remaining-fixes-1"></script>
+  <script src="js/properties.js?v=remaining-fixes-1"></script>
+  <script src="js/premium-bonds.js?v=remaining-fixes-1"></script>
+  <script src="js/salary.js?v=remaining-fixes-1"></script>
+  <script src="js/bills.js?v=remaining-fixes-1"></script>
   <script src="js/pension.js"></script>
   <script src="js/debts.js"></script>
   <script src="js/ux-enhancements.js?v=polish-1"></script>
@@ -1587,10 +1574,10 @@
   <script src="js/transactions.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/tax.js?v=ui-refine-2"></script>
-  <script src="js/settings.js?v=privacy-gradient-4"></script>
+  <script src="js/settings.js?v=remaining-fixes-1"></script>
   <script src="js/nav.js?v=mobile-nav-2"></script>
   <script src="js/init.js"></script>
-  <script src="js/form-modals.js?v=20261230"></script>
+  <script src="js/form-modals.js?v=remaining-fixes-1"></script>
   <script type="module" src="core/enhancements.js?v=sync-review-1"></script>
   <script type="module" src="core/init.js?v=sync-review-1" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>

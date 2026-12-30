@@ -515,6 +515,8 @@ function addSalary(keepOpen = false) {
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
   if (!employer) { window.setFormFieldError?.('salEmployer', 'Enter an employer or organisation.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!gross) { window.setFormFieldError?.('salGross', 'Enter a gross annual salary.'); toast('Please complete the highlighted salary fields.'); return; }
+  if (!startDate) { window.setFormFieldError?.('salStartDate', 'Choose when this role or salary takes effect.'); toast('Please complete the highlighted salary fields.'); return; }
+  if (!ongoing && !endDate) { window.setFormFieldError?.('salEndDate', 'Enter an end date or mark this role as ongoing.'); toast('Please complete the highlighted salary fields.'); return; }
   if (payDay === 'custom' && !payDayCustom) { window.setFormFieldError?.('salPayDayCustom', 'Enter a day between 1 and 31.'); toast('Check the highlighted pay day field.'); return; }
   S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
   selectedPerks = [];
@@ -714,18 +716,18 @@ function renderSalaryTimeline(el, personIdx) {
 
   if (!personSals.length) return '';
   const grouped = [];
-  let currentGroup = { employer: null, salaries: [] };
+  let currentGroup = { employer: null, jobTitle: null, salaries: [] };
   const maxSalary = Math.max(...personSals.map(s => Number(s.gross || 0)), 1);
 
   personSals.forEach(sal => {
-    if (sal.employer === currentGroup.employer) {
+    if (sal.employer === currentGroup.employer && (sal.jobTitle || '') === (currentGroup.jobTitle || '')) {
       currentGroup.salaries.push(sal);
     } else {
-      if (currentGroup.employer) grouped.push(currentGroup);
-      currentGroup = { employer: sal.employer, salaries: [sal] };
+      if (currentGroup.salaries.length) grouped.push(currentGroup);
+      currentGroup = { employer: sal.employer, jobTitle: sal.jobTitle || '', salaries: [sal] };
     }
   });
-  if (currentGroup.employer) grouped.push(currentGroup);
+  if (currentGroup.salaries.length) grouped.push(currentGroup);
 
   return `<div class="salary-timeline-v2">
     ${grouped.map((group, idx) => {
@@ -749,6 +751,7 @@ function renderSalaryTimeline(el, personIdx) {
           <div class="salary-timeline-head">
             <div>
               <h4>${escSalaryText(group.employer || 'Unknown employer')}</h4>
+              ${group.jobTitle ? `<div class="salary-timeline-role">${escSalaryText(group.jobTitle)}</div>` : ''}
               <p>${fmtDate(first.startDate)} - ${latest.ongoing !== false ? 'Now' : fmtDate(latest.endDate)} · ${duration}</p>
             </div>
             <div class="salary-timeline-current">

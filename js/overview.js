@@ -3,20 +3,25 @@
 // ═══════════════════════════════════════════════════
 
 function renderOverview() {
+  try {
   const now = new Date();
   const hr = now.getHours();
-  const name = S.settings.name;
+  const name = S.settings?.name || '';
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-  document.getElementById('overviewGreeting').textContent = name ? `${greet}, ${name}` : 'Overview';
-  document.getElementById('overviewDate').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const greetingEl = document.getElementById('overviewGreeting');
+  if (greetingEl) greetingEl.textContent = name ? `${greet}, ${name}` : 'Overview';
+  const dateEl = document.getElementById('overviewDate');
+  if (dateEl) dateEl.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sidebarTitle = document.getElementById('sidebarTitle');
   if (sidebarTitle) sidebarTitle.textContent = S.settings.title || 'Financial Tracker';
 
-  const H = S.holdings, A = S.accounts;
+  const H = Array.isArray(S.holdings) ? S.holdings : [];
+  const A = Array.isArray(S.accounts) ? S.accounts : [];
+  S.netWorthHistory = Array.isArray(S.netWorthHistory) ? S.netWorthHistory : [];
   const totals = computeOverviewFinancials();
   const { totInv, totCur, bankBal, creditCardBal, pbBal, propertyEquity, debtTot, netWorth } = totals;
   const pl = totCur - totInv;
-  const isaTot = A.filter(a => a.type.includes('isa')).reduce((s, a) => s + a.balance, 0);
+  const isaTot = A.filter(a => String(a.type || '').includes('isa')).reduce((s, a) => s + Number(a.balance || 0), 0);
   const forecast = computeFinancialForecast(totals);
 
   // Snapshot net worth history (once per day)
@@ -38,7 +43,7 @@ function renderOverview() {
     const pctChange = monthAgo.value ? ((diff / monthAgo.value) * 100).toFixed(1) : 0;
     const sign = diff >= 0 ? '+' : '';
     const col = diff >= 0 ? 'var(--green, #0a8f5c)' : 'var(--red, #cc3333)';
-    nwChangeHTML = `<div id="nwChangeCallout" style="
+    nwChangeHTML = `<div class="nw-change-callout" style="
       display:inline-flex;align-items:center;gap:8px;
       padding:7px 14px;border-radius:20px;
       background:${diff >= 0 ? 'rgba(10,143,92,.09)' : 'rgba(204,51,51,.09)'};
@@ -56,9 +61,11 @@ function renderOverview() {
   _renderEventsTicker(now);
 
   // ── Stat cards (now clickable) ────────────────────────────────────
-  document.getElementById('summarycards').setAttribute('aria-busy', 'false');
-  document.getElementById('summarycards').removeAttribute('aria-label');
-  document.getElementById('summarycards').innerHTML = `
+  const summaryCards = document.getElementById('summarycards');
+  if (summaryCards) {
+    summaryCards.setAttribute('aria-busy', 'false');
+    summaryCards.removeAttribute('aria-label');
+    summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="networth" role="button" tabindex="0">
       <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
       <div class="stat-sub val">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View breakdown ↗</div>
@@ -75,15 +82,16 @@ function renderOverview() {
       <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
       <div class="stat-sub">Outstanding balances</div><div class="card-expand-hint">View breakdown ↗</div>
     </div>`;
+  }
 
   let forecastPanel = document.getElementById('overviewForecastPanel');
   if (!forecastPanel) {
     forecastPanel = document.createElement('section');
     forecastPanel.id = 'overviewForecastPanel';
     forecastPanel.className = 'overview-forecast-panel';
-    document.getElementById('summarycards')?.insertAdjacentElement('afterend', forecastPanel);
+    summaryCards?.insertAdjacentElement('afterend', forecastPanel);
   }
-  forecastPanel.innerHTML = `
+  if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
       <div><span class="eyebrow">PLANNING OUTLOOK</span><h3>Calendar year-end projection</h3><p>Based on recorded salary, recurring bills and debt repayments.</p></div>
       <div class="forecast-total"><span>Projected net worth</span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
@@ -101,13 +109,24 @@ function renderOverview() {
     card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
   });
 
-  _renderDonut();
-  _renderBar();
-  _renderNWChart();
-  _renderGoalRings();
-  _renderISAMini();
-  _renderAllocationChart();
-  _renderMonthlyCashFlow();
+  // Keep the financial summary visible even if an optional chart cannot render.
+  [['_renderDonut', _renderDonut], ['_renderBar', _renderBar], ['_renderNWChart', _renderNWChart],
+   ['_renderGoalRings', _renderGoalRings], ['_renderISAMini', _renderISAMini],
+   ['_renderAllocationChart', _renderAllocationChart], ['_renderMonthlyCashFlow', _renderMonthlyCashFlow]]
+    .forEach(([label, render]) => { try { render(); } catch (error) { console.warn(`Overview ${label} skipped:`, error); } });
+  } catch (error) {
+    console.error('Overview rendering failed:', error);
+    const summary = document.getElementById('summarycards');
+    if (summary) {
+      try {
+        const totals = computeOverviewFinancials();
+        summary.innerHTML = `<div class="stat-card sc-accent"><div class="stat-label">Net worth</div><div class="stat-val val">${fmt(totals.netWorth)}</div><div class="stat-sub">Overview summary restored</div></div>`;
+        summary.setAttribute('aria-busy', 'false');
+      } catch (fallbackError) {
+        summary.innerHTML = '<div class="empty-state"><strong>Overview is temporarily unavailable</strong><p>Refresh the page. Your saved financial data has not been changed.</p></div>';
+      }
+    }
+  }
 }
 
 function computeOverviewFinancials() {
@@ -218,7 +237,7 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -a.balance, color: 'neg' });
     });
     // ISAs
-    S.accounts.filter(a => a.type.includes('isa')).forEach(a => {
+    (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: a.balance, color: 'pos' });
     });
     // Premium Bonds
@@ -483,6 +502,7 @@ function _renderMonthlyCashFlow() {
   const income = months.map(m => Math.round(m.income));
   const expense = months.map(m => Math.round(m.expense));
 
+  if (typeof Chart === 'undefined') return;
   cashFlowChart = new Chart(el, {
     type: 'bar',
     data: {
@@ -523,6 +543,7 @@ function _renderAllocationChart() {
 
   const total = Object.values(groups).reduce((s, v) => s + v, 0);
   if (!total) { el.style.display = 'none'; return; }
+  if (typeof Chart === 'undefined') return;
 
   const types = [...new Set([...Object.keys(groups), ...Object.keys(targets)])];
   const actual = types.map(t => total ? ((groups[t] || 0) / total * 100) : 0);
@@ -675,14 +696,16 @@ function _renderDonut() {
   if (S.premiumBonds.amount) groups['premium bonds'] = (groups['premium bonds'] || 0) + S.premiumBonds.amount;
   const labels = Object.keys(groups), data = labels.map(l => groups[l]), colors = labels.map(l => TC[l] || '#888');
   const total = data.reduce((s, v) => s + v, 0);
-  document.getElementById('donutCenterVal').textContent = fmt(total);
-  document.getElementById('donutLegend').innerHTML = labels.map((l, i) => `
+  const centerEl = document.getElementById('donutCenterVal');
+  const legendEl = document.getElementById('donutLegend');
+  if (centerEl) centerEl.textContent = fmt(total);
+  if (legendEl) legendEl.innerHTML = labels.map((l, i) => `
     <div class="legend-row">
       <div class="legend-left"><div class="legend-dot" style="background:${colors[i]}"></div><span class="legend-name">${l.charAt(0).toUpperCase() + l.slice(1)}</span></div>
       <span class="legend-val val">${fmt(groups[l])}</span>
     </div>`).join('');
   if (donutChart && typeof donutChart.destroy === 'function') donutChart.destroy();
-  if (!labels.length) return;
+  if (!labels.length || typeof Chart === 'undefined' || !document.getElementById('donutChart')) return;
   donutChart = new Chart(document.getElementById('donutChart'), {
     type: 'doughnut',
     data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
@@ -696,8 +719,8 @@ function _renderDonut() {
 function _renderBar() {
   if (barChart && typeof barChart.destroy === 'function') barChart.destroy();
   const H = [...S.holdings].sort((a, b) => (b.current - b.invested) - (a.current - a.invested));
-  if (!H.length) return;
-  const labels = H.map(h => h.ticker || h.name.substring(0, 8));
+  if (!H.length || typeof Chart === 'undefined' || !document.getElementById('barChart')) return;
+  const labels = H.map(h => h.ticker || String(h.name || 'Holding').substring(0, 8));
   const pls = H.map(h => Math.round(h.current - h.invested));
   barChart = new Chart(document.getElementById('barChart'), {
     type: 'bar',
@@ -717,7 +740,7 @@ function _renderNWChart() {
   if (nwChart && typeof nwChart.destroy === 'function') nwChart.destroy();
 
   const all = S.netWorthHistory || [];
-  if (all.length < 2) {
+  if (all.length < 2 || typeof Chart === 'undefined' || !document.getElementById('nwChart')) {
     const el = document.getElementById('nwSub');
     if (el) el.textContent = 'building history…';
     return;
@@ -824,6 +847,7 @@ function _renderNWChart() {
 
 function _renderGoalRings() {
   const el = document.getElementById('goalsRings');
+  if (!el) return;
   if (!S.goals.length) { el.innerHTML = '<div class="empty"><div class="ei">◐</div><p>No goals yet.</p></div>'; return; }
   const COLS = ['#034694', '#0a8f5c', '#1d6fca', '#b87309', '#b03070', '#0b7a6e'];
   const R = 36, C = 2 * Math.PI * R, SZ = 90;
@@ -842,8 +866,9 @@ function _renderGoalRings() {
 }
 
 function _renderISAMini() {
-  const relevant = S.accounts.filter(a => ISA_INFO[a.type]);
+  const relevant = (S.accounts || []).filter(a => ISA_INFO[a.type]);
   const el = document.getElementById('isaMiniGrid');
+  if (!el) return;
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added yet. Add them in Accounts &amp; ISAs.</div>'; return; }
   el.innerHTML = relevant.map(a => {
     const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);

@@ -131,27 +131,73 @@ function renderAccounts() {
   // Sync premium bonds to account
   syncPremiumBondsToAccount();
 
-  // ISA tracker: show only wrapper types held by the selected person.
+  // ISA tracker: use each person's date of birth to show only age-relevant wrappers.
   const el = document.getElementById('isaTracker');
   const householdView = currentAccountsPersonIdx >= S.settings.personNames.length;
-  const relevantAccounts = S.accounts.filter(a => householdView || Number(a.person || 0) === currentAccountsPersonIdx);
-  const relevantIsaTypes = [...new Set(relevantAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
-  if (el) el.innerHTML = relevantIsaTypes.map(key => {
-    const info = ISA_INFO[key];
-    const matching = relevantAccounts.filter(a => a.type === key);
-    const used = Math.min(matching.reduce((s, a) => s + (a.contrib || 0), 0), info.limit);
-    const p = Math.min((used / info.limit) * 100, 100);
-    return `<div class="isa-card">
-      <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">ISA type</div>
-      <div class="isa-name">${info.name}</div>
-      <div class="isa-desc">${info.desc}</div>
-      <div class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
-      <div class="isa-stats">
-        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span>
-        <span class="text-muted"><span class="val">${fmt(info.limit - used)}</span> of <span class="val">${fmt(info.limit)}</span> left</span>
-      </div>
-    </div>`;
-  }).join('') || '<div class="text-muted" style="padding:12px 0;font-size:12px;">No ISA wrappers recorded for this person yet. Add an ISA account to see its allowance tracker.</div>';
+  const dobList = Array.isArray(S.settings.personDob) ? S.settings.personDob : [];
+  const residencyList = Array.isArray(S.settings.personUkResident) ? S.settings.personUkResident : [];
+  const ageFor = index => {
+    const dob = dobList[index];
+    if (!dob) return null;
+    const birth = new Date(dob + 'T00:00:00');
+    if (Number.isNaN(birth.getTime())) return null;
+    const now = new Date();
+    return now.getFullYear() - birth.getFullYear() - (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate()) ? 1 : 0);
+  };
+  const renderPersonIsa = index => {
+    const age = ageFor(index);
+    const personAccounts = S.accounts.filter(a => Number(a.person || 0) === index);
+    const existingTypes = [...new Set(personAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
+    const adultIsaKeys = ['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa', 'help-to-buy-isa'];
+    const adultSharedUsed = personAccounts.filter(a => adultIsaKeys.includes(a.type)).reduce((sum, account) => sum + Number(account.contrib || 0), 0);
+    const ukResident = residencyList[index];
+    let types = existingTypes;
+    if (age !== null && ukResident === true) {
+      if (age < 16) types = ['junior-isa', ...existingTypes.filter(t => t === 'junior-isa')];
+      else if (age < 18) types = ['junior-isa', 'cash-isa', ...existingTypes.filter(t => t === 'junior-isa' || t === 'cash-isa')];
+      else {
+        types = ['stocks-isa', 'cash-isa', 'innovative-isa'];
+        if (age <= 39 || existingTypes.includes('lifetime-isa')) types.push('lifetime-isa');
+        if (existingTypes.includes('help-to-buy-isa')) types.push('help-to-buy-isa');
+      }
+      types = [...new Set(types)];
+    }
+    return `
+      <section class="isa-person-group">
+        ${householdView ? `<h4>${S.settings.personNames[index]}</h4>` : ''}
+        ${age === null ? '<p class="isa-profile-hint">Add this person’s date of birth and confirm UK tax residency in Settings → Manage people to personalise eligible ISA types. Existing ISA accounts remain visible until then.</p>' : ukResident !== true ? '<p class="isa-profile-hint">This profile is not marked as UK tax resident, so only existing ISA wrappers are shown.</p>' : ''}
+        ${types.length ? types.map(key => {
+          const info = ISA_INFO[key];
+          const matching = personAccounts.filter(a => a.type === key);
+          const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
+          const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
+          const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
+          const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
+            : adultIsaKeys.includes(key) ? Math.min(wrapperLimit, sharedAdultRemaining + used) : wrapperLimit;
+          const remaining = limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
+          const percentage = wrapperLimit ? Math.min(used / wrapperLimit * 100, 100) : 0;
+          const allowanceNote = ['stocks-isa', 'cash-isa', 'innovative-isa'].includes(key)
+            ? `Shared adult ISA allowance: ${fmt(sharedAdultRemaining)} remaining across adult ISA types`
+            : key === 'lifetime-isa' ? `£4,000 yearly LISA cap; ${fmt(sharedAdultRemaining)} remains of the shared adult allowance`
+            : key === 'junior-isa' ? '£9,000 yearly Junior ISA limit'
+            : key === 'cash-isa' && age !== null && age < 18 ? 'Cash ISA available from age 16; Junior ISA remains available until 18'
+            : 'Existing Help to Buy ISA (closed to new applications)';
+          return `<div class="isa-card">
+            <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Eligible ISA type</div>
+            <div class="isa-name">${info.name}</div>
+            <div class="isa-desc">${info.desc}</div>
+            <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
+            <div class="isa-stats"><span class="val">${fmt(used)} contributed</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
+            <p class="isa-allowance-note">${allowanceNote}</p>
+            ${matching.length ? `<div class="text-sm text-muted2">${matching.map(a => a.name).join(' · ')}</div>` : '<div class="text-sm text-muted2">No account added yet</div>'}
+          </div>`;
+        }).join('') : '<div class="isa-empty-hint">No ISA types are currently shown. Add a date of birth in Settings to determine eligibility.</div>'}
+      </section>`;
+  };
+  if (el) {
+    const indices = householdView ? S.settings.personNames.map((_, index) => index) : [Math.max(0, currentAccountsPersonIdx)];
+    el.innerHTML = indices.map(renderPersonIsa).join('');
+  }
 
   // Accounts grid with drag-and-drop reordering
   const grid = document.getElementById('accountsGrid');
