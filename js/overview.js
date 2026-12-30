@@ -526,6 +526,11 @@ function _renderEventsTicker(now = new Date()) {
     addEvent(bill.emoji || '🧾', `Bill: ${bill.name || 'Payment'}`, next, Number(bill.amount) || 0);
   });
 
+  // Unpaid freelance invoices with a due date are expected incoming payments.
+  (S.invoices || []).filter(invoice => invoice.status !== 'paid' && invoice.dueDate).forEach(invoice => {
+    addEvent('🧾', `Invoice: ${invoice.client || invoice.invoiceNum || 'Freelance payment'}`, invoice.dueDate, Number(invoice.amount) || 0);
+  });
+
   // Expected PAYE salary dates for active employment records.
   const nextSalaryDate = salary => {
     const payDay = salary.payDay || '';
@@ -586,6 +591,13 @@ function _renderEventsTicker(now = new Date()) {
   // Goals with target dates.
   (S.goals || []).filter(goal => goal.date).forEach(goal => {
     addEvent(goal.emoji || '🎯', `Goal: ${goal.name}`, goal.date);
+  });
+
+  // Next scheduled monthly debt instalments (date is an estimate where no day is stored).
+  (S.debts || []).filter(debt => Number(debt.monthly) > 0).forEach(debt => {
+    const paymentDate = new Date(today);
+    paymentDate.setMonth(paymentDate.getMonth() + 1);
+    addEvent('💳', `Debt payment: ${debt.name}`, paymentDate, Number(debt.monthly));
   });
 
   // Estimated debt payoff dates.
