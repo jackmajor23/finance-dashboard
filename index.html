@@ -1222,9 +1222,7 @@
             <div class="ff"><label>Target date (optional)</label><input type="date" id="gDate" /></div>
             <div class="ff money-field"><label>Monthly contribution</label><input type="text" id="gMonthly"
                 placeholder="500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff"><label>Linked account (optional)</label><select id="gLinkedAccount">
-                <option value="">No account linked</option>
-              </select></div>
+            <div class="ff full-col"><label>Accounts funding this goal (optional)</label><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
             <div class="ff"><label>Icon / emoji</label><select id="gEmoji">
                 <option value="🎯" selected>🎯 Goal</option>
                 <option value="🏠">🏠 House</option>

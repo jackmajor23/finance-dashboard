@@ -203,6 +203,15 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.match(overviewSource, /cash-forecast-svg/);
 });
 
+test('Goals support multiple editable per-account funding allocations in add and edit flows', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(htmlSource, /id="gFundingAllocations"/);
+  assert.match(goals, /function addGoalFundingAllocation/);
+  assert.match(goals, /function readGoalFundingAllocations/);
+  assert.match(goals, /fundingAllocations/);
+  assert.match(goals, /id="_egFundingAllocations"/);
+});
+
 test('Bills record paid and reopened events and render a payment history table', () => {
   const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
   assert.match(bills, /bill\.paymentHistory\.push\(\{ date:/);
