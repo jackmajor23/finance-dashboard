@@ -745,82 +745,104 @@ function getNextTaxPaymentDate() {
 }
 
 function renderSalaryTimeline(el, personIdx) {
-  const personSals = S.salaries.filter(s => (s.person || 0) === personIdx).sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
-
+  const personSals = S.salaries
+    .filter(s => (s.person || 0) === personIdx)
+    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
   if (!personSals.length) return '';
-  const grouped = [];
-  let currentGroup = { employer: null, jobTitle: null, salaries: [] };
+
+  const employerMap = new Map();
   const maxSalary = Math.max(...personSals.map(s => Number(s.gross || 0)), 1);
-
   personSals.forEach(sal => {
-    if (sal.employer === currentGroup.employer && (sal.jobTitle || '') === (currentGroup.jobTitle || '')) {
-      currentGroup.salaries.push(sal);
-    } else {
-      if (currentGroup.salaries.length) grouped.push(currentGroup);
-      currentGroup = { employer: sal.employer, jobTitle: sal.jobTitle || '', salaries: [sal] };
-    }
+    const employerName = (sal.employer || 'Unknown employer').trim();
+    const employerKey = employerName.toLocaleLowerCase();
+    if (!employerMap.has(employerKey)) employerMap.set(employerKey, { employer: employerName, salaries: [] });
+    employerMap.get(employerKey).salaries.push(sal);
   });
-  if (currentGroup.salaries.length) grouped.push(currentGroup);
 
-  grouped.reverse();
+  const employers = [...employerMap.values()].sort((a, b) =>
+    String(b.salaries[b.salaries.length - 1].startDate || '').localeCompare(String(a.salaries[a.salaries.length - 1].startDate || ''))
+  );
+  let latestRoleShown = false;
+  const formatTimelineRange = (start, end, ongoing) => {
+    if (!start) return 'Dates not recorded';
+    const startDate = new Date(start + 'T12:00:00');
+    const endDate = end ? new Date(end + 'T12:00:00') : null;
+    if (ongoing) return startDate.getFullYear() < new Date().getFullYear()
+      ? startDate.getFullYear() + '–Present'
+      : fmtDate(start);
+    if (!endDate || Number.isNaN(endDate.getTime())) return fmtDate(start);
+    if (startDate.getFullYear() !== endDate.getFullYear()) return startDate.getFullYear() + '–' + endDate.getFullYear();
+    return startDate.getFullYear() === endDate.getFullYear() && endDate - startDate > 365 * 86400000
+      ? startDate.getFullYear() + ' (Jan–Dec)'
+      : fmtDate(start) + ' – ' + fmtDate(end);
+  };
 
-  return `<div class="salary-timeline-v2">
-    ${grouped.map((group, idx) => {
-    const salaries = group.salaries;
-    const startDate = new Date(salaries[0].startDate);
-    const endDate = salaries[salaries.length - 1].endDate ? new Date(salaries[salaries.length - 1].endDate) : null;
-    const years = endDate ? Math.max(0.1, (endDate - startDate) / 31557600000) : null;
-    const duration = years ? `${years.toFixed(years >= 10 ? 0 : 1)} yr${years >= 1.5 ? 's' : ''}` : 'Ongoing';
-    const first = salaries[0];
-    const latest = salaries[salaries.length - 1];
-    const latestCalc = calcUKTax(latest.gross || 0, latest.pensionPct || 0, getSalaryBonusTotal(latest));
-    const delta = salaries.length > 1 ? Number(latest.gross || 0) - Number(first.gross || 0) : 0;
-    const deltaPct = first.gross ? (delta / first.gross) * 100 : 0;
-
-    return `
-      <article class="salary-timeline-group ${idx === grouped.length - 1 ? 'is-last' : ''}">
-        <div class="salary-timeline-marker">
-          <span>${String(startDate.getFullYear()).slice(-2)}</span>
-        </div>
-        <div class="salary-timeline-card">
-          <div class="salary-timeline-head">
-            <div>
-              <h4>${escSalaryText(group.employer || 'Unknown employer')}</h4>
-              ${group.jobTitle ? `<div class="salary-timeline-role">${escSalaryText(group.jobTitle)}</div>` : ''}
-              <p>${fmtDate(first.startDate)} - ${latest.ongoing !== false ? 'Now' : fmtDate(latest.endDate)} · ${duration}</p>
-            </div>
-            ${idx === 0 ? `<div class="salary-timeline-current">
-              <span>Latest take-home</span>
-              <strong class="val">${fmt(latestCalc.takeHomeMonthly)}/mo</strong>
-            </div>` : ''}
-          </div>
-          <div class="salary-timeline-meta">
-            <span>${salaries.length} salary event${salaries.length !== 1 ? 's' : ''}</span>
-            <span class="${delta >= 0 ? 'pos' : 'neg'}">${delta ? `${delta > 0 ? '+' : ''}${fmt(delta)} (${deltaPct > 0 ? '+' : ''}${deltaPct.toFixed(1)}%)` : 'Baseline'}</span>
-            <span>${formatSalaryPayDayLabel(latest)}</span>
-          </div>
-          <div class="salary-event-list">
-            ${[...salaries].reverse().map((s) => {
-      const calc = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
-      const width = Math.max(8, (Number(s.gross || 0) / maxSalary) * 100);
+  return `<div class="salary-timeline-v2 salary-employer-timeline">
+    ${employers.map((employerGroup, employerIdx) => {
+      const all = employerGroup.salaries;
+      const employerStart = all.map(s => s.startDate).filter(Boolean).sort()[0] || '';
+      const employerEndRecord = [...all].sort((a, b) => String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || '')))[0];
+      const employerOngoing = all.some(s => s.ongoing !== false && !s.endDate);
+      const employerEnd = employerOngoing ? '' : (employerEndRecord.endDate || '');
+      const roleMap = new Map();
+      all.forEach(sal => {
+        const roleName = (sal.jobTitle || 'Role not specified').trim();
+        const key = roleName.toLocaleLowerCase();
+        if (!roleMap.has(key)) roleMap.set(key, { jobTitle: roleName, salaries: [] });
+        roleMap.get(key).salaries.push(sal);
+      });
+      const roles = [...roleMap.values()].sort((a, b) =>
+        String(b.salaries[b.salaries.length - 1].startDate || '').localeCompare(String(a.salaries[a.salaries.length - 1].startDate || ''))
+      );
       return `
-              <div class="salary-event-row">
-                <div class="salary-event-date">${fmtDate(s.startDate)}</div>
-                <div class="salary-event-main">
-                  <div class="salary-event-bar"><span style="width:${width.toFixed(1)}%;"></span></div>
-                  <div class="salary-event-caption">
-                    <strong class="val">${fmt(s.gross)}</strong>
-                    <span>${s.jobTitle ? escSalaryText(s.jobTitle) + ' · ' : ''}${getSalaryBonusTotal(s) ? `Bonus ${fmt(getSalaryBonusTotal(s))}` : 'No bonus logged'}</span>
+        <article class="salary-timeline-group salary-employer-group ${employerIdx === employers.length - 1 ? 'is-last' : ''}">
+          <div class="salary-timeline-marker"><span>${employerStart ? String(new Date(employerStart + 'T12:00:00').getFullYear()).slice(-2) : '—'}</span></div>
+          <div class="salary-timeline-card">
+            <div class="salary-employer-heading">
+              <div><h4>${escSalaryText(employerGroup.employer)}</h4><p>${formatTimelineRange(employerStart, employerEnd, employerOngoing)} · ${roles.length} role${roles.length !== 1 ? 's' : ''}</p></div>
+            </div>
+            ${roles.map((role, roleIdx) => {
+              const salaries = [...role.salaries].sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+              const first = salaries[0], latest = salaries[salaries.length - 1];
+              const ongoing = salaries.some(s => s.ongoing !== false && !s.endDate);
+              const roleStart = salaries.map(s => s.startDate).filter(Boolean).sort()[0] || '';
+              const roleEnd = ongoing ? '' : ([...salaries].map(s => s.endDate).filter(Boolean).sort().pop() || latest.endDate || '');
+              const latestCalc = calcUKTax(latest.gross || 0, latest.pensionPct || 0, getSalaryBonusTotal(latest));
+              const delta = Number(latest.gross || 0) - Number(first.gross || 0);
+              const deltaPct = first.gross ? (delta / first.gross) * 100 : 0;
+              const showLatest = !latestRoleShown;
+              if (showLatest) latestRoleShown = true;
+              return `
+                <section class="salary-timeline-role-group">
+                  <div class="salary-role-heading">
+                    <div><strong>${escSalaryText(role.jobTitle)}</strong><span>${formatTimelineRange(roleStart, roleEnd, ongoing)}</span></div>
+                    ${showLatest ? `<div class="salary-timeline-current"><span>Latest take-home</span><strong class="val">${fmt(latestCalc.takeHomeMonthly)}/mo</strong></div>` : ''}
                   </div>
-                </div>
-                <div class="salary-event-takehome val">${fmt(calc.takeHomeMonthly)}/mo</div>
-              </div>`;
-    }).join('')}
+                  <div class="salary-timeline-meta">
+                    <span>${salaries.length} salary event${salaries.length !== 1 ? 's' : ''}</span>
+                    <span class="${delta >= 0 ? 'pos' : 'neg'}">${delta ? `${delta > 0 ? '+' : ''}${fmt(delta)} (${deltaPct > 0 ? '+' : ''}${deltaPct.toFixed(1)}%)` : 'Baseline'}</span>
+                    <span>${formatSalaryPayDayLabel(latest)}</span>
+                  </div>
+                  <div class="salary-event-list">
+                    ${[...salaries].reverse().map(s => {
+                      const calc = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
+                      const width = Math.max(8, (Number(s.gross || 0) / maxSalary) * 100);
+                      return `<div class="salary-event-row">
+                        <div class="salary-event-date">${fmtDate(s.startDate)}</div>
+                        <div class="salary-event-main">
+                          <div class="salary-event-bar"><span style="width:${width.toFixed(1)}%;"></span></div>
+                          <div class="salary-event-caption"><strong class="val">${fmt(s.gross)}</strong><span>${getSalaryBonusTotal(s) ? `Bonus ${fmt(getSalaryBonusTotal(s))}` : 'No bonus logged'}</span></div>
+                        </div>
+                        <div class="salary-event-takehome val">${fmt(calc.takeHomeMonthly)}/mo</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                  ${latest.notes ? `<div class="salary-timeline-note">${escSalaryText(latest.notes)}</div>` : ''}
+                </section>`;
+            }).join('')}
           </div>
-          ${latest.notes ? `<div class="salary-timeline-note">${escSalaryText(latest.notes)}</div>` : ''}
-        </div>
-      </article>`;
-  }).join('')}
+        </article>`;
+    }).join('')}
   </div>`;
 }
 
