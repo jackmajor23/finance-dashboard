@@ -677,6 +677,14 @@ test('legacy student loan records infer their plan from the saved name and keep 
   const transactions = readFileSync(new URL('../js/transactions.js', import.meta.url), 'utf8');
   assert.match(constants, /function getUKStudentLoanPlan/);
   assert.match(constants, /name\.includes\('postgrad'\)/);
+  const start = constants.indexOf('function getUKStudentLoanPlan');
+  const end = constants.indexOf('\\n}', start);
+  const helper = constants.slice(start, end + 2);
+  const infer = vm.runInNewContext(helper + '; getUKStudentLoanPlan;', {
+    UK_STUDENT_LOAN_RULES: { plan1: {}, plan2: {}, plan4: {}, plan5: {}, postgrad: {} }
+  });
+  assert.equal(infer({ name: 'Student Loan (plan2)' }), 'plan2');
+  assert.equal(infer({ name: 'Student Loan (Postgraduate)' }), 'postgrad');
   assert.match(debts, /slDebt\.studentLoanPlan = plan/);
   assert.match(overview, /getUKStudentLoanPlan\(debt\)/);
   assert.match(salary, /getUKStudentLoanPlan\(debt\)/);
