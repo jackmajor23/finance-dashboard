@@ -359,8 +359,10 @@ function exportHoldingsCSV() {
   const rows = [['Name', 'Ticker', 'Type', 'Invested', 'Current Value', 'P&L', 'Return %', 'Buy Price', 'Shares', 'Buy Date', 'Wrapper', 'Notes']];
   S.holdings.forEach(h => {
     const live = getLivePrice(h.ticker);
-    const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
-    const pl = cur - h.invested;
+    const invested = Number(h.invested) || 0;
+    const storedCurrent = Number(h.current) || 0;
+    const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : storedCurrent;
+    const pl = cur - invested;
     const ret = h.invested ? ((cur / h.invested - 1) * 100).toFixed(2) : '0';
     rows.push([h.name, h.ticker || '', h.type, h.invested.toFixed(2), cur.toFixed(2), pl.toFixed(2), ret, h.buyPrice || '', h.shares || '', h.buyDate || '', h.wrapper || '', (h.notes || '').replace(/,/g, ' ')]);
   });
@@ -449,7 +451,8 @@ function renderInvestments() {
   const allHoldings = Array.isArray(S.holdings) ? S.holdings : [];
   // The All tab is the canonical inventory view: include every holding type,
   // including records created by older versions or other dashboard workflows.
-  let H = allFilter === 'all' ? [...allHoldings] : allHoldings.filter(h => String(h.type || 'other').toLowerCase() === allFilter);
+  // All is the canonical inventory: never inherit a stale category filter.
+  let H = [...allHoldings];
   if (q) H = H.filter(h => String(h.name || h.ticker || '').toLowerCase().includes(q) || String(h.ticker || '').toLowerCase().includes(q));
   H = sortHoldingsByCols(H, 'all');
   const tb = document.getElementById('holdingsBody');
@@ -473,7 +476,7 @@ function renderInvestments() {
       <td><span class="pill p-${h.type}">${h.type}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
-      <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
+      <td class="val">${sym}${fmt2(toDisplayCcy(invested))}</td>
       <td class="val">${sym}${fmt2(curDisp)} ${liveTag}</td>
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(Math.abs(plDisp))}</td>
       <td>${pctBadge(ret)}</td>
