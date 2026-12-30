@@ -90,7 +90,11 @@ function applyGoalTemplate(name, target, monthly, emoji) {
   document.getElementById('gTarget').value = target;
   document.getElementById('gMonthly').value = monthly;
   document.getElementById('gEmoji').value = emoji;
-  document.getElementById('gName').focus();
+  const form = document.getElementById('goalAddFormBox');
+  if (form?.classList.contains('hidden')) form.classList.remove('hidden');
+  document.querySelector('.goals-quick-add-dropdown')?.removeAttribute('open');
+  form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('gName')?.focus({ preventScroll: true });
 }
 
 // ── Render ─────────────────────────────────────────────
