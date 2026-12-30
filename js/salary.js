@@ -577,6 +577,17 @@ function openSalaryAddForEmployer(personIdx, employer) {
   document.getElementById('editSalaryModal')?.classList.add('hidden');
   const person = document.getElementById('salPerson'); if (person) person.value = String(personIdx);
   const employerField = document.getElementById('salEmployer'); if (employerField) employerField.value = employer || '';
+  ['salJobTitle', 'salGross', 'salPensionPct', 'salEmployerPension', 'salNotes', 'salEndDate', 'salPayDayCustom'].forEach(id => {
+    const field = document.getElementById(id); if (field) field.value = '';
+  });
+  const start = document.getElementById('salStartDate'); if (start) start.value = new Date().toISOString().slice(0, 10);
+  const ongoing = document.getElementById('salOngoing'); if (ongoing) ongoing.checked = true;
+  selectedPerks = [];
+  renderPerksSelector();
+  renderSalaryBonusRows('add', []);
+  toggleSalaryOngoing('add');
+  toggleSalaryPayDayCustom('add');
+  const payDay = document.getElementById('salPayDay'); if (payDay) payDay.value = '';
   openFinanceFormModal('salaryAddForm', 'Add role / salary update');
 }
 
