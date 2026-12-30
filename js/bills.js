@@ -891,7 +891,8 @@ function _renderBillsGrid(bills) {
         ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${personName}</span>` : ''}
       </div>
 
-      <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>\n      ${!isAuto ? `<button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>` : ''}
+      <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>
+      ${!isAuto ? `<button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>` : ''}
 
       ${b.notes ? `<div style="font-size:10px;color:var(--muted2);margin-top:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;">📝 ${b.notes}</div>` : ''}
       ${histHTML}
