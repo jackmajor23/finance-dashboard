@@ -47,6 +47,43 @@
     };
     wrapped.__modalWrapped = true; window[name] = wrapped;
   }
+  function installModalCloseControls(root) {
+    (root || document).querySelectorAll('.modal-overlay').forEach(overlay => {
+      const dialog = overlay.querySelector('.modal');
+      if (!dialog) return;
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      const heading = dialog.querySelector('h3');
+      if (heading) {
+        if (!heading.id) heading.id = 'dialog-title-' + (overlay.id || Math.random().toString(36).slice(2, 8));
+        dialog.setAttribute('aria-labelledby', heading.id);
+      }
+      if (dialog.querySelector('.modal-close-btn,[onclick*="closeModal"],[onclick*="closeConfirmModal"],[aria-label*="Close"]')) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'modal-close-btn';
+      button.setAttribute('aria-label', 'Close dialog');
+      button.title = 'Close';
+      button.textContent = '×';
+      button.addEventListener('click', () => {
+        if (overlay.id === 'confirmModal' && typeof window.closeConfirmModal === 'function') window.closeConfirmModal();
+        else if (typeof window.closeModal === 'function' && overlay.id) window.closeModal(overlay.id);
+        else overlay.classList.add('hidden');
+      });
+      dialog.appendChild(button);
+    });
+  }
+  installModalCloseControls(document);
+  const modalObserver = new MutationObserver(records => {
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType === 1) {
+        if (node.matches?.('.modal-overlay')) installModalCloseControls(node.parentNode || document);
+        else if (node.querySelector?.('.modal-overlay')) installModalCloseControls(node);
+      }
+    }));
+  });
+  modalObserver.observe(document.body, { childList: true, subtree: true });
+
   window.openFinanceFormModal = function (id, title) {
     const target = document.getElementById(id);
     if (target && !active) openFormModal(target, title || 'Add details', function () {});

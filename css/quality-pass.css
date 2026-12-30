@@ -64,3 +64,13 @@ select::-ms-expand { display:none; }
 @media(max-width:390px) { .summary-grid { grid-template-columns:1fr; }.forecast-metrics { grid-template-columns:1fr 1fr; } }
 
 body.form-modal-open { overflow:hidden; }
+
+.modal-overlay .modal { position:relative; }
+.modal-overlay .modal > h3 { padding-right:38px; }
+.modal-close-btn {
+  position:absolute;top:14px;right:14px;z-index:2;
+  display:grid;place-items:center;width:34px;height:34px;
+  border:1px solid #e1e9e2;border-radius:10px;background:#f7faf7;
+  color:#4e6255;font:400 22px/1 var(--font);cursor:pointer;
+}
+.modal-close-btn:hover { background:#edf5ef;color:#175d3e;border-color:#c6dacb; }
