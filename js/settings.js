@@ -147,6 +147,7 @@ function renderPersonManagement() {
 
   normalizePeopleAndLinks();
   if (!Array.isArray(S.settings.personDob)) S.settings.personDob = [];
+  if (!Array.isArray(S.settings.personUkResident)) S.settings.personUkResident = [];
 
   pmEl.innerHTML = S.settings.personNames.map((p, i) => {
     const salaryCount = (S.salaries || []).filter(s => (s.person || 0) === i).length;
@@ -177,6 +178,7 @@ function renderPersonManagement() {
         <label for="personDob${i}">Date of birth <span class="text-muted2">(used to tailor ISA options)</span></label>
         <div class="person-isa-profile-row">
           <input type="date" id="personDob${i}" value="${escapeHtml(S.settings.personDob[i] || '')}" max="${new Date().toISOString().slice(0,10)}" aria-label="${escapeHtml(p)} date of birth" />
+          <select id="personUkResident${i}" aria-label="${escapeHtml(p)} UK tax residency"><option value="">Residency not set</option><option value="yes" ${S.settings.personUkResident[i] === true ? 'selected' : ''}>UK tax resident</option><option value="no" ${S.settings.personUkResident[i] === false ? 'selected' : ''}>Not UK tax resident</option></select>
           <button type="button" class="btn btn-secondary btn-sm" onclick="savePersonDOB(${i})">Save</button>
         </div>
       </div>
@@ -194,6 +196,9 @@ function savePersonDOB(i) {
   }
   if (!Array.isArray(S.settings.personDob)) S.settings.personDob = [];
   S.settings.personDob[i] = dob;
+  if (!Array.isArray(S.settings.personUkResident)) S.settings.personUkResident = [];
+  const residency = document.getElementById(`personUkResident${i}`)?.value || '';
+  S.settings.personUkResident[i] = residency === '' ? null : residency === 'yes';
   save();
   if (typeof renderAccounts === 'function') renderAccounts();
   toast(dob ? 'Date of birth saved — ISA options updated' : 'Date of birth cleared');
@@ -298,6 +303,8 @@ function removePerson(i) {
     danger: true,
     onConfirm: () => {
       S.settings.personNames.splice(i, 1);
+      if (Array.isArray(S.settings.personDob)) S.settings.personDob.splice(i, 1);
+      if (Array.isArray(S.settings.personUkResident)) S.settings.personUkResident.splice(i, 1);
       removePersonLinkedData(i);
       shiftPersonViewIndexesAfterRemoval(i);
       normalizePeopleAndLinks();
