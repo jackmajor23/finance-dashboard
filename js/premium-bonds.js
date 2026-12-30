@@ -40,6 +40,8 @@ function renderPremiumBonds(){
     </div>`;
 
   _renderPBHoldingForm();
+  const historySection = document.getElementById('pbHistorySection');
+  if (historySection) historySection.innerHTML = _buildPBHistoryList();
   _renderPBWins();
 }
 
@@ -140,8 +142,7 @@ function _renderPBHoldingForm(){
     </div>
     <!-- Active form -->
     <div>${_pbFormMode === 'history' ? historyForm : quickForm}</div>
-    <!-- Contribution list — goals-style, only in history mode -->
-    ${_pbFormMode === 'history' ? _buildPBHistoryList() : ''}`;
+    <!-- Holding history is rendered in the always-visible page section below the summary. -->`;
 }
 
 function setPBFormMode(mode){
