@@ -665,3 +665,54 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   .page-header .btn { font-size:11px; padding:8px 10px; }
   .summary-grid,.portfolio-snapshot,.bills-stats-grid { grid-template-columns:1fr!important; }
 }
+
+
+/* Loading and empty states */
+.skeleton {
+  position:relative;overflow:hidden;border-radius:9px;
+  background:#edf1ed;color:transparent!important;
+  pointer-events:none;min-height:14px;
+}
+.skeleton::after {
+  content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);
+  animation:finance-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.skeleton-card { min-height:112px;border:1px solid var(--border);border-radius:15px;padding:18px;background:#f2f5f2; }
+.skeleton-line { height:12px;margin:10px 0; }
+.skeleton-line.short { width:42%; }
+.skeleton-line.medium { width:68%; }
+.empty-state {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;min-height:112px;padding:22px;text-align:center;
+  color:var(--muted);background:var(--surface2);border:1px dashed var(--border2);border-radius:13px;
+}
+.empty-state strong { color:var(--text);font-size:13px; }
+.empty-state p { margin:0;max-width:440px;font-size:12px;line-height:1.5; }
+@keyframes finance-skeleton-shimmer { to { transform:translateX(100%); } }
+@media (prefers-reduced-motion:reduce) {
+  .skeleton::after { animation:none;transform:none;background:rgba(255,255,255,.35); }
+}
+
+/* Salary modal and small-screen layout consistency */
+.salary-add-modal { width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);overflow-y:auto; }
+#salaryAddForm { z-index:1200; }
+#salaryAddForm .modal-actions { position:sticky;bottom:-22px;background:#fff;padding:14px 0 2px;margin-top:12px; }
+.investment-stat-row { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px; }
+.investment-stat-row .stat-card { min-width:0;min-height:94px;padding:15px 16px; }
+@media (max-width:760px) {
+  .main { padding:76px 14px 34px; }
+  .page-header { margin-bottom:18px; }
+  .page-header h2 { font-size:26px; }
+  .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  .stat-card { min-width:0;padding:14px; }
+  .stat-val { overflow-wrap:anywhere;font-size:22px; }
+  .charts-2col,.charts-equal { grid-template-columns:minmax(0,1fr); }
+  .chart-section,.card { padding:16px; }
+  .investment-stat-row { grid-template-columns:minmax(0,1fr);gap:8px; }
+  .investment-stat-row .stat-card { min-height:76px; }
+  .salary-add-modal { padding:18px; }
+  #salaryAddForm .form-grid.wide { grid-template-columns:minmax(0,1fr); }
+  #salaryAddForm .modal-actions { bottom:-18px; }
+  .sal-bonus-row { grid-template-columns:minmax(0,1fr); }
+}
