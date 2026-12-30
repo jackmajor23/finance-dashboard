@@ -688,6 +688,7 @@ test('legacy student loan records infer their plan from the saved name and keep 
   });
   assert.equal(infer({ name: 'Student Loan (plan2)' }), 'plan2');
   assert.equal(infer({ name: 'Student Loan (Postgraduate)' }), 'postgrad');
+  assert.equal(infer({ name: 'Student Loan' }, 'plan4'), 'plan4');
   assert.match(debts, /slDebt\.studentLoanPlan = plan/);
   assert.match(overview, /getUKStudentLoanPlan\(debt\)/);
   assert.match(salary, /getUKStudentLoanPlan\(debt\)/);
