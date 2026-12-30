@@ -251,6 +251,10 @@ function populateDebtForm() {
     `;
     container.className = "ff";
   }
+  if (!container.dataset.studentLoanEstimateBound) {
+    container.addEventListener('change', updateStudentLoanEstimate);
+    container.dataset.studentLoanEstimateBound = 'true';
+  }
 }
 
 function getStudentLoanSalary(personIdx) {
