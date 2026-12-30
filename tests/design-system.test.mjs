@@ -443,7 +443,7 @@ test('investments All tab includes every P&L holding and navigation cannot overr
   const investmentSource = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
   assert.match(investmentSource, /const allHoldings = Array\.isArray\(S\.holdings\) \? S\.holdings : \[\]/);
-  assert.match(investmentSource, /let H = allFilter === 'all' \? \[\.\.\.allHoldings\]/);
+  assert.match(investmentSource, /let H = \[\.\.\.allHoldings\]/);
   assert.match(investmentSource, /String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
   assert.doesNotMatch(navigationSource, /function invTab\s*\(/);
   assert.match(investmentSource, /function invTab\(tab, el\)/);
