@@ -235,7 +235,11 @@ function addPBHistoryEntry(){
   const type = document.getElementById('pbHistType').value;
   const raw  = parseMoney(document.getElementById('pbHistAmount').value) || 0;
 
-  if(!date || !raw){ toast('Please enter an amount and date.'); return; }
+  if(!date || !raw){
+    if (!raw) window.setFormFieldError?.('pbHistAmount', 'Enter an amount greater than zero.');
+    if (!date) window.setFormFieldError?.('pbHistDate', 'Choose the date of this holding change.');
+    toast('Please complete the highlighted fields.'); return;
+  }
 
   const signedAmount = type === 'add' ? Math.abs(raw) : -Math.abs(raw);
 
@@ -269,7 +273,11 @@ function addPBQuickEntry(){
   const date   = document.getElementById('pbQuickDate').value;
   const amount = parseMoney(document.getElementById('pbQuickAmount').value) || 0;
 
-  if(!date || !amount){ toast('Please enter an amount and date.'); return; }
+  if(!date || !amount){
+    if (!amount) window.setFormFieldError?.('pbQuickAmount', 'Enter an amount greater than zero.');
+    if (!date) window.setFormFieldError?.('pbQuickDate', 'Choose the date of this holding update.');
+    toast('Please complete the highlighted fields.'); return;
+  }
   if(amount > 50000){ toast('Amount exceeds the £50,000 NS&I maximum.'); return; }
 
   const hasHistory = S.premiumBonds.history && S.premiumBonds.history.length > 0;
