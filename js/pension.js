@@ -228,9 +228,12 @@ function updProj() {
   const c3 = proj(sp0, ann, yrs, Math.max(-99, 3 - fees));
   const m5 = proj(sp0, ann, yrs, Math.max(-99, 5 - fees));
   const o7 = proj(sp0, ann, yrs, Math.max(-99, 7 - fees));
-  const fc = moneyToday(c3[c3.length - 1], inflation, yrs);
-  const fm = moneyToday(m5[m5.length - 1], inflation, yrs);
-  const fo = moneyToday(o7[o7.length - 1], inflation, yrs);
+  c3.forEach((value, year) => { c3[year] = moneyToday(value, inflation, year); });
+  m5.forEach((value, year) => { m5[year] = moneyToday(value, inflation, year); });
+  o7.forEach((value, year) => { o7[year] = moneyToday(value, inflation, year); });
+  const fc = c3[c3.length - 1];
+  const fm = m5[m5.length - 1];
+  const fo = o7[o7.length - 1];
   const drawdownGross = fm * drawdownRate / 100;
   const estimatedTax = pensionTax(drawdownGross * 0.75);
   const netRetirementIncome = drawdownGross - estimatedTax + sp;
