@@ -368,6 +368,7 @@ test('Premium Bonds summary cards follow the Overview green, green and blue pale
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card\.sc-accent \{ background:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)/);
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\).*rgba\(226,245,235,\.96\)/);
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\).*rgba\(229,240,250,\.97\)/);
+});
 
 test('Premium Bonds winnings pagination is rendered below the table', () => { const pb=readFileSync(new URL('../js/premium-bonds.js',import.meta.url),'utf8'); assert.match(htmlSource,/id="pbWinsPagination"/); assert.match(pb,/getElementById\('pbWinsPagination'\)/); assert.doesNotMatch(pb,/filterBar\.insertAdjacentHTML\('beforeend',[\s\S]*?pb-pagination/); });
 
