@@ -984,10 +984,10 @@ function renderFreelanceIncomePanel(personIdx) {
       <input id="invPO" placeholder="PO number" />
       <input id="invClient" placeholder="Client" />
       <input id="invAmount" placeholder="Amount" oninput="formatMoney(this)" />
-      <input id="invIssueDate" type="date" />
-      <input id="invDueDate" type="date" />
-      <input id="invPaymentDate" type="date" />
-      <select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select>
+      <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
+      <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
+      <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
+      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
       <input id="invNotes" placeholder="Notes" />
       <button class="btn btn-primary btn-sm" onclick="addInvoice()">Log</button>
     </div>

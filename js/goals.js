@@ -405,8 +405,9 @@ function openEditGoal(i) {
 
   modal.innerHTML = `
     <div class="modal">
-      <div class="flex-row-between">
+      <div class="modal-header">
         <h3>${g.emoji || '◐'} ${g.name}</h3>
+        <button type="button" class="icon-btn" onclick="closeEditGoal()" aria-label="Close edit goal">✕</button>
       </div>
 
       ${schedNote}
@@ -456,6 +457,7 @@ function openEditGoal(i) {
       </div>
 
       <div class="modal-actions">
+        <button type="button" onclick="closeEditGoal()" class="btn btn-secondary">Cancel</button>
         <button onclick="saveEditGoal(${i})" class="btn btn-primary">Save Changes</button>
       </div>
     </div>`;

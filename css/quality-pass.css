@@ -508,4 +508,15 @@ body.form-modal-open { overflow:hidden; }
 #page-investments .table-toolbar { border-radius:14px 14px 0 0;overflow:hidden; }
 #page-investments .table-wrap { border-radius:0 0 14px 14px;overflow:hidden; }
 #page-investments .table-toolbar + .table-wrap { border-top:0; }
+#_goalEditModal .modal-header { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px; }
+#_goalEditModal .modal-header h3 { margin:0; }
+#_goalEditModal .money-field { position:relative; }
+#_goalEditModal .money-field .currency { position:absolute;left:11px;top:50%;bottom:auto;transform:translateY(-50%);z-index:2;pointer-events:none; }
+#_goalEditModal .money-field input { padding-left:30px!important; }
+#page-accounts .acc-card-color-control { position:relative;display:grid;place-items:center;width:31px;height:31px;border:1px solid color-mix(in srgb,var(--account-card-color,#e8f1eb) 60%,#64746a);border-radius:10px;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(224,233,226,.8));box-shadow:inset 0 1px 2px rgba(255,255,255,.9),0 2px 5px rgba(20,40,28,.12);overflow:hidden; }
+#page-accounts .acc-card-settings-icon { font-size:15px;color:#52685a;line-height:1;pointer-events:none; }
+#page-accounts .acc-card-color-control input[type=color] { position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer; }
+.bills-history-section { margin-top:24px; }
+.bills-history-section .table-wrap { overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface); }
+.bills-history-section table { min-width:480px; }
 #accountsFormBox input[type="text"],#accountsFormBox input[type="number"] { autocomplete:off; }

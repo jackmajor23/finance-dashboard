@@ -247,7 +247,15 @@ function computeFinancialForecast(totals) {
     annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
   });
 
-  const monthlyIncome = annualTakeHome / 12;
+  const studentLoanRepayments = [...activeByPerson.entries()].reduce((sum, [personIdx, sal]) => {
+    const linkedDebt = (S.debts || []).find(debt => debt.type === 'Student' && (debt.person || 0) === personIdx);
+    const plan = sal.studentLoan && sal.studentLoan !== 'none' ? sal.studentLoan : linkedDebt?.studentLoanPlan;
+    const rules = plan && typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
+    if (!rules) return sum;
+    const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
+    return sum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100;
+  }, 0);
+  const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
   const recurringBills = (S.bills || []).reduce((sum, bill) => {
     const amount = Math.max(0, Number(bill.amount || 0));
     const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
@@ -265,15 +273,15 @@ function computeFinancialForecast(totals) {
   const monthlyBills = recurringBills + monthlyRentPaid;
   const debts = S.debts || [];
   const hasMortgageDebtRecords = debts.some(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const monthlyDebtPayments = debts.reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
+  const monthlyDebtPayments = debts.filter(debt => debt.type !== 'Student').reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
     + (hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0));
   const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
   const predictedCashAssets = totals.bankBal + totals.pbBal + totals.isaBal + Math.round(monthlySurplus * remainingMonths);
   return {
-    annualGrossIncome, monthlyIncome, monthlyRentalIncome, monthlyRentPaid, monthlyBills, monthlyDebtPayments, monthlySurplus,
+    annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome, monthlyRentPaid, monthlyBills, monthlyDebtPayments, monthlySurplus,
     avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + monthlySurplus * remainingMonths),
-    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance and employee pension contributions. Excludes student loans, variable spending, property running costs, tax relief differences and changes in rates or income.'
+    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance, employee pension contributions and plan-based student loan deductions. Excludes variable spending, property running costs, tax relief differences and changes in rates or income.'
   };
 }
 
@@ -397,7 +405,8 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
     rows.push({ divider: true });
     rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
-    rows.push({ label: 'Estimated take-home income', value: f.monthlyIncome, color: 'neu' });
+    rows.push({ label: 'Estimated take-home income (after student loan)', value: f.monthlyIncome, color: 'neu' });
+    if (f.studentLoanRepayments > 0) rows.push({ label: 'Estimated student loan deductions', value: -f.studentLoanRepayments / 12, color: 'neg', sub: 'Calculated from linked salary and plan thresholds' });
     rows.push({ label: 'Recurring monthly bills', value: -f.monthlyBills, color: 'neg', absDisplay: true });
     rows.push({ label: 'Debt and mortgage payments', value: -f.monthlyDebtPayments, color: 'neg', absDisplay: true });
     rows.push({ label: 'Assumptions', value: 0, color: 'neu', sub: f.assumptions });

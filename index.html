@@ -195,8 +195,8 @@
         <div class="person-tab" id="accountsPersonTabs"></div>
         <div class="form-box hidden" id="accountsFormBox">
           <h3>+ Add account or ISA</h3>
-          <div class="form-grid" autocomplete="off" data-form-type="other">
-            <div class="ff"><label>Account name</label><input type="text" id="accName" autocomplete="organization" data-lpignore="true" data-1p-ignore="true"
+          <div class="form-grid" autocomplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" aria-label="Account details">
+            <div class="ff"><label>Account name</label><input type="text" id="accName" autocomplete="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
                 placeholder="e.g. Vanguard ISA" /></div>
             <div class="ff"><label>Type</label>
               <select id="accType" onchange="updateAccountContribVisibility()">
@@ -222,7 +222,7 @@
                 </optgroup>
               </select>
             </div>
-            <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="organization" data-lpignore="true" data-1p-ignore="true" placeholder="e.g. Vanguard" />
+            <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="e.g. Vanguard" />
             </div>
             <div class="ff"><label>Owner</label>
               <select id="accOwner" autocomplete="off" onchange="switchAccountsPerson(this.value)">
@@ -1565,17 +1565,17 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js"></script>
   <script src="js/state.js?v=privacy-gradient-4"></script>
-  <script src="js/overview.js?v=20261230-isa-cash-debt-breakdown"></script>
+  <script src="js/overview.js?v=20261230-isa-student-loan-cash"></script>
   <script src="js/investments.js?v=remaining-fixes-1"></script>
   <script src="js/accounts.js?v=20261230-help-to-buy-isa"></script>
   <script src="js/properties.js?v=remaining-fixes-1"></script>
   <script src="js/premium-bonds.js?v=20261230-premium-bonds-pagination-20"></script>
-  <script src="js/salary.js?v=remaining-fixes-1"></script>
-  <script src="js/bills.js?v=remaining-fixes-1"></script>
+  <script src="js/salary.js?v=20261230-freelance-date-labels"></script>
+  <script src="js/bills.js?v=20261230-bill-payment-history"></script>
   <script src="js/pension.js"></script>
   <script src="js/debts.js"></script>
   <script src="js/ux-enhancements.js?v=polish-1"></script>
-  <script src="js/goals.js"></script>
+  <script src="js/goals.js?v=20261230-goal-modal-fixes"></script>
   <script src="js/transactions.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/tax.js?v=ui-refine-2"></script>

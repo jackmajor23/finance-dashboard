@@ -203,6 +203,36 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.match(overviewSource, /cash-forecast-svg/);
 });
 
+test('Bills record paid and reopened events and render a payment history table', () => {
+  const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+  assert.match(bills, /bill\.paymentHistory\.push\(\{ date:/);
+  assert.match(bills, /id="billsHistoryBody"/);
+  assert.match(bills, /function renderBillsHistory/);
+});
+
+test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
+  assert.match(overviewSource, /const studentLoanRepayments =/);
+  assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
+  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
+});
+
+test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(salary, /Invoice issue date/);
+  assert.match(salary, /Payment due date/);
+  assert.match(salary, /Date paid/);
+  assert.match(goals, /aria-label="Close edit goal"/);
+  assert.match(goals, /class="btn btn-secondary">Cancel/);
+});
+
+test('Account form discourages password-manager credential injection and account cards use a premium colour control', () => {
+  assert.match(htmlSource, /id="accName" autocomplete="off"/);
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  assert.match(accounts, /acc-card-settings-icon/);
+  assert.doesNotMatch(accounts, /ACC_ICONS\[a\.type\]/);
+});
+
 test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () => {
   const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
