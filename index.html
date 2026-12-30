@@ -102,7 +102,12 @@
           <p id="overviewDate"></p>
         </div>
 
-        <div class="summary-grid" id="summarycards"></div>
+        <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+        </div>
         <div class="events-ticker-wrapper" id="eventsTickerWrapper">
           <div class="events-ticker-header">Upcoming</div>
           <div id="eventsTicker" class="events-upcoming-strip"></div>
