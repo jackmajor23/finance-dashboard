@@ -186,7 +186,7 @@
                   class="pos">£20,000</strong></p>
             </div>
             <div class="flex-row gap-8 flex-wrap">
-              <button class="btn btn-secondary account-add-btn" id="accountsAddToggle" onclick="toggleAccountsForm()">+
+              <button class="btn btn-primary account-add-btn" id="accountsAddToggle" onclick="toggleAccountsForm()">+
                 Add account</button>
               <button class="icon-btn undo-btn" title="Undo last deletion" id="accountsUndoBtn"
                 onclick="undoLastAccountDelete()">↺</button>
@@ -379,7 +379,7 @@
             <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="invTab('add',null)">＋ Add holding</button>
+            <button class="btn btn-primary" onclick="openModal('addHoldingModal')">＋ Add holding</button>
           </div>
         </div>
 
@@ -1063,16 +1063,16 @@
             <div class="ff"><label>Job role / title</label><input type="text" id="salJobTitle" placeholder="e.g. Senior Analyst" /></div>
             <div class="ff money-field"><label>Gross annual salary</label><input type="text" id="salGross"
                 placeholder="45,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+            <div class="ff"><label>Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
+                min="0" max="100" step=".5" /></div>
+            <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
+                placeholder="3%" min="0" max="100" step=".5" /></div>
             <div class="ff">
               <label>Pay day</label>
               <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
                 <option value="">Select pay day...</option>
               </select>
             </div>
-            <div class="ff"><label>Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
-                min="0" max="100" step=".5" /></div>
-            <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
-                placeholder="3%" min="0" max="100" step=".5" /></div>
             <div class="ff"><label>Start date</label><input type="date" id="salStartDate" /></div>
             <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
             <div class="ff salary-ongoing-option">
@@ -1090,8 +1090,6 @@
                 <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div>
               </details>
             </div>
-            <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
-                placeholder="e.g. benefit renews in April" /></div>
             <div class="ff hidden" id="salPayDayCustomWrap">
               <label>Day of month (1–31)</label>
               <input type="number" id="salPayDayCustom" min="1" max="31" placeholder="e.g. 28" />
@@ -1554,7 +1552,7 @@
         </div>
         <div class="ff full-col">
           <label for="vaultAuthPassword">Password</label>
-          <input type="password" id="vaultAuthPassword" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" />
+          <div class="password-input-wrap"><input type="password" id="vaultAuthPassword" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" /><button type="button" class="password-visibility-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePasswordVisibility('vaultAuthPassword',this)">Show</button></div>
         </div>
       </div>
       <p id="vaultAuthStatus" class="user-sub" role="status" aria-live="polite"></p>
