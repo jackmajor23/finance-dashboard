@@ -999,7 +999,8 @@ function renderFreelanceIncomePanel(personIdx) {
       <input id="invNumber" placeholder="Invoice #" />
       <input id="invPO" placeholder="PO number" />
       <input id="invClient" placeholder="Client" />
-      <input id="invAmount" placeholder="Amount" oninput="formatMoney(this)" />\n      <input id="invCosts" placeholder="Allowable costs" oninput="formatMoney(this)" aria-label="Allowable costs" />
+      <input id="invAmount" placeholder="Amount" oninput="formatMoney(this)" />
+      <input id="invCosts" placeholder="Allowable costs" oninput="formatMoney(this)" aria-label="Allowable costs" />
       <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
       <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
       <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
@@ -1011,7 +1012,8 @@ function renderFreelanceIncomePanel(personIdx) {
       <span>Total paid <strong class="val">${fmt(paid)}</strong></span>
       <span>${crossing ? `Higher-rate threshold crossed by ${fmtDate(crossing.paymentDate || crossing.dueDate || crossing.issueDate)}` : `${fmt(Math.max(0, threshold - paid))} to higher-rate threshold`}</span>
     </div>
-    <div class="freelance-tax-summary"><strong>2026/27 combined income estimate</strong><div>Employment taxable income + freelance profit: <b class="val">${fmt(salaryTax.totalIncome + freelanceProfit)}</b></div><div>Freelance profit after recorded costs: <b class="val">${fmt(freelanceProfit)}</b></div><div>Estimated additional income tax from freelance profit: <b class="val">${fmt(extraIncomeTax)}</b></div><small>Uses paid invoices in the current tax year and recorded allowable costs. Indicative income-tax estimate only; Class 4 NI, payments on account, VAT and other income/reliefs are not included.</small></div>\n    <div id="invoiceList"></div>
+    <div class="freelance-tax-summary"><strong>2026/27 combined income estimate</strong><div>Employment taxable income + freelance profit: <b class="val">${fmt(salaryTax.totalIncome + freelanceProfit)}</b></div><div>Freelance profit after recorded costs: <b class="val">${fmt(freelanceProfit)}</b></div><div>Estimated additional income tax from freelance profit: <b class="val">${fmt(extraIncomeTax)}</b></div><small>Uses paid invoices in the current tax year and recorded allowable costs. Indicative income-tax estimate only; Class 4 NI, payments on account, VAT and other income/reliefs are not included.</small></div>
+    <div id="invoiceList"></div>
   </div>`;
 }
 
@@ -1081,7 +1083,8 @@ function addInvoice() {
   const invoiceNum = (document.getElementById('invNumber').value || '').trim();
   const poRef = (document.getElementById('invPO').value || '').trim();
   const client = (document.getElementById('invClient').value || '').trim();
-  const amount = parseMoney(document.getElementById('invAmount').value) || 0;\n  const allowableCosts = parseMoney(document.getElementById('invCosts')?.value) || 0;
+  const amount = parseMoney(document.getElementById('invAmount').value) || 0;
+  const allowableCosts = parseMoney(document.getElementById('invCosts')?.value) || 0;
   const issueDate = document.getElementById('invIssueDate').value;
   const dueDate = document.getElementById('invDueDate').value;
   const paymentDate = document.getElementById('invPaymentDate').value;
@@ -1109,7 +1112,8 @@ function addInvoice() {
   document.getElementById('invNumber').value = '';
   document.getElementById('invPO').value = '';
   document.getElementById('invClient').value = '';
-  document.getElementById('invAmount').value = '';\n  if (document.getElementById('invCosts')) document.getElementById('invCosts').value = '';
+  document.getElementById('invAmount').value = '';
+  if (document.getElementById('invCosts')) document.getElementById('invCosts').value = '';
   document.getElementById('invIssueDate').value = '';
   document.getElementById('invDueDate').value = '';
   document.getElementById('invPaymentDate').value = '';
@@ -1144,7 +1148,8 @@ function renderInvoiceList() {
       <tr style="border-bottom:1px solid var(--border);">
         <td style="padding:10px;font-variation-settings:'wght' 600;">${inv.invoiceNum}</td>
         <td style="padding:10px;">${inv.client || inv.poRef || '—'}</td>
-        <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>\n        <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
+        <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>
+        <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
         <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${inv.status}${isOverdue ? ' (overdue)' : ''}</span></td>
         <td style="padding:10px;text-align:right;font-variation-settings:'wght' 600;">${fmt(cumulativeTotal)}</td>
@@ -1177,7 +1182,8 @@ function renderInvoiceList() {
         <thead><tr style="border-bottom:2px solid var(--border);">
           <th style="padding:10px;text-align:left;">Invoice</th>
           <th style="padding:10px;text-align:left;">Client / PO</th>
-          <th style="padding:10px;text-align:right;">Amount</th>\n          <th style="padding:10px;text-align:right;">Costs</th>
+          <th style="padding:10px;text-align:right;">Amount</th>
+          <th style="padding:10px;text-align:right;">Costs</th>
           <th style="padding:10px;text-align:left;">Cash date</th>
           <th style="padding:10px;text-align:left;">Status</th>
           <th style="padding:10px;text-align:right;">Cumulative</th>
