@@ -189,16 +189,46 @@ function renderProperties() {
   const isHH = showHousehold && currentPropPersonIdx === S.settings.personNames.length;
   if (isHH) renderHouseholdProperties(el);
   else renderPersonProperties(el, currentPropPersonIdx);
-  _renderRentedPropertiesPanel(el);
+  const isHouseholdView = showHousehold && currentPropPersonIdx === S.settings.personNames.length;
+  const visiblePerson = isHouseholdView ? null : currentPropPersonIdx;
+  const visibleProps = (S.properties || []).filter(prop => visiblePerson === null || Number(prop.person || 0) === visiblePerson);
+  const visibleRentals = (S.rentedProperties || []).map((rental, index) => ({ ...rental, _globalIndex: index })).filter(rent => visiblePerson === null || Number(rent.person || 0) === visiblePerson);
+  if (addRentedPropertyFormOpen && !document.getElementById('addRentedPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddRentedPropertyForm());
+  if (addPropertyFormOpen && !document.getElementById('addPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddPropertyFormHTML(visiblePerson === null ? 0 : visiblePerson));
+  _renderPropertyPortfolioSummary(el, visibleProps, visibleRentals);
+  _renderRentedPropertiesPanel(el, visibleRentals);
 }
 
-function _renderRentedPropertiesPanel(el) {
-  const rentals = S.rentedProperties || [];
+function _renderPropertyPortfolioSummary(el, props, rentals) {
+  if (!el) return;
+  const metrics = props.map(calcPropertyMetrics);
+  const value = metrics.reduce((sum, item) => sum + item.estValue, 0);
+  const mortgage = metrics.reduce((sum, item) => sum + item.mortgageBalance, 0);
+  const equity = metrics.reduce((sum, item) => sum + item.equity, 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const activeRentals = rentals.filter(item => (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today));
+  const rentalIncome = props.filter(item => item.isRented && (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today)).reduce((sum, item) => sum + Number(item.rentalMonthly || 0), 0);
+  const rentPaid = activeRentals.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyRent || 0)), 0);
+  const ltv = value > 0 ? mortgage / value * 100 : 0;
+  const netRent = rentalIncome - rentPaid;
+  const summary = document.createElement('section');
+  summary.className = 'property-portfolio-summary';
+  summary.innerHTML = `<div class="summary-grid property-summary-grid">
+    <div class="stat-card sc-blue"><div class="stat-label">Portfolio value</div><div class="stat-val val">${fmt(value)}</div><div class="stat-sub">${props.length} owned propert${props.length === 1 ? 'y' : 'ies'}</div></div>
+    <div class="stat-card sc-red"><div class="stat-label">Mortgage debt</div><div class="stat-val val">${fmt(mortgage)}</div><div class="stat-sub">Outstanding balances</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Property equity</div><div class="stat-val val">${fmt(equity)}</div><div class="stat-sub">${value > 0 ? (equity / value * 100).toFixed(1) : '0.0'}% of portfolio value</div></div>
+    <div class="stat-card sc-accent"><div class="stat-label">Portfolio LTV</div><div class="stat-val val">${ltv.toFixed(1)}%</div><div class="stat-sub">Mortgage debt ÷ property value</div></div>
+  </div>
+  ${(rentalIncome || rentPaid) ? `<div class="property-rent-overview card"><span class="section-label">Monthly rent overview</span><div class="property-rent-metrics"><span><small>Rent received</small><strong class="pos val">${fmt(rentalIncome)}</strong></span><span><small>Rent paid</small><strong class="neg val">${fmt(rentPaid)}</strong></span><span><small>Net rent position</small><strong class="${netRent >= 0 ? 'pos' : 'neg'} val">${netRent >= 0 ? '+' : ''}${fmt(netRent)}</strong></span></div><p class="text-sm text-muted2">Gross rent only. Mortgage payments and property running costs are tracked separately.</p></div>` : ''}`;
+  el.prepend(summary);
+}
+
+function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   if (!el || !rentals.length) return;
   const panel = document.createElement('section');
   panel.className = 'rented-property-list';
   panel.innerHTML = '<div class="section-label" style="margin-top:20px;">Rented homes</div><div class="rented-property-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">' +
-    rentals.map((r,i)=>`<article class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div><strong>${r.nickname || 'Rented home'}</strong><div class="text-sm text-muted2" style="margin-top:4px;">${r.landlordName ? 'Landlord: '+r.landlordName : 'Rental property'}</div></div><span class="val" style="font-weight:700;">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}/mo</span></div><div class="text-sm text-muted2" style="margin-top:10px;">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>${r.landlordContact?'<div class="text-sm" style="margin-top:6px;">'+r.landlordContact+'</div>':''}${r.notes?'<p class="text-sm text-muted2" style="margin-top:8px;">'+r.notes+'</p>':''}<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button class="icon-btn del" onclick="deleteRentedProperty(${i})" title="Delete rental">Delete</button></div></article>`).join('') +
+    rentals.map((r,i)=>`<article class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div><strong>${r.nickname || 'Rented home'}</strong><div class="text-sm text-muted2" style="margin-top:4px;">${r.landlordName ? 'Landlord: '+r.landlordName : 'Rental property'}</div></div><span class="val" style="font-weight:700;">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}/mo</span></div><div class="text-sm text-muted2" style="margin-top:10px;">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>${r.landlordContact?'<div class="text-sm" style="margin-top:6px;">'+r.landlordContact+'</div>':''}${r.notes?'<p class="text-sm text-muted2" style="margin-top:8px;">'+r.notes+'</p>':''}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Update monthly rent">Edit rent</button><button class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete</button></div></article>`).join('') +
     '</div>';
   el.appendChild(panel);
 }
@@ -270,7 +300,7 @@ function renderPersonProperties(el, personIdx) {
       </div>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <div class="section-label" style="margin:0;">Properties · ${personName}</div>
-        <div style="display:flex;gap:8px;">
+        <div class="property-content-actions" style="display:flex;gap:8px;">
           <button class="icon-btn" onclick="toggleAddRentedPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addRentedPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
             I rent
           </button>
@@ -306,11 +336,44 @@ function renderPersonProperties(el, personIdx) {
   setTimeout(() => {
     props.forEach(p => {
       if (!p.isRented) drawEquityChart(S.properties.indexOf(p), calcPropertyMetrics(p));
+      drawPropertyValueHistoryChart(S.properties.indexOf(p), p);
     });
   }, 60);
 }
 
 // ─── Equity chart helper ──────────────────────────────────────────
+
+function recordPropertyValue(prop, nextValue) {
+  const previousValue = Number(prop.estValue || prop.purchasePrice || 0);
+  const history = Array.isArray(prop.valueHistory) ? prop.valueHistory : [];
+  if (!history.length && previousValue > 0) {
+    history.push({ date: prop.estValueLastUpdated || prop.purchaseDate || new Date().toISOString(), value: previousValue });
+  }
+  if (Number(history[history.length - 1]?.value) !== Number(nextValue)) {
+    history.push({ date: new Date().toISOString(), value: Number(nextValue) });
+  }
+  prop.valueHistory = history.slice(-24);
+  prop.estValueLastUpdated = new Date().toISOString();
+}
+
+function drawPropertyValueHistoryChart(idx, prop) {
+  const canvas = document.getElementById(`propValueHistory_${idx}`);
+  const history = Array.isArray(prop.valueHistory) ? prop.valueHistory : [];
+  if (!canvas || history.length < 2 || typeof Chart === 'undefined') return;
+  if (window[`_propValueChart_${idx}`]) window[`_propValueChart_${idx}`].destroy();
+  window[`_propValueChart_${idx}`] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: history.map(point => new Date(point.date).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })),
+      datasets: [{ label: 'Estimated value', data: history.map(point => Number(point.value || 0)), borderColor: '#16845b', backgroundColor: 'rgba(22,132,91,.10)', fill: true, tension: .28, pointRadius: 3, pointHoverRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => fmt(context.parsed.y) } } },
+      scales: { y: { ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { notation: 'compact', maximumFractionDigits: 1 }) }, grid: { color: 'rgba(120,130,120,.12)' } }, x: { grid: { display: false } } }
+    }
+  });
+}
 
 function drawEquityChart(idx, m) {
   const ctx = document.getElementById(`propChart_${idx}`);
@@ -442,6 +505,11 @@ function renderPropertyCard(prop, globalIdx) {
           <div class="sal-val pos val" style="font-size:15px;">${fmt(m.equity)}</div>
           <div class="sal-sub">${m.equityPct.toFixed(1)}% of value</div>
         </div>
+      </div>
+
+      <div class="property-value-history">
+        <div class="section-label" style="margin-top:0;">Value history</div>
+        ${Array.isArray(prop.valueHistory) && prop.valueHistory.length > 1 ? `<div class="property-value-history-chart"><canvas id="propValueHistory_${globalIdx}"></canvas></div>` : `<p class="text-sm text-muted2">Update the estimated value over time to build a history chart for this property.</p>`}
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
@@ -689,6 +757,8 @@ function renderRentedPropertyCard(r, idx) {
 }
 
 function renderAddRentedPropertyForm() {
+  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${name}</option>`).join('');
+  const showOwner = (S.settings.personNames || []).length > 1;
   return `
     <div class="card" id="addRentedPropertyCard" style="margin-top:16px;display:flex;flex-direction:column;">
       <div class="card-header" style="justify-content:flex-end;">
@@ -696,6 +766,7 @@ function renderAddRentedPropertyForm() {
       </div>
       <div style="padding:14px;">
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;">
+          ${showOwner ? `<div><label class="form-label">Who is renting?</label><select class="form-input" id="rentedPropPerson">${ownerOptions}</select></div>` : `<input type="hidden" id="rentedPropPerson" value="${currentPropPersonIdx || 0}">`}
           <div>
             <label class="form-label">Property name / address</label>
             <input class="form-input" id="rentedPropNickname" placeholder="e.g. Flat 4, 123 Oak Street">
@@ -743,6 +814,7 @@ function renderAddRentedPropertyForm() {
           </div>
         </div>
 
+        <p class="text-sm text-muted2" style="margin:12px 0 0;">This rent is added automatically to Transactions and your monthly cash-flow forecast. Don’t add the same rent again as a Bill.</p>
         <div style="display:flex;gap:8px;margin-top:16px;">
           <button class="icon-btn" onclick="toggleAddRentedPropertyForm()" style="flex:1;">Cancel</button>
           <button class="icon-btn edit" onclick="addRentedProperty()" style="flex:2;background:var(--green);color:#fff;border-color:var(--green);">＋ Add</button>
@@ -774,6 +846,8 @@ function addRentedProperty() {
   if (!monthlyRent) { toast('Please enter monthly rent.'); return; }
 
   const rentedProp = {
+    id: `rented-property-${Date.now()}`,
+    person: Number(gV('rentedPropPerson') || currentPropPersonIdx || 0),
     nickname: gV('rentedPropNickname'),
     monthlyRent,
     landlordName: gV('rentedPropLandlord'),
@@ -802,9 +876,16 @@ function deleteRentedProperty(i) {
 }
 
 function openEditRentedProperty(idx) {
-  // For now, just delete and re-add (simple implementation)
-  // Could be expanded to full edit form later
-  toast('Edit feature coming soon - delete and re-add for now');
+  const rental = (S.rentedProperties || [])[idx];
+  if (!rental) return;
+  const nextRent = prompt('Monthly rent (£)', String(rental.monthlyRent || ''));
+  if (nextRent === null) return;
+  const amount = parseMoney(nextRent);
+  if (!(amount > 0)) { toast('Enter a valid monthly rent.'); return; }
+  rental.monthlyRent = amount;
+  rental.rentHistory = Array.isArray(rental.rentHistory) ? rental.rentHistory : [];
+  rental.rentHistory.push({ date: new Date().toISOString(), amount });
+  save(); renderProperties(); toast('Rent updated ✓');
 }
 
 // ─── Inline edit form ─────────────────────────────────────────────
@@ -1075,8 +1156,8 @@ function savePropEstValue(i) {
   const input = document.getElementById(`propEstValue${i}`);
   const newValue = parseMoney(input.value) || 0;
   if (newValue !== S.properties[i].estValue) {
+    recordPropertyValue(S.properties[i], newValue);
     S.properties[i].estValue = newValue;
-    S.properties[i].estValueLastUpdated = new Date().toISOString();
     save();
     toast('Est. value updated');
   }
@@ -1115,7 +1196,10 @@ function cancelEditProperty(globalIdx) {
   const cardEl = document.getElementById(`propCard_${globalIdx}`);
   if (!cardEl) { renderProperties(); return; }
   cardEl.outerHTML = renderPropertyCard(prop, globalIdx);
-  if (!prop.isRented) setTimeout(() => drawEquityChart(globalIdx, calcPropertyMetrics(prop)), 60);
+  setTimeout(() => {
+    if (!prop.isRented) drawEquityChart(globalIdx, calcPropertyMetrics(prop));
+    drawPropertyValueHistoryChart(globalIdx, prop);
+  }, 60);
 }
 
 // ── Save inline edit ──────────────────────────────────────────────
@@ -1143,7 +1227,9 @@ function saveEditProperty(globalIdx) {
   p.purchasePrice = gM('ep-purchase') || p.purchasePrice;
   p.depositAmount = gM('ep-deposit');
   p.purchaseDate = gV('ep-purchasedate');
-  p.estValue = gM('ep-estvalue') || p.estValue;
+  const nextEstValue = gM('ep-estvalue') || p.estValue;
+  if (Number(nextEstValue) !== Number(p.estValue || 0)) recordPropertyValue(p, nextEstValue);
+  p.estValue = nextEstValue;
   p.sdltOverrideEnabled = gC('ep-sdlt-override-enabled');
   p.sdltOverride = p.sdltOverrideEnabled ? gM('ep-sdlt-override') : null;
   p.mortgageType = gV('ep-morttype');
@@ -1469,6 +1555,7 @@ function addProperty() {
     depositAmount: gM('propDeposit'),
     purchaseDate: gV('propPurchaseDate'),
     estValue,
+    valueHistory: [{ date: new Date().toISOString(), value: estValue }],
     mortgageType: gV('propMortgageType'),
     mortgageLender: gV('propMortgageLender'),
     mortgageBalance: gM('propMortgageBalance'),
@@ -1664,7 +1751,7 @@ function renderHouseholdProperties(el) {
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <div class="section-label" style="margin:0;">All properties</div>
-      <div style="display:flex;gap:8px;">
+      <div class="property-content-actions" style="display:flex;gap:8px;">
         <button class="icon-btn" onclick="toggleAddRentedPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addRentedPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
           I rent
         </button>

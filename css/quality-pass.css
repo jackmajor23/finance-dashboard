@@ -288,3 +288,30 @@ body.form-modal-open { overflow:hidden; }
 #page-properties .page-header h2,#page-properties .page-header p { text-align:left!important;margin-left:0!important; }
 #page-premium-bonds .pb-wins-title { margin:0 0 12px;font-size:15px;font-weight:700;color:var(--text); }
 @media(max-width:520px) { .person-isa-profile-row > * { flex:1 1 100%; } }
+
+
+/* Property portfolio overview and page-level quick actions. */
+#page-properties .page-header { padding-right:58px; }
+#page-properties .property-header-actions { display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto; }
+#page-properties .property-header-actions .btn { white-space:nowrap; }
+#page-properties #propertiesContent .property-content-actions { display:none!important; }
+#page-properties .property-summary-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px;margin:0 0 16px; }
+#page-properties .property-summary-grid .stat-card { min-width:0;min-height:108px;padding:16px 17px;border:1px solid rgba(90,135,108,.22);border-radius:15px;background:linear-gradient(145deg,var(--surface,#fff) 0%,rgba(226,239,231,.72) 100%);box-shadow:0 7px 22px rgba(26,55,38,.065); }
+#page-properties .property-rent-overview { display:flex;flex-direction:column;gap:10px;padding:15px 17px;margin:0 0 18px; }
+#page-properties .property-rent-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px; }
+#page-properties .property-rent-metrics span { display:flex;flex-direction:column;gap:4px; }
+#page-properties .property-rent-metrics small { color:var(--muted);font-size:11px; }
+#page-properties .property-rent-metrics strong { font-size:18px; }
+#page-properties .property-rent-overview p { margin:0; }
+@media(max-width:720px) {
+  #page-properties .page-header { padding-right:48px; }
+  #page-properties .page-header > .flex-row-between { flex-wrap:wrap; }
+  #page-properties .property-header-actions { width:100%;justify-content:flex-start;flex-wrap:wrap;margin-top:8px; }
+  #page-properties .property-rent-metrics { grid-template-columns:1fr;gap:9px; }
+}
+
+#page-properties #propertiesContent > .sal-breakdown-grid { display:none!important; }
+#page-properties #propertiesContent .property-empty-actions { display:none!important; }
+
+#page-properties .property-value-history { margin:0 0 16px;padding:13px 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
+#page-properties .property-value-history-chart { position:relative;height:165px;max-width:100%; }
