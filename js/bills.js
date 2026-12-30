@@ -185,6 +185,10 @@ function _injectBillsCSS() {
     /* person tabs */
     .bills-person-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
 
+    .bills-quick-add-dropdown { margin:0 0 16px;padding:0 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
+    .bills-quick-add-dropdown > summary { padding:11px 2px;cursor:pointer;color:var(--text);font-size:12px;font-weight:650; }
+    .bills-quick-add-body { padding:0 0 12px; }
+
     /* stat cards row */
     .bills-stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
     .stat-val { color:var(--red); }
@@ -565,6 +569,12 @@ function _buildBillsPageStructure(pageEl) {
       </div>
     </div>
 
+    <!-- Quick add: collapsed near the top so templates are easy to find without taking space. -->
+    <details class="bills-quick-add-dropdown">
+      <summary>Quick add</summary>
+      <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
+    </details>
+
     <!-- Stats -->
     <div id="billsStatsGrid" class="bills-stats-grid"></div>
 
@@ -590,9 +600,6 @@ function _buildBillsPageStructure(pageEl) {
     <!-- Bills grid -->
     <div id="billsGridV2" class="bills-grid-v2"></div>
 
-    <!-- Quick add -->
-    <p class="section-label" id="billTemplatesHeading">Quick add</p>
-    <div id="billTemplates"></div>
   `;
   pageEl.appendChild(structure);
 
