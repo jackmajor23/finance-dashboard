@@ -460,7 +460,7 @@ function _buildBillsPageStructure(pageEl) {
         </div>
         <div class="bills-header-actions">
           <button class="icon-btn undo-btn" title="Undo last deletion" id="billsUndoBtn" onclick="undoLastBillDelete()">↺</button>
-          <details class="bills-quick-add-dropdown bills-header-quick-add">
+          <details class="bills-quick-add-dropdown bills-header-quick-add" ontoggle="positionBillsQuickAdd(this)">
             <summary>Quick add</summary>
             <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
           </details>
@@ -1263,3 +1263,16 @@ function _applyBillTemplate(name, category, emoji, amount, occurrence, paymentDa
 // Keep these so existing HTML onclick handlers still work
 function openEditBill(i) { openEditBillV2(i); }
 function saveEditBill() { saveEditBillV2(); }
+
+function positionBillsQuickAdd(details) {
+  if (!details?.open) return;
+  const summary = details.querySelector('summary');
+  const menu = details.querySelector('.bills-quick-add-body');
+  if (!summary || !menu) return;
+  const rect = summary.getBoundingClientRect();
+  const width = Math.min(360, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+  menu.style.top = Math.min(rect.bottom + 8, window.innerHeight - 180) + 'px';
+  menu.style.left = left + 'px';
+  menu.style.right = 'auto';
+}
