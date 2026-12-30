@@ -744,7 +744,7 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   align-items:center;gap:12px;
 }
 #page-debts #addDebtBtn { order:0; }
-#page-debts .page-header .flex-row-gap-6 { gap:8px; }
+#page-debts .page-header .flex-row.gap-6 { gap:8px; }
 #page-salary .salary-ongoing-option {
   align-self:end;display:flex;align-items:center;
   min-height:40px;padding:0 0 9px;
