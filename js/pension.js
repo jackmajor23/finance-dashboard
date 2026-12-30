@@ -15,6 +15,22 @@ const SP_YRS   = 35;       // NI years for full State Pension
 let txBand  = 20;          // active tax band for tax relief tab
 let pChart  = null;        // Chart.js instance (destroyed on re-render)
 
+function pensionNiYears() {
+  const value = Number(S?.settings?.statePensionNiYears);
+  return Number.isFinite(value) ? Math.min(35, Math.max(0, value)) : 0;
+}
+function linkedSalaryFor(account) {
+  if (!account?.salaryId || typeof S === 'undefined') return null;
+  return (S.salaries || []).find(s => String(s.id ?? `${s.person || 0}|${s.employer || ''}|${s.startDate || ''}`) === String(account.salaryId)) || null;
+}
+function moneyToday(value, inflationPct, years) { return value / Math.pow(1 + Math.max(0, inflationPct) / 100, Math.max(0, years)); }
+function pensionTax(amount) {
+  const bands = typeof UK_TAX !== 'undefined' ? UK_TAX.bands : [];
+  let remaining = Math.max(0, amount), tax = 0;
+  for (const band of bands) { const slice = Math.max(0, Math.min(remaining, band.to - band.from)); tax += slice * band.rate / 100; remaining -= slice; if (remaining <= 0) break; }
+  return tax;
+}
+
 // ── Helpers ──
 function monthlyContrib(a) {
   return (a.fixedM || 0) + (a.salary ? a.salary * (a.empP + a.erP) / 100 / 12 : 0);
@@ -62,7 +78,7 @@ function rTopM() {
   const m   = totalMonthly();
   const b   = totalBalance();
   const ac  = annualContribs();
-  const spY = parseInt(document.getElementById('slSP')?.value || 15);
+  const spY = parseInt(document.getElementById('slSP')?.value ?? pensionNiYears(), 10);
 
   document.getElementById('topM').innerHTML = `
     <div class="stat-card sc-accent">
@@ -91,7 +107,8 @@ function rTopM() {
 // ── Overview tab ──
 function rOverview() {
   const b  = totalBalance();
-  const sp = statePensionAnn(15);
+  const spY = parseInt(document.getElementById('slSP')?.value ?? pensionNiYears(), 10);
+  const sp = statePensionAnn(spY);
   const p5 = proj(b, annualContribs(), 29, 5);
   const pv = p5[p5.length - 1];
   const wi = pv * 0.04;   // 4% safe withdrawal rate
@@ -129,7 +146,7 @@ function rOverview() {
           <div class="val" style="font-size:17px;font-variation-settings:'wght' 700;">${fmt(wi)}<span style="font-size:12px;font-variation-settings:'wght' 400;color:var(--muted2);"> /yr</span></div>
         </div>
         <div>
-          <div style="font-size:10px;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:4px;font-variation-settings:'wght' 600;">State pension (15 NI yrs)</div>
+          <div style="font-size:10px;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:4px;font-variation-settings:'wght' 600;">State pension (${spY} NI yrs)</div>
           <div class="val" style="font-size:17px;font-variation-settings:'wght' 700;">${fmt(sp)}<span style="font-size:12px;font-variation-settings:'wght' 400;color:var(--muted2);"> /yr</span></div>
         </div>
       </div>
@@ -191,7 +208,10 @@ function updProj() {
   const mc  = parseInt(document.getElementById('slC').value);
   const sp0 = parseInt(document.getElementById('slP').value);
   const g   = parseFloat(document.getElementById('selG').value);
-  const spY = parseInt(document.getElementById('slSP').value);
+  const inflation = parseFloat(document.getElementById('slInflation')?.value || 2.5);
+  const fees = parseFloat(document.getElementById('slFees')?.value || 0.5);
+  const drawdownRate = parseFloat(document.getElementById('slDrawdown')?.value || 4);
+  const spY = parseInt(document.getElementById('slSP').value, 10);
 
   // Update readouts
   document.getElementById('oA').textContent  = ca;
@@ -205,12 +225,15 @@ function updProj() {
   const sp  = statePensionAnn(spY);
   const lb  = Array.from({ length: yrs + 1 }, (_, i) => ca + i);
 
-  const c3 = proj(sp0, ann, yrs, 3);
-  const m5 = proj(sp0, ann, yrs, 5);
-  const o7 = proj(sp0, ann, yrs, 7);
-  const fc = c3[c3.length - 1];
-  const fm = m5[m5.length - 1];
-  const fo = o7[o7.length - 1];
+  const c3 = proj(sp0, ann, yrs, Math.max(-99, 3 - fees));
+  const m5 = proj(sp0, ann, yrs, Math.max(-99, 5 - fees));
+  const o7 = proj(sp0, ann, yrs, Math.max(-99, 7 - fees));
+  const fc = moneyToday(c3[c3.length - 1], inflation, yrs);
+  const fm = moneyToday(m5[m5.length - 1], inflation, yrs);
+  const fo = moneyToday(o7[o7.length - 1], inflation, yrs);
+  const drawdownGross = fm * drawdownRate / 100;
+  const estimatedTax = pensionTax(drawdownGross * 0.75);
+  const netRetirementIncome = drawdownGross - estimatedTax + sp;
 
   const tickCol = (typeof getComputedStyle !== 'undefined' && document.documentElement)
     ? (getComputedStyle(document.documentElement).getPropertyValue('--muted3').trim() || '#9a999d')
@@ -221,9 +244,9 @@ function updProj() {
 
   // Metric cards
   document.getElementById('projM').innerHTML = `
-    <div class="stat-card sc-blue"><div class="stat-label">Projected pot (moderate)</div><div class="stat-val val">${fmt(fm)}</div><div class="stat-sub">at age ${ra}</div></div>
-    <div class="stat-card sc-green"><div class="stat-label">Annual income (4% SWR)</div><div class="stat-val val">${fmt(fm * 0.04 + sp)}</div><div class="stat-sub">incl. state pension</div></div>
-    <div class="stat-card sc-accent"><div class="stat-label">Monthly income</div><div class="stat-val val">${fmt((fm * 0.04 + sp) / 12)}</div><div class="stat-sub">today's money, pre-tax</div></div>
+    <div class="stat-card sc-blue"><div class="stat-label">Projected pot (moderate)</div><div class="stat-val val">${fmt(fm)}</div><div class="stat-sub">at age ${ra} · today's money</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Estimated net annual income</div><div class="stat-val val">${fmt(netRetirementIncome)}</div><div class="stat-sub">after indicative tax + State Pension</div></div>
+    <div class="stat-card sc-accent"><div class="stat-label">Monthly income</div><div class="stat-val val">${fmt(netRetirementIncome / 12)}</div><div class="stat-sub">today's money, pre-tax</div></div>
   `;
 
   // Legend
@@ -246,7 +269,7 @@ function updProj() {
         </div>`).join('')}
     </div>
     ${penDivider()}
-    <p style="font-size:11px;color:var(--muted2);line-height:1.5;">4% safe withdrawal rate. State pension: ${fmt(sp)}/yr (${spY}/${SP_YRS} NI years). Figures in today's money, before income tax.</p>
+    <p style="font-size:11px;color:var(--muted2);line-height:1.5;">Assumes 3% / 5% / 7% gross growth, less fees, then inflation-adjusted into today's money. Drawdown tax is illustrative: it assumes 25% tax-free and taxes the remaining 75% as the only taxable income. Actual tax depends on other income, tax code, jurisdiction, scheme rules and available Lump Sum Allowance.</p>
   `;
 
   // Chart
@@ -277,6 +300,7 @@ function updProj() {
   });
 
   rTopM();
+  if (typeof S !== 'undefined') { S.settings = S.settings || {}; S.settings.statePensionNiYears = spY; save(); }
 }
 
 // ── Tax relief tab ──
@@ -399,8 +423,8 @@ function renderPension() {
   accs = pensionAccounts.map((a, i) => ({
     id: a.id ?? i + 1, name: a.name || a.provider || `Pension ${i + 1}`,
     type: a.pensionType || 'Workplace', provider: a.provider || '', balance: Number(a.balance) || 0,
-    fixedM: Number(a.fixedM) || 0, empP: Number(a.empP) || 0, erP: Number(a.erP) || 0, salary: Number(a.salary) || 0
-  }));
+    fixedM: Number(a.fixedM) || 0, empP: Number(a.empP) || 0, erP: Number(a.erP) || 0, salary: Number(a.salary) || 0, salaryId: a.salaryId || '', annualFeePct: Number(a.annualFeePct) || 0
+  }).map(a => { const linked = linkedSalaryFor(a); if (linked) { a.salary = Number(linked.gross) || 0; a.empP = Number(linked.pensionPct) || 0; a.erP = Number(linked.employerPension) || 0; } return a; }));
 
     el.innerHTML = `
     <div class="tab-row">
@@ -425,7 +449,7 @@ function renderPension() {
           <div class="ff"><label>Monthly contributions</label><input id="slC" type="range" min="0" max="5000" step="50" value="600" oninput="document.getElementById('oC').textContent=fmt(parseInt(this.value,10)||0);updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oC">${fmt(600)}</span></div></div>
           <div class="ff"><label>Current pot</label><input id="slP" type="range" min="0" max="500000" step="500" value="${totalBalance()}" oninput="document.getElementById('oP').textContent=fmt(parseInt(this.value,10)||0);updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oP">${fmt(totalBalance())}</span></div></div>
           <div class="ff"><label>Growth rate</label><select id="selG" onchange="updProj()"><option value="3">3%</option><option value="5" selected>5%</option><option value="7">7%</option></select></div>
-          <div class="ff"><label>NI years</label><input id="slSP" type="range" min="0" max="35" value="15" oninput="document.getElementById('oSP').textContent=this.value;updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oSP">15</span></div></div>
+          <div class="ff"><label>State Pension NI qualifying years</label><input id="slSP" type="range" min="0" max="35" value="${pensionNiYears()}" oninput="document.getElementById('oSP').textContent=this.value;updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oSP">${pensionNiYears()}</span></div></div>
         </div>
       </div>
       <div id="projM" class="summary-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
@@ -474,9 +498,9 @@ function openPensionEditor(id=null){
 }
 function savePensionEditor(){
   const v=id=>document.getElementById(id)?.value||'';
-  const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:Number(v('penBalance'))||0,empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0};
+  const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:Number(v('penBalance'))||0,empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0,salaryId:v('penSalaryLink'),annualFeePct:Number(v('penAnnualFee'))||0};
   if(!item.name){toast('Enter a pension account name.');return;}
   const i=accs.findIndex(x=>String(x.id)===String(pensionEditingId));if(i>=0)accs[i]=item;else accs.push(item);
-  if(typeof S !== 'undefined'){const accounts=S.accounts||(S.accounts=[]);const existing=accounts.find(x=>x.type==='pension'&&String(x.id)===String(item.id));const record={...item,type:'pension',pensionType:item.type,contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100};if(existing)Object.assign(existing,record);else accounts.push(record);if(typeof save==='function')save();}
+  if(typeof S !== 'undefined'){const accounts=S.accounts||(S.accounts=[]);const existing=accounts.find(x=>x.type==='pension'&&String(x.id)===String(item.id));if(item.salaryId){const linked=(S.salaries||[]).find(s=>String(s.id??`${s.person||0}|${s.employer||''}|${s.startDate||''}`)===item.salaryId);if(linked){item.salary=Number(linked.gross)||0;item.empP=Number(linked.pensionPct)||0;item.erP=Number(linked.employerPension)||0;}}const record={...item,type:'pension',pensionType:item.type,contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100};if(existing)Object.assign(existing,record);else accounts.push(record);if(typeof save==='function')save();}
   document.getElementById('pensionEditModal')?.remove();renderPension();
 }
