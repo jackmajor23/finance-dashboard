@@ -1154,7 +1154,7 @@
                 <option value="plan5">Plan 5 (2023+)</option>
                 <option value="postgrad">Postgraduate</option>
               </select>
-              <div class="ff"><label>Expected cancellation / write-off date (optional)</label><input type="date" id="dWriteoffDate" /></div>
+              <div class="ff"><label>Expected cancellation / write-off date (optional)</label><input type="date" id="dWriteoffDate" onchange="this.dataset.userEdited='true'" /></div>
               <p class="field-hint full-col" id="studentLoanPlanHelp">Repayments are salary-linked. The balance accrues plan-specific interest and may be cancelled after the applicable term.</p>
             </div>
             <div id="addDebtPersonWrap" class="ff">
@@ -1175,7 +1175,7 @@
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff" id="dRateWrap"><label>Interest rate (%)</label><input type="number" id="dRate" placeholder="6.5%" step=".1"
                 min="0" oninput="this.dataset.userEdited='true'" /></div>
-            <div class="ff"><label>Start date</label><input type="date" id="dStart" /></div>
+            <div class="ff"><label>Start date</label><input type="date" id="dStart" onchange="updateStudentLoanEstimate()" /></div>
             <div class="ff" id="dEndWrap"><label>End / payoff date</label><input type="date" id="dEnd" /></div>
             <div class="ff" id="dLenderWrap"><label>Lender</label><input type="text" id="dLender" placeholder="e.g. Halifax" /></div>
             <div class="ff full-col"><label>Notes</label><textarea id="dNotes"
