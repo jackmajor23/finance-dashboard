@@ -83,12 +83,12 @@ function toggleSalaryOngoing(mode) {
   const ongoing = document.getElementById(mode === 'add' ? 'salOngoing' : 'es-ongoing');
   const wrap = document.getElementById(mode === 'add' ? 'salEndDateWrap' : 'esEndDateWrap');
   if (!ongoing || !wrap) return;
-  if (mode === 'edit') {
-    wrap.classList.remove('hidden');
-    wrap.classList.toggle('is-muted', !!ongoing.checked);
-    return;
-  }
   wrap.classList.toggle('hidden', !!ongoing.checked);
+  wrap.classList.toggle('is-muted', !!ongoing.checked);
+  if (ongoing.checked) {
+    const end = wrap.querySelector('input[type=\"date\"]');
+    if (end) end.value = '';
+  }
 }
 
 function toggleSalaryPayDayCustom(mode) {
@@ -275,6 +275,15 @@ function renderSalary() {
   initSalaryAddForm();
 }
 
+function switchSalaryIncomeTab(tab, button) {
+  const employment = document.getElementById('salaryEmploymentContent');
+  const freelance = document.getElementById('salaryFreelanceContent');
+  if (employment) employment.classList.toggle('hidden', tab !== 'employment');
+  if (freelance) freelance.classList.toggle('hidden', tab !== 'freelance');
+  document.querySelectorAll('.salary-income-tab').forEach(el => el.classList.toggle('active', el === button));
+  if (tab === 'freelance') renderInvoiceList();
+}
+
 function switchPerson(idx) {
   currentPersonIdx = idx;
   renderSalary();
@@ -301,7 +310,8 @@ function renderPersonSalary(el, personIdx) {
 
   if (!personSals.length) {
     const personName = S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'this person';
-    el.innerHTML = `<div class="empty"><div class="ei">◈</div><p>No salary added for ${personName} yet.</p></div>`;
+    el.innerHTML = `<div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="empty"><div class="ei">◈</div><p>No salary added for ${personName}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
+    setTimeout(() => renderInvoiceList(), 0);
     return;
   }
 
@@ -326,7 +336,7 @@ function renderPersonSalary(el, personIdx) {
   const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
   el.innerHTML = `
     ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
-    <div class="sal-breakdown-grid">
+    <div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
       <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${sal.employer || '—'}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
@@ -336,7 +346,7 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>
       <div class="sal-card"><div class="sal-label">Employer pension</div><div class="sal-val pos val">${fmt((sal.gross||0)*(sal.employerPension||0)/100)}</div><div class="sal-sub">${sal.employerPension||0}% · annual contribution</div></div>
       <div class="sal-card border-green"><div class="sal-label">Take-home (annual)</div><div class="sal-val pos val">${fmt(calc.takeHome)}</div><div class="sal-sub">after tax & NI</div></div>
-      <div class="sal-card border-green"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
+      
     </div>
 
     <div class="tax-band-indicator" style="margin-bottom:16px;padding:12px;border-radius:8px;background:${taxBand.color}15;border:1px solid ${taxBand.color}40;">
@@ -352,19 +362,15 @@ function renderPersonSalary(el, personIdx) {
         <div class="card-header"><span class="card-title">UK tax bands 2026/27</span></div>
         <table class="tax-band-table">
           ${UK_TAX.bands.map(b => {
-    const from = b.from, to = Math.min(b.to, calc.totalIncome);
-    const taxable = Math.max(0, to - from);
-    const amt = taxable * b.rate / 100;
-    if (calc.totalIncome < b.from) return '';
-    return `<tr>
-              <td><span class="band-dot" style="background:${b.color};"></span>${b.name}</td>
-              <td class="text-sm text-muted">${fmt(b.from)} – ${b.to === Infinity ? 'above' : fmt(b.to)}</td>
-              <td class="font-semibold">${b.rate}%</td>
-              <td class="font-semibold ${b.rate > 0 ? 'text-muted' : 'text-muted'} val" style="color:${b.rate > 0 ? 'var(--red)' : 'var(--green)'};">${b.rate > 0 ? '-' + fmt(amt) : '✓ Tax-free'}</td>
-            </tr>`;
-  }).join('')}
+            const from = b.from, to = Math.min(b.to, calc.totalIncome);
+            const taxable = Math.max(0, to - from);
+            const amt = taxable * b.rate / 100;
+            if (calc.totalIncome < b.from) return '';
+            return `<tr><td><span class="band-dot" style="background:${b.color};"></span>${b.name}</td><td class="text-sm text-muted">${fmt(b.from)} – ${b.to === Infinity ? 'above' : fmt(b.to)}</td><td class="font-semibold">${b.rate}%</td><td class="font-semibold val" style="color:${b.rate > 0 ? 'var(--red)' : 'var(--green)'};">${b.rate > 0 ? '-' + fmt(amt) : '✓ Tax-free'}</td></tr>`;
+          }).join('')}
         </table>
         ${renderTaxBandsWithGaps(calc)}
+        ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
       </div>
       <div class="card">
         <div class="card-header"><span class="card-title">Annual breakdown</span></div>
@@ -373,12 +379,7 @@ function renderPersonSalary(el, personIdx) {
       </div>
     </div>
 
-    <div class="grid-2col mb-16">
-      ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
-      ${renderFreelanceIncomePanel(personIdx)}
-    </div>
-
-    <div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
+<div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
     ${renderSalaryTimeline(el, personIdx)}
 
     <div class="section-label">Salary history · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
@@ -386,7 +387,7 @@ function renderPersonSalary(el, personIdx) {
       <table>
         <thead><tr><th>Employer</th><th>Gross</th><th>Bonus</th><th>Take-home/mo</th><th>Pay day</th><th>Perks</th><th>Started</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          ${personSals.map((s, i) => {
+          ${[...personSals].sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||'')).map((s, i) => {
     const c = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
     const payDayLabel = formatSalaryPayDayLabel(s);
     const perksDisplay = s.perks && s.perks.length > 0
@@ -410,7 +411,8 @@ function renderPersonSalary(el, personIdx) {
         </tbody>
       </table>
     </div>
-    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${sal.notes}</div>` : ''}`;
+    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${sal.notes}</div>` : ''}
+    </div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
 
   setTimeout(() => {
     const ctx = document.getElementById('salChart');
@@ -576,28 +578,20 @@ function renderSalaryEmployerEditorRows(personIdx, employer) {
     .sort((a, b) => String(a.record.startDate || '').localeCompare(String(b.record.startDate || '')));
   return '<div class="ff full-col salary-employer-history"><div class="salary-employer-history-head"><div><strong>Roles &amp; salary updates at this employer</strong><small>Select a dated row to edit it.</small></div>' +
     '<button type="button" class="btn btn-secondary btn-sm" onclick="openSalaryAddForEmployer(' + Number(personIdx) + ', &quot;' + escSalaryAttr(employer) + '&quot;)">＋ Add role / salary update</button></div><div class="salary-employer-rows">' +
-    related.map(x => '<button type="button" class="salary-employer-row ' + (x.index === editingSalaryIdx ? 'is-current' : '') + '" onclick="openEditSalary(' + x.index + ')"><span><strong>' + escSalaryText(x.record.jobTitle || 'Role not specified') + '</strong><small>' + fmtDate(x.record.startDate) + ' · ' + (x.record.ongoing !== false ? 'Ongoing' : 'Ended ' + fmtDate(x.record.endDate)) + '</small></span><b class="val">' + fmt(x.record.gross || 0) + ' / yr</b><span>›</span></button>').join('') + '</div></div>';
+    related.map(x => '<div class="salary-employer-row-wrap"><button type="button" class="salary-employer-row ' + (x.index === editingSalaryIdx ? 'is-current' : '') + '" onclick="openEditSalary(' + x.index + ')"><span><strong>' + escSalaryText(x.record.jobTitle || 'Role not specified') + '</strong><small>' + fmtDate(x.record.startDate) + ' · ' + (x.record.ongoing !== false ? 'Ongoing' : 'Ended ' + fmtDate(x.record.endDate)) + '</small></span><b class="val">' + fmt(x.record.gross || 0) + ' / yr</b><span>›</span></button><button type="button" class="icon-btn del" title="Remove role / salary update" onclick="deleteSalary(' + x.index + ')">✕</button></div>').join('') + '</div></div>';
 }
 
+let newSalaryEditorIdx = null;
 function openSalaryAddForEmployer(personIdx, employer) {
-  document.getElementById('editSalaryModal')?.classList.add('hidden');
-  const person = document.getElementById('salPerson'); if (person) person.value = String(personIdx);
-  const employerField = document.getElementById('salEmployer'); if (employerField) employerField.value = employer || '';
-  ['salJobTitle', 'salGross', 'salPensionPct', 'salEmployerPension', 'salNotes', 'salEndDate', 'salPayDayCustom'].forEach(id => {
-    const field = document.getElementById(id); if (field) field.value = '';
-  });
-  const start = document.getElementById('salStartDate'); if (start) start.value = new Date().toISOString().slice(0, 10);
-  const ongoing = document.getElementById('salOngoing'); if (ongoing) ongoing.checked = true;
-  selectedPerks = [];
-  renderPerksSelector();
-  renderSalaryBonusRows('add', []);
-  toggleSalaryOngoing('add');
-  toggleSalaryPayDayCustom('add');
-  const payDay = document.getElementById('salPayDay'); if (payDay) payDay.value = '';
-  openFinanceFormModal('salaryAddForm', 'Add role / salary update');
+  const record = { person: Number(personIdx) || 0, employer: employer || '', jobTitle: '', gross: 0, bonus: 0, bonuses: [], pensionPct: 0, employerPension: 0, startDate: new Date().toISOString().slice(0,10), endDate: null, ongoing: true, notes: '', perks: [], payDay: '', payDayCustom: null };
+  S.salaries.push(record);
+  newSalaryEditorIdx = S.salaries.length - 1;
+  openEditSalary(newSalaryEditorIdx);
+  const title = document.querySelector('#editSalaryModal h3');
+  if (title) title.textContent = 'Add role / salary update';
 }
 
-function closeEditSalaryModal() { document.getElementById('editSalaryModal')?.classList.add('hidden'); }
+function closeEditSalaryModal() { if (newSalaryEditorIdx !== null) { S.salaries.splice(newSalaryEditorIdx,1); newSalaryEditorIdx = null; } document.getElementById('editSalaryModal')?.classList.add('hidden'); }
 function closeSalaryAddForm() { window.closeFinanceFormModal?.(); document.getElementById('salaryAddForm')?.classList.add('hidden'); }
 
 function openEditSalary(i) {
@@ -608,8 +602,8 @@ function openEditSalary(i) {
   const ongoing = sal.ongoing !== false;
 
   document.getElementById('editSalaryGrid').innerHTML = `
+    <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${escSalaryAttr(sal.employer || '')}"/></div>
     ${renderSalaryEmployerEditorRows(sal.person || 0, sal.employer)}
-    <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${sal.employer || ''}"/></div>
     <div class="ff"><label>Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
@@ -679,7 +673,10 @@ function saveEditSalary() {
   sal.otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '';
   sal.payDay = document.getElementById('es-payDay').value;
   sal.payDayCustom = sal.payDay === 'custom' ? readSalaryPayDayCustom('edit') : null;
+  if (!sal.employer.trim() || !(sal.gross > 0) || !sal.startDate || (!sal.ongoing && !sal.endDate)) { toast('Enter employer, gross salary and start date; add an end date or mark the role ongoing.'); return; }
   if (sal.payDay === 'custom' && !sal.payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
+  newSalaryEditorIdx = null;
+  const title = document.querySelector('#editSalaryModal h3'); if (title) title.textContent = 'Edit salary';
   selectedPerks = [];
   save(); closeModal('editSalaryModal'); renderSalary(); toast('Saved');
 }
@@ -977,6 +974,16 @@ function renderFreelanceIncomePanel(personIdx) {
   initInvoiceSystem();
   const invoices = (S.invoices || []).filter(inv => inv.person === personIdx);
   const paid = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const now = new Date();
+  const taxYearStart = new Date(now.getFullYear() - (now.getMonth() < 3 ? 1 : 0), 3, 6).toISOString().slice(0,10);
+  const paidThisTaxYear = invoices.filter(inv => inv.status === 'paid' && (inv.paymentDate || inv.dueDate || inv.issueDate || inv.createdDate || '') >= taxYearStart);
+  const freelanceReceipts = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const freelanceCosts = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.allowableCosts || 0), 0);
+  const freelanceProfit = Math.max(0, freelanceReceipts - freelanceCosts);
+  const salaryRecord = (S.salaries || []).filter(s => Number(s.person || 0) === Number(personIdx) && s.ongoing !== false).sort((a,b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0];
+  const salaryTax = salaryRecord ? calcUKTax(Number(salaryRecord.gross || 0), Number(salaryRecord.pensionPct || 0), getSalaryBonusTotal(salaryRecord)) : calcUKTax(0, 0, 0);
+  const combinedIncomeTax = UK_TAX.bands.reduce((sum, band) => sum + Math.max(0, Math.min(band.to, salaryTax.totalIncome + freelanceProfit) - band.from) * band.rate / 100, 0);
+  const extraIncomeTax = Math.max(0, combinedIncomeTax - salaryTax.incomeTax);
   const threshold = UK_TAX.bands.find(b => b.rate === 40)?.from || 50270;
   const paidByDate = invoices
     .filter(inv => inv.status === 'paid')
@@ -993,6 +1000,7 @@ function renderFreelanceIncomePanel(personIdx) {
       <input id="invPO" placeholder="PO number" />
       <input id="invClient" placeholder="Client" />
       <input id="invAmount" placeholder="Amount" oninput="formatMoney(this)" />
+      <input id="invCosts" placeholder="Allowable costs" oninput="formatMoney(this)" aria-label="Allowable costs" />
       <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
       <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
       <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
@@ -1004,6 +1012,7 @@ function renderFreelanceIncomePanel(personIdx) {
       <span>Total paid <strong class="val">${fmt(paid)}</strong></span>
       <span>${crossing ? `Higher-rate threshold crossed by ${fmtDate(crossing.paymentDate || crossing.dueDate || crossing.issueDate)}` : `${fmt(Math.max(0, threshold - paid))} to higher-rate threshold`}</span>
     </div>
+    <div class="freelance-tax-summary"><strong>2026/27 combined income estimate</strong><div>Employment taxable income + freelance profit: <b class="val">${fmt(salaryTax.totalIncome + freelanceProfit)}</b></div><div>Freelance profit after recorded costs: <b class="val">${fmt(freelanceProfit)}</b></div><div>Estimated additional income tax from freelance profit: <b class="val">${fmt(extraIncomeTax)}</b></div><small>Uses paid invoices in the current tax year and recorded allowable costs. Indicative income-tax estimate only; Class 4 NI, payments on account, VAT and other income/reliefs are not included.</small></div>
     <div id="invoiceList"></div>
   </div>`;
 }
@@ -1075,6 +1084,7 @@ function addInvoice() {
   const poRef = (document.getElementById('invPO').value || '').trim();
   const client = (document.getElementById('invClient').value || '').trim();
   const amount = parseMoney(document.getElementById('invAmount').value) || 0;
+  const allowableCosts = parseMoney(document.getElementById('invCosts')?.value) || 0;
   const issueDate = document.getElementById('invIssueDate').value;
   const dueDate = document.getElementById('invDueDate').value;
   const paymentDate = document.getElementById('invPaymentDate').value;
@@ -1103,6 +1113,7 @@ function addInvoice() {
   document.getElementById('invPO').value = '';
   document.getElementById('invClient').value = '';
   document.getElementById('invAmount').value = '';
+  if (document.getElementById('invCosts')) document.getElementById('invCosts').value = '';
   document.getElementById('invIssueDate').value = '';
   document.getElementById('invDueDate').value = '';
   document.getElementById('invPaymentDate').value = '';
@@ -1138,6 +1149,7 @@ function renderInvoiceList() {
         <td style="padding:10px;font-variation-settings:'wght' 600;">${inv.invoiceNum}</td>
         <td style="padding:10px;">${inv.client || inv.poRef || '—'}</td>
         <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>
+        <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
         <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${inv.status}${isOverdue ? ' (overdue)' : ''}</span></td>
         <td style="padding:10px;text-align:right;font-variation-settings:'wght' 600;">${fmt(cumulativeTotal)}</td>
@@ -1171,6 +1183,7 @@ function renderInvoiceList() {
           <th style="padding:10px;text-align:left;">Invoice</th>
           <th style="padding:10px;text-align:left;">Client / PO</th>
           <th style="padding:10px;text-align:right;">Amount</th>
+          <th style="padding:10px;text-align:right;">Costs</th>
           <th style="padding:10px;text-align:left;">Cash date</th>
           <th style="padding:10px;text-align:left;">Status</th>
           <th style="padding:10px;text-align:right;">Cumulative</th>
