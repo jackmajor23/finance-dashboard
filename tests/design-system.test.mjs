@@ -183,17 +183,20 @@ test('property views avoid duplicate rental summaries and edit action rows', () 
   assert.equal(edit.split('onclick="cancelEditProperty(${globalIdx})"').length - 1, 1);
   assert.equal(edit.split('onclick="saveEditProperty(${globalIdx})"').length - 1, 1);
   assert.doesNotMatch(properties, /property-rent-overview|totalRental > 0|property-content-actions/);
-  assert.match(settings, /cardGradientsEnabled/);
-  assert.match(htmlSource, /id="setCardGradientsEnabled"/);
-  assert.ok(css.includes('body.card-gradients-enabled'));
-  assert.ok(css.includes('body:not(.card-gradients-enabled)'));
+  assert.doesNotMatch(settings, /cardGradientsEnabled|previewCardGradientStyle/);
+  assert.doesNotMatch(htmlSource, /setCardGradientsEnabled|Use gradient card backgrounds/);
+  assert.doesNotMatch(css, /card-gradients-enabled/);
 });
 
 
 test('Overview preserves its pastel summary gradients and exposes the cash projection graph', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  assert.match(css, /#summarycards \.stat-card:nth-child\(2\)[\s\S]*?linear-gradient\(145deg,#eaf5ed,#f9fcf9\)!important/);
-  assert.match(css, /#summarycards \.stat-card:nth-child\(3\)[\s\S]*?linear-gradient\(145deg,#edf4f8,#fbfcfd\)!important/);
+  assert.match(css, /#summarycards \.stat-card:first-child[\s\S]*?linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
+  assert.match(css, /#summarycards \.stat-card:nth-child\(2\)[\s\S]*?linear-gradient\(145deg,#fff,rgba\(226,245,235,.96\)\)!important/);
+  assert.match(css, /#summarycards \.stat-card:nth-child\(3\)[\s\S]*?linear-gradient\(145deg,#fff,rgba\(229,240,250,.97\)\)!important/);
+  assert.match(css, /#summarycards \.stat-card:nth-child\(4\)[\s\S]*?linear-gradient\(145deg,#fff,rgba\(250,232,232,.95\)\)!important/);
+  assert.match(htmlSource, /Use dashboard gradient/);
+  assert.doesNotMatch(htmlSource, /Use gradient card backgrounds/);
   assert.match(overviewSource, /function toggleCashForecastChart\(\)/);
   assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash\)/);
   assert.match(overviewSource, /View cash prediction graph/);
@@ -215,7 +218,7 @@ test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () 
 
 test('Accounts retain user colour choices with premium layered card backgrounds', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  assert.match(css, /body:not\(\.card-gradients-enabled\) #page-accounts \.acc-card/);
+  assert.match(css, /#page-accounts \.acc-card\s*\{/);
   assert.match(css, /#page-accounts \.acc-card::before/);
   assert.match(css, /var\(--account-card-color/);
 });

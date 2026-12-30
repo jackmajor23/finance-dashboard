@@ -340,62 +340,46 @@ body.form-modal-open { overflow:hidden; }
 
 
 /* Keep card surfaces calm by default; make gradients an explicit Appearance option. */
-body:not(.card-gradients-enabled) .page .summary-grid > .stat-card,
-body:not(.card-gradients-enabled) .page .stat-grid > .stat-card,
-body:not(.card-gradients-enabled) .page .stat-cards > .stat-card,
-body:not(.card-gradients-enabled) .page .sal-breakdown-grid > .sal-card,
-body:not(.card-gradients-enabled) .page .investment-stat-row > .stat-card,
-body:not(.card-gradients-enabled) .page .pb-summary > .stat-card,
-body:not(.card-gradients-enabled) .page .portfolio-snapshot > .stat-card,
-body:not(.card-gradients-enabled) .summary-grid .stat-card,
-body:not(.card-gradients-enabled) #page-tax .tax-grid > .stat-card,
-body:not(.card-gradients-enabled) #page-bills .stat-card,
-body:not(.card-gradients-enabled) #page-debts .stat-card,
-body:not(.card-gradients-enabled) #page-salary .sal-card {
+.page .summary-grid:not(#summarycards) > .stat-card,
+.page .stat-grid > .stat-card,
+.page .stat-cards > .stat-card,
+.page .sal-breakdown-grid > .sal-card,
+.page .investment-stat-row > .stat-card,
+.page .pb-summary > .stat-card,
+.page .portfolio-snapshot > .stat-card,
+.summary-grid:not(#summarycards) .stat-card,
+#page-tax .tax-grid > .stat-card,
+#page-bills .stat-card,
+#page-debts .stat-card,
+#page-salary .sal-card {
   background:var(--surface,#fff)!important;
   background-image:none!important;
 }
-body.card-gradients-enabled .page .summary-grid > .stat-card,
-body.card-gradients-enabled .page .stat-grid > .stat-card,
-body.card-gradients-enabled .page .stat-cards > .stat-card,
-body.card-gradients-enabled .page .sal-breakdown-grid > .sal-card,
-body.card-gradients-enabled .page .investment-stat-row > .stat-card,
-body.card-gradients-enabled .page .pb-summary > .stat-card,
-body.card-gradients-enabled .page .portfolio-snapshot > .stat-card,
-body.card-gradients-enabled .summary-grid .stat-card,
-body.card-gradients-enabled #page-tax .tax-grid > .stat-card,
-body.card-gradients-enabled #page-bills .stat-card,
-body.card-gradients-enabled #page-debts .stat-card,
-body.card-gradients-enabled #page-salary .sal-card {
-  background:linear-gradient(145deg,color-mix(in srgb,var(--gradient-start,#153c2b) 10%,var(--surface,#fff)),color-mix(in srgb,var(--gradient-end,#1b6041) 8%,var(--surface,#fff)))!important;
-}
-body:not(.card-gradients-enabled) #page-accounts .acc-card {
-  background:color-mix(in srgb,var(--account-card-color,#e8f1eb) 20%,var(--surface))!important;
-}
-body.card-gradients-enabled #page-accounts .acc-card {
-  background:linear-gradient(145deg,color-mix(in srgb,var(--account-card-color,#e8f1eb) 38%,var(--surface) 62%),var(--surface))!important;
-}
 
 
-/* Restore the Overview's original individual pastel card gradients.
-   The global neutral-card rule must not flatten this dashboard-specific palette. */
+/* Preserve the original Overview card palette: a deep-green lead card,
+   followed by soft green, blue and red summary cards. */
+#summarycards .stat-card:first-child {
+  background:radial-gradient(ellipse at 90% 0%,rgba(139,195,157,.22),transparent 44%),linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border:1px solid #1d6244!important;
+  box-shadow:0 12px 28px rgba(21,75,49,.17)!important;
+}
 #summarycards .stat-card:nth-child(2) {
-  background:linear-gradient(145deg,#eaf5ed,#f9fcf9)!important;
-  border-color:#d7e9dc!important;
+  background:linear-gradient(145deg,#fff,rgba(226,245,235,.96))!important;
+  border:1px solid #d7e9dc!important;
 }
 #summarycards .stat-card:nth-child(3) {
-  background:linear-gradient(145deg,#edf4f8,#fbfcfd)!important;
-  border-color:#dbe7ee!important;
+  background:linear-gradient(145deg,#fff,rgba(229,240,250,.97))!important;
+  border:1px solid #dbe7ee!important;
 }
 #summarycards .stat-card:nth-child(4) {
-  background:linear-gradient(145deg,#fbefed,#fffafa)!important;
-  border-color:#f0ddda!important;
+  background:linear-gradient(145deg,#fff,rgba(250,232,232,.95))!important;
+  border:1px solid #f0ddda!important;
 }
 
 /* A more premium, softly layered finish for account cards, while respecting
    each account's saved colour choice. */
-body:not(.card-gradients-enabled) #page-accounts .acc-card,
-body.card-gradients-enabled #page-accounts .acc-card {
+#page-accounts .acc-card {
   position:relative;
   overflow:hidden;
   background:
