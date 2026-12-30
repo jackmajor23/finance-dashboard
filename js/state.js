@@ -344,11 +344,14 @@ function formatMoney(input) {
  * Show toast notification message
  * @param {string} msg - Message to display
  */
+let _toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toast');
+  if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3200);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
 }
 
 /**
