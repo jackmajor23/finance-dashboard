@@ -55,13 +55,14 @@ const UK_STUDENT_LOAN_RULES = {
   postgrad: { threshold: 21000, rate: 6, interestRate: 6, writeoffYears: 30 }
 };
 
-function getUKStudentLoanPlan(debt) {
+function getUKStudentLoanPlan(debt, fallbackPlan = null) {
   const stored = String(debt?.studentLoanPlan || '').toLowerCase();
   if (typeof UK_STUDENT_LOAN_RULES !== 'undefined' && UK_STUDENT_LOAN_RULES[stored]) return stored;
   const name = String(debt?.name || '').toLowerCase();
   if (name.includes('postgrad')) return 'postgrad';
   const match = name.match(/plan\s*([1245])/i);
-  return match ? `plan${match[1]}` : null;
+  if (match) return `plan${match[1]}`;
+  return typeof UK_STUDENT_LOAN_RULES !== 'undefined' && UK_STUDENT_LOAN_RULES[fallbackPlan] ? fallbackPlan : null;
 }
 
 // ISA INFORMATION - Used in accounts.js, overview.js, and tax.js
