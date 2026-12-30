@@ -328,7 +328,7 @@ test('Overview cash available card keeps its deep-green background after semanti
 test('existing Help to Buy ISA accounts remain in the allowance tracker for every age profile', () => {
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
   assert.match(accounts, /if \(existingTypes\.includes\('help-to-buy-isa'\)\) types\.push\('help-to-buy-isa'\)/);
-  assert.match(accounts, /Lifetime contributed: \\?\$\{fmt\(helpToBuyLifetimeUsed\)\} of £12,000/);
+  assert.match(accounts, /Lifetime contributions recorded:.*helpToBuyLifetimeUsed/);
   assert.match(accounts, /annual allowance remaining/i);
 });
 
@@ -384,7 +384,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cross-page-finance-polish/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-isa-linked-accounts/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -443,7 +443,7 @@ test('investments All tab includes every P&L holding and navigation cannot overr
   const investmentSource = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
   assert.match(investmentSource, /const allHoldings = Array\.isArray\(S\.holdings\) \? S\.holdings : \[\]/);
-  assert.match(investmentSource, /let H = allFilter === 'all' \? \[\.\.\.allHoldings\]/);
+  assert.match(investmentSource, /let H = \[\.\.\.allHoldings\]/);
   assert.match(investmentSource, /String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
   assert.doesNotMatch(navigationSource, /function invTab\s*\(/);
   assert.match(investmentSource, /function invTab\(tab, el\)/);
@@ -467,4 +467,26 @@ test('Accounts & ISAs expose drag handles, two-colour gradients, form removal an
   assert.match(baseCss, /backdrop-filter: blur\(6px\)/);
   assert.match(qualityCss, /linear-gradient\(135deg,var\(--account-card-color-1/);
   assert.match(qualityCss, /premium-account-card::before \{ display:none/);
+});
+
+
+test('Help to Buy ISA tracker separates linked balances from lifetime contributions paid in', () => {
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(accounts, /Combined account balance:/);
+  assert.match(accounts, /Lifetime contributions recorded:/);
+  assert.match(accounts, /Balance can include interest or growth/);
+  assert.match(accounts, /Lifetime contributions paid in before this tax year/);
+  assert.match(css, /\.isa-linked-accounts/);
+  assert.match(accounts, /Lifetime contributions paid in before this tax year/);
+});
+
+test('All investments table cannot inherit a stale category filter and its header aligns with rendered columns', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(investments, /let H = \[\.\.\.allHoldings\]/);
+  const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
+  assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
+  assert.match(investments, /const invested = Number\(h\.invested\) \|\| 0/);
 });

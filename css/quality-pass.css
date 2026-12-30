@@ -577,3 +577,14 @@ body.form-modal-open { overflow:hidden; }
   #editAccountModal .account-edit-actions { align-items:stretch;flex-direction:column-reverse; }
   #editAccountModal .account-edit-actions-right { justify-content:flex-end; }
 }
+
+
+/* ISA tracker: distinguish account balances from lifetime deposits. */
+.isa-linked-accounts{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2,rgba(120,130,140,.05))}
+.isa-linked-heading{margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2)}
+.isa-linked-account{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;font-size:12px}
+.isa-linked-name{font-weight:600;color:var(--text)}
+.isa-linked-balance{color:var(--muted2);white-space:nowrap}
+.isa-linked-total{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);margin-top:5px;padding-top:8px;font-size:12px;color:var(--muted2)}
+.isa-contribution-warning{padding:9px 11px;border-radius:8px;background:rgba(217,145,38,.09);border:1px solid rgba(217,145,38,.24)}
+@media(max-width:520px){.isa-linked-account,.isa-linked-total{align-items:flex-start;flex-direction:column;gap:3px}}
