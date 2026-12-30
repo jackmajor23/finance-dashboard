@@ -365,14 +365,15 @@ test('Premium Bonds winnings history paginates to twenty results per page', () =
 });
 
 test('Premium Bonds summary cards follow the Overview green, green and blue palette', () => {
-  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\)/);
-  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card\.sc-accent \{ background:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\).*rgba\(226,245,235,\.96\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\).*rgba\(229,240,250,\.97\)/);
 });
 
 test('Premium Bonds winnings pagination is rendered below the table', () => { const pb=readFileSync(new URL('../js/premium-bonds.js',import.meta.url),'utf8'); assert.match(htmlSource,/id="pbWinsPagination"/); assert.match(pb,/getElementById\('pbWinsPagination'\)/); assert.doesNotMatch(pb,/filterBar\.insertAdjacentHTML\('beforeend',[\s\S]*?pb-pagination/); });
 
 test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
-  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(145deg,#fff 0%,rgba\(185,132,60,\.16\) 100%\)/);
   assert.match(qualityCss, /#page-premium-bonds #pbHistorySection \{ padding-top:0!important/);
   assert.match(qualityCss, /#page-premium-bonds \.page-header \.flex-row-between > \.flex-row \{ margin-right:0!important/);
   assert.match(qualityCss, /#page-investments \.table-toolbar/);
@@ -442,9 +443,9 @@ test('investment add flows refresh every holding view and expose all supported t
 test('investments All tab includes every P&L holding and navigation cannot override its filter state', () => {
   const investmentSource = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
-  assert.match(investmentSource, /const allHoldings = Array\.isArray\(S\.holdings\) \? S\.holdings : \[\]/);
-  assert.match(investmentSource, /let H = \[\.\.\.allHoldings\]/);
-  assert.match(investmentSource, /String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
+  assert.match(investmentSource, /const source = Array\.isArray\(S\.holdings\) \? S\.holdings : \[\]/);
+  assert.match(investmentSource, /let H = source/);
+  assert.match(investmentSource, /name: String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
   assert.doesNotMatch(navigationSource, /function invTab\s*\(/);
   assert.match(investmentSource, /function invTab\(tab, el\)/);
 });
@@ -485,10 +486,10 @@ test('Help to Buy ISA tracker separates linked balances from lifetime contributi
 test('All investments table cannot inherit a stale category filter and its header aligns with rendered columns', () => {
   const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(investments, /let H = \[\.\.\.allHoldings\]/);
+  assert.match(investments, /let H = source/);
   const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
   assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
-  assert.match(investments, /const invested = Number\(h\.invested\) \|\| 0/);
+  assert.match(investments, /invested: Number\.isFinite\(Number\(h\.invested\)\)/);
 });
 
 
@@ -508,7 +509,7 @@ test('All investments rows define invested value before rendering it', () => {
   const start = investments.indexOf('function renderInvestments()');
   const end = investments.indexOf('// ─── Holdings rendering — Stocks tab', start);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /const invested = Number\(h\.invested\) \|\| 0/);
+  assert.match(renderer, /const invested = h\.invested/);
   assert.match(renderer, /fmt2\(toDisplayCcy\(invested\)\)/);
   assert.doesNotMatch(renderer, /fmt2\(toDisplayCcy\(h\.invested\)\)/);
 });
@@ -527,7 +528,54 @@ test('Account gradients update inline and drag reordering shows an insertion pos
 test('Premium Bonds amber card and forecast toggle use consistent requested styling', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
   const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?background:#b9843c!important/);
+  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(145deg,#fff 0%,rgba\(185,132,60,\.16\) 100%\)/);
   assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
   assert.match(overview, /if \(arrow\) arrow\.textContent = '⌄'/);
+});
+
+test('Investments All renderer displays valid and legacy holdings without one malformed record blanking the table', () => {
+  const source = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const elements = {
+    'page-investments': { setAttribute(name, value) { this[name] = value; } },
+    investmentsSearch: { value: '' },
+    holdingsBody: { innerHTML: '' },
+    allHoldingsBadge: { textContent: '' },
+    investmentStats: { innerHTML: '', className: '' },
+  };
+  const context = {
+    window: {},
+    console: { error() {} },
+    document: {
+      getElementById: id => elements[id] || null,
+      querySelectorAll: () => [],
+    },
+    S: {
+      holdings: [
+        { id: 101, name: 'Index fund', ticker: 'VUSA.L', type: 'etf', invested: 1000, current: 1250, linkedAccountIds: 'legacy-string', thesis: 42, notes: 7 },
+        { id: 102, name: 'Crypto holding', type: 'crypto', invested: 500, current: 450, linkedAccountIds: ['cash-1'] },
+        null,
+      ],
+      accounts: [{ id: 'cash-1', name: 'Cash account' }],
+      dividends: [],
+    },
+    livePrices: {},
+    displayCcySymbol: () => '£',
+    toDisplayCcy: value => Number(value) || 0,
+    fmt2: value => Number(value).toFixed(2),
+    pct: (current, invested) => invested ? (current / invested - 1) * 100 : 0,
+    fmtP: value => `${Number(value).toFixed(2)}%`,
+    cls: value => value >= 0 ? 'pos' : 'neg',
+    fmtDate: value => value || '—',
+    tickerBadge: value => `<b>${value}</b>`,
+    pctBadge: value => `<i>${value}</i>`,
+    CUR: () => '£',
+    emptyRow: (cols, message) => `<tr><td colspan="${cols}">${message}</td></tr>`,
+  };
+  vm.runInNewContext(source + '\nrenderInvestments();', context);
+  assert.match(elements.holdingsBody.innerHTML, /Index fund/);
+  assert.match(elements.holdingsBody.innerHTML, /Crypto holding/);
+  assert.match(elements.holdingsBody.innerHTML, /Cash account/);
+  assert.equal(elements.allHoldingsBadge.textContent, '2');
+  assert.ok(elements.holdingsBody.innerHTML.includes('<td class="notes-cell">7</td>'));
+  assert.match(elements.investmentStats.innerHTML, /Total invested/);
 });

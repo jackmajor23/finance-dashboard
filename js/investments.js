@@ -438,61 +438,91 @@ function setSortCol(tab, col) {
 
 // ─── Holdings rendering — All tab ────────────────────────────────
 function holdingAccountLabel(holding) {
-  const names = (holding.linkedAccountIds || []).map(id => S.accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean);
+  // Older saved records may have missing or non-array account links.
+  const linkedIds = Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : [];
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  const names = linkedIds
+    .map(id => accounts.find(account => String(account.id) === String(id))?.name)
+    .filter(Boolean)
+    .map(name => String(name));
   return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
 }
 
 function renderInvestments() {
-  // Keep the All-tab portfolio summary in sync whenever the page is opened
-  // or its holdings table is refreshed (not only after a price update).
-  renderInvestmentStats();
-  document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'all');
-  const q = String((document.getElementById('investmentsSearch') || {}).value || '').trim().toLowerCase();
-  const allHoldings = Array.isArray(S.holdings) ? S.holdings : [];
-  // The All tab is the canonical inventory view: include every holding type,
-  // including records created by older versions or other dashboard workflows.
-  // All is the canonical inventory: never inherit a stale category filter.
-  let H = [...allHoldings];
-  if (q) H = H.filter(h => String(h.name || h.ticker || '').toLowerCase().includes(q) || String(h.ticker || '').toLowerCase().includes(q));
-  H = sortHoldingsByCols(H, 'all');
+  const page = document.getElementById('page-investments');
+  if (page) page.setAttribute('data-inv-tab', 'all');
   const tb = document.getElementById('holdingsBody');
   if (!tb) return;
-  if (!H.length) { tb.innerHTML = emptyRow(10, q ? 'No holdings match your search.' : 'No investments yet. Add one via the Add holding button.'); const badge = document.getElementById('allHoldingsBadge'); if (badge) badge.textContent = '0'; return; }
-  const sym = displayCcySymbol();
-  tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x.id === h.id);
-    const live = getLivePrice(h.ticker);
-    const invested = Number(h.invested) || 0;
-    const storedCurrent = Number(h.current) || 0;
-    const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : storedCurrent;
-    const pl = cur - invested;
-    const ret = pct(cur, invested);
-    const liveTag = live ? `<span class="live-tag">live</span>` : '';
-    const curDisp = toDisplayCcy(cur);
-    const plDisp = toDisplayCcy(pl);
-    return `<tr>
-      <td>
-        <span class="fw6">${h.name || h.ticker || 'Unnamed holding'}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}
-        ${h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${h.id}')">▸ thesis</button><div class="thesis-panel" id="th-${h.id}">${escHtml(h.thesis)}</div></div>` : ''}
-      </td>
-      <td><span class="pill p-${h.type}">${h.type}</span></td>
-      <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
-      <td>${fmtDate(h.buyDate)}</td>
-      <td class="val">${sym}${fmt2(toDisplayCcy(invested))}</td>
-      <td class="val">${sym}${fmt2(curDisp)} ${liveTag}</td>
-      <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(Math.abs(plDisp))}</td>
-      <td>${pctBadge(ret)}</td>
-      <td class="notes-cell">${h.notes || '—'}</td>
-      <td style="white-space:nowrap;">
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del"  onclick="deleteHolding(${h.id})">✕</button>
-      </td>
-    </tr>`;
-  }).join('');
 
-  // Update badge count
-  const badge = document.getElementById('allHoldingsBadge');
-  if (badge) badge.textContent = H.length;
+  try {
+    const q = String(document.getElementById('investmentsSearch')?.value || '').trim().toLowerCase();
+    const source = Array.isArray(S.holdings) ? S.holdings : [];
+    // Ignore corrupt non-record entries and normalize legacy field shapes before
+    // sorting/rendering so one old record cannot blank the entire holdings table.
+    let H = source
+      .filter(h => h && typeof h === 'object' && !Array.isArray(h))
+      .map(h => ({
+        ...h,
+        name: String(h.name || h.ticker || 'Unnamed holding'),
+        ticker: typeof h.ticker === 'string' ? h.ticker : '',
+        type: typeof h.type === 'string' && h.type ? h.type : 'other',
+        invested: Number.isFinite(Number(h.invested)) ? Number(h.invested) : 0,
+        current: Number.isFinite(Number(h.current)) ? Number(h.current) : 0,
+        notes: h.notes == null ? '' : String(h.notes),
+        thesis: h.thesis == null ? '' : String(h.thesis),
+        linkedAccountIds: Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds : [],
+      }));
+    if (q) H = H.filter(h => h.name.toLowerCase().includes(q) || h.ticker.toLowerCase().includes(q));
+    H = sortHoldingsByCols(H, 'all');
+
+    if (!H.length) {
+      tb.innerHTML = emptyRow(10, q ? 'No holdings match your search.' : 'No investments yet. Add one via the Add holding button.');
+      const badge = document.getElementById('allHoldingsBadge');
+      if (badge) badge.textContent = '0';
+    } else {
+      const sym = displayCcySymbol();
+      tb.innerHTML = H.map(h => {
+        try {
+          const live = getLivePrice(h.ticker);
+          const invested = h.invested;
+          const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : h.current;
+          const pl = cur - invested;
+          const ret = pct(cur, invested);
+          const liveTag = live ? '<span class="live-tag">live</span>' : '';
+          const curDisp = toDisplayCcy(cur);
+          const plDisp = toDisplayCcy(pl);
+          const safeId = Number.isFinite(Number(h.id)) ? String(Number(h.id)) : null;
+          const actions = safeId === null ? '' : `<button class="icon-btn edit" onclick="openEditHolding(${safeId})">✎</button>
+            <button class="icon-btn del" onclick="deleteHolding(${safeId})">✕</button>`;
+          const thesis = h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${safeId ?? 'legacy'}')">▸ thesis</button><div class="thesis-panel" id="th-${safeId ?? 'legacy'}">${escHtml(h.thesis)}</div></div>` : '';
+          return `<tr>
+            <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${thesis}</td>
+            <td><span class="pill p-${escHtml(h.type)}">${escHtml(h.type)}</span></td>
+            <td class="val">${h.buyPrice && Number.isFinite(Number(h.buyPrice)) ? CUR() + Number(h.buyPrice).toFixed(2) : '—'}</td>
+            <td>${fmtDate(h.buyDate || '')}</td>
+            <td class="val">${sym}${fmt2(toDisplayCcy(invested))}</td>
+            <td class="val">${sym}${fmt2(curDisp)} ${liveTag}</td>
+            <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(Math.abs(plDisp))}</td>
+            <td>${pctBadge(ret)}</td>
+            <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
+            <td style="white-space:nowrap;">${actions}</td>
+          </tr>`;
+        } catch (rowError) {
+          console.error('Could not render an investment holding:', rowError, h);
+          return '<tr><td colspan="10">This holding could not be displayed. Edit or remove the affected record.</td></tr>';
+        }
+      }).join('');
+      const badge = document.getElementById('allHoldingsBadge');
+      if (badge) badge.textContent = String(H.length);
+    }
+  } catch (error) {
+    console.error('Investments holdings table failed to render:', error);
+    tb.innerHTML = emptyRow(10, 'Your saved holdings could not be displayed. Please refresh; if this continues, contact support with the browser console error.');
+  }
+
+  // Stats are supplementary: never let a summary-card error prevent the holdings list.
+  try { renderInvestmentStats(); }
+  catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
 }
 
 // ─── Holdings rendering — Stocks tab ─────────────────────────────
