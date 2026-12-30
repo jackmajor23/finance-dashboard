@@ -3,6 +3,7 @@
 // ═══════════════════════════════════════════════════
 
 function renderOverview() {
+  try {
   const now = new Date();
   const hr = now.getHours();
   const name = S.settings?.name || '';
@@ -42,7 +43,7 @@ function renderOverview() {
     const pctChange = monthAgo.value ? ((diff / monthAgo.value) * 100).toFixed(1) : 0;
     const sign = diff >= 0 ? '+' : '';
     const col = diff >= 0 ? 'var(--green, #0a8f5c)' : 'var(--red, #cc3333)';
-    nwChangeHTML = `<div id="nwChangeCallout" style="
+    nwChangeHTML = `<div class="nw-change-callout" style="
       display:inline-flex;align-items:center;gap:8px;
       padding:7px 14px;border-radius:20px;
       background:${diff >= 0 ? 'rgba(10,143,92,.09)' : 'rgba(204,51,51,.09)'};
@@ -113,6 +114,19 @@ function renderOverview() {
    ['_renderGoalRings', _renderGoalRings], ['_renderISAMini', _renderISAMini],
    ['_renderAllocationChart', _renderAllocationChart], ['_renderMonthlyCashFlow', _renderMonthlyCashFlow]]
     .forEach(([label, render]) => { try { render(); } catch (error) { console.warn(`Overview ${label} skipped:`, error); } });
+  } catch (error) {
+    console.error('Overview rendering failed:', error);
+    const summary = document.getElementById('summarycards');
+    if (summary) {
+      try {
+        const totals = computeOverviewFinancials();
+        summary.innerHTML = `<div class="stat-card sc-accent"><div class="stat-label">Net worth</div><div class="stat-val val">${fmt(totals.netWorth)}</div><div class="stat-sub">Overview summary restored</div></div>`;
+        summary.setAttribute('aria-busy', 'false');
+      } catch (fallbackError) {
+        summary.innerHTML = '<div class="empty-state"><strong>Overview is temporarily unavailable</strong><p>Refresh the page. Your saved financial data has not been changed.</p></div>';
+      }
+    }
+  }
 }
 
 function computeOverviewFinancials() {
@@ -223,7 +237,7 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -a.balance, color: 'neg' });
     });
     // ISAs
-    S.accounts.filter(a => a.type.includes('isa')).forEach(a => {
+    (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: a.balance, color: 'pos' });
     });
     // Premium Bonds
