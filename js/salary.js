@@ -312,7 +312,11 @@ function renderPersonSalary(el, personIdx) {
   const hasActiveSalary = !!activeSal;
   const sal = activeSal || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
-  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, sal.studentLoan || 'none');
+  const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
+    && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
+    .map(debt => debt.studentLoanPlan).filter(Boolean);
+  const studentLoanPlans = linkedStudentPlans.length ? linkedStudentPlans : (sal.studentLoan || 'none');
+  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, studentLoanPlans);
   const taxBand = getTaxBand(calc.totalIncome);
   const bonusBreakdown = getSalaryBonuses(sal).length > 1
     ? getSalaryBonuses(sal).map(b =>
