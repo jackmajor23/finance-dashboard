@@ -275,6 +275,15 @@ function renderSalary() {
   initSalaryAddForm();
 }
 
+function switchSalaryIncomeTab(tab, button) {
+  const employment = document.getElementById('salaryEmploymentContent');
+  const freelance = document.getElementById('salaryFreelanceContent');
+  if (employment) employment.classList.toggle('hidden', tab !== 'employment');
+  if (freelance) freelance.classList.toggle('hidden', tab !== 'freelance');
+  document.querySelectorAll('.salary-income-tab').forEach(el => el.classList.toggle('active', el === button));
+  if (tab === 'freelance') renderInvoiceList();
+}
+
 function switchPerson(idx) {
   currentPersonIdx = idx;
   renderSalary();
@@ -410,7 +419,8 @@ function renderPersonSalary(el, personIdx) {
         </tbody>
       </table>
     </div>
-    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${sal.notes}</div>` : ''}`;
+    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${sal.notes}</div>` : ''}
+    </div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
 
   setTimeout(() => {
     const ctx = document.getElementById('salChart');
