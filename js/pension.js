@@ -449,7 +449,10 @@ function renderPension() {
           <div class="ff"><label>Monthly contributions</label><input id="slC" type="range" min="0" max="5000" step="50" value="600" oninput="document.getElementById('oC').textContent=fmt(parseInt(this.value,10)||0);updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oC">${fmt(600)}</span></div></div>
           <div class="ff"><label>Current pot</label><input id="slP" type="range" min="0" max="500000" step="500" value="${totalBalance()}" oninput="document.getElementById('oP').textContent=fmt(parseInt(this.value,10)||0);updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oP">${fmt(totalBalance())}</span></div></div>
           <div class="ff"><label>Growth rate</label><select id="selG" onchange="updProj()"><option value="3">3%</option><option value="5" selected>5%</option><option value="7">7%</option></select></div>
-          <div class="ff"><label>State Pension NI qualifying years</label><input id="slSP" type="range" min="0" max="35" value="${pensionNiYears()}" oninput="document.getElementById('oSP').textContent=this.value;updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oSP">${pensionNiYears()}</span></div></div>
+          <div class="ff"><label>State Pension NI qualifying years</label><input id="slSP" type="range" min="0" max="35" value="${pensionNiYears()}" oninput="document.getElementById('oSP').textContent=this.value;updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oSP">${pensionNiYears()}</span></div><p class="field-hint">Use your HMRC NI record or State Pension forecast. 35 years is the usual full new State Pension requirement.</p></div>
+          <div class="ff"><label>Inflation assumption</label><input id="slInflation" type="range" min="0" max="6" step="0.5" value="2.5" oninput="updProj()"/></div>
+          <div class="ff"><label>Annual fees (portfolio estimate)</label><input id="slFees" type="range" min="0" max="2" step="0.05" value="0.5" oninput="updProj()"/></div>
+          <div class="ff"><label>Drawdown rate</label><input id="slDrawdown" type="range" min="2" max="8" step="0.25" value="4" oninput="updProj()"/></div>
         </div>
       </div>
       <div id="projM" class="summary-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
@@ -492,8 +495,15 @@ function openPensionEditor(id=null){
   const a=id==null?{}:(accs.find(x=>String(x.id)===String(id))||{});
   let modal=document.getElementById('pensionEditModal');
   if(!modal){modal=document.createElement('div');modal.id='pensionEditModal';modal.className='modal-overlay';modal.innerHTML='<div class="modal" style="max-width:560px;"><div class="modal-header"><h3>Pension details</h3><button class="icon-btn" onclick="document.getElementById(\'pensionEditModal\').remove()">✕</button></div><div class="form-grid"><div class="ff"><label>Account name</label><input id="penName"></div><div class="ff"><label>Provider</label><input id="penProvider"></div><div class="ff"><label>Type</label><select id="penType"><option>Workplace</option><option>SIPP</option><option>Personal</option></select></div><div class="ff"><label>Current balance (£)</label><input id="penBalance" type="number" min="0" step="0.01"></div><div class="ff"><label>Your contribution (%)</label><input id="penEmp" type="number" min="0" step="0.1"></div><div class="ff"><label>Employer contribution (%)</label><input id="penEr" type="number" min="0" step="0.1"></div><div class="ff"><label>Annual salary (£)</label><input id="penSalary" type="number" min="0" step="0.01"></div><div class="ff"><label>Fixed monthly contribution (£)</label><input id="penFixed" type="number" min="0" step="0.01"></div></div><div class="form-actions"><button class="btn btn-primary" onclick="savePensionEditor()">Save pension</button></div></div>';document.body.appendChild(modal);}
-  const vals={penName:a.name||'',penProvider:a.provider||'',penType:a.type||'Workplace',penBalance:a.balance||0,penEmp:a.empP||0,penEr:a.erP||0,penSalary:a.salary||0,penFixed:a.fixedM||0};
+  const salaryOptions = (S?.salaries || []).map(s => {
+    const key = String(s.id ?? `${s.person || 0}|${s.employer || ''}|${s.startDate || ''}`);
+    return `<option value="${key.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(a.salaryId||'')===key?'selected':''}>${(S.settings?.personNames?.[s.person || 0] || 'Person')} · ${s.employer || 'Employer'} · ${fmt(Number(s.gross)||0)}/yr</option>`;
+  }).join('');
+  const editorGrid = modal.querySelector('.form-grid');
+  if (!document.getElementById('penSalaryLink') && editorGrid) editorGrid.insertAdjacentHTML('beforeend', `<div class="ff full-col"><label>Link salary record (optional)</label><select id="penSalaryLink"><option value="">Manual contributions</option>${salaryOptions}</select><p class="field-hint">Linked records supply salary and employee/employer contribution rates.</p></div><div class="ff"><label>Annual fee (%)</label><input id="penAnnualFee" type="number" min="0" max="5" step="0.01"></div>`);
+  const vals={penName:a.name||'',penProvider:a.provider||'',penType:a.type||'Workplace',penBalance:a.balance||0,penEmp:a.empP||0,penEr:a.erP||0,penSalary:a.salary||0,penFixed:a.fixedM||0,penAnnualFee:a.annualFeePct||0};
   Object.entries(vals).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v;});
+  const salaryLink=document.getElementById('penSalaryLink'); if(salaryLink) salaryLink.value=a.salaryId||'';
   modal.classList.remove('hidden');
 }
 function savePensionEditor(){
