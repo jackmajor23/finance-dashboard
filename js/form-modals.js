@@ -30,6 +30,7 @@
     overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     observer = new MutationObserver(() => { if (active && (!target.isConnected || target.classList.contains('hidden'))) closeFormModal(false); });
     observer.observe(target, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(content, { childList: true, subtree: true });
     const first = target.querySelector('input:not([type=hidden]),select,textarea,button');
     if (first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
   }
@@ -74,6 +75,18 @@
     };
     wrapped.__modalWrapped = true; window.toggleAddPropertyForm = wrapped;
   }
+  const originalEditProperty = window.openEditProperty;
+  if (typeof originalEditProperty === 'function' && !originalEditProperty.__modalWrapped) {
+    const wrapped = function (index) {
+      const result = originalEditProperty.apply(this, arguments);
+      const target = document.getElementById('propCard_' + index);
+      if (target) openFormModal(target, 'Edit property', () => window.cancelEditProperty?.(index));
+      return result;
+    };
+    wrapped.__modalWrapped = true;
+    window.openEditProperty = wrapped;
+  }
+
   const originalRented = window.toggleAddRentedPropertyForm;
   if (typeof originalRented === 'function' && !originalRented.__modalWrapped) {
     const wrapped = function () {
