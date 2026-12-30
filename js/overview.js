@@ -204,8 +204,10 @@ function computeFinancialForecast(totals) {
     (!rent.hasTenancyEnd || !rent.tenancyEnd || rent.tenancyEnd >= today)
   );
   const monthlyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + Math.max(0, Number(rent.monthlyRent || 0)), 0);
-  const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented)
-    .reduce((sum, property) => sum + Math.max(0, Number(property.rentalMonthly || 0)), 0);
+  const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented &&
+    (!property.tenancyStart || property.tenancyStart <= today) &&
+    (!property.hasTenancyEnd || !property.tenancyEnd || property.tenancyEnd >= today)
+  ).reduce((sum, property) => sum + Math.max(0, Number(property.rentalMonthly || 0)), 0);
   const monthlyBills = recurringBills + monthlyRentPaid;
   const debts = S.debts || [];
   const hasMortgageDebtRecords = debts.some(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
