@@ -9,7 +9,8 @@ function renderOverview() {
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   document.getElementById('overviewGreeting').textContent = name ? `${greet}, ${name}` : 'Overview';
   document.getElementById('overviewDate').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('sidebarTitle').textContent = S.settings.title || 'Financial Tracker';
+  const sidebarTitle = document.getElementById('sidebarTitle');
+  if (sidebarTitle) sidebarTitle.textContent = S.settings.title || 'Financial Tracker';
 
   const H = S.holdings, A = S.accounts;
   const totals = computeOverviewFinancials();
