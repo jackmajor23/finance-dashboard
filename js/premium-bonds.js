@@ -313,12 +313,13 @@ function deletePBHistoryEntry(idx){
 // ── Wins ──────────────────────────────────────────
 function addPBWin(){
   const tier    = parseInt(document.getElementById('pbWinTier').value) || 25;
-  const month   = parseInt(document.getElementById('pbWinMonth').value) || new Date().getMonth() + 1;
-  const year    = parseInt(document.getElementById('pbWinYear').value)  || new Date().getFullYear();
+  const dateInput = document.getElementById('pbWinDate');
+  const date = dateInput?.value || new Date().toISOString().slice(0, 10);
+  const [year, month] = date.split('-').map(Number);
+  const day = Number(date.slice(8, 10));
   const autoAdd = document.getElementById('pbAutoAdd').checked;
-  const date    = `${year}-${String(month).padStart(2, '0')}-01`;
 
-  S.premiumBonds.wins.unshift({ amount: tier, date, month, year, autoAdded: autoAdd });
+  S.premiumBonds.wins.unshift({ amount: tier, date, day, month, year, autoAdded: autoAdd });
 
   if(autoAdd){
     if(!S.premiumBonds.history) S.premiumBonds.history = [];
@@ -401,8 +402,10 @@ function _renderPBWins(){
 
   tb.innerHTML = rowData.map(({ w, origIdx, running }) => {
     const addedToBonds = w.autoAdded;
+    const prizeDate = w.date ? new Date(`${w.date}T00:00:00`) : new Date(w.year, (w.month || 1) - 1, 1);
+    const prizeDateLabel = Number.isNaN(prizeDate.getTime()) ? monthYear(w.month, w.year) : prizeDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     return `<tr>
-      <td>${monthYear(w.month, w.year)}</td>
+      <td>${prizeDateLabel}</td>
       <td style="color:var(--green);font-variation-settings:'wght' 700;" class="val">${fmt(w.amount)}</td>
       <td class="val" style="color:var(--green);">${fmt(running)}</td>
       <td>
