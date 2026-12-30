@@ -144,7 +144,7 @@ function readSalaryBonusRows(mode) {
     amount: parseMoney(row.querySelector('[data-bonus-amount]')?.value) || 0,
     date: row.querySelector('[data-bonus-date]')?.value || '',
     label: (row.querySelector('[data-bonus-label]')?.value || '').trim()
-  })).filter(b => b.amount > 0);
+  }));
 }
 
 function readSalaryPayDayCustom(mode) {
@@ -500,7 +500,7 @@ function addSalary() {
   const employer = (document.getElementById('salEmployer').value || '').trim();
   const jobTitle = (document.getElementById('salJobTitle')?.value || '').trim();
   const gross = parseMoney(document.getElementById('salGross').value) || 0;
-  const bonuses = readSalaryBonusRows('add');
+  const bonuses = readSalaryBonusRows('add').filter(b => b.amount > 0);
   const bonus = bonuses.reduce((sum, b) => sum + b.amount, 0);
   const pensionPct = parseFloat(document.getElementById('salPensionPct').value) || 0;
   const employerPension = parseFloat(document.getElementById('salEmployerPension').value) || 0;

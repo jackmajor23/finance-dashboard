@@ -403,7 +403,7 @@ function renderPension() {
   }));
 
     el.innerHTML = `
-    <div class="flex-row-between" style="margin-bottom:12px;"><span class="text-sm text-muted2">Your pension overview</span><button type="button" class="btn btn-primary" onclick="openPensionEditor()">＋ Add pension</button></div>
+    <div class="flex-row-between" style="margin-bottom:12px;justify-content:flex-end;"><button type="button" class="btn btn-primary" onclick="openPensionEditor()">＋ Add pension</button></div>
     <div class="tab-row">
       <button type="button" class="tab-btn active" onclick="swTab('overview', this)">Overview</button>
       <button type="button" class="tab-btn" onclick="swTab('accounts', this)">Accounts</button>

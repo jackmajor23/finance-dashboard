@@ -55,6 +55,8 @@ function renderOverview() {
   _renderEventsTicker(now);
 
   // ── Stat cards (now clickable) ────────────────────────────────────
+  document.getElementById('summarycards').setAttribute('aria-busy', 'false');
+  document.getElementById('summarycards').removeAttribute('aria-label');
   document.getElementById('summarycards').innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="networth" role="button" tabindex="0">
       <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>

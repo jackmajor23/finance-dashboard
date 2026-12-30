@@ -102,7 +102,12 @@
           <p id="overviewDate"></p>
         </div>
 
-        <div class="summary-grid" id="summarycards"></div>
+        <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line medium"></div></div>
+        </div>
         <div class="events-ticker-wrapper" id="eventsTickerWrapper">
           <div class="events-ticker-header">Upcoming</div>
           <div id="eventsTicker" class="events-upcoming-strip"></div>
@@ -332,7 +337,6 @@
           <summary>Winnings history</summary>
           <div class="mobile-section-dropdown-body">
             <div class="flex-row-between mb-8">
-              <div class="section-label">Winnings history</div>
               <button class="icon-btn undo-btn" title="Undo last deletion" id="pbUndoBtn"
                 onclick="undoLastPBDelete()">↺</button>
             </div>
@@ -377,7 +381,7 @@
             <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">＋ Add holding</button>
+            <button class="btn btn-primary" onclick="invTab('add',null)">＋ Add holding</button>
           </div>
         </div>
 
@@ -402,7 +406,6 @@
           <button class="tab-btn" onclick="invTab('other',this)">
             Other <span class="holdings-count-badge" id="otherBadge">0</span>
           </button>
-          <button class="tab-btn" onclick="invTab('add',this)">+ Add</button>
         </div>
 
         <!-- ══════════════════════════════════════════
@@ -428,9 +431,6 @@
                   aria-label="Clear search">×</button>
               </div>
               <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ Export CSV</button>
-              <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add
-                holding</button>
             </div>
             <table class="inv-table">
               <thead>
@@ -548,6 +548,7 @@
        TAB: OTHER INVESTMENTS
        ══════════════════════════════════════════ -->
         <div class="tab-pane" id="invtab-other">
+          <div id="otherStats"></div>
           <div class="table-wrap">
             <div class="table-toolbar">
               <div>
@@ -1060,7 +1061,9 @@
         </div>
         <div class="person-tab" id="personTabs"></div>
         <div id="salaryContent"></div>
-        <div class="form-box hidden" id="salaryAddForm">
+        <div class="modal-overlay hidden" id="salaryAddForm" role="dialog" aria-modal="true" aria-labelledby="salaryAddTitle">
+          <div class="modal salary-add-modal">
+          <h3 id="salaryAddTitle">Add salary</h3>
           <h3>Add salary</h3>
           <div class="form-grid wide">
             <div class="ff"><label>Person</label>
@@ -1075,11 +1078,10 @@
             <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
                 placeholder="3%" min="0" max="100" step=".5" /></div>
             <div class="ff"><label>Start date</label><input type="date" id="salStartDate" /></div>
-            <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
+            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
+            <div class="ff salary-ongoing-option">
               <label class="cb-row"><input type="checkbox" id="salOngoing" checked
                   onchange="toggleSalaryOngoing('add')"> Ongoing (no end date)</label>
-            </div>
-            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" />
             </div>
             <div class="ff full-col">
               <label>Bonuses (optional)</label>
@@ -1092,14 +1094,14 @@
                 <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div>
               </details>
             </div>
-            <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
-                placeholder="e.g. benefit renews in April" /></div>
             <div class="ff">
               <label>Pay day</label>
               <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
                 <option value="">Select pay day...</option>
               </select>
             </div>
+            <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
+                placeholder="e.g. benefit renews in April" /></div>
             <div class="ff hidden" id="salPayDayCustomWrap">
               <label>Day of month (1–31)</label>
               <input type="number" id="salPayDayCustom" min="1" max="31" placeholder="e.g. 28" />
@@ -1107,8 +1109,10 @@
             <div class="ff full-col"><label>Notes</label><textarea id="salNotes"
                 placeholder="e.g. includes car allowance…"></textarea></div>
           </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" onclick="addSalary()">Save salary</button>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="toggleSalaryAddForm()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
+          </div>
           </div>
         </div>
       </div>
@@ -1149,8 +1153,7 @@
                 onclick="undoLastCreditScoreDelete()">↺</button>
               <button class="icon-btn undo-btn" title="Undo last debt deletion" id="debtsUndoBtn"
                 onclick="undoLastDebtDelete()">↺</button>
-              <button class="icon-btn" id="addDebtBtn" onclick="toggleAddDebtForm()"
-                style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);">＋ Add debt</button>
+              <button class="btn btn-primary" id="addDebtBtn" onclick="toggleAddDebtForm()">＋ Add debt</button>
             </div>
           </div>
         </div>
@@ -1291,13 +1294,6 @@
               <p>All buys, sells, wins, income and payments</p>
             </div>
           </div>
-        </div>
-
-        <!-- Undo button — above table on right -->
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
-          <button class="icon-btn undo-btn" title="Undo last deletion" id="txUndoBtn" onclick="undoLastTxDelete()">
-            ↺
-          </button>
         </div>
 
         <!-- Search + type filters -->

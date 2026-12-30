@@ -424,7 +424,7 @@ html { scroll-behavior:smooth; }
 
 /* Debts: distinguish the total owed from the individual repayment records. */
 #page-debts #debtSummaryCards { grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px;margin:0 0 18px; }
-#page-debts #debtSummaryCards .stat-card { min-height:112px;padding:17px 18px; }
+#page-debts #debtSummaryCards .stat-card { min-height:112px;padding:17px 18px;background:linear-gradient(155deg,#fff 0%,#f8faf8 100%);border-color:#e1e9e2;box-shadow:0 4px 14px rgba(20,42,29,.045); }
 #page-debts #creditScoreCard { border-radius:15px; }
 #page-debts .debt-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px; }
 #page-debts .debt-card { min-width:0;padding:18px;border-radius:15px;box-shadow:0 3px 13px rgba(20,42,29,.035); }
@@ -438,6 +438,8 @@ html { scroll-behavior:smooth; }
 #page-salary .salary-timeline-v2 { gap:12px;margin-top:10px; }
 #page-salary .salary-timeline-card { padding:17px 18px; }
 #page-salary .salary-timeline-meta span { background:#f3f7f3;border-color:#e3ebe4; }
+#page-pension #topM.summary-grid { gap:12px;margin:0 0 18px;grid-template-columns:repeat(3,minmax(0,1fr)); }
+#page-pension #topM .stat-card { min-height:112px;padding:17px 18px;background:linear-gradient(155deg,#fff 0%,#f8faf8 100%);border-color:#e1e9e2;box-shadow:0 4px 14px rgba(20,42,29,.045); }
 #page-pension .pen-scenario-grid { gap:12px; }
 #page-pension .pen-chart-card { border-radius:16px;box-shadow:var(--shadow-soft); }
 #page-pension .pen-row { padding:13px 0;border-bottom:1px solid #edf1ed; }
@@ -462,12 +464,14 @@ html { scroll-behavior:smooth; }
   #page-investments .portfolio-snapshot,#page-bills .bills-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:760px) {
+  #page-pension #topM.summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #page-investments .portfolio-snapshot { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #page-bills .bills-grid-v2,#page-debts .debt-grid { grid-template-columns:1fr; }
   #page-debts #debtSummaryCards { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
   #page-settings > .form-box { padding:17px; }
 }
 @media(max-width:520px) {
+  #page-pension #topM.summary-grid { grid-template-columns:1fr 1fr; }
   #page-investments .portfolio-snapshot,#page-bills .bills-stats-grid { gap:8px; }
   #page-investments .snap-card,#page-bills .bills-stats-grid .stat-card { padding:13px; }
   #page-investments .snap-val { font-size:19px; }
@@ -477,6 +481,9 @@ html { scroll-behavior:smooth; }
   #page-transactions .table-toolbar { align-items:stretch; }
   #page-transactions .table-toolbar > button { flex:1 1 auto; }
 }
+
+#page-salary .salary-ongoing-option { display:flex;align-items:center;padding-top:20px; }
+#page-salary .salary-ongoing-option .cb-row { margin:0;white-space:nowrap; }
 
 /* Compact, useful sidebar identity and saved/sync status. */
 .sidebar-bottom{padding:10px 12px 0}.user-chip{align-items:center;gap:9px;padding:9px;background:rgba(255,255,255,.045);margin:0;border-radius:11px}
@@ -657,4 +664,55 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   .page-header h2 { font-size:21px; }
   .page-header .btn { font-size:11px; padding:8px 10px; }
   .summary-grid,.portfolio-snapshot,.bills-stats-grid { grid-template-columns:1fr!important; }
+}
+
+
+/* Loading and empty states */
+.skeleton {
+  position:relative;overflow:hidden;border-radius:9px;
+  background:#edf1ed;color:transparent!important;
+  pointer-events:none;min-height:14px;
+}
+.skeleton::after {
+  content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);
+  animation:finance-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.skeleton-card { min-height:112px;border:1px solid var(--border);border-radius:15px;padding:18px;background:#f2f5f2; }
+.skeleton-line { height:12px;margin:10px 0; }
+.skeleton-line.short { width:42%; }
+.skeleton-line.medium { width:68%; }
+.empty-state {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;min-height:112px;padding:22px;text-align:center;
+  color:var(--muted);background:var(--surface2);border:1px dashed var(--border2);border-radius:13px;
+}
+.empty-state strong { color:var(--text);font-size:13px; }
+.empty-state p { margin:0;max-width:440px;font-size:12px;line-height:1.5; }
+@keyframes finance-skeleton-shimmer { to { transform:translateX(100%); } }
+@media (prefers-reduced-motion:reduce) {
+  .skeleton::after { animation:none;transform:none;background:rgba(255,255,255,.35); }
+}
+
+/* Salary modal and small-screen layout consistency */
+.salary-add-modal { width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);overflow-y:auto; }
+#salaryAddForm { z-index:1200; }
+#salaryAddForm .modal-actions { position:sticky;bottom:-22px;background:#fff;padding:14px 0 2px;margin-top:12px; }
+.investment-stat-row { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px; }
+.investment-stat-row .stat-card { min-width:0;min-height:94px;padding:15px 16px; }
+@media (max-width:760px) {
+  .main { padding:76px 14px 34px; }
+  .page-header { margin-bottom:18px; }
+  .page-header h2 { font-size:26px; }
+  .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  .stat-card { min-width:0;padding:14px; }
+  .stat-val { overflow-wrap:anywhere;font-size:22px; }
+  .charts-2col,.charts-equal { grid-template-columns:minmax(0,1fr); }
+  .chart-section,.card { padding:16px; }
+  .investment-stat-row { grid-template-columns:minmax(0,1fr);gap:8px; }
+  .investment-stat-row .stat-card { min-height:76px; }
+  .salary-add-modal { padding:18px; }
+  #salaryAddForm .form-grid.wide { grid-template-columns:minmax(0,1fr); }
+  #salaryAddForm .modal-actions { bottom:-18px; }
+  .sal-bonus-row { grid-template-columns:minmax(0,1fr); }
 }

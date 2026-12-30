@@ -714,9 +714,31 @@ function getLivePrice(ticker) {
 }
 
 function renderInvestmentStats() {
+  const { invested, current } = computeWithLive(S.holdings);
+  const pl = current - invested;
+  const ret = pct(current, invested);
   const el = document.getElementById('investmentStats');
   if (!el) return;
-  el.innerHTML = '';
+  const sym = displayCcySymbol();
+  el.className = 'investment-stat-row';
+  el.innerHTML = `
+    <div class="stat-card sc-accent"><div class="stat-label">Total invested</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(pl)} val">${sym}${fmt2(toDisplayCcy(current))}</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Total P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)}</div></div>
+  `;
+}
+function renderOtherStats() {
+  const { invested, current } = computeWithLive(S.holdings.filter(h => !['stocks','etf','crypto'].includes(h.type)));
+  const pl = current - invested;
+  const el = document.getElementById('otherStats');
+  if (!el) return;
+  const sym = displayCcySymbol();
+  el.className = 'investment-stat-row';
+  el.innerHTML = `
+    <div class="stat-card sc-accent"><div class="stat-label">Other assets cost</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Current value</div><div class="stat-val ${cls(pl)} val">${sym}${fmt2(toDisplayCcy(current))}</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Gain / loss</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
+  `;
 }
 
 function renderStocksStats() {
@@ -972,7 +994,7 @@ function invTab(tab, el) {
   if (tab === 'all') { renderInvestments(); renderInvestmentStats(); }
   if (tab === 'stocks') { renderStocksHoldings(); renderStocksStats(); }
   if (tab === 'crypto') { renderCryptoHoldings(); renderCryptoStats(); }
-  if (tab === 'other') { renderOtherHoldings(); }
+  if (tab === 'other') { renderOtherHoldings(); renderOtherStats(); }
   if (tab === 'watchlist') { renderPriceGrid(); }
   if (tab === 'closed') { renderClosed(); }
   if (tab === 'heatmap') { renderHeatmap(); }
