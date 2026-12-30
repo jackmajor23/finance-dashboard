@@ -148,7 +148,7 @@
     const wrap = field.closest('.ff') || field.parentElement;
     if (wrap) { wrap.classList.remove('is-invalid'); wrap.querySelector('.field-error')?.remove(); }
   };
-  document.addEventListener('input', event => { if (event.target.matches('input,select,textarea')) window.clearFormFieldError(event.target); });
+  ['input', 'change'].forEach(type => document.addEventListener(type, event => { if (event.target.matches('input,select,textarea')) window.clearFormFieldError(event.target); }));
   window.togglePasswordVisibility = function (inputId, button) {
     const input = document.getElementById(inputId);
     if (!input || !button) return;
