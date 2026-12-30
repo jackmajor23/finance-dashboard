@@ -8,6 +8,26 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
   const PENDING_BACKUP_KEY = `${STORAGE_KEY}:pending-backup`;
   const PENDING_CONFLICT_KEY = `${STORAGE_KEY}:sync-conflict`;
 
+  async function retryCloudRequest(operation, attempts = 3) {
+    let lastError;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const result = await operation();
+        if (result?.error) throw result.error;
+        return result;
+      } catch (error) {
+        lastError = error;
+        const status = Number(error?.status || error?.statusCode || 0);
+        const code = String(error?.code || '');
+        const transient = !status || status === 408 || status === 429 || status >= 500 || code === 'ECONNRESET' || code === 'ETIMEDOUT';
+        if (!transient || attempt === attempts - 1) throw error;
+        onStatus(`Sync interrupted — retrying (${attempt + 1}/${attempts - 1})`);
+        await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
+      }
+    }
+    throw lastError;
+  }
+
   function readPendingBackup() {
     try {
       const raw = localStorage.getItem(PENDING_BACKUP_KEY);
@@ -69,13 +89,15 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
     }
 
     onStatus('Syncing...');
-    const { data, error } = await supabase
-      .from('finance_vaults')
-      .select('data, updated_at, version')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    if (error) {
-      onStatus('Sync error');
+    let data;
+    try {
+      ({ data } = await retryCloudRequest(() => supabase
+        .from('finance_vaults')
+        .select('data, updated_at, version')
+        .eq('user_id', user.id)
+        .maybeSingle()));
+    } catch (error) {
+      onStatus('Sync error — check connection and retry');
       throw error;
     }
 
@@ -168,14 +190,15 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
 
       onStatus('Saving...');
       const updatedAt = snapshot.lastUpdated || snapshot.meta?.updatedAt || new Date().toISOString();
-      const { error } = await supabase.from('finance_vaults').upsert({
-        user_id: user.id,
-        version: Number(snapshot.meta?.version) || 1,
-        updated_at: updatedAt,
-        data: snapshot
-      }, { onConflict: 'user_id' });
-      if (error) {
-        onStatus('Save failed');
+      try {
+        await retryCloudRequest(() => supabase.from('finance_vaults').upsert({
+          user_id: user.id,
+          version: Number(snapshot.meta?.version) || 1,
+          updated_at: updatedAt,
+          data: snapshot
+        }, { onConflict: 'user_id' }));
+      } catch (error) {
+        onStatus('Save failed — retry when connected');
         throw error;
       }
       if (!writeLocal(snapshot)) {
