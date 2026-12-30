@@ -314,7 +314,7 @@ function renderPersonSalary(el, personIdx) {
   const bonusTotal = getSalaryBonusTotal(sal);
   const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
     && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
-    .map(debt => debt.studentLoanPlan).filter(Boolean);
+    .map(debt => getUKStudentLoanPlan(debt)).filter(Boolean);
   const studentLoanPlans = linkedStudentPlans.length ? linkedStudentPlans : (sal.studentLoan || 'none');
   const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, studentLoanPlans);
   const taxBand = getTaxBand(calc.totalIncome);
