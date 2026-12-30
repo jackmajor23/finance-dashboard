@@ -394,7 +394,7 @@ function getHoldingVal(h, col) {
   const live = getLivePrice(h.ticker);
   const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
   switch (col) {
-    case 'name': return h.name.toLowerCase();
+    case 'name': return String(h.name || h.ticker || 'Unnamed holding').toLowerCase();
     case 'ticker': return (h.ticker || '').toLowerCase();
     case 'type': return h.type;
     case 'invested': return h.invested;
@@ -442,14 +442,16 @@ function holdingAccountLabel(holding) {
 
 function renderInvestments() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'all');
-  const q = (document.getElementById('investmentsSearch') || {}).value || '';
-  let H = S.holdings;
-  if (allFilter !== 'all') H = H.filter(h => h.type === allFilter);
-  if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
+  const q = String((document.getElementById('investmentsSearch') || {}).value || '').trim().toLowerCase();
+  const allHoldings = Array.isArray(S.holdings) ? S.holdings : [];
+  // The All tab is the canonical inventory view: include every holding type,
+  // including records created by older versions or other dashboard workflows.
+  let H = allFilter === 'all' ? [...allHoldings] : allHoldings.filter(h => String(h.type || 'other').toLowerCase() === allFilter);
+  if (q) H = H.filter(h => String(h.name || h.ticker || '').toLowerCase().includes(q) || String(h.ticker || '').toLowerCase().includes(q));
   H = sortHoldingsByCols(H, 'all');
   const tb = document.getElementById('holdingsBody');
   if (!tb) return;
-  if (!H.length) { tb.innerHTML = emptyRow(10, 'No investments yet. Add one via the Add tab.'); return; }
+  if (!H.length) { tb.innerHTML = emptyRow(10, q ? 'No holdings match your search.' : 'No investments yet. Add one via the Add holding button.'); const badge = document.getElementById('allHoldingsBadge'); if (badge) badge.textContent = '0'; return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
     const idx = S.holdings.findIndex(x => x.id === h.id);
@@ -462,7 +464,7 @@ function renderInvestments() {
     const plDisp = toDisplayCcy(pl);
     return `<tr>
       <td>
-        <span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}
+        <span class="fw6">${h.name || h.ticker || 'Unnamed holding'}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}
         ${h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${h.id}')">▸ thesis</button><div class="thesis-panel" id="th-${h.id}">${escHtml(h.thesis)}</div></div>` : ''}
       </td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
