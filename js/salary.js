@@ -356,7 +356,21 @@ function renderPersonSalary(el, personIdx) {
       </div>
     </div>
 
-    
+    <div class="grid-2col mb-16">
+      <div class="card">
+        <div class="card-header"><span class="card-title">UK tax bands 2026/27</span></div>
+        <table class="tax-band-table">
+          ${UK_TAX.bands.map(b => {
+            const from = b.from, to = Math.min(b.to, calc.totalIncome);
+            const taxable = Math.max(0, to - from);
+            const amt = taxable * b.rate / 100;
+            if (calc.totalIncome < b.from) return '';
+            return `<tr><td><span class="band-dot" style="background:${b.color};"></span>${b.name}</td><td class="text-sm text-muted">${fmt(b.from)} – ${b.to === Infinity ? 'above' : fmt(b.to)}</td><td class="font-semibold">${b.rate}%</td><td class="font-semibold val" style="color:${b.rate > 0 ? 'var(--red)' : 'var(--green)'};">${b.rate > 0 ? '-' + fmt(amt) : '✓ Tax-free'}</td></tr>`;
+          }).join('')}
+        </table>
+        ${renderTaxBandsWithGaps(calc)}
+        ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
+      </div>
       <div class="card">
         <div class="card-header"><span class="card-title">Annual breakdown</span></div>
         <div class="sal-chart-wrap"><canvas id="salChart"></canvas></div>
@@ -364,11 +378,7 @@ function renderPersonSalary(el, personIdx) {
       </div>
     </div>
 
-    <div class="grid-2col mb-16">
-      ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
-    </div>
-
-    <div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
+<div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
     ${renderSalaryTimeline(el, personIdx)}
 
     <div class="section-label">Salary history · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
