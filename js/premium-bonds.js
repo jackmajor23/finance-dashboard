@@ -170,16 +170,16 @@ function _buildPBHistoryList(){
       </div>`;
   }
 
-  // Compute running totals oldest→newest, then display newest→oldest
+  // Compute running totals in date order, then display newest→oldest.
   let running = 0;
-  const allRows = pb.history.map((entry, idx) => {
-    running += entry.amount;
-    return { entry, idx, runningAfter: running };
-  });
-
+  const chronologicalRows = pb.history.map((entry, idx) => ({ entry, idx }))
+    .sort((a, b) => new Date(a.entry.date || 0) - new Date(b.entry.date || 0) || a.idx - b.idx)
+    .map(({ entry, idx }) => {
+      running += Number(entry.amount || 0);
+      return { entry, idx, runningAfter: running };
+    });
   const currentTotal = running;
-
-  const rowsHtml = [...allRows].reverse().map(({ entry, idx, runningAfter }) => {
+  const rowsHtml = [...chronologicalRows].reverse().map(({ entry, idx, runningAfter }) => {
     const isAdd   = entry.amount >= 0;
     const colour  = isAdd ? 'var(--green)' : 'var(--red)';
     const sign    = isAdd ? '+' : '';
@@ -319,7 +319,7 @@ function addPBWin(){
   const now = new Date();
   const defaultMonth = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0')].join('-');
   const monthValue = dateInput?.value || defaultMonth;
-  const match = /^(\\d{4})-(\\d{2})$/.exec(monthValue);
+  const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
   if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) {
     window.setFormFieldError?.('pbWinDate', 'Choose a valid prize month.');
     toast('Choose the month and year of the prize.'); return;
