@@ -103,6 +103,26 @@
     }
   });
   wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
+  window.setFormFieldError = function (inputId, message) {
+    const field = document.getElementById(inputId);
+    if (!field) return;
+    const wrap = field.closest('.ff') || field.parentElement;
+    field.setAttribute('aria-invalid', 'true');
+    if (wrap) {
+      wrap.classList.add('is-invalid');
+      let error = wrap.querySelector('.field-error');
+      if (!error) { error = document.createElement('span'); error.className = 'field-error'; wrap.appendChild(error); }
+      error.textContent = message || 'Please check this field.';
+    }
+    field.focus({ preventScroll: true });
+  };
+  window.clearFormFieldError = function (field) {
+    if (!field) return;
+    field.removeAttribute('aria-invalid');
+    const wrap = field.closest('.ff') || field.parentElement;
+    if (wrap) { wrap.classList.remove('is-invalid'); wrap.querySelector('.field-error')?.remove(); }
+  };
+  document.addEventListener('input', event => { if (event.target.matches('input,select,textarea')) window.clearFormFieldError(event.target); });
   window.togglePasswordVisibility = function (inputId, button) {
     const input = document.getElementById(inputId);
     if (!input || !button) return;
