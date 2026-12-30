@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════
 const PAGE_RENDERS = {
   'overview':       () => renderOverview(),
-  'investments':    () => renderInvestments(),
+  'investments':    () => { renderInvestments(); renderInvestmentStats(); },
   'accounts':       () => renderAccounts(),
   'properties':     () => renderProperties(),
   'premium-bonds':  () => renderPremiumBonds(),
