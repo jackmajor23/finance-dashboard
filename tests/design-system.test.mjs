@@ -149,7 +149,7 @@ test('remaining UI fixes parse and expose the requested popup and validation beh
   assert.match(accounts, /age < 16/);
   assert.match(accounts, /age < 18/);
   assert.match(accounts, /age <= 39/);
-  assert.match(salary, /Save &amp; add another/);
+  assert.match(htmlSource, /Save &amp; add another role \/ salary change/);
   assert.match(salary, /group\.jobTitle/);
   assert.match(investments, /function quickAddHoldingFromModal/);
   assert.match(modal, /window\.validateRequiredFields/);
