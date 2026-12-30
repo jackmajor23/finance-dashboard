@@ -484,3 +484,17 @@ body.form-modal-open { overflow:hidden; }
 #summarycards > .stat-card.sc-accent:first-child .card-expand-hint {
   color:#fff!important;
 }
+
+
+/* Cash card identity: keep the Overview lead tile emerald, not the generic accent blue. */
+#summarycards > .stat-card.sc-accent:first-child {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border-color:#1d6244!important;
+  color:#fff!important;
+}
+#summarycards > .stat-card.sc-accent:first-child :is(.stat-label,.stat-val,.stat-sub,.card-expand-hint) { color:#fff!important; }
+#page-premium-bonds .page-header .pb-undo-btn { order:0; }
+#page-premium-bonds .page-header .btn-secondary { order:1; }
+#page-premium-bonds .page-header .btn-primary { order:2; }
+#page-premium-bonds .pb-undo-btn { flex:0 0 auto; }
