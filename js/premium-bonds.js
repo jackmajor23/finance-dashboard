@@ -20,6 +20,7 @@ function renderPremiumBonds(){
     currentHolding = pb.amount || 0;
   }
   pb.amount = currentHolding; // keep in sync
+  if (typeof syncPremiumBondsToAccount === 'function') syncPremiumBondsToAccount();
 
   const totalWins = pb.wins.reduce((s, w) => s + w.amount, 0);
   const effRate   = currentHolding > 0 ? ((totalWins / currentHolding) * 100).toFixed(2) : 0;

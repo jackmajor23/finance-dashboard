@@ -1814,6 +1814,8 @@ th.sort-active .sort-arrow {
 /* ── Modal ── */
 .modal-overlay {
   position: fixed;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   inset: 0;
   background: rgba(0, 0, 0, .38);
   z-index: 500;
@@ -4693,3 +4695,48 @@ td.notes-cell {
 }
 
 body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body.hidden-vals .hm-val,body.hidden-vals .card-price,body.hidden-vals .card-change-row,body.hidden-vals .range-bar-wrap,body.hidden-vals .week52-row,body.hidden-vals [data-sensitive="true"]{filter:blur(7px)!important;pointer-events:none!important;user-select:none!important}
+
+
+/* Accounts & ISAs: two-tone cards and explicit drag controls */
+.premium-account-card {
+  background: linear-gradient(135deg, var(--account-card-color-1, #dcebe2) 0%, var(--account-card-color-2, #b9d7c5) 100%);
+  color: #20352b;
+  cursor: default;
+  user-select: text;
+  border-color: color-mix(in srgb, var(--account-card-color-1, #dcebe2) 55%, #ffffff);
+}
+.premium-account-card::before,
+.premium-account-card::after { content: none !important; display: none !important; }
+.premium-account-card .acc-type-lbl,
+.premium-account-card .text-xs { color: rgba(32, 53, 43, .72) !important; }
+.premium-account-card .val { color: inherit; }
+.account-card-title { min-width: 0; }
+.account-card-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.account-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(32, 53, 43, .2);
+  border-radius: 7px;
+  background: rgba(255,255,255,.42);
+  color: #284638;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  cursor: grab;
+  touch-action: none;
+}
+.account-drag-handle:active { cursor: grabbing; }
+.premium-account-card.is-dragging { opacity: .48; }
+.premium-account-card.drop-target { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.account-sync-note { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--accent-dim); color: var(--muted2); font-size: 12px; }
+.account-edit-actions { justify-content: space-between; align-items: center; }
+.account-edit-actions-right { display: flex; gap: 8px; }
+.btn-danger { background: var(--red); color: #fff; border: 1px solid var(--red); }
+.btn-danger:hover { filter: brightness(.94); }
+@media (max-width: 520px) {
+  .account-card-actions { gap: 4px; }
+  .account-drag-handle { min-width: 28px; height: 28px; }
+  .account-edit-actions { align-items: stretch; flex-direction: column-reverse; }
+  .account-edit-actions-right { justify-content: flex-end; }
+}

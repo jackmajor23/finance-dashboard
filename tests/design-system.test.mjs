@@ -285,6 +285,8 @@ test('Accounts retain user colour choices with premium layered card backgrounds'
   assert.match(css, /#page-accounts \.acc-card\s*\{/);
   assert.match(css, /#page-accounts \.acc-card::before/);
   assert.match(css, /var\(--account-card-color/);
+  assert.match(css, /var\(--account-card-color-2/);
+  assert.match(css, /premium-account-card::before \{ display:none/);
 });
 
 
@@ -445,4 +447,24 @@ test('investments All tab includes every P&L holding and navigation cannot overr
   assert.match(investmentSource, /String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
   assert.doesNotMatch(navigationSource, /function invTab\s*\(/);
   assert.match(investmentSource, /function invTab\(tab, el\)/);
+});
+
+
+test('Accounts & ISAs expose drag handles, two-colour gradients, form removal and a managed Premium Bonds account', () => {
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  const baseCss = readFileSync(new URL('../css/main.css', import.meta.url), 'utf8');
+  const qualityCss = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(accounts, /account-drag-handle/);
+  assert.match(accounts, /cardColor2/);
+  assert.match(accounts, /isSyncedPremiumBonds/);
+  assert.match(accounts, /premium-bonds-linked-account/);
+  assert.doesNotMatch(accounts, /account-remove-link/);
+  assert.match(bonds, /syncPremiumBondsToAccount\(\)/);
+  assert.match(htmlSource, /id="accCardColor2"/);
+  assert.match(htmlSource, /id="editAccountRemove"/);
+  assert.match(htmlSource, /id="editAccountSave"/);
+  assert.match(baseCss, /backdrop-filter: blur\(6px\)/);
+  assert.match(qualityCss, /linear-gradient\(135deg,var\(--account-card-color-1/);
+  assert.match(qualityCss, /premium-account-card::before \{ display:none/);
 });
