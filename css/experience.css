@@ -984,3 +984,7 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 .salary-employer-row-wrap .salary-employer-row { flex:1; }
 .salary-ongoing-option { align-self:end; padding-bottom:10px; }
 @media(max-width:600px){#page-salary .sal-breakdown-grid .take-home-primary{grid-column:1/-1}.salary-income-tab{flex:1;padding-inline:8px}}
+.isa-detail-disclosure { margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted2); }
+.isa-detail-disclosure summary { cursor:pointer;font-weight:600;color:var(--accent); }
+.isa-detail-disclosure[open] summary { margin-bottom:8px; }
+.isa-detail-disclosure .isa-linked-accounts { margin-top:8px; }
