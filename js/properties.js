@@ -336,11 +336,44 @@ function renderPersonProperties(el, personIdx) {
   setTimeout(() => {
     props.forEach(p => {
       if (!p.isRented) drawEquityChart(S.properties.indexOf(p), calcPropertyMetrics(p));
+      drawPropertyValueHistoryChart(S.properties.indexOf(p), p);
     });
   }, 60);
 }
 
 // ─── Equity chart helper ──────────────────────────────────────────
+
+function recordPropertyValue(prop, nextValue) {
+  const previousValue = Number(prop.estValue || prop.purchasePrice || 0);
+  const history = Array.isArray(prop.valueHistory) ? prop.valueHistory : [];
+  if (!history.length && previousValue > 0) {
+    history.push({ date: prop.estValueLastUpdated || prop.purchaseDate || new Date().toISOString(), value: previousValue });
+  }
+  if (Number(history[history.length - 1]?.value) !== Number(nextValue)) {
+    history.push({ date: new Date().toISOString(), value: Number(nextValue) });
+  }
+  prop.valueHistory = history.slice(-24);
+  prop.estValueLastUpdated = new Date().toISOString();
+}
+
+function drawPropertyValueHistoryChart(idx, prop) {
+  const canvas = document.getElementById(`propValueHistory_${idx}`);
+  const history = Array.isArray(prop.valueHistory) ? prop.valueHistory : [];
+  if (!canvas || history.length < 2 || typeof Chart === 'undefined') return;
+  if (window[`_propValueChart_${idx}`]) window[`_propValueChart_${idx}`].destroy();
+  window[`_propValueChart_${idx}`] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: history.map(point => new Date(point.date).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })),
+      datasets: [{ label: 'Estimated value', data: history.map(point => Number(point.value || 0)), borderColor: '#16845b', backgroundColor: 'rgba(22,132,91,.10)', fill: true, tension: .28, pointRadius: 3, pointHoverRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => fmt(context.parsed.y) } } },
+      scales: { y: { ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { notation: 'compact', maximumFractionDigits: 1 }) }, grid: { color: 'rgba(120,130,120,.12)' } }, x: { grid: { display: false } } }
+    }
+  });
+}
 
 function drawEquityChart(idx, m) {
   const ctx = document.getElementById(`propChart_${idx}`);
@@ -472,6 +505,11 @@ function renderPropertyCard(prop, globalIdx) {
           <div class="sal-val pos val" style="font-size:15px;">${fmt(m.equity)}</div>
           <div class="sal-sub">${m.equityPct.toFixed(1)}% of value</div>
         </div>
+      </div>
+
+      <div class="property-value-history">
+        <div class="section-label" style="margin-top:0;">Value history</div>
+        ${Array.isArray(prop.valueHistory) && prop.valueHistory.length > 1 ? `<div class="property-value-history-chart"><canvas id="propValueHistory_${globalIdx}"></canvas></div>` : `<p class="text-sm text-muted2">Update the estimated value over time to build a history chart for this property.</p>`}
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
@@ -1118,8 +1156,8 @@ function savePropEstValue(i) {
   const input = document.getElementById(`propEstValue${i}`);
   const newValue = parseMoney(input.value) || 0;
   if (newValue !== S.properties[i].estValue) {
+    recordPropertyValue(S.properties[i], newValue);
     S.properties[i].estValue = newValue;
-    S.properties[i].estValueLastUpdated = new Date().toISOString();
     save();
     toast('Est. value updated');
   }
@@ -1186,7 +1224,9 @@ function saveEditProperty(globalIdx) {
   p.purchasePrice = gM('ep-purchase') || p.purchasePrice;
   p.depositAmount = gM('ep-deposit');
   p.purchaseDate = gV('ep-purchasedate');
-  p.estValue = gM('ep-estvalue') || p.estValue;
+  const nextEstValue = gM('ep-estvalue') || p.estValue;
+  if (Number(nextEstValue) !== Number(p.estValue || 0)) recordPropertyValue(p, nextEstValue);
+  p.estValue = nextEstValue;
   p.sdltOverrideEnabled = gC('ep-sdlt-override-enabled');
   p.sdltOverride = p.sdltOverrideEnabled ? gM('ep-sdlt-override') : null;
   p.mortgageType = gV('ep-morttype');
@@ -1512,6 +1552,7 @@ function addProperty() {
     depositAmount: gM('propDeposit'),
     purchaseDate: gV('propPurchaseDate'),
     estValue,
+    valueHistory: [{ date: new Date().toISOString(), value: estValue }],
     mortgageType: gV('propMortgageType'),
     mortgageLender: gV('propMortgageLender'),
     mortgageBalance: gM('propMortgageBalance'),
