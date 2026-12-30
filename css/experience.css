@@ -961,3 +961,6 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   .isa-person-group { grid-template-columns:minmax(0,1fr);gap:9px; }
   .pb-wins-section { padding:12px; }
 }
+
+.person-isa-profile-row select { min-width:0;max-width:170px;padding:7px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px; }
+@media(max-width:480px) { .person-isa-profile-row { flex-wrap:wrap; } .person-isa-profile-row input { flex:1 1 150px; } .person-isa-profile-row select { flex:1 1 150px;max-width:none; } }
