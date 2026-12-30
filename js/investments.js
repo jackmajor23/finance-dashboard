@@ -15,9 +15,7 @@ let liveInterval = null;
 let fxRate = 1.27;   // Display conversion estimate only; prices are entered manually
 let displayCcy = 'GBP';  // 'GBP' | 'USD'
 
-// Display helpers are intentionally local to the Investments module. The page
-// currently displays GBP; retain the USD conversion path for the existing
-// currency model without depending on an unconfigured external FX service.
+// Display helpers used by every Investments summary and holdings renderer.
 function displayCcySymbol() {
   return displayCcy === 'USD' ? '
 // Sort state per tab: { col, dir }
@@ -1221,7 +1219,7 @@ function initInvestments() {
   if (!S.closedHoldings) S.closedHoldings = [];
   const bdEl = document.getElementById('hBuyDate');
   if (bdEl && !bdEl.value) bdEl.value = new Date().toISOString().split('T')[0];
-  // No FX provider or currency selector is configured; render using the saved GBP values.
+  // No FX provider or currency selector is configured; render stored GBP values.
   fetchAllLivePrices();
   startLiveRefresh();
 }
