@@ -706,6 +706,8 @@ test('Bills quick add and disclosure arrows stay compact and visible on desktop'
 test('Overview upcoming ticker includes all bill and salary events without truncating the list', () => {
   assert.match(overviewSource, /\(S\.bills \|\| \[\]\)\.forEach\(bill =>/);
   assert.match(overviewSource, /\(S\.salaries \|\| \[\]\)\.filter\(salary =>/);
+  assert.match(overviewSource, /\(S\.invoices \|\| \[\]\)\.filter\(invoice => invoice\.status !== 'paid'/);
+  assert.match(overviewSource, /Debt payment:/);
   assert.match(overviewSource, /bonus\.date/);
   assert.match(overviewSource, /const chips = events\.map\(event =>/);
   assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
