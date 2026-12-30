@@ -952,7 +952,9 @@ function addBill() {
     : null;
 
   if (!name || isNaN(amount) || !amount) {
-    toast('Please fill in the bill name and amount');
+    if (!name) window.setFormFieldError?.('billName', 'Enter a bill name.');
+    if (isNaN(amount) || !amount) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
+    toast('Please complete the highlighted bill fields.');
     return;
   }
 
