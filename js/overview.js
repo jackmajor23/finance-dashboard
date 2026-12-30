@@ -207,7 +207,7 @@ function computeOverviewFinancials() {
   const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + propertyEquity - creditCardBal - debtTot };
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
 }
 
 function computeFinancialForecast(totals) {

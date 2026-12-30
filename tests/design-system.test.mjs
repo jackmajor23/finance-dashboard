@@ -339,6 +339,10 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
   assert.match(bonds, /\? 'Added' : 'Withdrawn'/);
 });
 
+test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
+  assert.match(overviewSource, /netWorth: totCur \+ bankBal \+ pbBal \+ isaBal \+ propertyEquity/);
+});
+
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
   assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
   assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
