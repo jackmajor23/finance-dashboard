@@ -355,12 +355,10 @@ function toast(msg) {
 }
 
 /**
- * Close modal and reset editing state
- * @param {string} id - Modal element ID
- */
-/**
  * Open a standard modal overlay by ID.
  * Kept alongside closeModal so page actions share one reliable controller.
+ * @param {string} id - Modal element ID
+ * @returns {boolean} Whether the modal was found and opened.
  */
 function openModal(id) {
   const modal = document.getElementById(id);
@@ -375,6 +373,10 @@ function openModal(id) {
   return true;
 }
 
+/**
+ * Close modal and reset editing state.
+ * @param {string} id - Modal element ID
+ */
 function closeModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
