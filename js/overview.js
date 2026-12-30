@@ -109,7 +109,7 @@ function renderOverview() {
     <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()">
       <span class="forecast-chart-toggle-icon">⌁</span>
       <span>View cash prediction graph</span>
-      <span class="forecast-chart-toggle-arrow">⌄</span>
+      <span class="forecast-chart-toggle-arrow" aria-hidden="true"></span>
     </button>
     <div class="forecast-chart-wrap hidden" id="cashForecastChart">
       ${_buildCashForecastChart(forecast, cashAvailable)}
@@ -148,8 +148,6 @@ function toggleCashForecastChart() {
   const opening = chart.classList.contains('hidden');
   chart.classList.toggle('hidden', !opening);
   button.setAttribute('aria-expanded', String(opening));
-  const arrow = button.querySelector('.forecast-chart-toggle-arrow');
-  if (arrow) arrow.textContent = '⌄';
 }
 
 function _buildCashForecastChart(forecast, startingCash) {
