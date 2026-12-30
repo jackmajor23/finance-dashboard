@@ -99,7 +99,8 @@ function renderOverview() {
     <div class="forecast-metrics">
       <div><span>Cash available today</span><strong class="val">${fmt(bankBal + pbBal)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
-      <div><span>Recurring bills / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
+      <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
+      <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
       <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
     </div><p class="forecast-caveat">${forecast.assumptions}</p>`;
