@@ -376,7 +376,7 @@
             <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">＋ Add holding</button>
+            <button class="btn btn-primary" onclick="invTab('add',null)">＋ Add holding</button>
           </div>
         </div>
 
@@ -401,7 +401,6 @@
           <button class="tab-btn" onclick="invTab('other',this)">
             Other <span class="holdings-count-badge" id="otherBadge">0</span>
           </button>
-          <button class="tab-btn" onclick="invTab('add',this)">+ Add</button>
         </div>
 
         <!-- ══════════════════════════════════════════
@@ -427,9 +426,6 @@
                   aria-label="Clear search">×</button>
               </div>
               <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ Export CSV</button>
-              <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add
-                holding</button>
             </div>
             <table class="inv-table">
               <thead>
