@@ -412,6 +412,7 @@ test('investment quick-add accepts one supplied value, defaults the other, and s
     save: () => {},
     closeModal: () => {},
     _addTx: () => {},
+    renderHoldingsWithLive: () => {}, renderInvestmentStats: () => {}, renderStocksStats: () => {}, renderCryptoStats: () => {}, renderOtherStats: () => {}, renderPortfolioSnapshot: () => {}, renderOverview: () => {}, renderOverviewCharts: () => {}, renderClosed: () => {}, renderDividends: () => {},
     refreshInvestmentViews: () => {},
     toast: () => {},
     window: { setFormFieldError: () => {} }
