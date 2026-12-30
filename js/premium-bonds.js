@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════
 
 // ── State ─────────────────────────────────────────
-let _pbWinsFilter = 'all';    // 'all' | '12m' | '6m'
+let _pbWinsFilter = 'all';    // 'all' | 'this-year' | 'last-year' | '6m'
 let _pbFormMode   = 'history'; // 'history' | 'quick'  — history is default
 
 // ── Main render ───────────────────────────────────
@@ -41,8 +41,9 @@ function renderPremiumBonds(){
 
   const prizeDateInput = document.getElementById('pbWinDate');
   const today = new Date();
-  const localToday = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-  if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = localToday;
+  const localMonth = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0')].join('-');
+  if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = localMonth;
+  updatePBUndoButton();
   _renderPBHoldingForm();
   const historySection = document.getElementById('pbHistorySection');
   if (historySection) historySection.innerHTML = _buildPBHistoryList();
@@ -180,7 +181,6 @@ function _buildPBHistoryList(){
 
   const rowsHtml = [...allRows].reverse().map(({ entry, idx, runningAfter }) => {
     const isAdd   = entry.amount >= 0;
-    const icon    = isAdd ? 'add_circle' : 'remove_circle';
     const colour  = isAdd ? 'var(--green)' : 'var(--red)';
     const sign    = isAdd ? '+' : '';
     const pillCls = isAdd ? 'p-income' : 'p-payment';
@@ -190,10 +190,8 @@ function _buildPBHistoryList(){
         border-bottom:1px solid var(--border);">
 
         <span class="pill ${pillCls}"
-          style="display:inline-flex;align-items:center;gap:3px;
-                 padding:3px 8px 3px 5px;flex-shrink:0;font-size:11px;">
-          <span class="material-symbols-rounded" style="font-size:12px;line-height:1;">${icon}</span>
-          ${isAdd ? 'Add' : 'Withdraw'}
+          style="display:inline-flex;align-items:center;padding:3px 8px;flex-shrink:0;font-size:11px;">
+          ${isAdd ? 'Added' : 'Withdrawn'}
         </span>
 
         <span class="val" style="color:${colour};font-variation-settings:'wght' 600;
@@ -316,16 +314,21 @@ function deletePBHistoryEntry(idx){
 
 // ── Wins ──────────────────────────────────────────
 function addPBWin(){
-  const tier    = parseInt(document.getElementById('pbWinTier').value) || 25;
+  const tier = parseInt(document.getElementById('pbWinTier').value) || 25;
   const dateInput = document.getElementById('pbWinDate');
   const now = new Date();
-  const localToday = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-  const date = dateInput?.value || localToday;
-  const [year, month] = date.split('-').map(Number);
-  const day = Number(date.slice(8, 10));
+  const defaultMonth = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0')].join('-');
+  const monthValue = dateInput?.value || defaultMonth;
+  const match = /^(\\d{4})-(\\d{2})$/.exec(monthValue);
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) {
+    window.setFormFieldError?.('pbWinDate', 'Choose a valid prize month.');
+    toast('Choose the month and year of the prize.'); return;
+  }
+  const year = Number(match[1]), month = Number(match[2]);
+  const date = `${year}-${String(month).padStart(2, '0')}-01`;
   const autoAdd = document.getElementById('pbAutoAdd').checked;
 
-  S.premiumBonds.wins.unshift({ amount: tier, date, day, month, year, autoAdded: autoAdd });
+  S.premiumBonds.wins.unshift({ amount: tier, date, month, year, autoAdded: autoAdd });
 
   if(autoAdd){
     if(!S.premiumBonds.history) S.premiumBonds.history = [];
@@ -346,13 +349,23 @@ function setPBWinsFilter(f){
   _renderPBWins();
 }
 
+function _getPBWinMonth(w){
+  if (Number(w.year) && Number(w.month)) return new Date(Number(w.year), Number(w.month) - 1, 1);
+  if (w.date) {
+    const parsed = new Date(`${String(w.date).slice(0, 7)}-01T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date(0);
+}
+
 function _getFilteredWins(){
   const all = S.premiumBonds.wins;
-  if(_pbWinsFilter === 'all') return all;
-  const months = _pbWinsFilter === '6m' ? 6 : 12;
-  const now    = new Date();
-  const cutoff = new Date(now.getFullYear(), now.getMonth() - months, 1);
-  return all.filter(w => new Date(w.year, w.month - 1, 1) >= cutoff);
+  const now = new Date();
+  if (_pbWinsFilter === 'all') return all;
+  if (_pbWinsFilter === 'this-year') return all.filter(w => _getPBWinMonth(w).getFullYear() === now.getFullYear());
+  if (_pbWinsFilter === 'last-year') return all.filter(w => _getPBWinMonth(w).getFullYear() === now.getFullYear() - 1);
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  return all.filter(w => _getPBWinMonth(w) >= cutoff);
 }
 
 // ── Wins table ────────────────────────────────────
@@ -382,7 +395,8 @@ function _renderPBWins(){
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="material-symbols-rounded" style="font-size:15px;color:var(--muted);">filter_list</span>
         ${btn('All time', 'all')}
-        ${btn('Last year', '12m')}
+        ${btn('This year', 'this-year')}
+        ${btn('Last year', 'last-year')}
         ${btn('Last 6 months', '6m')}
         <span style="margin-left:auto;font-size:11px;color:var(--muted);">${periodLabel}</span>
       </div>`;
@@ -398,18 +412,23 @@ function _renderPBWins(){
   }
 
   // Map to original indices BEFORE any reverse/spread — safe for delete
-  const withOrigIdx = filteredWins.map(w => ({ w, origIdx: allWins.indexOf(w) }));
-
+  const chronological = allWins.map((w, origIdx) => ({ w, origIdx }))
+    .sort((a, b) => _getPBWinMonth(a.w) - _getPBWinMonth(b.w) || a.origIdx - b.origIdx);
+  const cumulativeByIndex = new Map();
   let running = 0;
-  const rowData = [...withOrigIdx].reverse().map(item => {
-    running += item.w.amount;
-    return { ...item, running };
-  }).reverse();
+  chronological.forEach(({ w, origIdx }) => {
+    running += Number(w.amount || 0);
+    cumulativeByIndex.set(origIdx, running);
+  });
+  const rowData = filteredWins.map(w => ({ w, origIdx: allWins.indexOf(w), running: cumulativeByIndex.get(allWins.indexOf(w)) || 0 }))
+    .sort((a, b) => _getPBWinMonth(b.w) - _getPBWinMonth(a.w) || b.origIdx - a.origIdx);
 
   tb.innerHTML = rowData.map(({ w, origIdx, running }) => {
     const addedToBonds = w.autoAdded;
-    const prizeDate = w.date ? new Date(`${w.date}T00:00:00`) : new Date(w.year, (w.month || 1) - 1, 1);
-    const prizeDateLabel = Number.isNaN(prizeDate.getTime()) ? monthYear(w.month, w.year) : prizeDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const prizeDate = _getPBWinMonth(w);
+    const prizeDateLabel = Number.isNaN(prizeDate.getTime()) || prizeDate.getTime() === 0
+      ? monthYear(w.month, w.year)
+      : prizeDate.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
     return `<tr>
       <td>${prizeDateLabel}</td>
       <td style="color:var(--green);font-variation-settings:'wght' 700;" class="val">${fmt(w.amount)}</td>
@@ -450,4 +469,6 @@ function updatePBUndoButton(){
   if(!btn) return;
   btn.style.opacity       = window._lastDeletedPBWin ? '1' : '0';
   btn.style.pointerEvents = window._lastDeletedPBWin ? 'auto' : 'none';
+  btn.setAttribute('aria-hidden', window._lastDeletedPBWin ? 'false' : 'true');
+  btn.disabled = !window._lastDeletedPBWin;
 }
