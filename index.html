@@ -1193,12 +1193,7 @@
               
             </div>
             <div class="goals-header-actions">
-              <details class="goals-quick-add-dropdown">
-                <summary>Quick add</summary>
-                <div class="goals-quick-add-body">
-                  <div id="goalTemplates" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                </div>
-              </details>
+              <button class="btn btn-secondary" type="button" onclick="openModal('goalQuickAddModal')">Quick add</button>
               <button class="btn btn-primary" type="button" onclick="toggleGoalForm()">+ Add goal</button>
               <button class="icon-btn undo-btn" title="Undo last deletion" id="goalsUndoBtn"
                 onclick="undoLastGoalDelete()">↺</button>
@@ -1208,8 +1203,15 @@
 
         <div class="goals-grid" id="goalsGrid"></div>
 
-        <div class="form-box hidden" id="goalAddFormBox">
-          <h3>Add goal</h3>
+        <div class="modal-overlay hidden" id="goalAddFormBox">
+        <div class="modal goal-form-modal">
+          <div class="modal-header">
+            <span class="modal-title">Add goal</span>
+            <button class="icon-btn" type="button" onclick="closeModal('goalAddFormBox')" aria-label="Close add goal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-box">
+          
           <div class="form-grid">
             <div class="ff"><label>Goal name</label><input type="text" id="gName" placeholder="e.g. House deposit" />
             </div>
@@ -1246,10 +1248,25 @@
                 <option value="✨">✨ Other</option>
               </select></div>
           </div>
-          <div class="form-actions"><button class="btn btn-primary" onclick="addGoal()">Add goal</button></div>
+          <div class="form-actions"><button class="btn btn-primary" type="button" onclick="addGoal()">Add goal</button></div>
+            </div>
+          </div>
         </div>
       </div>
+      </div>
 
+      <div class="modal-overlay hidden" id="goalQuickAddModal">
+        <div class="modal goal-quick-modal">
+          <div class="modal-header">
+            <span class="modal-title">Quick add a goal</span>
+            <button class="icon-btn" type="button" onclick="closeModal('goalQuickAddModal')" aria-label="Close quick add">✕</button>
+          </div>
+          <div class="modal-body">
+            <p class="text-sm text-muted" style="margin:0 0 14px;">Choose a starting point. You can adjust the amounts and details before saving.</p>
+            <div id="goalTemplates" class="goal-template-grid"></div>
+          </div>
+        </div>
+      </div>
       <!-- ─── PAGE: TRANSACTIONS ─── -->
       <div class="page" id="page-transactions">
 

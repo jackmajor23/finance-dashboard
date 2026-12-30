@@ -77,12 +77,8 @@ function renderGoalTemplates() {
 function toggleGoalForm() {
   const form = document.getElementById('goalAddFormBox');
   if (!form) return;
-  const opening = form.classList.contains('hidden');
-  form.classList.toggle('hidden', !opening);
-  if (opening) {
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    document.getElementById('gName')?.focus({ preventScroll: true });
-  }
+  if (form.classList.contains('hidden')) openModal('goalAddFormBox');
+  else closeModal('goalAddFormBox');
 }
 
 function applyGoalTemplate(name, target, monthly, emoji) {
@@ -90,11 +86,8 @@ function applyGoalTemplate(name, target, monthly, emoji) {
   document.getElementById('gTarget').value = target;
   document.getElementById('gMonthly').value = monthly;
   document.getElementById('gEmoji').value = emoji;
-  const form = document.getElementById('goalAddFormBox');
-  if (form?.classList.contains('hidden')) form.classList.remove('hidden');
-  document.querySelector('.goals-quick-add-dropdown')?.removeAttribute('open');
-  form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  document.getElementById('gName')?.focus({ preventScroll: true });
+  closeModal('goalQuickAddModal');
+  openModal('goalAddFormBox');
 }
 
 // ── Render ─────────────────────────────────────────────
@@ -342,6 +335,7 @@ function addGoal() {
     linkedAccountId: linkedAccountId ? parseInt(linkedAccountId) : null
   });
   save(); toast(`Added: ${name}`);
+  closeModal('goalAddFormBox');
   ['gName', 'gTarget', 'gSaved', 'gDate', 'gMonthly', 'gStartDate', 'gLinkedAccount'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });

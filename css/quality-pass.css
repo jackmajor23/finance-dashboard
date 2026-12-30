@@ -375,3 +375,89 @@ body:not(.card-gradients-enabled) #page-accounts .acc-card {
 body.card-gradients-enabled #page-accounts .acc-card {
   background:linear-gradient(145deg,color-mix(in srgb,var(--account-card-color,#e8f1eb) 38%,var(--surface) 62%),var(--surface))!important;
 }
+
+
+/* Restore the Overview's original individual pastel card gradients.
+   The global neutral-card rule must not flatten this dashboard-specific palette. */
+#summarycards .stat-card:nth-child(2) {
+  background:linear-gradient(145deg,#eaf5ed,#f9fcf9)!important;
+  border-color:#d7e9dc!important;
+}
+#summarycards .stat-card:nth-child(3) {
+  background:linear-gradient(145deg,#edf4f8,#fbfcfd)!important;
+  border-color:#dbe7ee!important;
+}
+#summarycards .stat-card:nth-child(4) {
+  background:linear-gradient(145deg,#fbefed,#fffafa)!important;
+  border-color:#f0ddda!important;
+}
+
+/* A more premium, softly layered finish for account cards, while respecting
+   each account's saved colour choice. */
+body:not(.card-gradients-enabled) #page-accounts .acc-card,
+body.card-gradients-enabled #page-accounts .acc-card {
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb,var(--account-card-color,#e8f1eb) 42%,transparent), transparent 58%),
+    linear-gradient(145deg,color-mix(in srgb,var(--account-card-color,#e8f1eb) 35%,var(--surface) 65%),var(--surface) 78%)!important;
+  border:1px solid color-mix(in srgb,var(--account-card-color,#e8f1eb) 55%,var(--border))!important;
+  box-shadow:0 9px 26px rgba(25,48,35,.075),inset 0 1px 0 rgba(255,255,255,.72);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#page-accounts .acc-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 14px 32px rgba(25,48,35,.11),inset 0 1px 0 rgba(255,255,255,.8);
+}
+#page-accounts .acc-card::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:3px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--account-card-color,#e8f1eb) 88%,#fff),color-mix(in srgb,var(--account-card-color,#e8f1eb) 35%,transparent));
+  pointer-events:none;
+}
+
+/* Goals are true modal workflows; presets no longer occupy page layout. */
+.goal-form-modal,.goal-quick-modal { max-width:620px; }
+#goalAddFormBox .modal-body { padding:0 20px 20px; }
+#goalAddFormBox .modal-body > .form-box { padding:0;border:0;background:transparent;box-shadow:none;margin:0; }
+#goalAddFormBox .form-grid { margin-top:2px; }
+.goal-template-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.goal-template-grid .btn { justify-content:flex-start;min-height:44px;white-space:normal;text-align:left; }
+#goalAddFormBox .ff.money-field { position:relative; }
+#goalAddFormBox .ff.money-field input { box-sizing:border-box;width:100%;padding-left:36px!important; }
+#goalAddFormBox .ff.money-field .currency {
+  position:absolute!important;
+  left:13px!important;
+  top:auto!important;
+  bottom:18px!important;
+  transform:none!important;
+  line-height:16px!important;
+  height:16px;
+  z-index:2;
+  pointer-events:none;
+}
+#goalAddFormBox .form-actions { justify-content:flex-end;margin-top:18px; }
+@media(max-width:560px) {
+  .goal-template-grid { grid-template-columns:1fr; }
+  #goalAddFormBox .modal-body { padding:0 14px 16px; }
+}
+
+/* Expandable cash forecast chart on Overview. */
+.forecast-chart-toggle {
+  display:inline-flex;align-items:center;gap:9px;margin-top:13px;padding:8px 12px;
+  border:1px solid #d5e5d9;border-radius:999px;background:rgba(255,255,255,.72);
+  color:#286342;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.forecast-chart-toggle:hover { background:#fff;border-color:#9fc7aa;transform:translateY(-1px); }
+.forecast-chart-toggle-icon { display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e7f3e9;font-size:18px;line-height:1; }
+.forecast-chart-toggle-arrow { font-size:15px;margin-left:3px; }
+.forecast-chart-wrap { margin-top:14px;padding:15px 14px 8px;border:1px solid #e0ebe2;border-radius:12px;background:rgba(255,255,255,.78); }
+.forecast-chart-title { display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:5px; }
+.forecast-chart-title > div strong,.forecast-chart-title > strong { display:block;color:#274332;font-size:13px; }
+.forecast-chart-title > div span { display:block;margin-top:2px;color:#7c8b80;font-size:10px; }
+.forecast-chart-title > strong { font-size:17px; }
+.cash-forecast-svg { display:block;width:100%;height:auto;overflow:visible; }
+.forecast-chart-note { margin:0 0 5px;color:#87938a;font-size:10px;line-height:1.5; }

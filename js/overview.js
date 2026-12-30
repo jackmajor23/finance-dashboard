@@ -103,7 +103,16 @@ function renderOverview() {
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
       <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
-    </div><p class="forecast-caveat">${forecast.assumptions}</p>`;
+    </div>
+    <p class="forecast-caveat">${forecast.assumptions}</p>
+    <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()">
+      <span class="forecast-chart-toggle-icon">⌁</span>
+      <span>View cash prediction graph</span>
+      <span class="forecast-chart-toggle-arrow">⌄</span>
+    </button>
+    <div class="forecast-chart-wrap hidden" id="cashForecastChart">
+      ${_buildCashForecastChart(forecast, bankBal + pbBal)}
+    </div>`;
 
   document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
     const open = () => _openStatModal(card.dataset.modal, { ...totals, isaTot, pl, forecast });
@@ -129,6 +138,49 @@ function renderOverview() {
       }
     }
   }
+}
+
+function toggleCashForecastChart() {
+  const chart = document.getElementById('cashForecastChart');
+  const button = document.querySelector('.forecast-chart-toggle');
+  if (!chart || !button) return;
+  const opening = chart.classList.contains('hidden');
+  chart.classList.toggle('hidden', !opening);
+  button.setAttribute('aria-expanded', String(opening));
+  const arrow = button.querySelector('.forecast-chart-toggle-arrow');
+  if (arrow) arrow.textContent = opening ? '⌃' : '⌄';
+}
+
+function _buildCashForecastChart(forecast, startingCash) {
+  const months = Math.max(0, Number(forecast.remainingMonths || 0));
+  const values = Array.from({ length: months + 1 }, (_, index) =>
+    Number(startingCash || 0) + Number(forecast.monthlySurplus || 0) * index
+  );
+  const width = 760, height = 250, left = 76, right = 18, top = 20, bottom = 42;
+  const min = Math.min(0, ...values), max = Math.max(1, ...values);
+  const range = Math.max(1, max - min);
+  const x = index => left + (months ? index / months : 0) * (width - left - right);
+  const y = value => top + (max - value) / range * (height - top - bottom);
+  const path = values.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const area = `${path} L ${x(months).toFixed(1)} ${height-bottom} L ${x(0).toFixed(1)} ${height-bottom} Z`;
+  const grid = [0,1,2,3].map(index => {
+    const value = min + range * (index / 3), yy = y(value);
+    return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3 5"/><text x="${left-10}" y="${yy+4}" text-anchor="end" fill="var(--muted)" font-size="10">${fmt(value)}</text>`;
+  }).join('');
+  const labels = values.map((value,index) => {
+    if (months > 8 && index % Math.ceil(months / 6) !== 0 && index !== months) return '';
+    const date = new Date(); date.setMonth(date.getMonth()+index);
+    return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short'})}</text>`;
+  }).join('');
+  const endValue = values[values.length-1] || 0;
+  return `<div class="forecast-chart-title"><div><strong>Projected cash balance</strong><span>Illustrative month-by-month estimate</span></div><strong class="val">${fmt(endValue)}</strong></div>
+    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected cash balance from today through the end of the year">
+      ${grid}<path d="${area}" fill="rgba(35,126,79,.10)"/>
+      <path d="${path}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>${index===0?'Today':new Date(new Date().setMonth(new Date().getMonth()+index)).toLocaleDateString('en-GB',{month:'long'})}: ${fmt(value)}</title></circle>`).join('')}
+      ${labels}
+    </svg>
+    <p class="forecast-chart-note">The line assumes the current estimated monthly surplus stays unchanged. It is a projection, not a guaranteed balance.</p>`;
 }
 
 function computeOverviewFinancials() {

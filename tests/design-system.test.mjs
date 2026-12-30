@@ -188,3 +188,60 @@ test('property views avoid duplicate rental summaries and edit action rows', () 
   assert.ok(css.includes('body.card-gradients-enabled'));
   assert.ok(css.includes('body:not(.card-gradients-enabled)'));
 });
+
+
+test('Overview preserves its pastel summary gradients and exposes the cash projection graph', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(css, /#summarycards \.stat-card:nth-child\(2\)[\s\S]*?linear-gradient\(145deg,#eaf5ed,#f9fcf9\)!important/);
+  assert.match(css, /#summarycards \.stat-card:nth-child\(3\)[\s\S]*?linear-gradient\(145deg,#edf4f8,#fbfcfd\)!important/);
+  assert.match(overviewSource, /function toggleCashForecastChart\(\)/);
+  assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash\)/);
+  assert.match(overviewSource, /View cash prediction graph/);
+  assert.match(overviewSource, /cash-forecast-svg/);
+});
+
+test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(htmlSource, /id="goalQuickAddModal"/);
+  assert.match(htmlSource, /class="modal-overlay hidden" id="goalAddFormBox"/);
+  assert.match(htmlSource, /onclick="openModal\('goalQuickAddModal'\)"/);
+  assert.doesNotMatch(htmlSource, /<details class="goals-quick-add-dropdown">/);
+  assert.match(goals, /openModal\('goalAddFormBox'\)/);
+  assert.match(goals, /closeModal\('goalQuickAddModal'\)/);
+  assert.match(css, /#goalAddFormBox \.ff\.money-field \.currency[\s\S]*?bottom:18px!important/);
+  assert.match(css, /#goalAddFormBox \.ff\.money-field input[\s\S]*?padding-left:36px!important/);
+});
+
+test('Accounts retain user colour choices with premium layered card backgrounds', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(css, /body:not\(\.card-gradients-enabled\) #page-accounts \.acc-card/);
+  assert.match(css, /#page-accounts \.acc-card::before/);
+  assert.match(css, /var\(--account-card-color/);
+});
+
+
+test('cash projection graph renders a month-by-month line from the forecast values', () => {
+  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash) {');
+  const end = overviewSource.indexOf('\n}\n', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = overviewSource.slice(start, end + 2);
+  const render = vm.runInNewContext(helper + '; _buildCashForecastChart;', {
+    fmt: value => '£' + Math.round(value).toLocaleString('en-GB')
+  });
+  const html = render({ remainingMonths: 3, monthlySurplus: 100 }, 1000);
+  assert.match(html, /cash-forecast-svg/);
+  assert.match(html, /£1,300/);
+  assert.match(html, /Projected cash balance/);
+});
+
+test('Goals popup markup keeps modal layers separate from the Goals page wrapper', () => {
+  const goalsPageStart = htmlSource.indexOf('id="page-goals"');
+  const quickModalStart = htmlSource.indexOf('id="goalQuickAddModal"');
+  const transactionsPageStart = htmlSource.indexOf('id="page-transactions"');
+  assert.ok(goalsPageStart >= 0 && quickModalStart > goalsPageStart && transactionsPageStart > quickModalStart);
+  const beforeQuickModal = htmlSource.slice(goalsPageStart, quickModalStart);
+  assert.match(beforeQuickModal, /id="goalAddFormBox"/);
+  assert.match(beforeQuickModal, /<div class="form-actions">/);
+  assert.match(htmlSource.slice(quickModalStart, transactionsPageStart), /id="goalTemplates"/);
+});
