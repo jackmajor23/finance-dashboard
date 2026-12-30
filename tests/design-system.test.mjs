@@ -601,3 +601,13 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 test('Investments runtime dependency fix invalidates the cached script', () => {
   assert.ok(htmlSource.includes('js/investments.js?v=20261230-runtime-deps-1'));
 });
+
+
+test('initialisation uses the current Premium Bonds month input safely', () => {
+  const initSource = readFileSync(new URL('../js/init.js', import.meta.url), 'utf8');
+  const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(initSource, /getElementById\('pbWinDate'\)/);
+  assert.match(initSource, /if \(pbWinDateInput && !pbWinDateInput\.value\)/);
+  assert.doesNotMatch(initSource, /getElementById\('pbWinMonth'\)|getElementById\('pbWinYear'\)/);
+  assert.match(pageSource, /js\/init\.js\?v=20261230-pb-month-input-1/);
+});
