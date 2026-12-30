@@ -288,7 +288,7 @@ function getTaxCodeCard() {
     else estimatedCode = 'D1';
   }
 
-  return `<div class="sal-card"><div class="sal-label">Tax Code</div><div class="sal-val val" style="color:var(--accent);">${estimatedCode}</div><div class="sal-sub">HMRC · 2025/26</div></div>`;
+  return `<div class="sal-card"><div class="sal-label">Tax Code</div><div class="sal-val val" style="color:var(--accent);">${estimatedCode}</div><div class="sal-sub">HMRC · 2026/27</div></div>`;
 }
 
 function renderPersonSalary(el, personIdx) {
@@ -322,7 +322,7 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
       <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
-      <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE 2025/26</div></div>
+      <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE 2026/27</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(calc.ni)}</div><div class="sal-sub">employee NI</div></div>
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>
       <div class="sal-card"><div class="sal-label">Employer pension</div><div class="sal-val pos val">${fmt((sal.gross||0)*(sal.employerPension||0)/100)}</div><div class="sal-sub">${sal.employerPension||0}% · annual contribution</div></div>
@@ -340,7 +340,7 @@ function renderPersonSalary(el, personIdx) {
 
     <div class="grid-2col mb-16">
       <div class="card">
-        <div class="card-header"><span class="card-title">UK tax bands 2025/26</span></div>
+        <div class="card-header"><span class="card-title">UK tax bands 2026/27</span></div>
         <table class="tax-band-table">
           ${UK_TAX.bands.map(b => {
     const from = b.from, to = Math.min(b.to, calc.totalIncome);
@@ -859,7 +859,7 @@ function renderNextYearPreview(calc) {
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;">
         <div>
-          <div style="color:var(--muted);margin-bottom:4px;">Current (2025/26)</div>
+          <div style="color:var(--muted);margin-bottom:4px;">Current (2026/27)</div>
           <div style="font-size:16px;font-variation-settings:'wght' 600;color:var(--green);">£${fmt(calc.takeHomeMonthly)}/mo</div>
         </div>
         <div>
