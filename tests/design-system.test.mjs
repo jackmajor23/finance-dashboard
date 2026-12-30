@@ -243,6 +243,18 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
   assert.match(goals, /class="btn btn-secondary">Cancel/);
 });
 
+test('Investment value inputs and table headings identify GBP amounts', () => {
+  assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Invested \(£\)"/);
+  assert.match(htmlSource, /Buy price \(£\)/);
+  assert.match(htmlSource, /Invested \(£\)/);
+  assert.match(htmlSource, /Value \(£\)/);
+});
+
+test('Freelance income panel explains how it sits alongside employment salary', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  assert.match(salary, /Track invoices independently or alongside employment salary/);
+});
+
 test('Account form discourages password-manager credential injection and account cards use a premium colour control', () => {
   assert.match(htmlSource, /id="accName" autocomplete="off"/);
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');

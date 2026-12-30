@@ -978,7 +978,7 @@ function renderFreelanceIncomePanel(personIdx) {
     return running >= threshold;
   });
   return `<div class="card freelance-panel">
-    <div class="card-header"><span class="card-title">Freelance invoices</span></div>
+    <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Use the dates below to distinguish issue, due and payment dates.</p></div></div>
     <div class="freelance-form">
       <input id="invNumber" placeholder="Invoice #" />
       <input id="invPO" placeholder="PO number" />

@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-cash-card-cache-fix">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-cross-page-finance-polish">
 </head>
 
 <body>
@@ -411,11 +411,11 @@
                   <th data-sort="type" onclick="setSortCol('all','type')">Type <span class="sort-arrow">↕</span></th>
                   <th data-sort="buyDate" onclick="setSortCol('all','buyDate')">Buy date <span
                       class="sort-arrow">↕</span></th>
-                  <th data-sort="invested" onclick="setSortCol('all','invested')">Invested <span
+                  <th data-sort="invested" onclick="setSortCol('all','invested')">Invested (£) <span
                       class="sort-arrow">↕</span></th>
-                  <th data-sort="current" onclick="setSortCol('all','current')">Value <span class="sort-arrow">↕</span>
+                  <th data-sort="current" onclick="setSortCol('all','current')">Value (£) <span class="sort-arrow">↕</span>
                   </th>
-                  <th data-sort="pl" onclick="setSortCol('all','pl')">P&amp;L <span class="sort-arrow">↕</span></th>
+                  <th data-sort="pl" onclick="setSortCol('all','pl')">P&amp;L (£) <span class="sort-arrow">↕</span></th>
                   <th data-sort="ret" onclick="setSortCol('all','ret')">Return <span class="sort-arrow">↕</span></th>
                   <th>Notes</th>
                   <th></th>
@@ -434,8 +434,8 @@
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
             <input id="stockInlineName" type="text" placeholder="Name" />
             <input id="stockInlineTicker" type="text" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="stockInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="stockInlineShares" type="number" placeholder="Shares" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
           </div>
@@ -456,7 +456,7 @@
                 <tr>
                   <th data-sort="name" onclick="setSortCol('stocks','name')">Name <span class="sort-arrow">↕</span></th>
                   <th>Wrapper</th>
-                  <th>Buy price</th>
+                  <th>Buy price (£)</th>
                   <th>Shares</th>
                   <th data-sort="invested" onclick="setSortCol('stocks','invested')">Invested <span
                       class="sort-arrow">↕</span></th>
@@ -480,8 +480,8 @@
           <div class="inline-ingest-row" aria-label="Add crypto holding inline">
             <input id="cryptoInlineName" type="text" placeholder="Token" />
             <input id="cryptoInlineTicker" type="text" placeholder="Symbol" style="text-transform:uppercase;" />
-            <input id="cryptoInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
-            <input id="cryptoInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="cryptoInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="cryptoInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="cryptoInlineShares" type="number" placeholder="Units" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('crypto')">Add crypto</button>
           </div>
