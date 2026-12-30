@@ -1453,7 +1453,11 @@ function addProperty() {
 
   const purchasePrice = gM('propPurchasePrice');
   const estValue = gM('propEstValue') || purchasePrice;
-  if (!purchasePrice && !estValue) { toast('Please enter a purchase price or estimated value.'); return; }
+  if (!purchasePrice && !estValue) {
+    window.setFormFieldError?.('propPurchasePrice', 'Enter a purchase price or estimated value.');
+    window.setFormFieldError?.('propEstValue', 'Enter a purchase price or estimated value.');
+    toast('Please complete one of the highlighted value fields.'); return;
+  }
 
   const prop = {
     person: parseInt(gV('propPerson')) || 0,
