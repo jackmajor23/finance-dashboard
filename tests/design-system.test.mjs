@@ -629,6 +629,8 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /First repayment date/);
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
+  assert.match(htmlSource, /js\/constants\.js\?v=20261230-student-loan-legacy-plan-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261230-student-loan-legacy-plan-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-1/);
@@ -676,6 +678,7 @@ test('legacy student loan records infer their plan from the saved name and keep 
   const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
   const transactions = readFileSync(new URL('../js/transactions.js', import.meta.url), 'utf8');
   assert.match(constants, /function getUKStudentLoanPlan/);
+  assert.match(constants, /fallbackPlan = null/);
   assert.match(constants, /name\.includes\('postgrad'\)/);
   const start = constants.indexOf('function getUKStudentLoanPlan');
   const end = constants.indexOf('\n}', start);
