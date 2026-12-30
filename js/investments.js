@@ -784,6 +784,24 @@ function _addTx({ txtype, date, desc, amount, pnl, notes }) {
   if (S.transactions.length > 200) S.transactions.length = 200;
 }
 
+function quickAddHoldingFromModal() {
+  const name = (document.getElementById('qhName')?.value || '').trim();
+  const ticker = (document.getElementById('qhTicker')?.value || '').trim().toUpperCase();
+  const type = document.getElementById('qhType')?.value || 'stocks';
+  const invested = parseMoney(document.getElementById('qhInvested')?.value || '');
+  const current = parseMoney(document.getElementById('qhCurrent')?.value || '');
+  const buyDate = document.getElementById('qhBuyDate')?.value || '';
+  if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Please complete the highlighted fields.'); return; }
+  if (isNaN(invested) || invested < 0) { window.setFormFieldError?.('qhInvested', 'Enter a valid invested amount.'); toast('Please complete the highlighted fields.'); return; }
+  if (isNaN(current) || current < 0) { window.setFormFieldError?.('qhCurrent', 'Enter a valid current value.'); toast('Please complete the highlighted fields.'); return; }
+  S.holdings.push({ id: Date.now(), name, ticker, type, invested, current, buyDate, notes: '', thesis: '' });
+  _addTx({ txtype: 'buy', date: buyDate || new Date().toISOString().slice(0, 10), desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: '' });
+  save(); closeModal('addHoldingModal');
+  ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate'].forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
+  renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOtherHoldings();
+  renderInvestmentStats(); renderPortfolioSnapshot(); renderOverview();
+  toast('Added ' + name);
+}
 function addHolding() {
   const name = (document.getElementById('hName').value || '').trim();
   const ticker = (document.getElementById('hTicker').value || '').trim().toUpperCase();
