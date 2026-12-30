@@ -53,7 +53,7 @@
         card.appendChild(actions);
       }
       const lastPayment = (bill.paymentHistory || []).slice(-1)[0];
-      const hasUndoablePayment = Boolean(lastPayment && bill.lastPaymentUndoable);
+      const hasUndoablePayment = Boolean(lastPayment && bill.lastPaymentUndoable && (bill.occurrence === 'one-off' || !bill.nextDueDate || bill.nextDueDate > isoDate(new Date())));
       const actionLabel = paid ? '↶ Mark unpaid' : hasUndoablePayment ? '↶ Undo last paid mark' : '✓ Mark paid';
       const actionMode = (paid || hasUndoablePayment) ? 'unmark' : 'mark';
       actions.innerHTML = (paid
