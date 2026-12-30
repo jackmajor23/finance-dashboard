@@ -180,11 +180,11 @@ test('property views avoid duplicate rental summaries and edit action rows', () 
   const editStart = properties.indexOf('function openEditProperty(globalIdx)');
   const editEnd = properties.indexOf('function saveEditProperty(globalIdx)', editStart);
   const edit = properties.slice(editStart, editEnd);
-  assert.equal((edit.match(/cancelEditProperty\\(\\$\\{globalIdx\\}\\)/g) || []).length, 1);
-  assert.equal((edit.match(/saveEditProperty\\(\\$\\{globalIdx\\}\\)/g) || []).length, 1);
-  assert.doesNotMatch(properties, /property-rent-overview|Gross yield|property-content-actions/);
+  assert.equal(edit.split('onclick="cancelEditProperty(${globalIdx})"').length - 1, 1);
+  assert.equal(edit.split('onclick="saveEditProperty(${globalIdx})"').length - 1, 1);
+  assert.doesNotMatch(properties, /property-rent-overview|totalRental > 0|property-content-actions/);
   assert.match(settings, /cardGradientsEnabled/);
   assert.match(htmlSource, /id="setCardGradientsEnabled"/);
-  assert.match(css, /body\\.card-gradients-enabled/);
-  assert.match(css, /body:not\\(\\.card-gradients-enabled\\)/);
+  assert.ok(css.includes('body.card-gradients-enabled'));
+  assert.ok(css.includes('body:not(.card-gradients-enabled)'));
 });
