@@ -382,7 +382,8 @@ function _renderEventsTicker(now = new Date()) {
   // ISA year reset (5 April)
   const isaReset = new Date(now.getFullYear(), 3, 5); // April 5
   if (isaReset < now) isaReset.setFullYear(isaReset.getFullYear() + 1);
-  events.push({ emoji: '🏦', label: `ISA year resets`, days: daysDiff(isaReset) });
+  const isaDays = daysDiff(isaReset);
+  if (isaDays <= 60) events.push({ emoji: '🏦', label: `ISA year resets`, days: isaDays });
 
   // Premium bond draw (1st of each month)
   if (S.premiumBonds?.amount) {
@@ -415,7 +416,9 @@ function _renderEventsTicker(now = new Date()) {
   events.sort((a, b) => a.days - b.days);
 
   if (!events.length) {
-    wrapper.style.display = 'none'; return;
+    wrapper.style.display = 'none';
+    el.innerHTML = '';
+    return;
   }
 
   wrapper.style.display = '';
