@@ -226,7 +226,7 @@ function renderPersonProperties(el, personIdx) {
       totalValue += m.estValue;
       totalMortgage += m.mortgageBalance;
       totalEquity += m.equity;
-        totalGain += m.capitalGain;
+      totalGain += m.capitalGain;
     });
     const gainColor = totalGain >= 0 ? 'var(--green)' : 'var(--red)';
 
@@ -266,8 +266,8 @@ function renderPersonProperties(el, personIdx) {
   } else {
     const hasRentedHome = (S.rentedProperties || []).some(rent => Number(rent.person || 0) === Number(personIdx));
     summaryHTML = `
-      ${hasRentedHome
-        ? '<div class="section-label" style="margin-bottom:12px;">Rented home</div>'
+${hasRentedHome
+        ? ''
         : `<div class="empty"><div class="ei">🏠</div>
             <p>No property details added for ${personName} yet.</p>
             <p>Use Add property or Add rent above to add the details you want to track.</p>
@@ -1628,7 +1628,7 @@ function renderHouseholdProperties(el) {
   if (!sortedProps.length) {
     const hasRentedHome = (S.rentedProperties || []).length > 0;
     el.innerHTML = hasRentedHome
-      ? '<div class="section-label" style="margin-bottom:12px;">Rented homes</div>'
+      ? ''
       : '<div class="empty"><div class="ei">🏠</div><p>No property details added yet.</p><p>Use Add property or Add rent above to get started.</p></div>';
     return;
   }
