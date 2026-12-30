@@ -371,6 +371,6 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cash-card-cache-fix/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cross-page-finance-polish/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
