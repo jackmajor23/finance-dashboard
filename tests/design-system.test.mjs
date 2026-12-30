@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const overviewSource = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
 const htmlSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const qualityCss = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+const experienceCss = readFileSync(new URL('../css/experience.css', import.meta.url), 'utf8');
 const formModalSource = readFileSync(new URL('../js/form-modals.js', import.meta.url), 'utf8');
 
 test('shared popup controller parses and is loaded by the application', () => {
@@ -21,8 +22,7 @@ test('stale duplicate holding modal IDs and sidebar save-time label are removed'
 });
 
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
-  assert.match(qualityCss, /\.page-header::before/);
-  assert.match(qualityCss, /#page-settings > \.form-box h3::before/);
+  assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
   assert.match(qualityCss, /background-position:right 13px center/);
 });
 

@@ -1,6 +1,5 @@
 /* Finance Tracker — consolidated quality pass. Loaded last to resolve legacy cascade conflicts. */
 :root { --ui-control-height:42px;--ui-button-height:40px;--ui-radius:11px;--ui-shadow:0 8px 24px rgba(22,49,32,.055); }
-.page-header::before,#page-overview .page-header::before,#page-settings > .form-box h3::before { content:none!important;display:none!important; }
 .nav-group:has(.nav-item-settings) { padding:4px 10px 2px!important; }
 .nav-item-settings { min-height:36px!important;padding:7px 10px!important; }
 #page-settings > .form-box h3 { gap:0!important; }
