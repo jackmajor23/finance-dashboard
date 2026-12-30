@@ -155,7 +155,13 @@ function generateAllTransactions() {
   // 3. Salary payments
   if (S.salaries && S.salaries.length > 0) {
     S.salaries.forEach(sal => {
-      const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, sal.bonus || 0, sal.studentLoan || 'none');
+      const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
+        && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
+        .map(debt => debt.studentLoanPlan).filter(Boolean);
+      const studentLoanPlans = linkedStudentPlans.length
+        ? linkedStudentPlans
+        : (sal.studentLoan || 'none');
+      const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, sal.bonus || 0, studentLoanPlans);
       const payments = generateSalaryPayments(sal, calc.takeHomeMonthly);
       payments.forEach(p => {
         const personName = S.settings.personNames[sal.person || 0] || 'Person';
