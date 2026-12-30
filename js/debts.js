@@ -208,6 +208,8 @@ function toggleAddDebtForm() {
   if (formBox) {
     if (addDebtFormOpen) {
       populateDebtForm();
+      const studentRate = document.getElementById('dRate');
+      if (studentRate) delete studentRate.dataset.userEdited;
       formBox.classList.remove('hidden');
       if (btn) {
         btn.style.borderColor = 'var(--blue)';
