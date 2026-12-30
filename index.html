@@ -1146,7 +1146,7 @@
                 <option value="Other">Other</option>
               </select>
             </div>
-            <div class="ff hidden" id="studentLoanPlanField"><label>Student loan plan</label>
+            <div class="ff hidden" id="studentLoanPlanField"><label>UK student loan plan</label>
               <select id="dStudentLoanPlan" onchange="updateStudentLoanEstimate()">
                 <option value="plan1">Plan 1 (pre-2012)</option>
                 <option value="plan2">Plan 2 (2012–2023)</option>
@@ -1154,28 +1154,29 @@
                 <option value="plan5">Plan 5 (2023+)</option>
                 <option value="postgrad">Postgraduate</option>
               </select>
-              <p class="field-hint" id="studentLoanPlanHelp">Repayments are based on the selected plan and linked salary.</p>
+              <div class="ff"><label>Expected cancellation / write-off date (optional)</label><input type="date" id="dWriteoffDate" /></div>
+              <p class="field-hint full-col" id="studentLoanPlanHelp">Repayments are salary-linked. The balance accrues plan-specific interest and may be cancelled after the applicable term.</p>
             </div>
             <div id="addDebtPersonWrap" class="ff">
               <!-- Dynamically populated select or checkboxes -->
             </div>
-            <div class="ff">
+            <div class="ff" id="dPaymentTypeWrap">
               <label>Payment method</label>
               <select id="dPaymentType">
                 <option value="automatic" selected>Automatic (Direct Debit/etc.)</option>
                 <option value="manual">Manual payment</option>
               </select>
             </div>
-            <div class="ff money-field"><label>Original total</label><input type="text" id="dTotal" placeholder="8,000"
+            <div class="ff money-field"><label>Original balance</label><input type="text" id="dTotal" placeholder="8,000"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff money-field"><label>Remaining balance</label><input type="text" id="dRemaining"
+            <div class="ff money-field"><label>Current balance</label><input type="text" id="dRemaining"
                 placeholder="6,500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff money-field"><label for="dMonthly">Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
+            <div class="ff money-field" id="dMonthlyWrap"><label for="dMonthly">Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff"><label>Interest rate (%)</label><input type="number" id="dRate" placeholder="6.5%" step=".1"
-                min="0" /></div>
+            <div class="ff" id="dRateWrap"><label>Interest rate (%)</label><input type="number" id="dRate" placeholder="6.5%" step=".1"
+                min="0" oninput="this.dataset.userEdited='true'" /></div>
             <div class="ff"><label>Start date</label><input type="date" id="dStart" /></div>
-            <div class="ff"><label>End / payoff date</label><input type="date" id="dEnd" /></div>
+            <div class="ff" id="dEndWrap"><label>End / payoff date</label><input type="date" id="dEnd" /></div>
             <div class="ff"><label>Lender</label><input type="text" id="dLender" placeholder="e.g. Halifax" /></div>
             <div class="ff full-col"><label>Notes</label><textarea id="dNotes"
                 placeholder="e.g. 0% ends Jan 2026, then 29.9% APR…"></textarea></div>
