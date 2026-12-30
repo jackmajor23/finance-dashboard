@@ -158,3 +158,16 @@ test('remaining UI fixes parse and expose the requested popup and validation beh
   assert.doesNotMatch(htmlSource, /onclick="closeVaultAuth\(\)">Close/);
   assert.doesNotMatch(htmlSource, /<details class="mobile-section-dropdown" open aria-label="Winnings history">/);
 });
+
+
+test('standard modal open helper exposes the add holding overlay', () => {
+  const stateSource = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  assert.match(stateSource, /function openModal\(id\)/);
+  assert.match(stateSource, /modal\.classList\.remove\('hidden'\)/);
+  assert.match(htmlSource, /onclick="openModal\('addHoldingModal'\)"/);
+  assert.match(investmentsSource(), /function quickAddHoldingFromModal\(\)/);
+});
+
+function investmentsSource() {
+  return readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+}
