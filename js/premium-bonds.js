@@ -413,7 +413,7 @@ function _renderPBWins(){
 
   // Map to original indices BEFORE any reverse/spread — safe for delete
   const chronological = allWins.map((w, origIdx) => ({ w, origIdx }))
-    .sort((a, b) => _getPBWinMonth(a.w) - _getPBWinMonth(b.w) || a.origIdx - b.origIdx);
+    .sort((a, b) => _getPBWinMonth(a.w) - _getPBWinMonth(b.w) || b.origIdx - a.origIdx);
   const cumulativeByIndex = new Map();
   let running = 0;
   chronological.forEach(({ w, origIdx }) => {
@@ -421,7 +421,7 @@ function _renderPBWins(){
     cumulativeByIndex.set(origIdx, running);
   });
   const rowData = filteredWins.map(w => ({ w, origIdx: allWins.indexOf(w), running: cumulativeByIndex.get(allWins.indexOf(w)) || 0 }))
-    .sort((a, b) => _getPBWinMonth(b.w) - _getPBWinMonth(a.w) || b.origIdx - a.origIdx);
+    .sort((a, b) => _getPBWinMonth(b.w) - _getPBWinMonth(a.w) || a.origIdx - b.origIdx);
 
   tb.innerHTML = rowData.map(({ w, origIdx, running }) => {
     const addedToBonds = w.autoAdded;
