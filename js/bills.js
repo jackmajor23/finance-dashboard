@@ -387,6 +387,8 @@ function renderBills() {
   _injectBillsCSS();
 
   const pageEl = document.getElementById('page-bills');
+  document.getElementById('billCostSummary')?.remove();
+  document.getElementById('billsTotalBar')?.remove();
   if (!pageEl) {
     console.log('page-bills element not found');
     return;
@@ -471,7 +473,7 @@ function _buildBillsPageStructure(pageEl) {
   } else {
     const h = document.createElement('div');
     h.className = 'page-header';
-    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2></div><div class="bills-header-actions"><details class="bills-quick-add-dropdown bills-header-quick-add"><summary>Quick add</summary><div class="bills-quick-add-body"><div id="billTemplates"></div></div></details><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
+    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2></div><div class="bills-header-actions"><details class="bills-quick-add-dropdown bills-header-quick-add" ontoggle="positionBillsQuickAdd(this)"><summary>Quick add</summary><div class="bills-quick-add-body"><div id="billTemplates"></div></div></details><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
     pageEl.insertBefore(h, pageEl.firstChild);
   }
 
@@ -585,9 +587,6 @@ function _buildBillsPageStructure(pageEl) {
 
     <!-- Stats -->
     <div id="billsStatsGrid" class="bills-stats-grid"></div>
-
-    <!-- Totals bar -->
-    <div id="billsTotalBar" class="bills-total-bar"></div>
 
     <!-- Upcoming Bills ticker -->
     <div class="bills-ticker-wrapper" id="billsTickerWrapper">
@@ -898,7 +897,7 @@ function _renderBillsGrid(bills) {
       </div>
 
       <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>
-      <button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>
+      ${!isAuto ? `<button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>` : ''}
 
       ${b.notes ? `<div style="font-size:10px;color:var(--muted2);margin-top:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;">📝 ${b.notes}</div>` : ''}
       ${histHTML}
@@ -1282,14 +1281,39 @@ function openEditBill(i) { openEditBillV2(i); }
 function saveEditBill() { saveEditBillV2(); }
 
 function positionBillsQuickAdd(details) {
-  if (!details?.open) return;
-  const summary = details.querySelector('summary');
+  if (!details) return;
   const menu = details.querySelector('.bills-quick-add-body');
-  if (!summary || !menu) return;
-  const rect = summary.getBoundingClientRect();
-  const width = Math.min(360, window.innerWidth - 24);
-  const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
-  menu.style.top = Math.min(rect.bottom + 8, window.innerHeight - 180) + 'px';
-  menu.style.left = left + 'px';
-  menu.style.right = 'auto';
+  const summary = details.querySelector('summary');
+  if (!menu || !summary) return;
+  const removeListeners = () => {
+    if (!details._quickAddRepositionHandler) return;
+    window.removeEventListener('resize', details._quickAddRepositionHandler);
+    window.removeEventListener('scroll', details._quickAddRepositionHandler, true);
+    details._quickAddRepositionHandler = null;
+  };
+  if (!details.open) { removeListeners(); return; }
+  const placeMenu = () => {
+    if (!details.open || !menu.isConnected) { removeListeners(); return; }
+    const rect = summary.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = Math.min(360, viewportWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, viewportWidth - width - 12));
+    menu.style.setProperty('position', 'fixed', 'important');
+    menu.style.setProperty('width', width + 'px', 'important');
+    menu.style.setProperty('max-width', 'calc(100vw - 24px)', 'important');
+    menu.style.setProperty('max-height', Math.min(520, viewportHeight - 24) + 'px', 'important');
+    menu.style.setProperty('overflow-y', 'auto', 'important');
+    const menuHeight = Math.min(menu.scrollHeight || 260, viewportHeight - 24);
+    const below = rect.bottom + 8;
+    const top = below + menuHeight <= viewportHeight - 12 ? below : Math.max(12, rect.top - menuHeight - 8);
+    menu.style.setProperty('top', Math.max(12, Math.min(top, viewportHeight - menuHeight - 12)) + 'px', 'important');
+    menu.style.setProperty('left', left + 'px', 'important');
+    menu.style.setProperty('right', 'auto', 'important');
+  };
+  removeListeners();
+  details._quickAddRepositionHandler = placeMenu;
+  window.addEventListener('resize', placeMenu);
+  window.addEventListener('scroll', placeMenu, true);
+  placeMenu();
 }
