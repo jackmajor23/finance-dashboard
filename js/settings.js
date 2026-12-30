@@ -176,7 +176,6 @@ function renderPersonManagement() {
       </div>
       <div class="person-isa-profile" onclick="event.stopPropagation();">
         <label for="personDob${i}">Date of birth <span class="text-muted2">(used to tailor ISA options)</span></label>
-        <p class="isa-date-help">Choose the date from the calendar, or type it in using your device’s date format.</p>
         <div class="person-isa-profile-row">
           <input type="date" id="personDob${i}" value="${escapeHtml(S.settings.personDob[i] || '')}" max="${new Date().toISOString().slice(0,10)}" aria-label="${escapeHtml(p)} date of birth" />
           <select id="personUkResident${i}" aria-label="${escapeHtml(p)} UK tax residency"><option value="">Residency not set</option><option value="yes" ${S.settings.personUkResident[i] === true ? 'selected' : ''}>UK tax resident</option><option value="no" ${S.settings.personUkResident[i] === false ? 'selected' : ''}>Not UK tax resident</option></select>

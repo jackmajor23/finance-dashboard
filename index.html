@@ -182,8 +182,7 @@
           <div class="flex-row-between">
             <div>
               <h2>Accounts &amp; ISAs</h2>
-              <p>Bank accounts, ISA wrappers and savings · 2026/27 annual ISA allowance: <strong
-                  class="pos">£20,000</strong></p>
+              
             </div>
             <div class="flex-row gap-8 flex-wrap">
               <button class="btn btn-primary account-add-btn" id="accountsAddToggle" onclick="toggleAccountsForm()">+
@@ -261,7 +260,7 @@
       <div class="page" id="page-premium-bonds">
         <div class="page-header">
           <div class="flex-row-between">
-            <div><h2>Premium Bonds</h2><p>NS&amp;I premium bonds · max holding £50,000 · all prizes are tax-free</p></div>
+            <div><h2>Premium Bonds</h2></div>
             <div class="flex-row gap-8 flex-wrap">
               <button type="button" class="btn btn-secondary" onclick="openFinanceFormModal('pbHoldingFormBox','Update bond holding')">Update holding</button>
               <button type="button" class="btn btn-primary" onclick="openFinanceFormModal('pbWinFormBox','Log a prize win')">Log prize win</button>
@@ -334,6 +333,7 @@
         <div id="pbHistorySection"></div>
 
         <section class="pb-wins-section" aria-label="Winnings history">
+            <h3 class="pb-wins-title">Winnings history</h3>
             <button class="icon-btn undo-btn pb-undo-btn" title="Undo last deletion" id="pbUndoBtn"
               onclick="undoLastPBDelete()">↺</button>
 
@@ -1100,7 +1100,7 @@
           <div class="flex-row-between">
             <div>
               <h2>Bills</h2>
-              <p>Recurring expenses, upcoming payments, and monthly cost at a glance</p>
+              
             </div>
             <button class="icon-btn undo-btn" title="Undo last deletion" id="billsUndoBtn"
               onclick="undoLastBillDelete()">↺</button>
@@ -1111,7 +1111,7 @@
       <!-- ─── PAGE: PENSION ─── -->
       <div class="page" id="page-pension">
         <div class="page-header pension-page-header">
-          <div><h2>Pension</h2><p>Track pension pots and retirement planning</p></div>
+          <div><h2>Pension</h2></div>
           <button type="button" class="btn btn-primary" id="pensionAddToggle" onclick="openPensionEditor()">＋ Add pension</button>
         </div>
         <div id="pensionContent"></div>
@@ -1123,7 +1123,7 @@
           <div class="flex-row-between">
             <div>
               <h2>Debts</h2>
-              <p>Track everything you owe · monthly payments · payoff timeline</p>
+              
             </div>
             <div class="flex-row gap-8">
               <button class="btn btn-primary" id="addDebtBtn" onclick="toggleAddDebtForm()">＋ Add debt</button>
@@ -1203,7 +1203,7 @@
           <div class="flex-row-between">
             <div>
               <h2>Goals</h2>
-              <p>Financial targets with progress tracking</p>
+              
             </div>
             <div class="goals-header-actions">
               <details class="goals-quick-add-dropdown">
