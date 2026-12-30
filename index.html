@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-cash-card-cache-fix">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-cross-page-finance-polish">
 </head>
 
 <body>
@@ -195,8 +195,8 @@
         <div class="person-tab" id="accountsPersonTabs"></div>
         <div class="form-box hidden" id="accountsFormBox">
           <h3>+ Add account or ISA</h3>
-          <div class="form-grid" autocomplete="off" data-form-type="other">
-            <div class="ff"><label>Account name</label><input type="text" id="accName" autocomplete="organization" data-lpignore="true" data-1p-ignore="true"
+          <div class="form-grid" autocomplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" aria-label="Account details">
+            <div class="ff"><label>Account name</label><input type="text" id="accName" autocomplete="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
                 placeholder="e.g. Vanguard ISA" /></div>
             <div class="ff"><label>Type</label>
               <select id="accType" onchange="updateAccountContribVisibility()">
@@ -222,7 +222,7 @@
                 </optgroup>
               </select>
             </div>
-            <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="organization" data-lpignore="true" data-1p-ignore="true" placeholder="e.g. Vanguard" />
+            <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="e.g. Vanguard" />
             </div>
             <div class="ff"><label>Owner</label>
               <select id="accOwner" autocomplete="off" onchange="switchAccountsPerson(this.value)">
@@ -411,11 +411,11 @@
                   <th data-sort="type" onclick="setSortCol('all','type')">Type <span class="sort-arrow">↕</span></th>
                   <th data-sort="buyDate" onclick="setSortCol('all','buyDate')">Buy date <span
                       class="sort-arrow">↕</span></th>
-                  <th data-sort="invested" onclick="setSortCol('all','invested')">Invested <span
+                  <th data-sort="invested" onclick="setSortCol('all','invested')">Invested (£) <span
                       class="sort-arrow">↕</span></th>
-                  <th data-sort="current" onclick="setSortCol('all','current')">Value <span class="sort-arrow">↕</span>
+                  <th data-sort="current" onclick="setSortCol('all','current')">Value (£) <span class="sort-arrow">↕</span>
                   </th>
-                  <th data-sort="pl" onclick="setSortCol('all','pl')">P&amp;L <span class="sort-arrow">↕</span></th>
+                  <th data-sort="pl" onclick="setSortCol('all','pl')">P&amp;L (£) <span class="sort-arrow">↕</span></th>
                   <th data-sort="ret" onclick="setSortCol('all','ret')">Return <span class="sort-arrow">↕</span></th>
                   <th>Notes</th>
                   <th></th>
@@ -434,8 +434,8 @@
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
             <input id="stockInlineName" type="text" placeholder="Name" />
             <input id="stockInlineTicker" type="text" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="stockInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="stockInlineShares" type="number" placeholder="Shares" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
           </div>
@@ -456,7 +456,7 @@
                 <tr>
                   <th data-sort="name" onclick="setSortCol('stocks','name')">Name <span class="sort-arrow">↕</span></th>
                   <th>Wrapper</th>
-                  <th>Buy price</th>
+                  <th>Buy price (£)</th>
                   <th>Shares</th>
                   <th data-sort="invested" onclick="setSortCol('stocks','invested')">Invested <span
                       class="sort-arrow">↕</span></th>
@@ -480,8 +480,8 @@
           <div class="inline-ingest-row" aria-label="Add crypto holding inline">
             <input id="cryptoInlineName" type="text" placeholder="Token" />
             <input id="cryptoInlineTicker" type="text" placeholder="Symbol" style="text-transform:uppercase;" />
-            <input id="cryptoInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
-            <input id="cryptoInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="cryptoInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="cryptoInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="cryptoInlineShares" type="number" placeholder="Units" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('crypto')">Add crypto</button>
           </div>
@@ -1137,13 +1137,14 @@
               </select>
             </div>
             <div class="ff hidden" id="studentLoanPlanField"><label>Student loan plan</label>
-              <select id="dStudentLoanPlan">
+              <select id="dStudentLoanPlan" onchange="updateStudentLoanEstimate()">
                 <option value="plan1">Plan 1 (pre-2012)</option>
                 <option value="plan2">Plan 2 (2012–2023)</option>
                 <option value="plan4">Plan 4 (Scotland)</option>
                 <option value="plan5">Plan 5 (2023+)</option>
                 <option value="postgrad">Postgraduate</option>
               </select>
+              <p class="field-hint" id="studentLoanPlanHelp">Repayments are based on the selected plan and linked salary.</p>
             </div>
             <div id="addDebtPersonWrap" class="ff">
               <!-- Dynamically populated select or checkboxes -->
@@ -1159,7 +1160,7 @@
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff money-field"><label>Remaining balance</label><input type="text" id="dRemaining"
                 placeholder="6,500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff money-field"><label>Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
+            <div class="ff money-field"><label for="dMonthly">Monthly payment</label><input type="text" id="dMonthly" placeholder="250"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff"><label>Interest rate (%)</label><input type="number" id="dRate" placeholder="6.5%" step=".1"
                 min="0" /></div>
@@ -1222,9 +1223,7 @@
             <div class="ff"><label>Target date (optional)</label><input type="date" id="gDate" /></div>
             <div class="ff money-field"><label>Monthly contribution</label><input type="text" id="gMonthly"
                 placeholder="500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff"><label>Linked account (optional)</label><select id="gLinkedAccount">
-                <option value="">No account linked</option>
-              </select></div>
+            <div class="ff full-col"><label>Accounts funding this goal (optional)</label><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
             <div class="ff"><label>Icon / emoji</label><select id="gEmoji">
                 <option value="🎯" selected>🎯 Goal</option>
                 <option value="🏠">🏠 House</option>
@@ -1565,17 +1564,17 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js"></script>
   <script src="js/state.js?v=privacy-gradient-4"></script>
-  <script src="js/overview.js?v=remaining-fixes-1"></script>
+  <script src="js/overview.js?v=20261230-isa-student-loan-cash"></script>
   <script src="js/investments.js?v=remaining-fixes-1"></script>
   <script src="js/accounts.js?v=20261230-help-to-buy-isa"></script>
   <script src="js/properties.js?v=remaining-fixes-1"></script>
-  <script src="js/premium-bonds.js?v=20261230-premium-bonds-month-filters"></script>
-  <script src="js/salary.js?v=remaining-fixes-1"></script>
-  <script src="js/bills.js?v=remaining-fixes-1"></script>
+  <script src="js/premium-bonds.js?v=20261230-premium-bonds-pagination-20"></script>
+  <script src="js/salary.js?v=20261230-freelance-date-labels"></script>
+  <script src="js/bills.js?v=20261230-bill-payment-history"></script>
   <script src="js/pension.js"></script>
   <script src="js/debts.js"></script>
   <script src="js/ux-enhancements.js?v=polish-1"></script>
-  <script src="js/goals.js"></script>
+  <script src="js/goals.js?v=20261230-goal-modal-fixes"></script>
   <script src="js/transactions.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/tax.js?v=ui-refine-2"></script>

@@ -64,7 +64,7 @@ function renderGoalTemplates() {
       </button>`;
     }).join('');
 
-  // Populate linked account dropdown
+  // Populate linked account dropdown and initialise multi-account funding rows.
   const accountSelect = document.getElementById('gLinkedAccount');
   if (accountSelect) {
     const currentValue = accountSelect.value;
@@ -72,6 +72,31 @@ function renderGoalTemplates() {
       S.accounts.map((a, idx) => `<option value="${idx}">${a.name} (${a.type})</option>`).join('');
     accountSelect.value = currentValue;
   }
+  const fundingWrap = document.getElementById('gFundingAllocations');
+  if (fundingWrap && !fundingWrap.dataset.initialized) {
+    renderGoalFundingAllocations('gFundingAllocations', []);
+    fundingWrap.dataset.initialized = 'true';
+  }
+}
+
+function _goalFundingMarkup(containerId, allocations = []) {
+  const rows = Array.isArray(allocations) ? allocations : [];
+  return rows.map((allocation, idx) => `<div class="goal-funding-row"><select aria-label="Funding account" data-goal-account><option value="">Select account</option>${S.accounts.map((account, accountIdx) => `<option value="${accountIdx}" ${Number(allocation.accountId) === accountIdx ? 'selected' : ''}>${account.name}</option>`).join('')}</select><div class="money-field"><input type="text" inputmode="decimal" data-goal-allocation-amount value="${Number(allocation.amount || 0) ? Number(allocation.amount).toLocaleString('en-GB') : ''}" placeholder="Amount" oninput="formatMoney(this)"/><span class="currency">£</span></div><button type="button" class="icon-btn del" onclick="removeGoalFundingAllocation('${containerId}',${idx})" aria-label="Remove funding account">✕</button></div>`).join('');
+}
+function renderGoalFundingAllocations(containerId, allocations = []) { const wrap = document.getElementById(containerId); if (wrap) wrap.innerHTML = _goalFundingMarkup(containerId, allocations); }
+function addGoalFundingAllocation(containerId) {
+  const wrap = document.getElementById(containerId); if (!wrap) return;
+  const allocations = [...wrap.querySelectorAll('.goal-funding-row')].map(row => ({ accountId: row.querySelector('[data-goal-account]')?.value || '', amount: row.querySelector('[data-goal-allocation-amount]')?.value || '' }));
+  allocations.push({ accountId: '', amount: '' }); renderGoalFundingAllocations(containerId, allocations);
+}
+function removeGoalFundingAllocation(containerId, index) {
+  const wrap = document.getElementById(containerId); if (!wrap) return;
+  const allocations = [...wrap.querySelectorAll('.goal-funding-row')].map(row => ({ accountId: row.querySelector('[data-goal-account]')?.value || '', amount: row.querySelector('[data-goal-allocation-amount]')?.value || '' }));
+  allocations.splice(index, 1); renderGoalFundingAllocations(containerId, allocations);
+}
+function readGoalFundingAllocations(containerId) {
+  const wrap = document.getElementById(containerId); if (!wrap) return [];
+  return [...wrap.querySelectorAll('.goal-funding-row')].map(row => ({ accountValue: row.querySelector('[data-goal-account]')?.value || '', amount: parseMoney(row.querySelector('[data-goal-allocation-amount]')?.value) || 0 })).filter(row => row.accountValue !== '' && Number.isInteger(Number(row.accountValue)) && Number(row.accountValue) >= 0 && row.amount > 0).map(row => ({ accountId: Number(row.accountValue), amount: row.amount }));
 }
 
 function toggleGoalForm() {
@@ -86,8 +111,9 @@ function applyGoalTemplate(name, target, monthly, emoji) {
   document.getElementById('gTarget').value = target;
   document.getElementById('gMonthly').value = monthly;
   document.getElementById('gEmoji').value = emoji;
-  closeModal('goalQuickAddModal');
+  // Open the destination first so the shared body-scroll lock and backdrop never drop between modals.
   openModal('goalAddFormBox');
+  closeModal('goalQuickAddModal');
 }
 
 // ── Render ─────────────────────────────────────────────
@@ -121,12 +147,13 @@ function renderGoals() {
 
     // ── Linked account label ───────────────────────────
     let accountLabel = '';
-    if (g.linkedAccountId != null && S.accounts[g.linkedAccountId]) {
-      const acc = S.accounts[g.linkedAccountId];
-      accountLabel = `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--surface2);color:var(--muted2);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;">
-        🏦 ${acc.name}
-      </span>`;
-    }
+    const linkedFunding = Array.isArray(g.fundingAllocations) && g.fundingAllocations.length
+      ? g.fundingAllocations.filter(item => S.accounts[item.accountId])
+      : (g.linkedAccountId != null && S.accounts[g.linkedAccountId] ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
+    if (linkedFunding.length) accountLabel = linkedFunding.map(item => {
+      const acc = S.accounts[item.accountId];
+      return `<span class="goal-funding-chip">${acc.name}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
+    }).join('');
 
     // ── Schedule badge ────────────────────────────────
     // Shows exact £ delta. Redness scales with how far behind.
@@ -308,6 +335,7 @@ function addGoal() {
   const monthly = parseMoney(document.getElementById('gMonthly').value) || 0;
   const emoji = document.getElementById('gEmoji').value || '◐';
   const linkedAccountId = document.getElementById('gLinkedAccount')?.value || '';
+  const fundingAllocations = readGoalFundingAllocations('gFundingAllocations');
   // gStartDate is optional in HTML — falls back to today so schedule tracking works immediately
   const startDateEl = document.getElementById('gStartDate');
   const startDate = startDateEl && startDateEl.value
@@ -332,7 +360,8 @@ function addGoal() {
     monthly,
     emoji,
     contributions,
-    linkedAccountId: linkedAccountId ? parseInt(linkedAccountId) : null
+    linkedAccountId: fundingAllocations[0]?.accountId ?? (linkedAccountId ? parseInt(linkedAccountId) : null),
+    fundingAllocations
   });
   save(); toast(`Added: ${name}`);
   closeModal('goalAddFormBox');
@@ -340,6 +369,7 @@ function addGoal() {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   const emojiEl = document.getElementById('gEmoji'); if (emojiEl) emojiEl.selectedIndex = 0;
+  renderGoalFundingAllocations('gFundingAllocations', []);
   renderGoals();
   renderGoalTemplates();
   renderAccounts(); // Refresh accounts to update any linked goal displays
@@ -398,14 +428,15 @@ function openEditGoal(i) {
   }
 
   // Build account options for linking
-  const accountOptions = S.accounts.map((a, idx) =>
-    `<option value="${idx}" ${g.linkedAccountId === idx ? 'selected' : ''}>${a.name} (${a.type})</option>`
-  ).join('');
+  const existingFunding = Array.isArray(g.fundingAllocations) && g.fundingAllocations.length
+    ? g.fundingAllocations
+    : (g.linkedAccountId != null ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
 
   modal.innerHTML = `
     <div class="modal">
-      <div class="flex-row-between">
+      <div class="modal-header">
         <h3>${g.emoji || '◐'} ${g.name}</h3>
+        <button type="button" class="icon-btn" onclick="closeEditGoal()" aria-label="Close edit goal">✕</button>
       </div>
 
       ${schedNote}
@@ -427,12 +458,11 @@ function openEditGoal(i) {
           <label>Target Date <span style="font-style:italic;font-weight:400;">(optional)</span></label>
           <input id="_eg-date" class="form-input" type="date" value="${g.date || ''}">
         </div>
-        <div class="ff">
-          <label>Linked Account</label>
-          <select id="_eg-account" class="form-input">
-            <option value="">No account linked</option>
-            ${accountOptions}
-          </select>
+        <div class="ff full-col">
+          <label>Accounts funding this goal</label>
+          <div id="_egFundingAllocations" class="goal-funding-allocations">${_goalFundingMarkup('_egFundingAllocations', existingFunding)}</div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('_egFundingAllocations')">+ Add account</button>
+          <p class="field-hint">Set the amount to draw from each account. You can edit allocations at any time.</p>
         </div>
         <div class="ff">
           <label>Monthly Savings (reference)</label>
@@ -455,6 +485,7 @@ function openEditGoal(i) {
       </div>
 
       <div class="modal-actions">
+        <button type="button" onclick="closeEditGoal()" class="btn btn-secondary">Cancel</button>
         <button onclick="saveEditGoal(${i})" class="btn btn-primary">Save Changes</button>
       </div>
     </div>`;
@@ -477,7 +508,8 @@ function saveEditGoal(i) {
   const monthly = parseMoney(document.getElementById('_eg-monthly').value) || 0;
   const date = document.getElementById('_eg-date').value || '';
   const startDate = document.getElementById('_eg-start').value || '';
-  const linkedAccountId = document.getElementById('_eg-account').value;
+  const fundingAllocations = readGoalFundingAllocations('_egFundingAllocations');
+  const linkedAccountId = fundingAllocations[0]?.accountId ?? (g.linkedAccountId ?? null);
 
   if (!validateRequiredFields([
     '_eg-name',
@@ -485,7 +517,8 @@ function saveEditGoal(i) {
   ], 'Name and a valid target are required.')) return;
 
   g.name = name; g.target = target; g.monthly = monthly; g.date = date; g.startDate = startDate;
-  g.linkedAccountId = linkedAccountId ? parseInt(linkedAccountId) : null;
+  g.linkedAccountId = linkedAccountId;
+  g.fundingAllocations = fundingAllocations.length ? fundingAllocations : (g.fundingAllocations || []);
 
   if (addAmt > 0) {
     g.saved = (g.saved || 0) + addAmt;

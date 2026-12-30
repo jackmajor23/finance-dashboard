@@ -4,6 +4,8 @@
 
 // ── State ─────────────────────────────────────────
 let _pbWinsFilter = 'all';    // 'all' | 'this-year' | 'last-year' | '6m'
+let _pbWinsPage = 1;
+const PB_WINS_PAGE_SIZE = 20;
 let _pbFormMode   = 'history'; // 'history' | 'quick'  — history is default
 
 // ── Main render ───────────────────────────────────
@@ -346,6 +348,12 @@ function addPBWin(){
 // ── Wins filter ───────────────────────────────────
 function setPBWinsFilter(f){
   _pbWinsFilter = f;
+  _pbWinsPage = 1;
+  _renderPBWins();
+}
+
+function setPBWinsPage(page){
+  _pbWinsPage = Math.max(1, Number(page) || 1);
   _renderPBWins();
 }
 
@@ -423,7 +431,13 @@ function _renderPBWins(){
   const rowData = filteredWins.map(w => ({ w, origIdx: allWins.indexOf(w), running: cumulativeByIndex.get(allWins.indexOf(w)) || 0 }))
     .sort((a, b) => _getPBWinMonth(b.w) - _getPBWinMonth(a.w) || a.origIdx - b.origIdx);
 
-  tb.innerHTML = rowData.map(({ w, origIdx, running }) => {
+  const pageCount = Math.max(1, Math.ceil(rowData.length / PB_WINS_PAGE_SIZE));
+  _pbWinsPage = Math.min(_pbWinsPage, pageCount);
+  const pageRows = rowData.slice((_pbWinsPage - 1) * PB_WINS_PAGE_SIZE, _pbWinsPage * PB_WINS_PAGE_SIZE);
+  if (filterBar) {
+    filterBar.insertAdjacentHTML('beforeend', `<div class="pb-pagination" aria-label="Winnings history pages"><span>Showing ${(_pbWinsPage - 1) * PB_WINS_PAGE_SIZE + 1}–${Math.min(_pbWinsPage * PB_WINS_PAGE_SIZE, rowData.length)} of ${rowData.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage - 1})" ${_pbWinsPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${_pbWinsPage} of ${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage + 1})" ${_pbWinsPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>`);
+  }
+  tb.innerHTML = pageRows.map(({ w, origIdx, running }) => {
     const addedToBonds = w.autoAdded;
     const prizeDate = _getPBWinMonth(w);
     const prizeDateLabel = Number.isNaN(prizeDate.getTime()) || prizeDate.getTime() === 0

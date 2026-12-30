@@ -413,6 +413,7 @@ function renderBills() {
 
   _renderBillsStats(bills);
   _renderBillsGrid(bills);
+  renderBillsHistory(bills);
   _renderBillsTicker(bills);
   _renderBillTemplates();
 }
@@ -606,6 +607,10 @@ function _buildBillsPageStructure(pageEl) {
 
     <!-- Bills grid -->
     <div id="billsGridV2" class="bills-grid-v2"></div>
+    <section class="bills-history-section" aria-labelledby="billsHistoryTitle">
+      <div class="section-label" id="billsHistoryTitle">Bills history</div>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill</th><th>Status</th><th>Amount</th></tr></thead><tbody id="billsHistoryBody"></tbody></table></div>
+    </section>
 
   `;
   pageEl.appendChild(structure);
@@ -983,11 +988,23 @@ function addBill() {
   renderBills();
 }
 
+
+function renderBillsHistory(bills = S.bills || []) {
+  const body = document.getElementById('billsHistoryBody');
+  if (!body) return;
+  const rows = [];
+  bills.forEach(bill => (bill.paymentHistory || []).forEach(entry => rows.push({ bill, entry })));
+  rows.sort((a, b) => String(b.entry.date || '').localeCompare(String(a.entry.date || '')));
+  body.innerHTML = rows.length ? rows.map(({ bill, entry }) => `<tr><td>${entry.date ? fmtDate(entry.date) : '—'}</td><td>${bill.name || 'Bill'}</td><td><span class="pill ${entry.paid ? 'p-income' : 'p-payment'}">${entry.paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(entry.amount ?? bill.amount ?? 0)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
+}
+
 function toggleBillPaid(index) {
   const bill = S.bills[index];
   if (!bill) return;
   bill.paid = !bill.paid;
   bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
+  bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
+  bill.paymentHistory.push({ date: new Date().toISOString().slice(0, 10), paid: bill.paid, amount: Number(bill.amount || 0) });
   save();
   renderBills();
   toast(bill.paid ? 'Bill marked as paid' : 'Bill marked as unpaid');

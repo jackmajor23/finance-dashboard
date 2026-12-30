@@ -235,8 +235,7 @@ function renderAccounts() {
           <div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}</div>
         </div>
         <div class="flex-row gap-6">
-          <span style="font-size:22px;">${ACC_ICONS[a.type] || '◈'}</span>
-          <label class="acc-card-color-control" title="Change card background colour"><input type="color" value="${a.cardColor || '#e8f1eb'}" aria-label="Change ${a.name} card background colour" onchange="updateAccountCardColor(${i},this.value)"></label>
+          <label class="acc-card-color-control" title="Customize card gradient"><span class="acc-card-settings-icon" aria-hidden="true">⚙</span><input type="color" value="${a.cardColor || '#e8f1eb'}" aria-label="Change ${a.name} card gradient colour" onchange="updateAccountCardColor(${i},this.value)"></label>
           <span class="drag-handle" title="Drag to reorder">⠿</span>
           <button class="icon-btn del" onclick="deleteAccount(${i})">✕</button>
         </div>

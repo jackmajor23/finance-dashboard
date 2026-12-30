@@ -203,6 +203,65 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.match(overviewSource, /cash-forecast-svg/);
 });
 
+test('Student loan form estimates payroll deductions from selected plan and salary', () => {
+  const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+  assert.match(debts, /function updateStudentLoanEstimate/);
+  assert.match(debts, /UK_STUDENT_LOAN_RULES\[plan\]/);
+  assert.match(htmlSource, /id="studentLoanPlanHelp"/);
+  assert.match(htmlSource, /onchange="updateStudentLoanEstimate\(\)"/);
+});
+
+test('Goals support multiple editable per-account funding allocations in add and edit flows', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(htmlSource, /id="gFundingAllocations"/);
+  assert.match(goals, /function addGoalFundingAllocation/);
+  assert.match(goals, /function readGoalFundingAllocations/);
+  assert.match(goals, /fundingAllocations/);
+  assert.match(goals, /id="_egFundingAllocations"/);
+});
+
+test('Bills record paid and reopened events and render a payment history table', () => {
+  const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+  assert.match(bills, /bill\.paymentHistory\.push\(\{ date:/);
+  assert.match(bills, /id="billsHistoryBody"/);
+  assert.match(bills, /function renderBillsHistory/);
+});
+
+test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
+  assert.match(overviewSource, /const studentLoanRepayments =/);
+  assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
+  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
+});
+
+test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(salary, /Invoice issue date/);
+  assert.match(salary, /Payment due date/);
+  assert.match(salary, /Date paid/);
+  assert.match(goals, /aria-label="Close edit goal"/);
+  assert.match(goals, /class="btn btn-secondary">Cancel/);
+});
+
+test('Investment value inputs and table headings identify GBP amounts', () => {
+  assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Invested \(£\)"/);
+  assert.match(htmlSource, /Buy price \(£\)/);
+  assert.match(htmlSource, /Invested \(£\)/);
+  assert.match(htmlSource, /Value \(£\)/);
+});
+
+test('Freelance income panel explains how it sits alongside employment salary', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  assert.match(salary, /Track invoices independently or alongside employment salary/);
+});
+
+test('Account form discourages password-manager credential injection and account cards use a premium colour control', () => {
+  assert.match(htmlSource, /id="accName" autocomplete="off"/);
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  assert.match(accounts, /acc-card-settings-icon/);
+  assert.doesNotMatch(accounts, /ACC_ICONS\[a\.type\]/);
+});
+
 test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () => {
   const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
@@ -280,7 +339,42 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
   assert.match(bonds, /\? 'Added' : 'Withdrawn'/);
 });
 
+test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
+  assert.match(overviewSource, /netWorth: totCur \+ bankBal \+ pbBal \+ isaBal \+ propertyEquity/);
+});
+
+test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
+  assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
+  assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
+  assert.match(overviewSource, /mortgageCoveredByProperty/);
+  assert.match(overviewSource, /Total Debt.*totals\.debtTot \+ totals\.creditCardBal/s);
+});
+
+test('Premium Bonds winnings history paginates to twenty results per page', () => {
+  const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  assert.match(bonds, /const PB_WINS_PAGE_SIZE = 20/);
+  assert.match(bonds, /rowData\.slice\(\(_pbWinsPage - 1\) \* PB_WINS_PAGE_SIZE, _pbWinsPage \* PB_WINS_PAGE_SIZE\)/);
+  assert.match(bonds, /function setPBWinsPage\(page\)/);
+});
+
+test('Premium Bonds summary cards follow the Overview green, green and blue palette', () => {
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\)/);
+});
+
+test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card/);
+  assert.match(qualityCss, /#page-premium-bonds #pbHistorySection \{ padding-top:0!important/);
+  assert.match(qualityCss, /#page-premium-bonds \.page-header \.flex-row-between > \.flex-row \{ margin-right:0!important/);
+  assert.match(qualityCss, /#page-investments \.table-toolbar/);
+});
+
+test('goal quick-add switches modals without dropping the shared backdrop lock', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(goals, /openModal\('goalAddFormBox'\);\s*closeModal\('goalQuickAddModal'\)/);
+});
+
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cash-card-cache-fix/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cross-page-finance-polish/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
