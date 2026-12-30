@@ -622,6 +622,8 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /function getStudentLoanMonthlyEstimate/);
   assert.match(debts, /studentLoanRateOverride/);
   assert.match(debts, /writeoffDate/);
+  assert.match(debts, /function getEstimatedStudentLoanWriteoffDate/);
+  assert.match(debts, /writeoffYears/);
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
