@@ -135,8 +135,9 @@ function normalizePeopleAndLinks() {
 
   // Normalize person indices in all data arrays
   S.salaries = (S.salaries || []).map(s => ({ ...s, person: clampPerson(s.person) }));
-  S.accounts = (S.accounts || []).map(a => ({
+  S.accounts = (S.accounts || []).map((a, index) => ({
     ...a,
+    id: a.id || `account-${index}-${String(a.name || 'account').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     person: clampPerson(a.person),
     overdraft: Number(a.overdraft || 0),
     maxCreditLimit: Number(a.maxCreditLimit || a.max_credit_limit || 0),

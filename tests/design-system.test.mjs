@@ -255,6 +255,9 @@ test('Freelance income panel explains how it sits alongside employment salary', 
   assert.match(salary, /Track invoices independently or alongside employment salary/);
 });
 
+test('Account cards use full edit forms and annual contribution rollover', () => { const a=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8'); assert.match(a,/function openEditAccount/); assert.match(a,/function saveEditAccount/); assert.match(a,/function ensureAccountTaxYear/); assert.match(a,/contribTaxYear: currentAccountTaxYear\(\)/); assert.doesNotMatch(a,/acc-card-color-control/); assert.doesNotMatch(a,/onclick="toggleEditBalance/); });
+test('Investment quick-add supports multiple linked accounts and persists holdings', () => { const inv=readFileSync(new URL('../js/investments.js',import.meta.url),'utf8'); assert.match(htmlSource,/id="qhAccountOptions"/); assert.match(inv,/function openAddHoldingModal/); assert.match(inv,/linkedAccountIds/); assert.match(inv,/S\.holdings\.push\(holding\)/); });
+
 test('Account form discourages password-manager credential injection and account cards use a premium colour control', () => {
   assert.match(htmlSource, /id="accName" autocomplete="off"/);
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
@@ -361,6 +364,8 @@ test('Premium Bonds summary cards follow the Overview green, green and blue pale
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(2\)/);
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card:nth-child\(3\)/);
 });
+
+test('Premium Bonds winnings pagination is rendered below the table', () => { const pb=readFileSync(new URL('../js/premium-bonds.js',import.meta.url),'utf8'); assert.match(htmlSource,/id="pbWinsPagination"/); assert.match(pb,/getElementById\('pbWinsPagination'\)/); assert.doesNotMatch(pb,/filterBar\.insertAdjacentHTML\('beforeend',[\s\S]*?pb-pagination/); });
 
 test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
   assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card/);
