@@ -180,9 +180,10 @@ body.form-modal-open { overflow:hidden; }
 
 /* ISA allowance cards flow to fit available width instead of forcing two columns. */
 #page-accounts .isa-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px; }
-#page-accounts .isa-person-group { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+#page-accounts .isa-person-group { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px; }
 #page-accounts .isa-person-group > h4,#page-accounts .isa-person-group > .isa-profile-hint,#page-accounts .isa-person-group > .isa-empty-hint { grid-column:1/-1; }
 .isa-date-help { margin:-2px 0 8px;color:var(--muted2);font-size:11px;line-height:1.45; }
+.isa-legacy-isa-note { margin:0 0 10px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);font-size:11px;line-height:1.5; }
 .person-isa-profile-row input[type="date"] { min-height:38px;min-width:155px;padding:8px 10px;border:1px solid var(--border2);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:12px; }
 
 
@@ -192,6 +193,85 @@ body.form-modal-open { overflow:hidden; }
 #page-debts #creditScoreCard { padding:15px 17px!important; }
 #page-debts #creditScoreCard .card-header { margin-bottom:8px; }
 /* Properties page title and subtitle stay left aligned on wide screens. */
-#page-properties > .page-header > .flex-row-between { justify-content:flex-start; }
-#page-properties > .page-header > .flex-row-between > div:first-child { text-align:left; }
+#page-properties .page-header > .flex-row-between { justify-content:flex-start; }
+#page-properties .page-header > .flex-row-between > div:first-child { text-align:left; }
+
+
+
+/* Complete the summary-card polish on Debts and Premium Bonds. */
+#page-debts #debtSummaryCards.summary-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;
+  gap:13px;
+  margin:0 0 18px;
+}
+#page-debts #debtSummaryCards .stat-card {
+  min-width:0;
+  min-height:112px;
+  padding:17px 18px;
+  border:1px solid rgba(90,135,108,.22);
+  border-radius:15px;
+  background:linear-gradient(145deg,var(--surface,#fff) 0%,rgba(226,239,231,.72) 100%);
+  box-shadow:0 7px 22px rgba(26,55,38,.065);
+}
+#page-debts #creditScoreCard { padding:13px 16px!important; }
+#page-debts #creditScoreCard .card-header { margin-bottom:7px; }
+#page-premium-bonds .pb-summary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:13px;
+  margin:0 0 18px;
+}
+#page-premium-bonds .pb-summary > .stat-card {
+  min-width:0;
+  min-height:112px;
+  padding:17px 18px;
+  border:1px solid rgba(90,135,108,.22);
+  border-radius:15px;
+  background:linear-gradient(145deg,var(--surface,#fff) 0%,rgba(226,239,231,.72) 100%);
+  box-shadow:0 7px 22px rgba(26,55,38,.065);
+}
+/* Native date controls: consistent, larger targets and visible calendar affordance. */
+.page input[type="date"] {
+  min-height:42px;
+  min-width:0;
+  padding:9px 11px;
+  border:1px solid var(--border2);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--text);
+  font:inherit;
+  font-size:13px;
+}
+.page input[type="date"]:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.page input[type="date"]::-webkit-calendar-picker-indicator {
+  width:19px;
+  height:19px;
+  padding:2px;
+  cursor:pointer;
+  opacity:.8;
+}
+/* Properties heading is intentionally left aligned, including its subtitle. */
+#page-properties .page-header > .flex-row-between {
+  justify-content:flex-start;
+  align-items:flex-start;
+}
+#page-properties .page-header > .flex-row-between > div:first-child {
+  text-align:left;
+  margin-right:auto;
+}
+@media(max-width:620px) {
+  #page-debts #debtSummaryCards.summary-grid,
+  #page-premium-bonds .pb-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+
+
+/* Pension add action lives in the page header beside the global eye control. */
+#page-pension .pension-page-header { padding-right:58px; }
+#page-pension #pensionContent > .flex-row-between:first-child { display:none!important; }
+@media(max-width:620px) { #page-pension .pension-page-header { padding-right:50px; } }
 
