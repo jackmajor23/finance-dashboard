@@ -344,7 +344,15 @@ function addAccount() {
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
   if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
-  if (type === 'help-to-buy-isa' && (contrib > 2400 || lifetimeContrib + contrib > 12000)) { toast('Help to Buy ISA contributions are limited to £200 per month, £2,400 over 12 months and £12,000 over the lifetime of the account.'); document.getElementById(contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return; }
+  if (type === 'help-to-buy-isa') {
+    const existing = S.accounts.filter(account => account.type === type && Number(account.person || 0) === owner);
+    const alreadyThisYear = existing.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
+    const alreadyLifetime = existing.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0);
+    if (alreadyThisYear + contrib > 2400 || alreadyLifetime + lifetimeContrib + contrib > 12000) {
+      toast('Help to Buy ISA contributions are limited to £200 per month, £2,400 over 12 months and £12,000 over the lifetime of the account.');
+      document.getElementById(alreadyThisYear + contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return;
+    }
+  }
   if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
