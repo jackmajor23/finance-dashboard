@@ -1203,8 +1203,15 @@
 
         <div class="goals-grid" id="goalsGrid"></div>
 
-        <div class="form-box hidden" id="goalAddFormBox">
-          <h3>Add goal</h3>
+        <div class="modal-overlay hidden" id="goalAddFormBox">
+        <div class="modal goal-form-modal">
+          <div class="modal-header">
+            <span class="modal-title">Add goal</span>
+            <button class="icon-btn" type="button" onclick="closeModal('goalAddFormBox')" aria-label="Close add goal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-box">
+          
           <div class="form-grid">
             <div class="ff"><label>Goal name</label><input type="text" id="gName" placeholder="e.g. House deposit" />
             </div>
