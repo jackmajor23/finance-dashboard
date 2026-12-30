@@ -497,7 +497,7 @@ test('Premium Bonds prize dates use the first England and Wales working day', ()
   const start = premium.indexOf('// NS&I monthly draws take place on the first working day.');
   const end = premium.indexOf('function updatePBPrizeDrawHint()', start);
   assert.ok(start >= 0 && end > start);
-  const getDrawDate = new Function(premium.slice(start, end) + '\\nreturn getPBPrizeDrawDate;')();
+  const getDrawDate = new Function(premium.slice(start, end) + String.fromCharCode(10) + 'return getPBPrizeDrawDate;')();
   assert.equal(getDrawDate(2027, 1), '2027-01-04'); // New Year's Day bank holiday
   assert.equal(getDrawDate(2027, 5), '2027-05-04'); // Early May bank holiday
   assert.match(premium, /const date = getPBPrizeDrawDate\(year, month\)/);
