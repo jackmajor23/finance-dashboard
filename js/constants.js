@@ -47,11 +47,12 @@ const UK_TAX_NEXT = {
 // Thresholds are annual income before repayments start
 // Rates apply to income above the threshold
 const UK_STUDENT_LOAN_RULES = {
-  plan1: { threshold: 24990, rate: 9, writeoff: 2027 },
-  plan2: { threshold: 28470, rate: 9, writeoff: 2042 },
-  plan4: { threshold: 32745, rate: 9, writeoff: 2036 },
-  plan5: { threshold: 25000, rate: 9, writeoff: 2051 },
-  postgrad: { threshold: 21000, rate: 6, writeoff: 2033 }
+  // PAYE thresholds for 2026/27. These are reviewed each tax year.
+  plan1: { threshold: 26900, rate: 9, interestRate: 4.1, writeoffYears: 25 },
+  plan2: { threshold: 29385, rate: 9, interestRate: 4.1, interestRateMax: 6, interestUpperThreshold: 52885, writeoffYears: 30 },
+  plan4: { threshold: 33795, rate: 9, interestRate: 4.1, writeoffYears: 30 },
+  plan5: { threshold: 25000, rate: 9, interestRate: 4.1, writeoffYears: 40 },
+  postgrad: { threshold: 21000, rate: 6, interestRate: 6, writeoffYears: 30 }
 };
 
 // ISA INFORMATION - Used in accounts.js, overview.js, and tax.js
