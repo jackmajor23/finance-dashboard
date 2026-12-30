@@ -284,7 +284,7 @@ function addAccount() {
   const maxCreditLimit = parseMoney(document.getElementById('accCreditLimit').value) || 0;
   const interestRate = parseFloat(document.getElementById('accInterestRate').value) || 0;
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
-  if (!name) { toast('Please enter an account name.'); document.getElementById('accName')?.focus(); return; }
+  if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
   if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
