@@ -649,3 +649,8 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-card.premium-account-card.drop-before::after { top:-5px; }
 #page-accounts .acc-card.premium-account-card.drop-after::after { bottom:-5px; }
 #page-accounts .acc-card.premium-account-card.is-dragging { opacity:.38;transform:scale(.985); }
+
+/* The monthly take-home estimate is the salary page's primary figure. */
+#page-salary .sal-breakdown-grid > .take-home-primary { background:linear-gradient(145deg,#e5f5e9 0%,#d1eedb 100%)!important; background-image:linear-gradient(145deg,#e5f5e9 0%,#d1eedb 100%)!important; border:1px solid #9ed2ad!important; box-shadow:0 5px 18px rgba(10,143,92,.12); }
+#page-salary .take-home-primary .sal-label { color:#24633c!important; }
+#page-salary .take-home-primary .sal-val { color:#176b3b!important; font-size:30px; }
