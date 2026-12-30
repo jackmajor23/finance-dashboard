@@ -819,3 +819,48 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
     max-width:60%;
   }
 }
+
+
+/* Shared page action alignment: leave a clear lane for the global visibility control. */
+.page-header .flex-row-between { align-items:center; }
+.page-header .flex-row-between > .flex-row,
+.page-header .page-header-actions,
+.bills-header-actions,
+.goals-header-actions {
+  display:flex;align-items:center;justify-content:flex-end;gap:9px;
+  margin-left:auto;margin-right:56px;flex:0 0 auto;min-width:0;
+}
+#page-investments .page-header > div:last-child { margin-right:56px; }
+#page-salary #salaryAddToggle { margin-right:2px; }
+@media(max-width:760px) {
+  .page-header .flex-row-between > .flex-row,
+  .page-header .page-header-actions,
+  .bills-header-actions,
+  .goals-header-actions,
+  #page-investments .page-header > div:last-child { margin-right:48px; }
+}
+@media(max-width:520px) {
+  .bills-header-actions,.goals-header-actions { flex-wrap:wrap;max-width:100%; }
+  .bills-header-quick-add .bills-quick-add-body,
+  .goals-quick-add-body { right:0; }
+}
+
+/* Compact, low-emphasis Quick Add disclosure on Bills and Goals. */
+.goals-quick-add-dropdown {
+  position:relative;min-width:116px;padding:0 12px;
+  border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.72);
+}
+.goals-quick-add-dropdown > summary {
+  display:flex;align-items:center;gap:7px;min-height:38px;cursor:pointer;
+  color:var(--muted2);font-size:12px;font-weight:650;list-style:none;
+}
+.goals-quick-add-dropdown > summary::-webkit-details-marker { display:none; }
+.goals-quick-add-dropdown > summary::after { content:'⌄';font-size:15px;color:var(--muted); }
+.goals-quick-add-dropdown[open] { background:var(--surface);border-color:var(--border2); }
+.goals-quick-add-body {
+  position:absolute;z-index:20;top:calc(100% + 7px);right:0;
+  width:min(360px,calc(100vw - 40px));max-height:55vh;overflow:auto;
+  padding:12px;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;box-shadow:0 12px 32px rgba(20,42,29,.12);
+}
+.goals-header-actions .btn-primary { white-space:nowrap; }
