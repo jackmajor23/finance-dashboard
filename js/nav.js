@@ -124,20 +124,4 @@ window.enhanceMobileDropdownSections = enhanceMobileDropdownSections;
 
 initMobileNavigation();
 
-function invTab(tab, el){
-  document.getElementById('page-investments')?.setAttribute('data-inv-tab', tab);
-  document.querySelectorAll('#page-investments .tab-btn').forEach(b=>b.classList.remove('active'));
-  document.querySelectorAll('#page-investments .tab-pane').forEach(p=>p.classList.remove('active'));
-  if(el) el.classList.add('active');
-  const pane=document.getElementById('invtab-'+tab);
-  if(pane) pane.classList.add('active');
-  if(tab==='all') { hFilter='all'; renderHoldings(); renderInvestmentStats(); }
-  if(tab==='stocks') { renderStocksHoldings(); renderStocksStats(); }
-  if(tab==='crypto') { renderCryptoHoldings(); renderCryptoStats(); }
-  if(tab==='other' && typeof renderOtherHoldings === 'function') renderOtherHoldings();
-  if(tab==='watchlist') renderStocks();
-  if(tab==='closed' && typeof renderClosed === 'function') renderClosed();
-  if(tab==='heatmap' && typeof renderHeatmap === 'function') renderHeatmap();
-  if(tab==='dividends' && typeof renderDividends === 'function') renderDividends();
-  if(tab==='alerts' && typeof renderAlertsList === 'function') renderAlertsList();
-}
+// Investment tab switching is owned by investments.js. Do not redeclare invTab here.
