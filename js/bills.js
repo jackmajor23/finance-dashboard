@@ -470,7 +470,7 @@ function _buildBillsPageStructure(pageEl) {
   } else {
     const h = document.createElement('div');
     h.className = 'page-header';
-    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2><p>Track recurring payments, subscriptions & one-off expenses</p></div><div class="bills-header-actions"><details class="bills-quick-add-dropdown bills-header-quick-add"><summary>Quick add</summary><div class="bills-quick-add-body"><div id="billTemplates"></div></div></details><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
+    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2></div><div class="bills-header-actions"><details class="bills-quick-add-dropdown bills-header-quick-add"><summary>Quick add</summary><div class="bills-quick-add-body"><div id="billTemplates"></div></div></details><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
     pageEl.insertBefore(h, pageEl.firstChild);
   }
 
