@@ -171,3 +171,20 @@ test('standard modal open helper exposes the add holding overlay', () => {
 function investmentsSource() {
   return readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
 }
+
+
+test('property views avoid duplicate rental summaries and edit action rows', () => {
+  const properties = readFileSync(new URL('../js/properties.js', import.meta.url), 'utf8');
+  const settings = readFileSync(new URL('../js/settings.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const editStart = properties.indexOf('function openEditProperty(globalIdx)');
+  const editEnd = properties.indexOf('function saveEditProperty(globalIdx)', editStart);
+  const edit = properties.slice(editStart, editEnd);
+  assert.equal((edit.match(/cancelEditProperty\\(\\$\\{globalIdx\\}\\)/g) || []).length, 1);
+  assert.equal((edit.match(/saveEditProperty\\(\\$\\{globalIdx\\}\\)/g) || []).length, 1);
+  assert.doesNotMatch(properties, /property-rent-overview|Gross yield|property-content-actions/);
+  assert.match(settings, /cardGradientsEnabled/);
+  assert.match(htmlSource, /id="setCardGradientsEnabled"/);
+  assert.match(css, /body\\.card-gradients-enabled/);
+  assert.match(css, /body:not\\(\\.card-gradients-enabled\\)/);
+});
