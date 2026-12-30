@@ -2,13 +2,23 @@
 // JS: DEBTS (with Student Loan Tracking)
 // ═══════════════════════════════════════════════════
 
-// Credit score rating helper
-function getCreditScoreRating(score) {
-  if (score >= 961) return { label: 'Excellent', color: '#0a8f5c' };
-  if (score >= 881) return { label: 'Good', color: '#1d6fca' };
-  if (score >= 721) return { label: 'Fair', color: '#b87309' };
-  if (score >= 561) return { label: 'Poor', color: '#b03070' };
-  return { label: 'Very Poor', color: '#cc3333' };
+// Credit-score providers use different scales. Normalise to a percentage of
+// the provider's published maximum before showing an indicative dashboard label.
+function getCreditScoreMax(provider) {
+  const name = String(provider || '').toLowerCase();
+  if (name.includes('experian')) return 1250;
+  if (name.includes('equifax')) return 1000;
+  if (name.includes('transunion') || name.includes('trans union')) return 710;
+  return 999; // Unknown / other provider: retain the legacy scale.
+}
+function getCreditScoreRating(score, provider) {
+  const max = getCreditScoreMax(provider);
+  const pct = Math.max(0, Math.min(100, Number(score) / max * 100));
+  if (pct >= 80) return { label: 'Excellent (indicative)', color: '#0a8f5c' };
+  if (pct >= 65) return { label: 'Good (indicative)', color: '#1d6fca' };
+  if (pct >= 45) return { label: 'Fair (indicative)', color: '#b87309' };
+  if (pct >= 25) return { label: 'Poor (indicative)', color: '#b03070' };
+  return { label: 'Very Poor (indicative)', color: '#cc3333' };
 }
 
 let draggedCreditScoreIndex = -1;
@@ -42,7 +52,7 @@ function renderCreditScores() {
     scoresListHtml = `
       <div style="display:flex; flex-direction:column; gap:8px; padding: 12px 16px;">
         ${S.creditScores.map((cs, i) => {
-          const rating = getCreditScoreRating(cs.score);
+          const rating = getCreditScoreRating(cs.score, cs.provider);
           const lastUpdatedText = formatLastUpdated(cs.date);
           return `
             <div class="score-row" draggable="true" data-cs-index="${i}" 
@@ -84,7 +94,7 @@ function renderCreditScores() {
       <h4 style="margin: 0 0 12px 0; font-size: 12px;">Add Credit Score</h4>
       <div class="form-grid" style="gap: 10px;">
         <div class="ff"><label>Provider / Bureau</label><input type="text" id="csProvider" placeholder="e.g. Experian" /></div>
-        <div class="ff"><label>Score</label><input type="number" id="csScore" placeholder="920" min="0" max="999" /></div>
+        <div class="ff"><label>Score</label><input type="number" id="csScore" placeholder="920" min="0" max="1250" /><small class="field-hint">Scale depends on provider: Experian 0–1,250; Equifax 0–1,000; TransUnion 0–710. Ratings shown are indicative.</small></div>
         <div class="ff"><label>Date checked</label><input type="date" id="csDate" /></div>
         <div class="ff full-col"><label>Notes</label><textarea id="csNotes" placeholder="Checked online..." style="min-height:40px;"></textarea></div>
       </div>
@@ -138,7 +148,7 @@ function addCreditScore() {
   const date = document.getElementById('csDate').value;
   const notes = document.getElementById('csNotes').value;
   if (!provider || isNaN(score)) { toast('Please enter provider and score.'); return; }
-  if (score < 0 || score > 999) { toast('Score must be between 0 and 999.'); return; }
+  if (score < 0 || score > getCreditScoreMax(provider)) { toast('Score must be between 0 and ' + getCreditScoreMax(provider) + ' for ' + provider + '.'); return; }
   S.creditScores.push({ provider, score, date: date || new Date().toISOString().split('T')[0], notes });
   save(); toast(`Added ${provider} credit score`);
   ['csProvider', 'csScore', 'csDate', 'csNotes'].forEach(id => {
@@ -176,7 +186,7 @@ function openEditCreditScore(i) {
   const cs = S.creditScores[i];
   document.getElementById('editCreditScoreGrid').innerHTML = `
     <div class="ff"><label>Provider / Bureau</label><input type="text" id="ecs-provider" value="${cs.provider}"/></div>
-    <div class="ff"><label>Score</label><input type="number" id="ecs-score" value="${cs.score}" min="0" max="999"/></div>
+    <div class="ff"><label>Score</label><input type="number" id="ecs-score" value="${cs.score}" min="0" max="1250"/></div>
     <div class="ff"><label>Date checked</label><input type="date" id="ecs-date" value="${cs.date || ''}"/></div>
     <div class="ff full-col"><label>Notes</label><textarea id="ecs-notes">${cs.notes || ''}</textarea></div>`;
   document.getElementById('editCreditScoreModal').classList.remove('hidden');
@@ -187,6 +197,7 @@ function saveEditCreditScore() {
   const cs = S.creditScores[editingCreditScoreIdx];
   cs.provider = document.getElementById('ecs-provider').value;
   cs.score = parseInt(document.getElementById('ecs-score').value);
+  if (!cs.provider.trim() || !Number.isFinite(cs.score) || cs.score < 0 || cs.score > getCreditScoreMax(cs.provider)) { toast('Check the provider and score range (maximum ' + getCreditScoreMax(cs.provider) + ').'); return; }
   cs.date = document.getElementById('ecs-date').value;
   cs.notes = document.getElementById('ecs-notes').value;
   save(); closeModal('editCreditScoreModal'); renderCreditScores(); toast('Saved');
