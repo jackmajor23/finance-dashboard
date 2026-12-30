@@ -15,6 +15,17 @@ let liveInterval = null;
 let fxRate = 1.27;   // Display conversion estimate only; prices are entered manually
 let displayCcy = 'GBP';  // 'GBP' | 'USD'
 
+// Display helpers used by every Investments summary and holdings renderer.
+function displayCcySymbol() {
+  return displayCcy === 'USD' ? '$' : '£';
+}
+
+function toDisplayCcy(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return 0;
+  return displayCcy === 'USD' ? amount * fxRate : amount;
+}
+
 // Sort state per tab: { col, dir }
 let sortStates = {
   all: { col: 'name', dir: 'asc' },
@@ -1216,7 +1227,7 @@ function initInvestments() {
   if (!S.closedHoldings) S.closedHoldings = [];
   const bdEl = document.getElementById('hBuyDate');
   if (bdEl && !bdEl.value) bdEl.value = new Date().toISOString().split('T')[0];
-  fetchFxRate();
+  // No FX provider or currency selector is configured; render stored GBP values.
   fetchAllLivePrices();
   startLiveRefresh();
 }
