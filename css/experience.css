@@ -783,15 +783,13 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 }
 
 
-/* ── Consistent page-header actions across every section ──────────
-   Match the Salary page's clear primary-action + square-control layout.
-   Keep the sizing responsive so long labels and narrow screens remain usable.
-   ─────────────────────────────────────────────────────────────── */
+/* Match page-header action alignment without enlarging the Salary controls.
+   Keep the existing button and visibility-control dimensions from main.css. */
 .page-header > .flex-row-between {
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:16px;
+  gap:12px;
 }
 .page-header > .flex-row-between > div:last-child,
 .page-header .flex-row.gap-8,
@@ -799,83 +797,25 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   display:flex;
   align-items:center;
   justify-content:flex-end;
-  gap:10px;
+  gap:8px;
   flex:0 0 auto;
   margin-left:auto;
 }
-.page-header .btn {
-  min-height:58px;
-  padding:13px 23px;
-  border:1px solid #145c3e;
-  border-radius:17px;
-  background:linear-gradient(135deg,#1b7952,#145c3e);
+.page-header > .flex-row-between > div:last-child .btn-secondary {
+  background:var(--accent);
+  border:1px solid var(--accent);
   color:#fff;
-  box-shadow:0 5px 13px rgba(23,107,75,.16);
-  font-size:16px;
-  font-weight:650;
-  white-space:nowrap;
 }
-.page-header .btn:hover {
-  background:linear-gradient(135deg,#21865d,#176846);
-  border-color:#176846;
-  box-shadow:0 8px 18px rgba(23,107,75,.2);
+.page-header > .flex-row-between > div:last-child .btn-secondary:hover {
+  opacity:.87;
   transform:translateY(-1px);
 }
-.page-header .icon-btn {
-  width:58px;
-  min-width:58px;
-  height:58px;
-  min-height:58px;
-  border:1px solid #dce5de;
-  border-radius:17px;
-  background:#fff;
-  color:#52685a;
-  box-shadow:0 4px 14px rgba(20,42,29,.07);
-  font-size:20px;
-}
-.page-header .icon-btn:hover {
-  border-color:#a9cbb2;
-  background:#f7faf7;
-  color:#175d3e;
-}
-.eye-fab {
-  width:58px;
-  height:58px;
-  border-radius:17px;
-  font-size:25px;
-}
-@media (max-width:940px) {
-  .page-header > .flex-row-between { align-items:flex-start; }
-  .page-header .btn { min-height:50px; padding:11px 17px; font-size:14px; }
-  .page-header .icon-btn { width:50px; min-width:50px; height:50px; min-height:50px; }
-  .eye-fab { width:50px; height:50px; }
-}
 @media (max-width:620px) {
-  .page-header > .flex-row-between {
-    flex-direction:row;
-    align-items:flex-start;
-    gap:10px;
-  }
+  .page-header > .flex-row-between { gap:8px; }
   .page-header > .flex-row-between > div:last-child,
   .page-header .flex-row.gap-8,
   .page-header .flex-row.gap-8.flex-wrap {
-    flex:0 1 auto;
     flex-wrap:wrap;
-    margin-left:auto;
-    max-width:58%;
-  }
-  .page-header .btn {
-    width:auto;
-    min-height:44px;
-    padding:9px 13px;
-    border-radius:13px;
-    font-size:12px;
-  }
-  .page-header .icon-btn {
-    width:44px;
-    min-width:44px;
-    height:44px;
-    min-height:44px;
-    border-radius:13px;
+    max-width:60%;
   }
 }
