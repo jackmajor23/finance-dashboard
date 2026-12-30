@@ -199,18 +199,14 @@ function renderProperties() {
   _renderRentedPropertiesPanel(el, visibleRentals);
 }
 
-function _renderPropertyPortfolioSummary(el, props, rentals) {
-  if (!el) return;
+function _renderPropertyPortfolioSummary(el, props) {
+  // Only show portfolio metrics when this view actually contains owned property.
+  if (!el || !props || !props.length) return;
   const metrics = props.map(calcPropertyMetrics);
   const value = metrics.reduce((sum, item) => sum + item.estValue, 0);
   const mortgage = metrics.reduce((sum, item) => sum + item.mortgageBalance, 0);
   const equity = metrics.reduce((sum, item) => sum + item.equity, 0);
-  const today = new Date().toISOString().slice(0, 10);
-  const activeRentals = rentals.filter(item => (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today));
-  const rentalIncome = props.filter(item => item.isRented && (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today)).reduce((sum, item) => sum + Number(item.rentalMonthly || 0), 0);
-  const rentPaid = activeRentals.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyRent || 0)), 0);
   const ltv = value > 0 ? mortgage / value * 100 : 0;
-  const netRent = rentalIncome - rentPaid;
   const summary = document.createElement('section');
   summary.className = 'property-portfolio-summary';
   summary.innerHTML = `<div class="summary-grid property-summary-grid">
@@ -218,8 +214,7 @@ function _renderPropertyPortfolioSummary(el, props, rentals) {
     <div class="stat-card sc-red"><div class="stat-label">Mortgage debt</div><div class="stat-val val">${fmt(mortgage)}</div><div class="stat-sub">Outstanding balances</div></div>
     <div class="stat-card sc-green"><div class="stat-label">Property equity</div><div class="stat-val val">${fmt(equity)}</div><div class="stat-sub">${value > 0 ? (equity / value * 100).toFixed(1) : '0.0'}% of portfolio value</div></div>
     <div class="stat-card sc-accent"><div class="stat-label">Portfolio LTV</div><div class="stat-val val">${ltv.toFixed(1)}%</div><div class="stat-sub">Mortgage debt ÷ property value</div></div>
-  </div>
-  ${(rentalIncome || rentPaid) ? `<div class="property-rent-overview card"><span class="section-label">Monthly rent overview</span><div class="property-rent-metrics"><span><small>Rent received</small><strong class="pos val">${fmt(rentalIncome)}</strong></span><span><small>Rent paid</small><strong class="neg val">${fmt(rentPaid)}</strong></span><span><small>Net rent position</small><strong class="${netRent >= 0 ? 'pos' : 'neg'} val">${netRent >= 0 ? '+' : ''}${fmt(netRent)}</strong></span></div><p class="text-sm text-muted2">Gross rent only. Mortgage payments and property running costs are tracked separately.</p></div>` : ''}`;
+  </div>`;
   el.prepend(summary);
 }
 
@@ -246,14 +241,13 @@ function renderPersonProperties(el, personIdx) {
   let summaryHTML = '';
 
   if (props.length) {
-    let totalValue = 0, totalMortgage = 0, totalEquity = 0, totalRental = 0, totalGain = 0;
+    let totalValue = 0, totalMortgage = 0, totalEquity = 0, totalGain = 0;
     props.forEach(p => {
       const m = calcPropertyMetrics(p);
       totalValue += m.estValue;
       totalMortgage += m.mortgageBalance;
       totalEquity += m.equity;
-      totalRental += m.rentalMonthly;
-      totalGain += m.capitalGain;
+        totalGain += m.capitalGain;
     });
     const gainColor = totalGain >= 0 ? 'var(--green)' : 'var(--red)';
 
@@ -280,35 +274,9 @@ function renderPersonProperties(el, personIdx) {
           <div class="sal-sub">est. capital gain</div>
         </div>
       </div>
-      ${totalRental > 0 ? `
-      <div class="sal-breakdown-grid" style="grid-template-columns:repeat(3,1fr);margin-top:0;">
-        <div class="sal-card">
-          <div class="sal-label">Rental income</div>
-          <div class="sal-val pos val">${fmt(totalRental)}/mo</div>
-          <div class="sal-sub">${fmt(totalRental * 12)}/yr gross</div>
-        </div>
-        <div class="sal-card">
-          <div class="sal-label">Gross yield</div>
-          <div class="sal-val val">${totalValue > 0 ? ((totalRental * 12 / totalValue) * 100).toFixed(2) : 0}%</div>
-          <div class="sal-sub">rental income / portfolio value</div>
-        </div>
-        <div class="sal-card">
-          <div class="sal-label">Properties rented</div>
-          <div class="sal-val val">${props.filter(p => p.isRented).length} of ${props.length}</div>
-          <div class="sal-sub">generating rental income</div>
-        </div>
-      </div>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <div class="section-label" style="margin:0;">Properties · ${personName}</div>
-        <div class="property-content-actions" style="display:flex;gap:8px;">
-          <button class="icon-btn" onclick="toggleAddRentedPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addRentedPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
-            I rent
-          </button>
-          <button class="icon-btn" onclick="toggleAddPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
-            ＋ Add property
-          </button>
         </div>
-      </div>
 
       ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
 
@@ -322,11 +290,7 @@ function renderPersonProperties(el, personIdx) {
         <p>No properties added for ${personName} yet.</p>
         <p>Add your home or an investment property to start tracking its value, mortgage and equity.</p>
       </div>
-      <div class="property-empty-actions">
-        <button class="btn btn-primary" onclick="toggleAddPropertyForm()">＋ Add property</button>
-        <button class="btn btn-secondary" onclick="toggleAddRentedPropertyForm()">I rent a property</button>
-      </div>
-      ${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
+${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
       ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
     `;
   }
@@ -914,17 +878,6 @@ function openEditProperty(globalIdx) {
          margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--blue,#1d6fca);">
       <div style="font-size:13px;font-variation-settings:'wght' 700;color:var(--blue,#1d6fca);">
         ✎ Editing: ${p.nickname || p.address || 'Property'}
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="icon-btn" onclick="cancelEditProperty(${globalIdx})"
-          style="font-size:12px;padding:4px 12px;width:auto;border-radius:var(--radius-sm);">
-          Cancel
-        </button>
-        <button class="icon-btn edit" onclick="saveEditProperty(${globalIdx})"
-          style="font-size:12px;padding:4px 14px;width:auto;border-radius:var(--radius-sm);
-                 background:var(--green);color:#fff;border-color:var(--green);">
-          ✓ Save changes
-        </button>
       </div>
     </div>
 
@@ -1695,13 +1648,12 @@ function renderHouseholdProperties(el) {
     return;
   }
 
-  let totalValue = 0, totalMortgage = 0, totalEquity = 0, totalRental = 0, totalGain = 0;
+  let totalValue = 0, totalMortgage = 0, totalEquity = 0, totalGain = 0;
   sortedProps.forEach(p => {
     const m = calcPropertyMetrics(p);
     totalValue += m.estValue;
     totalMortgage += m.mortgageBalance;
     totalEquity += m.equity;
-    totalRental += m.rentalMonthly;
     totalGain += m.capitalGain;
   });
   const gainColor = totalGain >= 0 ? 'var(--green)' : 'var(--red)';
@@ -1730,36 +1682,9 @@ function renderHouseholdProperties(el) {
       </div>
     </div>
 
-    ${totalRental > 0 ? `
-    <div class="sal-breakdown-grid" style="grid-template-columns:repeat(3,1fr);margin-top:0;margin-bottom:16px;">
-      <div class="sal-card">
-        <div class="sal-label">Rental income</div>
-        <div class="sal-val pos val">${fmt(totalRental)}/mo</div>
-        <div class="sal-sub">${fmt(totalRental * 12)}/yr gross</div>
-      </div>
-      <div class="sal-card">
-        <div class="sal-label">Gross yield</div>
-        <div class="sal-val val">${totalValue > 0 ? ((totalRental * 12 / totalValue) * 100).toFixed(2) : 0}%</div>
-        <div class="sal-sub">rental income / portfolio value</div>
-      </div>
-      <div class="sal-card">
-        <div class="sal-label">Properties rented</div>
-        <div class="sal-val val">${sortedProps.filter(p => p.isRented).length} of ${sortedProps.length}</div>
-        <div class="sal-sub">generating rental income</div>
-      </div>
-    </div>` : ''}
-
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <div class="section-label" style="margin:0;">All properties</div>
-      <div class="property-content-actions" style="display:flex;gap:8px;">
-        <button class="icon-btn" onclick="toggleAddRentedPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addRentedPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
-          I rent
-        </button>
-        <button class="icon-btn" onclick="toggleAddPropertyForm()" style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);${addPropertyFormOpen ? 'border-color:var(--blue);color:var(--blue);' : ''}">
-          ＋ Add property
-        </button>
       </div>
-    </div>
 
     ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
 
