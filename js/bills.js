@@ -370,11 +370,11 @@ function _renderBillsStats(filteredBills) {
   const bar = document.getElementById('billsTotalBar');
   if (bar) {
     const predictedNext = monthlyTotal;
-    bar.innerHTML = `<span>Current total: <strong>${fmtBillAmount(monthlyTotal)}/mo</strong></span>
+    bar.innerHTML = `<span>Current total: <strong class="val">${fmtBillAmount(monthlyTotal)}/mo</strong></span>
       <span style="color:var(--border2);">|</span>
-      <span>Predicted next month: <strong>${fmtBillAmount(predictedNext)}</strong></span>
+      <span>Predicted next month: <strong class="val">${fmtBillAmount(predictedNext)}</strong></span>
       <span style="color:var(--border2);">|</span>
-      <span>Annual: <strong>${fmtBillAmount(annualTotal)}</strong></span>`;
+      <span>Annual: <strong class="val">${fmtBillAmount(annualTotal)}</strong></span>`;
   }
 }
 
@@ -862,7 +862,8 @@ function _renderBillsGrid(bills) {
         </div>
       </div>` : '';
 
-    return `<div class="bill-card-v2 ${overdue ? 'overdue' : dueSoon ? 'due-soon' : ''} ${isAuto ? 'auto-pay' : 'manual-pay'}">
+    const isPaid = !!b.paid;
+    return `<div class="bill-card-v2 ${overdue ? 'overdue' : dueSoon ? 'due-soon' : ''} ${isAuto ? 'auto-pay' : 'manual-pay'} ${isPaid ? 'is-paid' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
         <div style="display:flex;align-items:center;gap:9px;min-width:0;">
           <span style="font-size:22px;flex-shrink:0;">${emoji}</span>
@@ -891,7 +892,7 @@ function _renderBillsGrid(bills) {
         ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${personName}</span>` : ''}
       </div>
 
-      <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>
+      <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>\n      ${!isAuto ? `<button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>` : ''}
 
       ${b.notes ? `<div style="font-size:10px;color:var(--muted2);margin-top:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;">📝 ${b.notes}</div>` : ''}
       ${histHTML}
@@ -979,7 +980,7 @@ function addBill() {
   renderBills();
 }
 
-// ── Delete bill ───────────────────────────────────────
+function toggleBillPaid(index) {\n  const bill = S.bills[index];\n  if (!bill) return;\n  bill.paid = !bill.paid;\n  bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;\n  save();\n  renderBills();\n  toast(bill.paid ? 'Bill marked as paid' : 'Bill marked as unpaid');\n}\n\n// ── Delete bill ───────────────────────────────────────
 
 function deleteBill(i) {
   const deleted = S.bills.splice(i, 1)[0];
