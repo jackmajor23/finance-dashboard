@@ -133,7 +133,7 @@ test('account and ISA form saves preserve the entered values', () => {
 test('remaining UI fixes parse and expose the requested popup and validation behaviours', () => {
   const changedScripts = [
     'js/overview.js', 'js/investments.js', 'js/accounts.js', 'js/settings.js',
-    'js/premium-bonds.js', 'js/salary.js', 'js/form-modals.js', 'js/properties.js', 'js/bills.js'
+    'js/premium-bonds.js', 'js/salary.js', 'js/debts.js', 'js/transactions.js', 'js/form-modals.js', 'js/properties.js', 'js/bills.js'
   ];
   for (const path of changedScripts) {
     const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -622,7 +622,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /function getStudentLoanMonthlyEstimate/);
   assert.match(debts, /studentLoanRateOverride/);
   assert.match(debts, /writeoffDate/);
-  assert.match(debts, /d\.type === 'Student' \? getStudentLoanMonthlyEstimate/);
+  assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
@@ -660,4 +660,5 @@ test('salary take-home and generated income can deduct one or multiple student l
   assert.equal(noLoan.takeHome - twoLoans.takeHome, twoLoans.slRepayment);
   assert.match(transactions, /linkedStudentPlans/);
   assert.match(salary, /const plans = \[\.\.\.new Set/);
+  assert.match(salary, /linkedStudentPlans/);
 });
