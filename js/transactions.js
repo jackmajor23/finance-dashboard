@@ -621,13 +621,14 @@ function renderTransactions() {
     const originalIndex = S.transactions.findIndex(tx => tx.id === t.id);
     const isGenerated = t.source !== 'manual';
     const sourceIcon = isGenerated ? '<span title="Auto-generated from bills, salary, etc." style="font-size:10px;margin-left:4px;opacity:0.6;">⚙</span>' : '';
+    const typeLabel = (isGenerated && t.txtype === "income") ? "Recurring income" : (t.txtype || "Transaction");
     const rowDataJson = encodeURIComponent(JSON.stringify({
       date: t.date, txtype: t.txtype, desc: t.desc, amount: t.amount, pnl: t.pnl, notes: t.notes
     }));
     return `
     <tr class="${isGenerated ? 'tx-generated' : ''}">
       <td>${fmtDate(t.date)}</td>
-      <td><span class="pill p-${t.txtype}">${t.txtype}${sourceIcon}</span></td>
+      <td><span class="pill p-${t.txtype}">${typeLabel}${sourceIcon}</span></td>
       <td>${t.desc || '—'}</td>
       <td class="${t.amount >= 0 ? 'pos' : 'neg'} val">${fmt(Math.abs(t.amount))}</td>
       <td class="${t.pnl ? cls(t.pnl) : ''} val">${t.pnl ? fmtS(t.pnl) : '—'}</td>
