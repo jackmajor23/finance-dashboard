@@ -367,7 +367,7 @@ body.card-gradients-enabled #page-tax .tax-grid > .stat-card,
 body.card-gradients-enabled #page-bills .stat-card,
 body.card-gradients-enabled #page-debts .stat-card,
 body.card-gradients-enabled #page-salary .sal-card {
-  background:linear-gradient(145deg,var(--surface,#fff),rgba(226,239,231,.82))!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--gradient-start,#153c2b) 10%,var(--surface,#fff)),color-mix(in srgb,var(--gradient-end,#1b6041) 8%,var(--surface,#fff)))!important;
 }
 body:not(.card-gradients-enabled) #page-accounts .acc-card {
   background:color-mix(in srgb,var(--account-card-color,#e8f1eb) 20%,var(--surface))!important;
