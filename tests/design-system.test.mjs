@@ -626,6 +626,9 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
+  assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-1/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20261230-student-loan-deductions-1/);
+  assert.match(htmlSource, /js\/transactions\.js\?v=20261230-student-loan-deductions-1/);
 });
 
 test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
@@ -638,3 +641,23 @@ test('forecast supports concurrent undergraduate and postgraduate loan plans wit
 function debtsSourceForStudentLoanTest() {
   return readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
 }
+
+
+test('salary take-home and generated income can deduct one or multiple student loan plans', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const transactions = readFileSync(new URL('../js/transactions.js', import.meta.url), 'utf8');
+  const start = salary.indexOf('function calcUKTax(');
+  const end = salary.indexOf('\n}\n', start);
+  assert.ok(start >= 0 && end > start);
+  const calcSource = salary.slice(start, end + 2);
+  const calc = vm.runInNewContext(calcSource + '; calcUKTax;', {
+    UK_TAX: { bands: [{ from: 0, to: 12570, rate: 0 }, { from: 12570, to: 50270, rate: 20 }, { from: 50270, to: Infinity, rate: 40 }], ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 } },
+    UK_STUDENT_LOAN_RULES: { plan2: { threshold: 29385, rate: 9 }, postgrad: { threshold: 21000, rate: 6 } }
+  });
+  const noLoan = calc(60000, 0, 0, 'none');
+  const twoLoans = calc(60000, 0, 0, ['plan2', 'postgrad']);
+  assert.equal(twoLoans.slRepayment, (60000 - 29385) * 0.09 + (60000 - 21000) * 0.06);
+  assert.equal(noLoan.takeHome - twoLoans.takeHome, twoLoans.slRepayment);
+  assert.match(transactions, /linkedStudentPlans/);
+  assert.match(salary, /const plans = \[\.\.\.new Set/);
+});
