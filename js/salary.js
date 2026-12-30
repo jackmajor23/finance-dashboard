@@ -83,12 +83,12 @@ function toggleSalaryOngoing(mode) {
   const ongoing = document.getElementById(mode === 'add' ? 'salOngoing' : 'es-ongoing');
   const wrap = document.getElementById(mode === 'add' ? 'salEndDateWrap' : 'esEndDateWrap');
   if (!ongoing || !wrap) return;
-  if (mode === 'edit') {
-    wrap.classList.remove('hidden');
-    wrap.classList.toggle('is-muted', !!ongoing.checked);
-    return;
-  }
   wrap.classList.toggle('hidden', !!ongoing.checked);
+  wrap.classList.toggle('is-muted', !!ongoing.checked);
+  if (ongoing.checked) {
+    const end = wrap.querySelector('input[type=\"date\"]');
+    if (end) end.value = '';
+  }
 }
 
 function toggleSalaryPayDayCustom(mode) {
@@ -336,7 +336,7 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>
       <div class="sal-card"><div class="sal-label">Employer pension</div><div class="sal-val pos val">${fmt((sal.gross||0)*(sal.employerPension||0)/100)}</div><div class="sal-sub">${sal.employerPension||0}% · annual contribution</div></div>
       <div class="sal-card border-green"><div class="sal-label">Take-home (annual)</div><div class="sal-val pos val">${fmt(calc.takeHome)}</div><div class="sal-sub">after tax & NI</div></div>
-      <div class="sal-card border-green"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
+      
     </div>
 
     <div class="tax-band-indicator" style="margin-bottom:16px;padding:12px;border-radius:8px;background:${taxBand.color}15;border:1px solid ${taxBand.color}40;">
@@ -365,6 +365,7 @@ function renderPersonSalary(el, personIdx) {
   }).join('')}
         </table>
         ${renderTaxBandsWithGaps(calc)}
+        ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
       </div>
       <div class="card">
         <div class="card-header"><span class="card-title">Annual breakdown</span></div>
@@ -375,7 +376,6 @@ function renderPersonSalary(el, personIdx) {
 
     <div class="grid-2col mb-16">
       ${renderBenefitsMatrix(personIdx, calc.totalIncome)}
-      ${renderFreelanceIncomePanel(personIdx)}
     </div>
 
     <div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
@@ -386,7 +386,7 @@ function renderPersonSalary(el, personIdx) {
       <table>
         <thead><tr><th>Employer</th><th>Gross</th><th>Bonus</th><th>Take-home/mo</th><th>Pay day</th><th>Perks</th><th>Started</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          ${personSals.map((s, i) => {
+          ${[...personSals].sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||'')).map((s, i) => {
     const c = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
     const payDayLabel = formatSalaryPayDayLabel(s);
     const perksDisplay = s.perks && s.perks.length > 0
@@ -576,28 +576,20 @@ function renderSalaryEmployerEditorRows(personIdx, employer) {
     .sort((a, b) => String(a.record.startDate || '').localeCompare(String(b.record.startDate || '')));
   return '<div class="ff full-col salary-employer-history"><div class="salary-employer-history-head"><div><strong>Roles &amp; salary updates at this employer</strong><small>Select a dated row to edit it.</small></div>' +
     '<button type="button" class="btn btn-secondary btn-sm" onclick="openSalaryAddForEmployer(' + Number(personIdx) + ', &quot;' + escSalaryAttr(employer) + '&quot;)">＋ Add role / salary update</button></div><div class="salary-employer-rows">' +
-    related.map(x => '<button type="button" class="salary-employer-row ' + (x.index === editingSalaryIdx ? 'is-current' : '') + '" onclick="openEditSalary(' + x.index + ')"><span><strong>' + escSalaryText(x.record.jobTitle || 'Role not specified') + '</strong><small>' + fmtDate(x.record.startDate) + ' · ' + (x.record.ongoing !== false ? 'Ongoing' : 'Ended ' + fmtDate(x.record.endDate)) + '</small></span><b class="val">' + fmt(x.record.gross || 0) + ' / yr</b><span>›</span></button>').join('') + '</div></div>';
+    related.map(x => '<div class="salary-employer-row-wrap"><button type="button" class="salary-employer-row ' + (x.index === editingSalaryIdx ? 'is-current' : '') + '" onclick="openEditSalary(' + x.index + ')"><span><strong>' + escSalaryText(x.record.jobTitle || 'Role not specified') + '</strong><small>' + fmtDate(x.record.startDate) + ' · ' + (x.record.ongoing !== false ? 'Ongoing' : 'Ended ' + fmtDate(x.record.endDate)) + '</small></span><b class="val">' + fmt(x.record.gross || 0) + ' / yr</b><span>›</span></button><button type="button" class="icon-btn del" title="Remove role / salary update" onclick="deleteSalary(' + x.index + ')">✕</button></div>').join('') + '</div></div>';
 }
 
+let newSalaryEditorIdx = null;
 function openSalaryAddForEmployer(personIdx, employer) {
-  document.getElementById('editSalaryModal')?.classList.add('hidden');
-  const person = document.getElementById('salPerson'); if (person) person.value = String(personIdx);
-  const employerField = document.getElementById('salEmployer'); if (employerField) employerField.value = employer || '';
-  ['salJobTitle', 'salGross', 'salPensionPct', 'salEmployerPension', 'salNotes', 'salEndDate', 'salPayDayCustom'].forEach(id => {
-    const field = document.getElementById(id); if (field) field.value = '';
-  });
-  const start = document.getElementById('salStartDate'); if (start) start.value = new Date().toISOString().slice(0, 10);
-  const ongoing = document.getElementById('salOngoing'); if (ongoing) ongoing.checked = true;
-  selectedPerks = [];
-  renderPerksSelector();
-  renderSalaryBonusRows('add', []);
-  toggleSalaryOngoing('add');
-  toggleSalaryPayDayCustom('add');
-  const payDay = document.getElementById('salPayDay'); if (payDay) payDay.value = '';
-  openFinanceFormModal('salaryAddForm', 'Add role / salary update');
+  const record = { person: Number(personIdx) || 0, employer: employer || '', jobTitle: '', gross: 0, bonus: 0, bonuses: [], pensionPct: 0, employerPension: 0, startDate: new Date().toISOString().slice(0,10), endDate: null, ongoing: true, notes: '', perks: [], payDay: '', payDayCustom: null };
+  S.salaries.push(record);
+  newSalaryEditorIdx = S.salaries.length - 1;
+  openEditSalary(newSalaryEditorIdx);
+  const title = document.querySelector('#editSalaryModal h3');
+  if (title) title.textContent = 'Add role / salary update';
 }
 
-function closeEditSalaryModal() { document.getElementById('editSalaryModal')?.classList.add('hidden'); }
+function closeEditSalaryModal() { if (newSalaryEditorIdx !== null) { S.salaries.splice(newSalaryEditorIdx,1); newSalaryEditorIdx = null; } document.getElementById('editSalaryModal')?.classList.add('hidden'); }
 function closeSalaryAddForm() { window.closeFinanceFormModal?.(); document.getElementById('salaryAddForm')?.classList.add('hidden'); }
 
 function openEditSalary(i) {
@@ -608,8 +600,8 @@ function openEditSalary(i) {
   const ongoing = sal.ongoing !== false;
 
   document.getElementById('editSalaryGrid').innerHTML = `
+    <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${escSalaryAttr(sal.employer || '')}"/></div>
     ${renderSalaryEmployerEditorRows(sal.person || 0, sal.employer)}
-    <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${sal.employer || ''}"/></div>
     <div class="ff"><label>Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
@@ -679,7 +671,10 @@ function saveEditSalary() {
   sal.otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '';
   sal.payDay = document.getElementById('es-payDay').value;
   sal.payDayCustom = sal.payDay === 'custom' ? readSalaryPayDayCustom('edit') : null;
+  if (!sal.employer.trim() || !(sal.gross > 0) || !sal.startDate || (!sal.ongoing && !sal.endDate)) { toast('Enter employer, gross salary and start date; add an end date or mark the role ongoing.'); return; }
   if (sal.payDay === 'custom' && !sal.payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
+  newSalaryEditorIdx = null;
+  const title = document.querySelector('#editSalaryModal h3'); if (title) title.textContent = 'Edit salary';
   selectedPerks = [];
   save(); closeModal('editSalaryModal'); renderSalary(); toast('Saved');
 }
