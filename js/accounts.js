@@ -266,6 +266,7 @@ function renderAccounts() {
       ${info ? `<div class="text-sm text-muted" style="margin-top:8px;">Contributed this tax year: <span class="val">${fmt(contrib)}</span></div><div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;"></div></div><div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(Math.max(0,limit - contrib))}</span> left of <span class="val">${fmt(limit)}</span></span></div>` : `<div class="text-sm text-muted" style="margin-top:8px;">${isCreditCard ? 'Outstanding balance' : 'Account balance'}</div>`}
       <button type="button" class="account-remove-link" onclick="deleteAccount(${i})">Remove account</button>
     </div>`;
+  }).join('');
 }
 
 let draggedAccountIndex = -1;

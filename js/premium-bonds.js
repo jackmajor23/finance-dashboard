@@ -412,7 +412,6 @@ function _renderPBWins(){
 
   // Empty state
   if(!filteredWins.length){
-    const pagination = document.getElementById('pbWinsPagination'); if (pagination) pagination.innerHTML = '';
     tb.innerHTML = `<tr><td colspan="5"><div class="empty">
       <div class="ei">◎</div>
       <p>No wins ${_pbWinsFilter !== 'all' ? 'in this period' : 'logged yet'}.</p>

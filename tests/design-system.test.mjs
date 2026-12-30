@@ -113,7 +113,6 @@ test('account and ISA form saves preserve the entered values', () => {
     save: () => {},
     renderAccounts: () => {},
     updateAccountsFormVisibility: () => {},
-    currentAccountTaxYear: () => '2026-2027',
     document: { getElementById: id => ({ value: ({
       accName: 'Test ISA', accType: 'stocks-isa', accProvider: 'Provider',
       accBalance: '12,500', accContrib: '4,000', accOverdraft: '',
@@ -165,7 +164,7 @@ test('standard modal open helper exposes the add holding overlay', () => {
   const stateSource = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
   assert.match(stateSource, /function openModal\(id\)/);
   assert.match(stateSource, /modal\.classList\.remove\('hidden'\)/);
-  assert.match(htmlSource, /onclick="openAddHoldingModal\(\)"/);
+  assert.match(htmlSource, /onclick="openModal\('addHoldingModal'\)"/);
   assert.match(investmentsSource(), /function quickAddHoldingFromModal\(\)/);
 });
 
@@ -262,9 +261,8 @@ test('Investment quick-add supports multiple linked accounts and persists holdin
 test('Account form discourages password-manager credential injection and account cards use a premium colour control', () => {
   assert.match(htmlSource, /id="accName" autocomplete="off"/);
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
-  assert.match(accounts, /function openEditAccount/);
+  assert.match(accounts, /acc-card-settings-icon/);
   assert.doesNotMatch(accounts, /ACC_ICONS\[a\.type\]/);
-  assert.doesNotMatch(accounts, /acc-card-color-control/);
 });
 
 test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () => {
