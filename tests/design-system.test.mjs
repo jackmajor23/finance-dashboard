@@ -694,3 +694,20 @@ test('legacy student loan records infer their plan from the saved name and keep 
   assert.match(salary, /getUKStudentLoanPlan\(debt,/);
   assert.match(transactions, /getUKStudentLoanPlan\(debt,/);
 });
+
+
+test('Bills quick add and disclosure arrows stay compact and visible on desktop', () => {
+  assert.match(qualityCss, /#page-bills \.bills-header-actions[\s\S]*?max-width:calc\(100% - 100px\)/);
+  assert.match(qualityCss, /#page-bills \.bills-quick-add-body #billTemplates[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(qualityCss, /#page-bills \.form-disclosure\[open\] > summary::after/);
+  assert.match(qualityCss, /#page-bills \.bills-quick-add-dropdown\[open\] > summary::after/);
+});
+
+test('Overview upcoming ticker includes all bill and salary events without truncating the list', () => {
+  assert.match(overviewSource, /\(S\.bills \|\| \[\]\)\.forEach\(bill =>/);
+  assert.match(overviewSource, /\(S\.salaries \|\| \[\]\)\.filter\(salary =>/);
+  assert.match(overviewSource, /bonus\.date/);
+  assert.match(overviewSource, /const chips = events\.map\(event =>/);
+  assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
+  assert.match(qualityCss, /#eventsTicker \.events-ticker-chips[\s\S]*?flex-wrap:wrap/);
+});
