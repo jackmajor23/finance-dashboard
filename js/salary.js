@@ -495,7 +495,7 @@ function toggleHousehold() {
   save(); renderSalary();
 }
 
-function addSalary() {
+function addSalary(keepOpen = false) {
   const person = parseInt(document.getElementById('salPerson').value) || 0;
   const employer = (document.getElementById('salEmployer').value || '').trim();
   const jobTitle = (document.getElementById('salJobTitle')?.value || '').trim();
@@ -513,8 +513,8 @@ function addSalary() {
   const perksNotes = (document.getElementById('salPerksNotes')?.value || '').trim();
   const payDay = document.getElementById('salPayDay').value;
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
-  if (!gross) { toast('Please enter a gross salary.'); return; }
-  if (payDay === 'custom' && !payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
+  if (!gross) { window.setFormFieldError?.('salGross', 'Enter a gross annual salary.'); toast('Please complete the highlighted salary fields.'); return; }
+  if (payDay === 'custom' && !payDayCustom) { window.setFormFieldError?.('salPayDayCustom', 'Enter a day between 1 and 31.'); toast('Check the highlighted pay day field.'); return; }
   S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
   selectedPerks = [];
   renderPerksSelector();
@@ -535,8 +535,12 @@ function addSalary() {
   toggleSalaryPayDayCustom('add');
   renderSalaryBonusRows('add', []);
   save(); toast('Salary saved');
-  window.closeFinanceFormModal?.();
-  document.getElementById('salaryAddForm')?.classList.add('hidden');
+  if (!keepOpen) {
+    window.closeFinanceFormModal?.();
+    document.getElementById('salaryAddForm')?.classList.add('hidden');
+  } else {
+    document.getElementById('salEmployer')?.focus({ preventScroll: true });
+  }
   renderSalary();
 }
 
