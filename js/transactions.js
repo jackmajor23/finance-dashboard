@@ -239,17 +239,19 @@ function generateAllTransactions() {
 
   // 6. Rented properties (user is renting)
   if (S.rentedProperties && S.rentedProperties.length > 0) {
-    S.rentedProperties.forEach(prop => {
+    S.rentedProperties.forEach((prop, index) => {
       const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.monthlyRent, prop.tenancyStart, prop.hasTenancyEnd ? prop.tenancyEnd : null);
+      const rentSourceId = prop.id || `legacy-${index}`;
+      const personName = S.settings.personNames?.[Number(prop.person || 0)] || 'Person';
       payments.forEach(p => {
         allTxs.push({
-          id: `rented-prop-${prop.id || Date.now()}-${p.date}`,
+          id: `rented-prop-${rentSourceId}-${p.date}`,
           date: p.date,
           txtype: 'payment',
           desc: `Rent payment: ${prop.nickname || prop.address}`,
           amount: -p.amount,
           pnl: -p.amount,
-          notes: prop.landlordName ? `To: ${prop.landlordName}` : 'Rent payment',
+          notes: `${personName} · ${prop.landlordName ? `To: ${prop.landlordName}` : 'Rent payment'}`,
           source: 'rented-property',
           sourceId: prop.id
         });
