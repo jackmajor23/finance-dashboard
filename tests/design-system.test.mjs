@@ -620,6 +620,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(constants, /plan2: \{ threshold: 29385, rate: 9, interestRate: 4\.1, interestRateMax: 6/);
   assert.match(constants, /postgrad: \{ threshold: 21000, rate: 6, interestRate: 6/);
   assert.match(debts, /function getStudentLoanMonthlyEstimate/);
+  assert.doesNotMatch(debts, /function calculateStudentLoanBalance/);
   assert.match(debts, /studentLoanRateOverride/);
   assert.match(debts, /writeoffDate/);
   assert.match(debts, /function getEstimatedStudentLoanWriteoffDate/);
