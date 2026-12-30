@@ -1126,6 +1126,7 @@ function _logCostChange() {
 
 function _renderBillsTicker(bills) {
   const ticker = document.getElementById('billsTicker');
+  const wrapper = document.getElementById('billsTickerWrapper');
   if (!ticker) return;
 
   const now = new Date();
@@ -1143,9 +1144,11 @@ function _renderBillsTicker(bills) {
     .slice(0, 10);
 
   if (!upcoming.length) {
-    ticker.innerHTML = '<div class="bills-ticker-chips"><span style="font-size:11px;color:var(--muted2);">No upcoming bills</span></div>';
+    ticker.innerHTML = '';
+    if (wrapper) wrapper.style.display = 'none';
     return;
   }
+  if (wrapper) wrapper.style.display = '';
 
   ticker.innerHTML = '<div class="bills-ticker-chips">' + upcoming.map(b => {
     const emoji = b.emoji || autoEmoji(b.name, b.category);
