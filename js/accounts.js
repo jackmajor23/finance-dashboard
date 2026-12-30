@@ -253,7 +253,7 @@ function renderAccounts() {
     const colour1 = a.cardColor || '#dcebe2';
     const colour2 = a.cardColor2 || '#b9d7c5';
     const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
-    return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
+    return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};background:linear-gradient(135deg,${colour1} 0%,${colour2} 100%);" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
       <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button>${isSyncedPremiumBonds ? '' : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button>`}</div></div>
       <div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div>
       <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
@@ -280,19 +280,25 @@ function dragOverAccount(e) {
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
   const card = e.target.closest('.acc-card');
-  if (card && Number(card.dataset.accIndex) !== draggedAccountIndex) card.classList.add('drop-target');
+  document.querySelectorAll('#page-accounts .acc-card').forEach(item => item.classList.remove('drop-target','drop-before','drop-after'));
+  if (!card || Number(card.dataset.accIndex) === draggedAccountIndex) return;
+  const rect = card.getBoundingClientRect();
+  const after = e.clientY > rect.top + rect.height / 2;
+  card.classList.add('drop-target', after ? 'drop-after' : 'drop-before');
 }
 
 function dropAccount(e) {
   e.preventDefault();
   const targetCard = e.target.closest('.acc-card');
-  if (!targetCard) return;
+  if (!targetCard || draggedAccountIndex < 0) return;
   const targetIndex = Number.parseInt(targetCard.dataset.accIndex, 10);
-  if (draggedAccountIndex !== targetIndex && draggedAccountIndex !== -1) {
+  const after = targetCard.classList.contains('drop-after');
+  if (draggedAccountIndex !== targetIndex) {
     const account = S.accounts[draggedAccountIndex];
     S.accounts.splice(draggedAccountIndex, 1);
-    const insertionIndex = draggedAccountIndex < targetIndex ? targetIndex - 1 : targetIndex;
-    S.accounts.splice(insertionIndex, 0, account);
+    const adjustedTarget = targetIndex - (draggedAccountIndex < targetIndex ? 1 : 0);
+    const insertionIndex = adjustedTarget + (after ? 1 : 0);
+    S.accounts.splice(Math.max(0, Math.min(insertionIndex, S.accounts.length)), 0, account);
     save();
     renderAccounts();
   }
