@@ -754,3 +754,37 @@ body.form-modal-open { overflow:hidden; }
 @media(min-width:761px) {
   #page-bills .bills-header-actions { margin-right:58px; }
 }
+
+
+/* Overview upcoming events: wrap every expected event without hiding later chips. */
+#eventsTickerWrapper { min-width:0; }
+#eventsTicker { min-width:0;overflow:visible; }
+#eventsTicker .events-ticker-chips {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+  width:100%;
+}
+#eventsTicker .events-ticker-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  max-width:100%;
+  padding:7px 10px;
+  border:1px solid #e0e9e2;
+  border-radius:10px;
+  background:#f8faf8;
+  color:var(--text);
+  font-size:11px;
+  line-height:1.35;
+}
+#eventsTicker .events-ticker-chip.is-urgent {
+  border-color:rgba(196,137,53,.3);
+  background:rgba(223,156,55,.08);
+}
+#eventsTicker .events-ticker-label { min-width:0;overflow-wrap:anywhere;color:var(--muted2); }
+#eventsTicker .events-ticker-amount { color:var(--text);font-weight:700;white-space:nowrap; }
+#eventsTicker .events-ticker-chip strong { color:#286342;font-size:10px;white-space:nowrap; }
+#eventsTicker .events-ticker-chip.is-urgent strong { color:#a56b1d; }
