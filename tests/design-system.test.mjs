@@ -151,7 +151,7 @@ test('remaining UI fixes parse and expose the requested popup and validation beh
   assert.match(accounts, /age < 18/);
   assert.match(accounts, /age <= 39/);
   assert.match(htmlSource, /Save &amp; add another role \/ salary change/);
-  assert.match(salary, /group\.jobTitle/);
+  assert.match(salary, /salary-employer-group[\s\S]*?salary-event-caption[\s\S]*?s\.jobTitle/);
   assert.match(investments, /function quickAddHoldingFromModal/);
   assert.match(modal, /window\.validateRequiredFields/);
   assert.match(bonds, /_buildPBHistoryList\(\)/);
@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-account-drag-amber-arrow/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-bills-events-layout-1/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261230-student-loan-legacy-plan-1/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261230-student-loan-legacy-plan-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261230-upcoming-financial-events-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-2/);
