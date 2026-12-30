@@ -988,3 +988,10 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 .isa-detail-disclosure summary { cursor:pointer;font-weight:600;color:var(--accent); }
 .isa-detail-disclosure[open] summary { margin-bottom:8px; }
 .isa-detail-disclosure .isa-linked-accounts { margin-top:8px; }
+
+#page-salary #salaryFreelanceContent .freelance-panel { width:100%; padding:20px; }
+#page-salary #salaryFreelanceContent .freelance-form { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+#page-salary #salaryFreelanceContent .freelance-form .ff { min-width:0; }
+.freelance-tax-summary { display:grid; gap:6px; margin:14px 0; padding:14px 16px; border:1px solid #cfe3d4; border-radius:12px; background:#f3faf4; font-size:12px; }
+.freelance-tax-summary small { color:var(--muted2); line-height:1.5; }
+@media(max-width:650px){#page-salary #salaryFreelanceContent .freelance-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
