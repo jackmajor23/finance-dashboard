@@ -416,8 +416,8 @@ function _renderEventsTicker(now = new Date()) {
   events.sort((a, b) => a.days - b.days);
 
   if (!events.length) {
-    wrapper.style.display = 'none';
-    el.innerHTML = '';
+    wrapper.style.display = '';
+    el.innerHTML = '<div class="events-empty-state"><span class="events-empty-icon" aria-hidden="true">✓</span><span><strong>You’re all caught up</strong><small>No upcoming financial dates to show.</small></span></div>';
     return;
   }
 
