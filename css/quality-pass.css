@@ -62,3 +62,5 @@ select::-ms-expand { display:none; }
  .form-modal-header { padding:15px 17px; }.form-modal-content { padding:16px 17px 22px; }
 }
 @media(max-width:390px) { .summary-grid { grid-template-columns:1fr; }.forecast-metrics { grid-template-columns:1fr 1fr; } }
+
+body.form-modal-open { overflow:hidden; }
