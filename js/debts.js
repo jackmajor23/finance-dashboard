@@ -209,7 +209,9 @@ function toggleAddDebtForm() {
     if (addDebtFormOpen) {
       populateDebtForm();
       const studentRate = document.getElementById('dRate');
+      const studentWriteoff = document.getElementById('dWriteoffDate');
       if (studentRate) delete studentRate.dataset.userEdited;
+      if (studentWriteoff) delete studentWriteoff.dataset.userEdited;
       formBox.classList.remove('hidden');
       if (btn) {
         btn.style.borderColor = 'var(--blue)';
@@ -318,6 +320,8 @@ function toggleStudentLoanPlanField() {
   ['dMonthlyWrap', 'dPaymentTypeWrap', 'dEndWrap', 'dLenderWrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isStudent));
   const rateLabel = document.querySelector('#dRateWrap label');
   if (rateLabel) rateLabel.textContent = isStudent ? 'Current annual interest rate (estimated)' : 'Interest rate (%)';
+  const startLabel = document.getElementById('dStart')?.closest('.ff')?.querySelector('label');
+  if (startLabel) startLabel.textContent = isStudent ? 'First repayment date' : 'Start date';
   if (isStudent) updateStudentLoanEstimate();
   else if (document.getElementById('dMonthly')) document.getElementById('dMonthly').readOnly = false;
 }
@@ -340,7 +344,7 @@ function updateStudentLoanEstimate() {
   if (startLabel) startLabel.textContent = document.getElementById('dType')?.value === 'Student' ? 'First repayment date' : 'Start date';
   const help = document.getElementById('studentLoanPlanHelp');
   if (help) help.textContent = salary
-    ? `Estimated payroll deduction: ${fmt(monthlyEstimate)} per month from ${fmt(gross)} gross annual pay. Threshold ${fmt(rules.threshold)}; repayment rate ${rules.rate}%. Actual PAYE deductions use each pay period and may differ.`
+    ? `Estimated payroll deduction: ${fmt(monthlyEstimate)} per month from ${fmt(gross)} gross annual pay. Threshold ${fmt(rules.threshold)}; repayment rate ${rules.rate}%; current estimated interest ${rules.interestRate.toFixed(1)}% APR. Actual PAYE deductions use each pay period and may differ.`
     : 'Choose the person with this loan and add their current salary to estimate payroll deductions. No fixed monthly repayment is assumed.';
 }
 
@@ -965,14 +969,16 @@ function openEditDebt(i) {
   document.getElementById('editDebtGrid').innerHTML = `
     <div class="ff"><label>Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
     <div class="ff"><label>Type</label>
-      <select id="ed-type" style="width:100%;">${['Loan', 'Mortgage', 'Credit-card', 'Student', 'Car', 'Other'].map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
+${isStudentLoan
+        ? '<select id="ed-type" style="width:100%;" disabled><option value="Student" selected>Student loan</option></select>'
+        : `<select id="ed-type" style="width:100%;">${['Loan', 'Mortgage', 'Credit-card', 'Car', 'Other'].map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`}
     </div>
     ${personSelectorHtml}
     ${isStudentLoan ? `<div class="ff"><label>Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
     <div class="ff money-field"><label>Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label>Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     ${isStudentLoan ? `<div class="ff"><label>Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label>Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
-    <div class="ff"><label>Start date</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
+    <div class="ff"><label>${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
     ${isStudentLoan ? '' : `<div class="ff"><label>End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label>Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
     <div class="ff full-col"><label>Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
   document.getElementById('editDebtModal').classList.remove('hidden');
