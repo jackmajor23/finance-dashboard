@@ -74,8 +74,8 @@ function fetchAllLivePrices() {
   renderTickerTape();
   renderMarketSummary();
   renderPriceGrid();
-  renderHoldingsWithLive();
   renderInvestmentStats();
+  renderHoldingsWithLive();
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
@@ -441,6 +441,9 @@ function holdingAccountLabel(holding) {
 }
 
 function renderInvestments() {
+  // Keep the All-tab portfolio summary in sync whenever the page is opened
+  // or its holdings table is refreshed (not only after a price update).
+  renderInvestmentStats();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'all');
   const q = String((document.getElementById('investmentsSearch') || {}).value || '').trim().toLowerCase();
   const allHoldings = Array.isArray(S.holdings) ? S.holdings : [];
@@ -705,11 +708,15 @@ function removeFromWatchlist(sym) {
 
 // ─── Stats cards ──────────────────────────────────────────────────
 function computeWithLive(holdings) {
-  return holdings.reduce((acc, h) => {
+  return (Array.isArray(holdings) ? holdings : []).reduce((acc, h) => {
+    if (!h || typeof h !== 'object') return acc;
+    const invested = Number(h.invested) || 0;
+    const storedCurrent = Number(h.current) || 0;
     const live = getLivePrice(h.ticker);
-    const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
-    acc.invested += h.invested;
-    acc.current += cur;
+    const shares = Number.parseFloat(h.shares) || 1;
+    const cur = live ? Number(live.price) * shares : storedCurrent;
+    acc.invested += invested;
+    acc.current += Number.isFinite(cur) ? cur : 0;
     return acc;
   }, { invested: 0, current: 0 });
 }
