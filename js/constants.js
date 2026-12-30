@@ -60,7 +60,7 @@ function getUKStudentLoanPlan(debt) {
   if (typeof UK_STUDENT_LOAN_RULES !== 'undefined' && UK_STUDENT_LOAN_RULES[stored]) return stored;
   const name = String(debt?.name || '').toLowerCase();
   if (name.includes('postgrad')) return 'postgrad';
-  const match = name.match(/plan\\s*([1245])/i);
+  const match = name.match(/plan\s*([1245])/i);
   return match ? `plan${match[1]}` : null;
 }
 
