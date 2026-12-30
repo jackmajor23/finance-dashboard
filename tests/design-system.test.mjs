@@ -188,3 +188,34 @@ test('property views avoid duplicate rental summaries and edit action rows', () 
   assert.ok(css.includes('body.card-gradients-enabled'));
   assert.ok(css.includes('body:not(.card-gradients-enabled)'));
 });
+
+
+test('Overview preserves its pastel summary gradients and exposes the cash projection graph', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(css, /#summarycards \.stat-card:nth-child\(2\)[\s\S]*?linear-gradient\(145deg,#eaf5ed,#f9fcf9\)!important/);
+  assert.match(css, /#summarycards \.stat-card:nth-child\(3\)[\s\S]*?linear-gradient\(145deg,#edf4f8,#fbfcfd\)!important/);
+  assert.match(overviewSource, /function toggleCashForecastChart\(\)/);
+  assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash\)/);
+  assert.match(overviewSource, /View cash prediction graph/);
+  assert.match(overviewSource, /cash-forecast-svg/);
+});
+
+test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(htmlSource, /id="goalQuickAddModal"/);
+  assert.match(htmlSource, /id="goalAddFormBox" class="modal-overlay hidden"/);
+  assert.match(htmlSource, /onclick="openModal\('goalQuickAddModal'\)"/);
+  assert.doesNotMatch(htmlSource, /<details class="goals-quick-add-dropdown">/);
+  assert.match(goals, /openModal\('goalAddFormBox'\)/);
+  assert.match(goals, /closeModal\('goalQuickAddModal'\)/);
+  assert.match(css, /#goalAddFormBox \.ff\.money-field \.currency[\s\S]*?bottom:18px!important/);
+  assert.match(css, /#goalAddFormBox \.ff\.money-field input[\s\S]*?padding-left:36px!important/);
+});
+
+test('Accounts retain user colour choices with premium layered card backgrounds', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(css, /body:not\(\.card-gradients-enabled\) #page-accounts \.acc-card/);
+  assert.match(css, /#page-accounts \.acc-card::before/);
+  assert.match(css, /var\(--account-card-color/);
+});
