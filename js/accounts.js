@@ -135,6 +135,7 @@ function renderAccounts() {
   const el = document.getElementById('isaTracker');
   const householdView = currentAccountsPersonIdx >= S.settings.personNames.length;
   const dobList = Array.isArray(S.settings.personDob) ? S.settings.personDob : [];
+  const residencyList = Array.isArray(S.settings.personUkResident) ? S.settings.personUkResident : [];
   const ageFor = index => {
     const dob = dobList[index];
     if (!dob) return null;
@@ -147,21 +148,22 @@ function renderAccounts() {
     const age = ageFor(index);
     const personAccounts = S.accounts.filter(a => Number(a.person || 0) === index);
     const existingTypes = [...new Set(personAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
-    let types;
-    if (age === null) {
-      types = existingTypes;
-    } else if (age < 18) {
-      types = ['junior-isa', ...existingTypes.filter(t => t === 'junior-isa')];
-    } else {
-      types = ['stocks-isa', 'cash-isa', 'innovative-isa'];
-      if (age <= 39 || existingTypes.includes('lifetime-isa')) types.push('lifetime-isa');
-      if (existingTypes.includes('help-to-buy-isa')) types.push('help-to-buy-isa');
+    const ukResident = residencyList[index];
+    let types = existingTypes;
+    if (age !== null && ukResident === true) {
+      if (age < 16) types = ['junior-isa', ...existingTypes.filter(t => t === 'junior-isa')];
+      else if (age < 18) types = ['junior-isa', 'cash-isa', ...existingTypes.filter(t => t === 'junior-isa' || t === 'cash-isa')];
+      else {
+        types = ['stocks-isa', 'cash-isa', 'innovative-isa'];
+        if (age <= 39 || existingTypes.includes('lifetime-isa')) types.push('lifetime-isa');
+        if (existingTypes.includes('help-to-buy-isa')) types.push('help-to-buy-isa');
+      }
       types = [...new Set(types)];
     }
     return `
       <section class="isa-person-group">
         ${householdView ? `<h4>${S.settings.personNames[index]}</h4>` : ''}
-        ${age === null ? '<p class="isa-profile-hint">Add this person’s date of birth in Settings → Manage people to personalise eligible ISA types.</p>' : ''}
+        ${age === null || ukResident !== true ? '<p class="isa-profile-hint">Set this person’s date of birth and confirm UK tax residency in Settings → Manage people to personalise eligible ISA types. Existing ISA accounts remain visible until then.</p>' : ''}
         ${types.length ? types.map(key => {
           const info = ISA_INFO[key];
           const matching = personAccounts.filter(a => a.type === key);
@@ -172,6 +174,7 @@ function renderAccounts() {
             ? 'Uses the shared £20,000 adult ISA allowance'
             : key === 'lifetime-isa' ? '£4,000 yearly limit (part of the shared adult ISA allowance)'
             : key === 'junior-isa' ? '£9,000 yearly Junior ISA limit'
+            : key === 'cash-isa' && age !== null && age < 18 ? 'Cash ISA available from age 16; Junior ISA remains available until 18'
             : 'Existing Help to Buy ISA (closed to new applications)';
           return `<div class="isa-card">
             <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Eligible ISA type</div>
