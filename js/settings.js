@@ -146,6 +146,7 @@ function renderPersonManagement() {
   if (!pmEl) return;
 
   normalizePeopleAndLinks();
+  if (!Array.isArray(S.settings.personDob)) S.settings.personDob = [];
 
   pmEl.innerHTML = S.settings.personNames.map((p, i) => {
     const salaryCount = (S.salaries || []).filter(s => (s.person || 0) === i).length;
@@ -172,9 +173,30 @@ function renderPersonManagement() {
       <div class="text-sm text-muted" style="margin-top:2px;">
         ${salaryCount} salary · ${debtCount} debt · ${propCount} propert${propCount === 1 ? 'y' : 'ies'}
       </div>
+      <div class="person-isa-profile" onclick="event.stopPropagation();">
+        <label for="personDob${i}">Date of birth <span class="text-muted2">(used to tailor ISA options)</span></label>
+        <div class="person-isa-profile-row">
+          <input type="date" id="personDob${i}" value="${escapeHtml(S.settings.personDob[i] || '')}" max="${new Date().toISOString().slice(0,10)}" aria-label="${escapeHtml(p)} date of birth" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="savePersonDOB(${i})">Save</button>
+        </div>
+      </div>
     </div>
   `;
   }).join('');
+}
+
+function savePersonDOB(i) {
+  const input = document.getElementById(`personDob${i}`);
+  const dob = input?.value || '';
+  if (dob && (Number.isNaN(new Date(dob).getTime()) || dob > new Date().toISOString().slice(0, 10))) {
+    window.setFormFieldError?.(`personDob${i}`, 'Enter a valid date of birth in the past.');
+    return;
+  }
+  if (!Array.isArray(S.settings.personDob)) S.settings.personDob = [];
+  S.settings.personDob[i] = dob;
+  save();
+  if (typeof renderAccounts === 'function') renderAccounts();
+  toast(dob ? 'Date of birth saved — ISA options updated' : 'Date of birth cleared');
 }
 
 function selectManagedPerson(i) {
