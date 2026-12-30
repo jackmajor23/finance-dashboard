@@ -461,3 +461,27 @@ body.card-gradients-enabled #page-accounts .acc-card {
 .forecast-chart-title > strong { font-size:17px; }
 .cash-forecast-svg { display:block;width:100%;height:auto;overflow:visible; }
 .forecast-chart-note { margin:0 0 5px;color:#87938a;font-size:10px;line-height:1.5; }
+
+
+/* Overview palette: target semantic accent classes so later generic card rules
+   cannot flatten the four dashboard cards, regardless of Appearance setting. */
+#summarycards > .stat-card.sc-accent {
+  background:linear-gradient(145deg,#fff 0%,#e2eeff 100%)!important;
+  border:1px solid #d7e4f5!important;
+  box-shadow:0 7px 22px rgba(35,66,105,.075)!important;
+}
+#summarycards > .stat-card.sc-green {
+  background:linear-gradient(145deg,#fff 0%,#e2f5eb 100%)!important;
+  border:1px solid #d2e9dc!important;
+  box-shadow:0 7px 22px rgba(34,88,56,.07)!important;
+}
+#summarycards > .stat-card.sc-blue {
+  background:linear-gradient(145deg,#fff 0%,#e5f0fa 100%)!important;
+  border:1px solid #d8e6f1!important;
+  box-shadow:0 7px 22px rgba(39,78,112,.07)!important;
+}
+#summarycards > .stat-card.sc-red {
+  background:linear-gradient(145deg,#fff 0%,#fae8e8 100%)!important;
+  border:1px solid #f0d9d9!important;
+  box-shadow:0 7px 22px rgba(120,49,49,.065)!important;
+}
