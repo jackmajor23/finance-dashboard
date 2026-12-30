@@ -53,31 +53,46 @@
         card.appendChild(actions);
       }
       const lastPayment = (bill.paymentHistory || []).slice(-1)[0];
-      if (paid) {
-        actions.innerHTML = '<span class="ux-paid-note">✓ Paid' + (lastPayment && lastPayment.paidDate ? ' · ' + lastPayment.paidDate : '') + '</span>';
-      } else {
-        actions.innerHTML = (lastPayment ? '<span class="ux-paid-note">Last paid ' + lastPayment.paidDate + '</span>' : '<span class="ux-paid-note"></span>') + '<button type="button" class="btn btn-secondary btn-sm" data-ux-mark-paid>✓ Mark paid</button>';
-        actions.querySelector('button').addEventListener('click', function () {
-          const current = S.bills[index];
-          const scheduled = parseLocalDate(current.nextDueDate) || new Date();
-          const now = new Date();
-          if (!Array.isArray(current.paymentHistory)) current.paymentHistory = [];
-          current.paymentHistory.push({ dueDate: isoDate(scheduled), paidDate: isoDate(now), amount: Number(current.amount || 0) });
-          current.paymentHistory = current.paymentHistory.slice(-36);
-          if (current.occurrence === 'one-off') {
-            current.paid = true;
-            current.paidDate = isoDate(now);
-          } else {
-            let next = nextCycle(current, scheduled);
-            let guard = 0;
-            while (next <= now && guard++ < 120) next = nextCycle(current, next);
-            current.nextDueDate = isoDate(next);
-          }
+      const hasUndoablePayment = Boolean(lastPayment);
+      const actionLabel = paid ? '↶ Mark unpaid' : hasUndoablePayment ? '↶ Undo last paid mark' : '✓ Mark paid';
+      const actionMode = (paid || hasUndoablePayment) ? 'unmark' : 'mark';
+      actions.innerHTML = (paid
+        ? '<span class="ux-paid-note">✓ Paid' + (lastPayment && lastPayment.paidDate ? ' · ' + lastPayment.paidDate : '') + '</span>'
+        : lastPayment ? '<span class="ux-paid-note">Last paid ' + lastPayment.paidDate + '</span>' : '<span class="ux-paid-note"></span>') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ux-mark-paid data-action="' + actionMode + '">' + actionLabel + '</button>';
+      actions.querySelector('[data-ux-mark-paid]').addEventListener('click', function () {
+        const current = S.bills[index];
+        if (!current) return;
+        if (this.dataset.action === 'unmark') {
+          const history = Array.isArray(current.paymentHistory) ? current.paymentHistory : [];
+          const latest = history.pop();
+          if (latest && latest.dueDate && current.occurrence !== 'one-off') current.nextDueDate = latest.dueDate;
+          current.paid = false;
+          current.paidDate = null;
+          current.paymentHistory = history;
           save();
           renderBills();
-          if (typeof toast === 'function') toast(current.name + ' marked as paid');
-        });
-      }
+          if (typeof toast === 'function') toast(current.name + ' marked as unpaid');
+          return;
+        }
+        const scheduled = parseLocalDate(current.nextDueDate) || new Date();
+        const now = new Date();
+        if (!Array.isArray(current.paymentHistory)) current.paymentHistory = [];
+        current.paymentHistory.push({ dueDate: isoDate(scheduled), paidDate: isoDate(now), amount: Number(current.amount || 0) });
+        current.paymentHistory = current.paymentHistory.slice(-36);
+        if (current.occurrence === 'one-off') {
+          current.paid = true;
+          current.paidDate = isoDate(now);
+        } else {
+          let next = nextCycle(current, scheduled);
+          let guard = 0;
+          while (next <= now && guard++ < 120) next = nextCycle(current, next);
+          current.nextDueDate = isoDate(next);
+        }
+        save();
+        renderBills();
+        if (typeof toast === 'function') toast(current.name + ' marked as paid');
+      });
     });
     const stats = document.getElementById('billsStatsGrid');
     if (stats) {
