@@ -918,3 +918,46 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 #page-premium-bonds #pbHistorySection { margin:12px 0 20px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
 #page-premium-bonds #pbHistorySection:empty { display:none; }
 #page-premium-bonds .page-header .flex-row.gap-8 .btn { min-height:40px; }
+
+
+/* Remaining functionality pass: person-specific ISA profiles and always-visible details */
+.person-isa-profile { margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2); }
+.person-isa-profile label { display:block;margin-bottom:6px;color:var(--muted2);font-size:11px;font-weight:650; }
+.person-isa-profile-row { display:flex;align-items:center;gap:8px; }
+.person-isa-profile-row input { flex:1;min-width:0;max-width:190px;padding:7px 9px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:12px; }
+.person-isa-profile-row .btn { min-height:32px;padding:6px 10px; }
+.isa-person-group { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px; }
+.isa-person-group > h4,.isa-person-group > .isa-profile-hint,.isa-person-group > .isa-empty-hint { grid-column:1/-1;margin:0; }
+.isa-person-group > h4 { color:var(--text);font-size:13px; }
+.isa-profile-hint,.isa-empty-hint { padding:10px 12px;border:1px dashed var(--border2);border-radius:9px;background:var(--surface2);color:var(--muted2);font-size:11px;line-height:1.5; }
+.isa-allowance-note { margin:8px 0 0;color:var(--muted2);font-size:10px;line-height:1.45; }
+.pb-wins-section { display:block;margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface); }
+.pb-wins-section .mobile-section-dropdown-body { display:block!important; }
+.salary-timeline-role { margin-top:3px;color:var(--accent);font-size:11px;font-weight:650; }
+#addHoldingModal .modal { width:min(620px,calc(100vw - 28px));max-height:88vh;overflow:auto; }
+#addHoldingModal .modal .form-grid { margin-top:8px; }
+#page-accounts #accountsFormBox { width:100%; }
+#page-accounts .account-add-btn { min-height:40px; }
+#page-investments .page-header .btn-primary { min-height:40px; }
+#page-premium-bonds .pb-wins-section .table-wrap { max-width:100%; }
+.page .summary-grid > .stat-card,
+.page .stat-grid > .stat-card,
+.page .stat-cards > .stat-card,
+.page .sal-breakdown-grid > .sal-card,
+.page .investment-stat-row > .stat-card,
+.page .pb-summary > .stat-card,
+.page .portfolio-snapshot > .stat-card {
+  background:linear-gradient(145deg,var(--surface,#fff) 0%,rgba(226,239,231,.78) 100%);
+  border:1px solid rgba(90,135,108,.22);
+  box-shadow:0 7px 22px rgba(26,55,38,.065);
+  border-radius:15px;
+}
+.page .summary-grid > .stat-card.sc-accent { background:linear-gradient(145deg,#fff,rgba(226,238,255,.95)); }
+.page .summary-grid > .stat-card.sc-green { background:linear-gradient(145deg,#fff,rgba(226,245,235,.96)); }
+.page .summary-grid > .stat-card.sc-blue { background:linear-gradient(145deg,#fff,rgba(229,240,250,.97)); }
+.page .summary-grid > .stat-card.sc-red { background:linear-gradient(145deg,#fff,rgba(250,232,232,.95)); }
+.page .summary-grid > .stat-card.sc-amber { background:linear-gradient(145deg,#fff,rgba(250,242,224,.97)); }
+@media(max-width:680px) {
+  .isa-person-group { grid-template-columns:minmax(0,1fr);gap:9px; }
+  .pb-wins-section { padding:12px; }
+}
