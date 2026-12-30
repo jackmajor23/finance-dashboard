@@ -980,7 +980,17 @@ function addBill() {
   renderBills();
 }
 
-function toggleBillPaid(index) {\n  const bill = S.bills[index];\n  if (!bill) return;\n  bill.paid = !bill.paid;\n  bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;\n  save();\n  renderBills();\n  toast(bill.paid ? 'Bill marked as paid' : 'Bill marked as unpaid');\n}\n\n// ── Delete bill ───────────────────────────────────────
+function toggleBillPaid(index) {
+  const bill = S.bills[index];
+  if (!bill) return;
+  bill.paid = !bill.paid;
+  bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
+  save();
+  renderBills();
+  toast(bill.paid ? 'Bill marked as paid' : 'Bill marked as unpaid');
+}
+
+// ── Delete bill ───────────────────────────────────────
 
 function deleteBill(i) {
   const deleted = S.bills.splice(i, 1)[0];
