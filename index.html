@@ -332,9 +332,7 @@
         <!-- Only populated when "Track history" mode is active and entries exist -->
         <div id="pbHistorySection"></div>
 
-        <!-- Winnings history -->
-        <details class="mobile-section-dropdown" open>
-          <summary>Winnings history</summary>
+        <details class="mobile-section-dropdown" open aria-label="Winnings history">
           <div class="mobile-section-dropdown-body">
             <div class="flex-row-between mb-8">
               <button class="icon-btn undo-btn" title="Undo last deletion" id="pbUndoBtn"
@@ -1064,7 +1062,6 @@
         <div class="modal-overlay hidden" id="salaryAddForm" role="dialog" aria-modal="true" aria-labelledby="salaryAddTitle">
           <div class="modal salary-add-modal">
           <h3 id="salaryAddTitle">Add salary</h3>
-          <h3>Add salary</h3>
           <div class="form-grid wide">
             <div class="ff"><label>Person</label>
               <select id="salPerson"></select>
@@ -1073,6 +1070,12 @@
             <div class="ff"><label>Job role / title</label><input type="text" id="salJobTitle" placeholder="e.g. Senior Analyst" /></div>
             <div class="ff money-field"><label>Gross annual salary</label><input type="text" id="salGross"
                 placeholder="45,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+            <div class="ff">
+              <label>Pay day</label>
+              <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
+                <option value="">Select pay day...</option>
+              </select>
+            </div>
             <div class="ff"><label>Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
                 min="0" max="100" step=".5" /></div>
             <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
@@ -1093,12 +1096,6 @@
               <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
                 <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div>
               </details>
-            </div>
-            <div class="ff">
-              <label>Pay day</label>
-              <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
-                <option value="">Select pay day...</option>
-              </select>
             </div>
             <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
                 placeholder="e.g. benefit renews in April" /></div>
@@ -1148,12 +1145,12 @@
               <h2>Debts</h2>
               <p>Track everything you owe · monthly payments · payoff timeline</p>
             </div>
-            <div class="flex-row gap-6">
-              <button class="icon-btn undo-btn" title="Undo last credit score deletion" id="creditScoresUndoBtn"
-                onclick="undoLastCreditScoreDelete()">↺</button>
+            <div class="flex-row gap-8">
+              <button class="btn btn-primary" id="addDebtBtn" onclick="toggleAddDebtForm()">＋ Add debt</button>
               <button class="icon-btn undo-btn" title="Undo last debt deletion" id="debtsUndoBtn"
                 onclick="undoLastDebtDelete()">↺</button>
-              <button class="btn btn-primary" id="addDebtBtn" onclick="toggleAddDebtForm()">＋ Add debt</button>
+              <button class="icon-btn undo-btn" title="Undo last credit score deletion" id="creditScoresUndoBtn"
+                onclick="undoLastCreditScoreDelete()">↺</button>
             </div>
           </div>
         </div>
