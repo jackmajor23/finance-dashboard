@@ -588,3 +588,63 @@ body.form-modal-open { overflow:hidden; }
 .isa-linked-total{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);margin-top:5px;padding-top:8px;font-size:12px;color:var(--muted2)}
 .isa-contribution-warning{padding:9px 11px;border-radius:8px;background:rgba(217,145,38,.09);border:1px solid rgba(217,145,38,.24)}
 @media(max-width:520px){.isa-linked-account,.isa-linked-total{align-items:flex-start;flex-direction:column;gap:3px}}
+
+
+/* Premium Bonds amber stat card uses the requested warm bronze palette. */
+#page-premium-bonds #pbSummary .stat-card.sc-amber {
+  background:#b9843c!important;
+  border-color:#b9843c!important;
+  color:#2f210f!important;
+}
+#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-label,
+#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-val,
+#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-sub { color:#2f210f!important; }
+
+/* The forecast arrow is one chevron in both states; open state rotates it. */
+.forecast-chart-toggle-arrow {
+  display:inline-block;
+  font-size:15px;
+  line-height:1;
+  transform:rotate(0deg);
+  transition:transform .18s ease;
+}
+.forecast-chart-toggle[aria-expanded="true"] .forecast-chart-toggle-arrow { transform:rotate(180deg); }
+
+/* Quiet drag grip and a clear insertion marker while reordering account cards. */
+#page-accounts .acc-card.premium-account-card .account-drag-handle {
+  min-width:26px!important;
+  width:26px!important;
+  height:30px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:6px!important;
+  background:transparent!important;
+  color:rgba(32,53,43,.58)!important;
+  font-size:18px;
+  opacity:.72;
+  cursor:grab;
+}
+#page-accounts .acc-card.premium-account-card .account-drag-handle:hover,
+#page-accounts .acc-card.premium-account-card .account-drag-handle:focus-visible {
+  opacity:1;
+  background:rgba(255,255,255,.38)!important;
+  outline:2px solid rgba(32,53,43,.18);
+  outline-offset:1px;
+}
+#page-accounts .acc-card.premium-account-card.drop-target { outline:0!important; }
+#page-accounts .acc-card.premium-account-card.drop-before::after,
+#page-accounts .acc-card.premium-account-card.drop-after::after {
+  content:"";
+  position:absolute;
+  z-index:3;
+  left:12px;
+  right:12px;
+  height:4px;
+  border-radius:4px;
+  background:#287a55;
+  box-shadow:0 0 0 3px rgba(255,255,255,.82),0 2px 7px rgba(20,60,40,.2);
+  pointer-events:none;
+}
+#page-accounts .acc-card.premium-account-card.drop-before::after { top:-5px; }
+#page-accounts .acc-card.premium-account-card.drop-after::after { bottom:-5px; }
+#page-accounts .acc-card.premium-account-card.is-dragging { opacity:.38;transform:scale(.985); }

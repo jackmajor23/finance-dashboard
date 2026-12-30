@@ -462,9 +462,11 @@ function renderInvestments() {
   tb.innerHTML = H.map(h => {
     const idx = S.holdings.findIndex(x => x.id === h.id);
     const live = getLivePrice(h.ticker);
-    const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
-    const pl = cur - h.invested;
-    const ret = pct(cur, h.invested);
+    const invested = Number(h.invested) || 0;
+    const storedCurrent = Number(h.current) || 0;
+    const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : storedCurrent;
+    const pl = cur - invested;
+    const ret = pct(cur, invested);
     const liveTag = live ? `<span class="live-tag">live</span>` : '';
     const curDisp = toDisplayCcy(cur);
     const plDisp = toDisplayCcy(pl);

@@ -384,7 +384,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-isa-linked-accounts/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-account-drag-amber-arrow/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -489,4 +489,45 @@ test('All investments table cannot inherit a stale category filter and its heade
   const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
   assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
   assert.match(investments, /const invested = Number\(h\.invested\) \|\| 0/);
+});
+
+
+test('Premium Bonds prize dates use the first England and Wales working day', () => {
+  const premium = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  const start = premium.indexOf('// NS&I monthly draws take place on the first working day.');
+  const end = premium.indexOf('function updatePBPrizeDrawHint()', start);
+  assert.ok(start >= 0 && end > start);
+  const getDrawDate = new Function(premium.slice(start, end) + String.fromCharCode(10) + 'return getPBPrizeDrawDate;')();
+  assert.equal(getDrawDate(2027, 1), '2027-01-04'); // New Year's Day bank holiday
+  assert.equal(getDrawDate(2027, 5), '2027-05-04'); // Early May bank holiday
+  assert.match(premium, /const date = getPBPrizeDrawDate\(year, month\)/);
+});
+
+test('All investments rows define invested value before rendering it', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const start = investments.indexOf('function renderInvestments()');
+  const end = investments.indexOf('// ─── Holdings rendering — Stocks tab', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /const invested = Number\(h\.invested\) \|\| 0/);
+  assert.match(renderer, /fmt2\(toDisplayCcy\(invested\)\)/);
+  assert.doesNotMatch(renderer, /fmt2\(toDisplayCcy\(h\.invested\)\)/);
+});
+
+test('Account gradients update inline and drag reordering shows an insertion position', () => {
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(accounts, /background:linear-gradient\(135deg,\$\{colour1\} 0%,\$\{colour2\} 100%\)/);
+  assert.match(accounts, /drop-before/);
+  assert.match(accounts, /drop-after/);
+  assert.match(css, /account-drag-handle[\s\S]*?border:0!important/);
+  assert.match(css, /drop-before::after/);
+  assert.match(css, /drop-after::after/);
+});
+
+test('Premium Bonds amber card and forecast toggle use consistent requested styling', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?background:#b9843c!important/);
+  assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
+  assert.match(overview, /if \(arrow\) arrow\.textContent = '⌄'/);
 });

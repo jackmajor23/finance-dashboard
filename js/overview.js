@@ -149,7 +149,7 @@ function toggleCashForecastChart() {
   chart.classList.toggle('hidden', !opening);
   button.setAttribute('aria-expanded', String(opening));
   const arrow = button.querySelector('.forecast-chart-toggle-arrow');
-  if (arrow) arrow.textContent = opening ? '⌃' : '⌄';
+  if (arrow) arrow.textContent = '⌄';
 }
 
 function _buildCashForecastChart(forecast, startingCash) {
