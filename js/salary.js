@@ -762,6 +762,8 @@ function renderSalaryTimeline(el, personIdx) {
   });
   if (currentGroup.salaries.length) grouped.push(currentGroup);
 
+  grouped.reverse();
+
   return `<div class="salary-timeline-v2">
     ${grouped.map((group, idx) => {
     const salaries = group.salaries;
@@ -787,10 +789,10 @@ function renderSalaryTimeline(el, personIdx) {
               ${group.jobTitle ? `<div class="salary-timeline-role">${escSalaryText(group.jobTitle)}</div>` : ''}
               <p>${fmtDate(first.startDate)} - ${latest.ongoing !== false ? 'Now' : fmtDate(latest.endDate)} · ${duration}</p>
             </div>
-            <div class="salary-timeline-current">
+            ${idx === 0 ? `<div class="salary-timeline-current">
               <span>Latest take-home</span>
               <strong class="val">${fmt(latestCalc.takeHomeMonthly)}/mo</strong>
-            </div>
+            </div>` : ''}
           </div>
           <div class="salary-timeline-meta">
             <span>${salaries.length} salary event${salaries.length !== 1 ? 's' : ''}</span>
@@ -798,7 +800,7 @@ function renderSalaryTimeline(el, personIdx) {
             <span>${formatSalaryPayDayLabel(latest)}</span>
           </div>
           <div class="salary-event-list">
-            ${salaries.map((s) => {
+            ${[...salaries].reverse().map((s) => {
       const calc = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
       const width = Math.max(8, (Number(s.gross || 0) / maxSalary) * 100);
       return `
