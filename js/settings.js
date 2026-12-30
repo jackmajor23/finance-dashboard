@@ -7,8 +7,13 @@ function applyDashboardGradient() {
   document.documentElement.style.setProperty('--gradient-start',start);
   document.documentElement.style.setProperty('--gradient-end',end);
   document.body.classList.toggle('gradient-enabled',enabled);
+  document.body.classList.toggle('card-gradients-enabled',S.settings.cardGradientsEnabled === true);
   const preview=document.getElementById('dashboardGradientPreview');
   if(preview) preview.style.background=enabled?`linear-gradient(120deg,${start},${end})`:'var(--surface3)';
+}
+function previewCardGradientStyle() {
+  S.settings.cardGradientsEnabled = document.getElementById('setCardGradientsEnabled')?.checked === true;
+  document.body.classList.toggle('card-gradients-enabled', S.settings.cardGradientsEnabled);
 }
 function previewDashboardGradient() {
   S.settings.gradientEnabled=document.getElementById('setGradientEnabled')?.checked??true;
@@ -32,6 +37,7 @@ function saveSettings() {
   S.settings.gradientEnabled = document.getElementById('setGradientEnabled')?.checked ?? true;
   S.settings.gradientStart = document.getElementById('setGradientStart')?.value || DEFAULT_GRADIENT.start;
   S.settings.gradientEnd = document.getElementById('setGradientEnd')?.value || DEFAULT_GRADIENT.end;
+  S.settings.cardGradientsEnabled = document.getElementById('setCardGradientsEnabled')?.checked === true;
   applyDashboardGradient();
   normalizePeopleAndLinks();
   save();
@@ -53,6 +59,8 @@ function renderSettings() {
   if(gradientEnabled) gradientEnabled.checked=S.settings.gradientEnabled!==false;
   if(gradientStart) gradientStart.value=validGradientColour(S.settings.gradientStart)?S.settings.gradientStart:DEFAULT_GRADIENT.start;
   if(gradientEnd) gradientEnd.value=validGradientColour(S.settings.gradientEnd)?S.settings.gradientEnd:DEFAULT_GRADIENT.end;
+  const cardGradientsEnabled=document.getElementById('setCardGradientsEnabled');
+  if(cardGradientsEnabled) cardGradientsEnabled.checked=S.settings.cardGradientsEnabled===true;
   applyDashboardGradient();
   normalizePeopleAndLinks();
   renderPersonManagement();
