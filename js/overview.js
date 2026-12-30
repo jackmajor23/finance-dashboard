@@ -521,7 +521,7 @@ function _renderEventsTicker(now = new Date()) {
 
   // Every bill's next scheduled payment, including one-off bills with a date.
   (S.bills || []).forEach(bill => {
-    if (bill.paid || typeof getNextPaymentDate !== 'function') return;
+    if (bill.paid || (bill.occurrence === 'one-off' && !bill.paymentDate) || typeof getNextPaymentDate !== 'function') return;
     const next = getNextPaymentDate(bill);
     addEvent(bill.emoji || '🧾', `Bill: ${bill.name || 'Payment'}`, next, Number(bill.amount) || 0);
   });
@@ -567,7 +567,7 @@ function _renderEventsTicker(now = new Date()) {
   const activeSalaries = (S.salaries || []).filter(salary => {
     const start = dateOnly(salary.startDate);
     const end = dateOnly(salary.endDate);
-    return (!start || start <= today) && (!end || end >= today) && salary.ongoing !== false;
+    return (!start || start <= today) && (!end || end >= today);
   });
   const salaryGroups = new Map();
   activeSalaries.forEach(salary => {
