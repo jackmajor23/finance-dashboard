@@ -678,7 +678,7 @@ test('legacy student loan records infer their plan from the saved name and keep 
   assert.match(constants, /function getUKStudentLoanPlan/);
   assert.match(constants, /name\.includes\('postgrad'\)/);
   const start = constants.indexOf('function getUKStudentLoanPlan');
-  const end = constants.indexOf('\\n}', start);
+  const end = constants.indexOf('\n}', start);
   const helper = constants.slice(start, end + 2);
   const infer = vm.runInNewContext(helper + '; getUKStudentLoanPlan;', {
     UK_STUDENT_LOAN_RULES: { plan1: {}, plan2: {}, plan4: {}, plan5: {}, postgrad: {} }
