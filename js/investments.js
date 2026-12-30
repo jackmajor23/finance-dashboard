@@ -825,6 +825,7 @@ function quickAddHoldingFromModal() {
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const buyDate = field('qhBuyDate')?.value || new Date().toISOString().slice(0, 10);
   if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Enter a holding name.'); field('qhName')?.focus(); return false; }
+  if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
@@ -858,7 +859,7 @@ function addHolding() {
   const thesis = field('hThesis')?.value || '';
   if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
   if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid amount invested (zero is allowed).'); field('hInvested')?.focus(); return false; }
-  if ((!Number.isNaN(currentParsed) && currentParsed < 0) || (!Number.isNaN(currentParsed) && !Number.isFinite(currentParsed))) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
+  if ((currentRaw.trim() && !Number.isFinite(currentParsed)) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   S.holdings.push({ id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, notes, thesis, linkedAccountIds: [] });
   _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
@@ -883,6 +884,7 @@ function addInlineHolding(kind) {
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const shares = field('Shares')?.value || '';
   if (!name) { toast(`Enter a ${kind === 'crypto' ? 'token' : 'stock'} name.`); field('Name')?.focus(); return false; }
+  if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either invested amount or current value.'); field('Invested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
