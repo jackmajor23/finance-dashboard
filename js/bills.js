@@ -481,7 +481,6 @@ function _buildBillsPageStructure(pageEl) {
 
     <!-- Add bill drawer -->
     <div id="addBillDrawer" class="bills-add-drawer hidden">
-      <h3>Add bill</h3>
       <div class="form-section-label">Basic details</div>
       <div class="form-grid">
         <div class="ff">
@@ -887,7 +886,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
         <span class="pay-mode-badge ${isAuto ? 'auto' : 'manual'}">${isAuto ? '🔄 Auto' : '✋ Manual'}</span>
-        ${dueLabel}
+        ${isPaid ? '<span class="due-callout ok">Paid</span>' : dueLabel}
         ${propName ? `<span class="prop-pill">🏠 ${propName}</span>` : ''}
         ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${personName}</span>` : ''}
       </div>
