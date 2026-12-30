@@ -847,7 +847,7 @@ function openEditDebt(i) {
   `;
 
   const isStudentLoan = d.type === 'Student';
-  const studentPlanOptions = Object.keys(UK_STUDENT_LOAN_RULES).map(plan => `<option value="${plan}"${(d.studentLoanPlan || 'plan1') === plan ? ' selected' : ''}>${plan === 'postgrad' ? 'Postgraduate' : plan.toUpperCase()}</option>`).join('');
+  const studentPlanOptions = Object.keys(UK_STUDENT_LOAN_RULES).map(plan => `<option value="${plan}"${(getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1') === plan ? ' selected' : ''}>${plan === 'postgrad' ? 'Postgraduate' : plan.toUpperCase()}</option>`).join('');
   document.getElementById('editDebtGrid').innerHTML = `
     <div class="ff"><label>Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
     <div class="ff"><label>Type</label>
