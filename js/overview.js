@@ -577,7 +577,7 @@ function _renderEventsTicker(now = new Date()) {
   });
   salaryGroups.forEach(salary => {
     const date = nextSalaryDate(salary);
-    if (date) addEvent('💷', `Salary: ${salary.employer || 'Expected pay'}`, date, Number(salary.gross) || 0);
+    if (date) addEvent('💷', `Salary: ${salary.employer || 'Expected pay'}`, date);
     (typeof getSalaryBonuses === 'function' ? getSalaryBonuses(salary) : (salary.bonuses || [])).forEach(bonus => {
       if (bonus.date && Number(bonus.amount) > 0) addEvent('🎁', bonus.label || `Bonus: ${salary.employer || 'Salary'}`, bonus.date, Number(bonus.amount));
     });
