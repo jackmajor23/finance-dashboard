@@ -29,8 +29,7 @@
     overlay.querySelector('.form-modal-close').addEventListener('click', close);
     overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     observer = new MutationObserver(() => { if (active && (!target.isConnected || target.classList.contains('hidden'))) closeFormModal(false); });
-    observer.observe(target, { attributes: true, attributeFilter: ['class'] });
-    observer.observe(content, { childList: true, subtree: true });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
     const first = target.querySelector('input:not([type=hidden]),select,textarea,button');
     if (first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
   }

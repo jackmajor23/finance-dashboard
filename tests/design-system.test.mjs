@@ -8,11 +8,14 @@ const htmlSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8
 const qualityCss = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
 const experienceCss = readFileSync(new URL('../css/experience.css', import.meta.url), 'utf8');
 const formModalSource = readFileSync(new URL('../js/form-modals.js', import.meta.url), 'utf8');
+const navSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
 
 test('shared popup controller parses and is loaded by the application', () => {
   assert.doesNotThrow(() => new Function(formModalSource));
   assert.match(htmlSource, /js\/form-modals\.js/);
   assert.match(htmlSource, /css\/quality-pass\.css/);
+  assert.doesNotMatch(formModalSource, /observer\.observe\(content/);
+  assert.match(formModalSource, /observer\.observe\(document\.body,\s*\{[^}]*childList:\s*true/s);
 });
 
 test('stale duplicate holding modal IDs and sidebar save-time label are removed', () => {
@@ -70,4 +73,12 @@ test('net worth includes owned rental property equity and avoids counting linked
   assert.equal(compute().propertyEquity, 100000);
   assert.equal(compute().debtTot, 10000);
   assert.equal(compute().netWorth, 90000);
+});
+
+test('every sidebar destination has a matching page and render handler', () => {
+  const destinations = [...htmlSource.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]);
+  const pageIds = [...htmlSource.matchAll(/id="page-([^"]+)"/g)].map(match => match[1]);
+  const renderKeys = [...navSource.matchAll(/^\\s*'([^']+)'\\s*:/gm)].map(match => match[1]);
+  assert.deepEqual([...new Set(destinations)].sort(), [...new Set(pageIds)].sort());
+  for (const page of destinations) assert.ok(renderKeys.includes(page), `Missing renderer for ${page}`);
 });
