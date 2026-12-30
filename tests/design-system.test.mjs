@@ -268,6 +268,8 @@ test('existing Help to Buy ISA accounts remain in the allowance tracker for ever
 
 test('Premium Bonds uses month-only prize dates, four date filters and newest-first rows', () => {
   const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => new Function(bonds));
+  assert.match(bonds, /const match = \/\^\\d\{4\}-\\d\{2\}\$\//);
   assert.match(htmlSource, /id="pbWinDate"[^>]*type="month"|type="month" id="pbWinDate"/);
   for (const filter of ['All time', 'This year', 'Last year', 'Last 6 months']) assert.ok(bonds.includes(filter));
   assert.match(bonds, /\.sort\(\(a, b\) => _getPBWinMonth\(b\.w\) - _getPBWinMonth\(a\.w\)/);
