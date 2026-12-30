@@ -46,9 +46,21 @@
     };
     wrapped.__modalWrapped = true; window[name] = wrapped;
   }
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && active) closeFormModal(true); });
+  document.addEventListener('keydown', event => {
+    if (!active) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeFormModal(true); return; }
+    if (event.key === 'Tab') {
+      const focusable = Array.from(active.overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter(element => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
   wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
   wrapToggle('toggleAddDebtForm', 'addDebtFormBox', 'Add debt');
+  wrapToggle('toggleAddCreditScoreForm', 'addCreditScoreFormBox', 'Add credit score');
   wrapToggle('toggleSalaryAddForm', 'salaryAddForm', 'Add salary');
   wrapToggle('toggleAddBillForm', 'addBillDrawer', 'Add bill');
 
