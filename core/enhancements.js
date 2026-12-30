@@ -1,4 +1,4 @@
-import {monthlyBillCost,annualBillCost,selectCurrentSalary,selectCurrentSalaries,projectPensionPot,isFinanceSnapshot} from './finance-utils.js';
+import {monthlyBillCost,annualBillCost,selectCurrentSalary,selectCurrentSalaries,projectPensionPot,isFinanceSnapshot,splitShares} from './finance-utils.js';
 const KEY='wealth-dashboard-v4', BACKUPS=KEY+':backups';
 const money=n=>((typeof S !== 'undefined' ? S.settings?.currency : null)||'£')+(Number(n)||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 function exportBackup(){
