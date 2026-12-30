@@ -47,6 +47,12 @@
     };
     wrapped.__modalWrapped = true; window[name] = wrapped;
   }
+  window.openFinanceFormModal = function (id, title) {
+    const target = document.getElementById(id);
+    if (target && !active) openFormModal(target, title || 'Add details', function () {});
+  };
+  window.closeFinanceFormModal = function () { closeFormModal(false); };
+
   document.addEventListener('keydown', event => {
     if (!active) return;
     if (event.key === 'Escape') { event.preventDefault(); closeFormModal(true); return; }

@@ -254,24 +254,29 @@
       <!-- ─── PAGE: PREMIUM BONDS ─── -->
       <div class="page" id="page-premium-bonds">
         <div class="page-header">
-          <h2>Premium Bonds</h2>
-          <p>NS&amp;I premium bonds · max holding £50,000 · all prizes are tax-free</p>
+          <div class="flex-row-between">
+            <div><h2>Premium Bonds</h2><p>NS&amp;I premium bonds · max holding £50,000 · all prizes are tax-free</p></div>
+            <div class="flex-row gap-8 flex-wrap">
+              <button type="button" class="btn btn-secondary" onclick="openFinanceFormModal('pbHoldingFormBox','Update bond holding')">Update holding</button>
+              <button type="button" class="btn btn-primary" onclick="openFinanceFormModal('pbWinFormBox','Log a prize win')">Log prize win</button>
+            </div>
+          </div>
         </div>
 
         <!-- Summary stat cards -->
         <div class="pb-summary" id="pbSummary"></div>
 
         <!-- Two-column form row: holding form (JS-rendered) + prize win -->
-        <div class="grid-2col mb-16">
+        <div class="grid-2col mb-16 hidden">
 
           <!-- LEFT: Update bond holding — JS renders mode toggle + form into this div -->
-          <div class="form-box" style="margin-bottom:0;">
+          <div class="form-box hidden" id="pbHoldingFormBox" style="margin-bottom:0;">
             <h3>Update bond holding</h3>
             <div id="pbHoldingFormWrap"></div>
           </div>
 
           <!-- RIGHT: Log a prize win -->
-          <div class="form-box" style="margin-bottom:0;">
+          <div class="form-box hidden" id="pbWinFormBox" style="margin-bottom:0;">
             <h3>Log a prize win</h3>
             <div class="form-grid">
               <div class="ff"><label>Prize tier</label>
