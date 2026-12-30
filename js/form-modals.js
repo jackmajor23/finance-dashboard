@@ -103,6 +103,15 @@
     }
   });
   wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
+  window.togglePasswordVisibility = function (inputId, button) {
+    const input = document.getElementById(inputId);
+    if (!input || !button) return;
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    button.textContent = reveal ? 'Hide' : 'Show';
+    button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-pressed', String(reveal));
+  };
   wrapToggle('toggleAddDebtForm', 'addDebtFormBox', 'Add debt');
   wrapToggle('toggleAddCreditScoreForm', 'addCreditScoreFormBox', 'Add credit score');
   wrapToggle('toggleAddBillForm', 'addBillDrawer', 'Add bill');
