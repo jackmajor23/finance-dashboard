@@ -413,13 +413,6 @@
           <div id="investmentStats"></div>
 
           <!-- Filter chips -->
-          <div class="investment-filter-row">
-            <button class="filter-btn active" onclick="setHFilter('all',this)">All</button>
-            <button class="filter-btn" onclick="setHFilter('stocks',this)">Stocks &amp; funds</button>
-            <button class="filter-btn" onclick="setHFilter('crypto',this)">Crypto</button>
-            <button class="filter-btn" onclick="setHFilter('other',this)">Other</button>
-          </div>
-
           <div class="table-wrap">
             <div class="table-toolbar">
               <div class="search-wrapper">
@@ -1225,21 +1218,23 @@
               <h2>Goals</h2>
               <p>Financial targets with progress tracking</p>
             </div>
-            <button class="icon-btn undo-btn" title="Undo last deletion" id="goalsUndoBtn"
-              onclick="undoLastGoalDelete()">↺</button>
+            <div class="goals-header-actions">
+              <details class="goals-quick-add-dropdown">
+                <summary>Quick add</summary>
+                <div class="goals-quick-add-body">
+                  <div id="goalTemplates" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+              </details>
+              <button class="btn btn-primary" type="button" onclick="toggleGoalForm()">+ Add goal</button>
+              <button class="icon-btn undo-btn" title="Undo last deletion" id="goalsUndoBtn"
+                onclick="undoLastGoalDelete()">↺</button>
+            </div>
           </div>
         </div>
 
         <div class="goals-grid" id="goalsGrid"></div>
 
-        <!-- Quick add templates -->
-        <details class="mobile-section-dropdown form-box" style="margin-bottom:16px;" open>
-          <summary>Quick add</summary>
-          <div class="mobile-section-dropdown-body">
-            <div id="goalTemplates" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-          </div>
-        </details>
-        <div class="form-box">
+        <div class="form-box hidden" id="goalAddFormBox">
           <h3>Add goal</h3>
           <div class="form-grid">
             <div class="ff"><label>Goal name</label><input type="text" id="gName" placeholder="e.g. House deposit" />
