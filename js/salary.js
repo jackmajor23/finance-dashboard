@@ -772,9 +772,7 @@ function renderSalaryTimeline(el, personIdx) {
       : fmtDate(start);
     if (!endDate || Number.isNaN(endDate.getTime())) return fmtDate(start);
     if (startDate.getFullYear() !== endDate.getFullYear()) return startDate.getFullYear() + '–' + endDate.getFullYear();
-    return startDate.getFullYear() === endDate.getFullYear() && endDate - startDate > 365 * 86400000
-      ? startDate.getFullYear() + ' (Jan–Dec)'
-      : fmtDate(start) + ' – ' + fmtDate(end);
+    return fmtDate(start) + ' – ' + fmtDate(end);
   };
 
   return `<div class="salary-timeline-v2 salary-employer-timeline">
