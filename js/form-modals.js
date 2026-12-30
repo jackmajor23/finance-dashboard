@@ -48,6 +48,7 @@
   }
   function installModalCloseControls(root) {
     (root || document).querySelectorAll('.modal-overlay').forEach(overlay => {
+      if (overlay.id === 'salaryAddForm') return; // The shared popup supplies its only close control.
       const dialog = overlay.querySelector('.modal');
       if (!dialog) return;
       dialog.setAttribute('role', 'dialog');
@@ -57,7 +58,7 @@
         if (!heading.id) heading.id = 'dialog-title-' + (overlay.id || Math.random().toString(36).slice(2, 8));
         dialog.setAttribute('aria-labelledby', heading.id);
       }
-      if (dialog.querySelector('.modal-close-btn,[onclick*="closeModal"],[onclick*="closeConfirmModal"],[aria-label*="Close"]')) return;
+      if (dialog.querySelector('.modal-close-btn,[onclick*="closeModal"],[onclick*="closeConfirmModal"],[aria-label*="Close"],.modal-header button,.modal-header .icon-btn')) return;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'modal-close-btn';
@@ -104,7 +105,6 @@
   wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
   wrapToggle('toggleAddDebtForm', 'addDebtFormBox', 'Add debt');
   wrapToggle('toggleAddCreditScoreForm', 'addCreditScoreFormBox', 'Add credit score');
-  wrapToggle('toggleSalaryAddForm', 'salaryAddForm', 'Add salary');
   wrapToggle('toggleAddBillForm', 'addBillDrawer', 'Add bill');
 
   const originalProperty = window.toggleAddPropertyForm;

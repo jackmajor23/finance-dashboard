@@ -73,3 +73,14 @@ body.form-modal-open { overflow:hidden; }
   color:#4e6255;font:400 22px/1 var(--font);cursor:pointer;
 }
 .modal-close-btn:hover { background:#edf5ef;color:#175d3e;border-color:#c6dacb; }
+
+
+/* Consistent page-level actions: align with the global visibility control. */
+.page-header .flex-row-between { align-items:center; }
+.page-header .flex-row-between > .flex-row { align-items:center; justify-content:flex-end; margin-right:56px; flex:0 0 auto; }
+.page-header .flex-row-between > .flex-row .btn { white-space:nowrap; }
+@media(max-width:760px) { .page-header .flex-row-between { flex-wrap:wrap; } .page-header .flex-row-between > .flex-row { margin-right:48px; margin-left:auto; max-width:100%; } }
+
+/* Keep the currency marker inside the input's left padding at every label height. */
+.ff.money-field .currency { top:auto; bottom:10px; transform:none; line-height:1; display:block; }
+.ff.money-field input { padding-left:30px!important; }

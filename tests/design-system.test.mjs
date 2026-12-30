@@ -82,3 +82,48 @@ test('every sidebar destination has a matching page and render handler', () => {
   assert.deepEqual([...new Set(destinations)].sort(), [...new Set(pageIds)].sort());
   for (const page of destinations) assert.ok(renderKeys.includes(page), `Missing renderer for ${page}`);
 });
+
+
+test('salary add action opens the shared popup without legacy close-form toggle', () => {
+  assert.match(htmlSource, /openFinanceFormModal\('salaryAddForm','Add salary'\)/);
+  assert.doesNotMatch(htmlSource, /onclick="toggleSalaryAddForm\(\)">＋ Add salary/);
+  assert.doesNotMatch(formModalSource, /wrapToggle\('toggleSalaryAddForm'/);
+});
+
+test('shared modal close-button injection respects existing modal header controls', () => {
+  assert.match(formModalSource, /\.modal-header button/);
+  assert.match(formModalSource, /overlay\.id === 'salaryAddForm'/);
+});
+
+test('money field currency markers are anchored to the input instead of percentage positioned', () => {
+  assert.match(qualityCss, /\.ff\.money-field \.currency\s*\{[^}]*top:auto;[^}]*bottom:10px/s);
+});
+
+test('account and ISA form saves preserve the entered values', () => {
+  const accountSource = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const start = accountSource.indexOf('function addAccount() {');
+  const end = accountSource.indexOf('\n}\n\nfunction deleteAccount', start);
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    S: { accounts: [] },
+    ISA_INFO: { 'stocks-isa': { name: 'Stocks & Shares ISA', limit: 20000 } },
+    isIsaType: type => type === 'stocks-isa',
+    parseMoney: value => value === '' ? NaN : Number(String(value).replace(/,/g, '')),
+    toast: () => {},
+    save: () => {},
+    renderAccounts: () => {},
+    updateAccountsFormVisibility: () => {},
+    document: { getElementById: id => ({ value: ({
+      accName: 'Test ISA', accType: 'stocks-isa', accProvider: 'Provider',
+      accBalance: '12,500', accContrib: '4,000', accOverdraft: '',
+      accCreditLimit: '', accInterestRate: '4.5', accOwner: '0'
+    })[id] ?? '', focus: () => {} }) },
+    Date
+  };
+  vm.runInNewContext(accountSource.slice(start, end + 2), context);
+  context.addAccount();
+  assert.equal(context.S.accounts.length, 1);
+  assert.equal(context.S.accounts[0].type, 'stocks-isa');
+  assert.equal(context.S.accounts[0].balance, 12500);
+  assert.equal(context.S.accounts[0].contrib, 4000);
+});

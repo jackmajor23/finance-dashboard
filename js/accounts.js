@@ -281,15 +281,17 @@ function addAccount() {
   const maxCreditLimit = parseMoney(document.getElementById('accCreditLimit').value) || 0;
   const interestRate = parseFloat(document.getElementById('accInterestRate').value) || 0;
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
-  if (!validateRequiredFields(['accName'], 'Please enter an account name.')) return;
+  if (!name) { toast('Please enter an account name.'); document.getElementById('accName')?.focus(); return; }
+  if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
   if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }
-  S.accounts.push({ name, type, provider, balance, contrib, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
+  S.accounts.push({ name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
   save(); toast(`Added ${name}`);
   ['accName', 'accProvider', 'accBalance', 'accContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => document.getElementById(id).value = '');
   accountsFormOpen = false;
+  updateAccountsFormVisibility();
   renderAccounts();
 }
 

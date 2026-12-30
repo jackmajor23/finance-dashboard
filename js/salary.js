@@ -535,8 +535,8 @@ function addSalary() {
   toggleSalaryPayDayCustom('add');
   renderSalaryBonusRows('add', []);
   save(); toast('Salary saved');
+  window.closeFinanceFormModal?.();
   document.getElementById('salaryAddForm')?.classList.add('hidden');
-  const addToggle=document.getElementById('salaryAddToggle');if(addToggle)addToggle.textContent='＋ Add salary';
   renderSalary();
 }
 
@@ -1159,4 +1159,4 @@ function deleteInvoice(idx) {
   }
 }
 
-function toggleSalaryAddForm(){const f=document.getElementById('salaryAddForm');if(!f)return;f.classList.toggle('hidden');const b=document.getElementById('salaryAddToggle');if(b)b.textContent=f.classList.contains('hidden')?'＋ Add salary':'✕ Close form';}
+function toggleSalaryAddForm(){ openFinanceFormModal('salaryAddForm','Add salary'); }
