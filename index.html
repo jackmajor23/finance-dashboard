@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-original-overview-cards">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261230-cash-card-cache-fix">
 </head>
 
 <body>
@@ -264,6 +264,8 @@
           <div class="flex-row-between">
             <div><h2>Premium Bonds</h2></div>
             <div class="flex-row gap-8 flex-wrap">
+              <button type="button" class="icon-btn undo-btn pb-undo-btn" title="Undo last deletion" id="pbUndoBtn"
+                onclick="undoLastPBDelete()" aria-label="Undo last deleted prize">↺</button>
               <button type="button" class="btn btn-secondary" onclick="openFinanceFormModal('pbHoldingFormBox','Update bond holding')">Update holding</button>
               <button type="button" class="btn btn-primary" onclick="openFinanceFormModal('pbWinFormBox','Log a prize win')">Log prize win</button>
             </div>
@@ -300,7 +302,7 @@
                   <option value="1000000">£1,000,000</option>
                 </select>
               </div>
-              <div class="ff"><label>Prize winning day</label><input type="date" id="pbWinDate" /></div>
+              <div class="ff"><label>Prize month</label><input type="month" id="pbWinDate" /></div>
             </div>
             <div class="mb-8">
               <label class="toggle-wrap">
@@ -319,8 +321,6 @@
 
         <section class="pb-wins-section" aria-label="Winnings history">
             <h3 class="pb-wins-title">Winnings history</h3>
-            <button class="icon-btn undo-btn pb-undo-btn" title="Undo last deletion" id="pbUndoBtn"
-              onclick="undoLastPBDelete()">↺</button>
 
             <!-- Filter bar — rendered by _renderPBWins() -->
             <div id="pbWinsFilterBar"></div>
@@ -1567,9 +1567,9 @@
   <script src="js/state.js?v=privacy-gradient-4"></script>
   <script src="js/overview.js?v=remaining-fixes-1"></script>
   <script src="js/investments.js?v=remaining-fixes-1"></script>
-  <script src="js/accounts.js?v=remaining-fixes-1"></script>
+  <script src="js/accounts.js?v=20261230-help-to-buy-isa"></script>
   <script src="js/properties.js?v=remaining-fixes-1"></script>
-  <script src="js/premium-bonds.js?v=remaining-fixes-1"></script>
+  <script src="js/premium-bonds.js?v=20261230-premium-bonds-month-filters"></script>
   <script src="js/salary.js?v=remaining-fixes-1"></script>
   <script src="js/bills.js?v=remaining-fixes-1"></script>
   <script src="js/pension.js"></script>
