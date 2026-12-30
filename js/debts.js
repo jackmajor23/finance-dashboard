@@ -278,6 +278,15 @@ function getStudentLoanRulesForIncome(plan, gross = 0) {
   return { ...rules, interestRate };
 }
 
+function getEstimatedStudentLoanWriteoffDate(plan, repaymentStartDate) {
+  const years = Number(UK_STUDENT_LOAN_RULES[plan]?.writeoffYears || 0);
+  if (!years || !repaymentStartDate) return '';
+  const date = new Date(`${repaymentStartDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return '';
+  date.setFullYear(date.getFullYear() + years);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 function getStudentLoanMonthlyEstimate(personIdx, plan) {
   const salary = getStudentLoanSalary(personIdx);
   if (!salary || !plan || !UK_STUDENT_LOAN_RULES[plan]) return 0;
@@ -322,6 +331,13 @@ function updateStudentLoanEstimate() {
   const monthlyEstimate = rules ? Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 / 12 : 0;
   const rateInput = document.getElementById('dRate');
   if (rateInput && rateInput.dataset.userEdited !== 'true' && rules) rateInput.value = rules.interestRate.toFixed(1);
+  const startInput = document.getElementById('dStart');
+  const writeoffInput = document.getElementById('dWriteoffDate');
+  if (writeoffInput && writeoffInput.dataset.userEdited !== 'true' && startInput?.value) {
+    writeoffInput.value = getEstimatedStudentLoanWriteoffDate(plan, startInput.value);
+  }
+  const startLabel = startInput?.closest('.ff')?.querySelector('label');
+  if (startLabel) startLabel.textContent = document.getElementById('dType')?.value === 'Student' ? 'First repayment date' : 'Start date';
   const help = document.getElementById('studentLoanPlanHelp');
   if (help) help.textContent = salary
     ? `Estimated payroll deduction: ${fmt(monthlyEstimate)} per month from ${fmt(gross)} gross annual pay. Threshold ${fmt(rules.threshold)}; repayment rate ${rules.rate}%. Actual PAYE deductions use each pay period and may differ.`
@@ -597,7 +613,7 @@ function renderDebts() {
     const original = d.total ?? remaining;
     const paid = Math.max(0, original - remaining);
     const paidPct = original > 0 ? Math.min((paid / original) * 100, 100) : 0;
-    const now = new Date(), endDate = d.type === 'Student' ? (d.writeoffDate || d.end) : d.end;
+    const now = new Date(), endDate = d.type === 'Student' ? (d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)) : d.end;
     const end = endDate ? new Date(endDate) : null;
     const monthsLeft = end ? Math.max(0, Math.round((end - now) / (1000 * 60 * 60 * 24 * 30.5))) : d.type !== 'Student' && d.monthly > 0 ? Math.ceil(remaining / d.monthly) : null;
     const displayedMonthly = d.type === 'Student' ? getStudentLoanMonthlyEstimate(d.person || 0, d.studentLoanPlan || 'plan1') : Number(d.monthly || 0);
@@ -826,7 +842,7 @@ function addDebt() {
   const monthly = type === 'Student' ? 0 : (parseMoney(document.getElementById('dMonthly').value) || 0);
   const rate = type === 'Student' ? (hasStudentRateOverride && Number.isFinite(enteredRate) ? enteredRate : Number(defaultRules?.interestRate || 0)) : (enteredRate || 0);
   const start = document.getElementById('dStart').value;
-  const end = type === 'Student' ? (document.getElementById('dWriteoffDate')?.value || '') : document.getElementById('dEnd').value;
+  const end = type === 'Student' ? (document.getElementById('dWriteoffDate')?.value || getEstimatedStudentLoanWriteoffDate(studentLoanPlan, start)) : document.getElementById('dEnd').value;
   const lender = type === 'Student' ? 'Student Loans Company' : (document.getElementById('dLender').value || '').trim();
   const notes = document.getElementById('dNotes').value;
   const paymentType = type === 'Student' ? 'payroll' : document.getElementById('dPaymentType').value;
@@ -900,7 +916,12 @@ function openEditDebt(i) {
   const d = S.debts[i];
   
   let personSelectorHtml = '';
-  if (S.settings.personNames.length > 2) {
+  if (d.type === 'Student') {
+    personSelectorHtml = `
+      <div class="ff"><label>Assigned to</label><select id="ed-person" style="width:100%;">
+        ${S.settings.personNames.map((p, idx) => `<option value="${idx}" ${(d.person || 0) === idx ? 'selected' : ''}>${p}</option>`).join('')}
+      </select></div>`;
+  } else if (S.settings.personNames.length > 2) {
     const selectedPeople = d.shared ? (d.sharedPeople || []) : (d.person !== undefined ? [d.person] : [0]);
     personSelectorHtml = `
       <div class="ff full-col">
@@ -950,7 +971,7 @@ function openEditDebt(i) {
     ${isStudentLoan ? `<div class="ff"><label>Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
     <div class="ff money-field"><label>Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label>Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    ${isStudentLoan ? `<div class="ff"><label>Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label>Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || ''}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
+    ${isStudentLoan ? `<div class="ff"><label>Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label>Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
     <div class="ff"><label>Start date</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
     ${isStudentLoan ? '' : `<div class="ff"><label>End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label>Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
     <div class="ff full-col"><label>Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
@@ -971,7 +992,7 @@ function saveEditDebt() {
     const editedRate = document.getElementById('ed-rate')?.value ?? '';
     d.studentLoanRateOverride = editedRate === '' ? null : Number(editedRate);
     d.rate = Number.isFinite(d.studentLoanRateOverride) ? d.studentLoanRateOverride : getStudentLoanInterestRateForDebt(d);
-    d.writeoffDate = document.getElementById('ed-writeoff')?.value || '';
+    d.writeoffDate = document.getElementById('ed-writeoff')?.value || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start);
     d.end = d.writeoffDate;
     d.monthly = 0;
     d.paymentType = 'payroll';
@@ -984,7 +1005,11 @@ function saveEditDebt() {
     d.paymentType = document.getElementById('ed-paymentType').value;
   }
   
-  if (S.settings.personNames.length > 2) {
+  if (d.type === 'Student') {
+    d.shared = false;
+    d.person = parseInt(document.getElementById('ed-person')?.value, 10) || 0;
+    delete d.sharedPeople;
+  } else if (S.settings.personNames.length > 2) {
     const checkedCheckboxes = Array.from(document.querySelectorAll('.ed-person-cb:checked'));
     const checkedIndices = checkedCheckboxes.map(cb => parseInt(cb.value));
     if (checkedIndices.length > 1) {
