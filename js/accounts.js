@@ -220,11 +220,11 @@ function renderAccounts() {
             <div class="isa-desc">${info.desc}</div>
             <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
             <div class="isa-stats"><span class="val">${fmt(used)} ${key === 'help-to-buy-isa' ? 'contributed this tax year' : 'contributed'}</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
-            <p class="isa-allowance-note">${allowanceNote}</p>
-            ${key === 'help-to-buy-isa' ? `<p class="isa-allowance-note">Lifetime contributions recorded: <strong>${fmt(helpToBuyLifetimeUsed)}</strong> of £12,000. Lifetime contribution room: <strong>${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))}</strong>. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
+            ${key === "help-to-buy-isa" ? "" : `<p class="isa-allowance-note">${allowanceNote}</p>`}
+            ${key === 'help-to-buy-isa' ? `<details class="isa-detail-disclosure"><summary>Contribution details &amp; linked account · Balance ${fmt(helpToBuyBalance)}</summary><p class="isa-allowance-note">Lifetime contributions recorded: <strong>${fmt(helpToBuyLifetimeUsed)}</strong> of £12,000. Lifetime contribution room: <strong>${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))}</strong>. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
             ${matching.length ? `<div class="isa-linked-accounts"><div class="isa-linked-heading">Linked account${matching.length === 1 ? '' : 's'}</div>${matching.map(account => `<div class="isa-linked-account"><span class="isa-linked-name">${escHtml(account.name || info.name)}</span><span class="isa-linked-balance">Balance ${fmt(Number(account.balance || 0))}</span></div>`).join('')}${key === 'help-to-buy-isa' ? `<div class="isa-linked-total">Combined account balance: <strong>${fmt(helpToBuyBalance)}</strong></div>` : ''}</div>` : '<div class="text-sm text-muted2">No linked account added yet</div>'}
             ${key === 'help-to-buy-isa' && helpToBuyBalance >= 12000 && helpToBuyLifetimeUsed < 12000 ? '<p class="isa-allowance-note isa-contribution-warning">Your account balance is at least £12,000, but the lifetime contribution tracker is below the limit. Balance can include interest or growth, so it is not treated as contributions paid in. Edit the account and enter previous contributions to reconcile the lifetime total.</p>' : ''}
-          </div>`;
+</details>          </div>`;
         }).join('') : '<div class="isa-empty-hint">No ISA types are currently shown. Add a date of birth in Settings to determine eligibility.</div>'}
       </section>`;
   };
