@@ -713,3 +713,29 @@ test('Overview upcoming ticker includes all bill and salary events without trunc
   assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
   assert.match(qualityCss, /#eventsTicker \.events-ticker-chips[\s\S]*?flex-wrap:wrap/);
 });
+
+
+test('Overview excludes student loan balances from default debt headline but supports including them', () => {
+  assert.match(overviewSource, /const studentLoanDebtTot = debts\.filter\(d => d\.type === 'Student'\)/);
+  assert.match(overviewSource, /const debtTotExStudent = otherDebts\.filter\(d => d\.type !== 'Student'\)/);
+  assert.match(overviewSource, /data-debt-ex-student=/);
+  assert.match(overviewSource, /data-debt-including-student=/);
+  assert.match(overviewSource, /function toggleStudentLoanDebtTotal\(event\)/);
+  assert.match(overviewSource, /monthlyIncome = Math\.max\(0, annualTakeHome - studentLoanRepayments\) \/ 12/);
+  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
+});
+
+test('Bills page removes the cost summary, uses compact cards, and has one manual-only paid action', () => {
+  const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+  const ux = readFileSync(new URL('../js/ux-enhancements.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(bills, /getElementById\('billCostSummary'\)\?\.remove\(\)/);
+  assert.doesNotMatch(bills, /id="billsTotalBar"/);
+  assert.match(bills, /\$\{!isAuto \? `<button type="button" class="bill-mark-paid-btn"/);
+  assert.doesNotMatch(ux, /data-ux-mark-paid/);
+  assert.match(ux, /const paidNote = paid/);
+  assert.match(bills, /function positionBillsQuickAdd\(details\)/);
+  assert.match(bills, /window\.addEventListener\('scroll', placeMenu, true\)/);
+  assert.match(css, /#page-bills #billsGridV2 \.bill-card-v2[\s\S]*?padding:12px!important/);
+  assert.match(css, /position:fixed!important/);
+});
