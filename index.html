@@ -332,7 +332,6 @@
           <summary>Winnings history</summary>
           <div class="mobile-section-dropdown-body">
             <div class="flex-row-between mb-8">
-              <div class="section-label">Winnings history</div>
               <button class="icon-btn undo-btn" title="Undo last deletion" id="pbUndoBtn"
                 onclick="undoLastPBDelete()">↺</button>
             </div>
@@ -1075,11 +1074,10 @@
             <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
                 placeholder="3%" min="0" max="100" step=".5" /></div>
             <div class="ff"><label>Start date</label><input type="date" id="salStartDate" /></div>
-            <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
+            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
+            <div class="ff salary-ongoing-option">
               <label class="cb-row"><input type="checkbox" id="salOngoing" checked
                   onchange="toggleSalaryOngoing('add')"> Ongoing (no end date)</label>
-            </div>
-            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" />
             </div>
             <div class="ff full-col">
               <label>Bonuses (optional)</label>
@@ -1092,14 +1090,14 @@
                 <div id="salPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div>
               </details>
             </div>
-            <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
-                placeholder="e.g. benefit renews in April" /></div>
             <div class="ff">
               <label>Pay day</label>
               <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
                 <option value="">Select pay day...</option>
               </select>
             </div>
+            <div class="ff full-col"><label>Perks notes</label><input type="text" id="salPerksNotes"
+                placeholder="e.g. benefit renews in April" /></div>
             <div class="ff hidden" id="salPayDayCustomWrap">
               <label>Day of month (1–31)</label>
               <input type="number" id="salPayDayCustom" min="1" max="31" placeholder="e.g. 28" />
@@ -1149,8 +1147,7 @@
                 onclick="undoLastCreditScoreDelete()">↺</button>
               <button class="icon-btn undo-btn" title="Undo last debt deletion" id="debtsUndoBtn"
                 onclick="undoLastDebtDelete()">↺</button>
-              <button class="icon-btn" id="addDebtBtn" onclick="toggleAddDebtForm()"
-                style="font-size:12px;padding:8px 16px;border-radius:var(--radius-sm);">＋ Add debt</button>
+              <button class="btn btn-primary" id="addDebtBtn" onclick="toggleAddDebtForm()">＋ Add debt</button>
             </div>
           </div>
         </div>
@@ -1291,13 +1288,6 @@
               <p>All buys, sells, wins, income and payments</p>
             </div>
           </div>
-        </div>
-
-        <!-- Undo button — above table on right -->
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
-          <button class="icon-btn undo-btn" title="Undo last deletion" id="txUndoBtn" onclick="undoLastTxDelete()">
-            ↺
-          </button>
         </div>
 
         <!-- Search + type filters -->
