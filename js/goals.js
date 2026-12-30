@@ -96,7 +96,7 @@ function removeGoalFundingAllocation(containerId, index) {
 }
 function readGoalFundingAllocations(containerId) {
   const wrap = document.getElementById(containerId); if (!wrap) return [];
-  return [...wrap.querySelectorAll('.goal-funding-row')].map(row => ({ accountId: Number(row.querySelector('[data-goal-account]')?.value), amount: parseMoney(row.querySelector('[data-goal-allocation-amount]')?.value) || 0 })).filter(row => Number.isInteger(row.accountId) && row.accountId >= 0 && row.amount > 0);
+  return [...wrap.querySelectorAll('.goal-funding-row')].map(row => ({ accountValue: row.querySelector('[data-goal-account]')?.value || '', amount: parseMoney(row.querySelector('[data-goal-allocation-amount]')?.value) || 0 })).filter(row => row.accountValue !== '' && Number.isInteger(Number(row.accountValue)) && Number(row.accountValue) >= 0 && row.amount > 0).map(row => ({ accountId: Number(row.accountValue), amount: row.amount }));
 }
 
 function toggleGoalForm() {
@@ -369,6 +369,7 @@ function addGoal() {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   const emojiEl = document.getElementById('gEmoji'); if (emojiEl) emojiEl.selectedIndex = 0;
+  renderGoalFundingAllocations('gFundingAllocations', []);
   renderGoals();
   renderGoalTemplates();
   renderAccounts(); // Refresh accounts to update any linked goal displays
@@ -508,7 +509,7 @@ function saveEditGoal(i) {
   const date = document.getElementById('_eg-date').value || '';
   const startDate = document.getElementById('_eg-start').value || '';
   const fundingAllocations = readGoalFundingAllocations('_egFundingAllocations');
-  const linkedAccountId = fundingAllocations[0]?.accountId ?? null;
+  const linkedAccountId = fundingAllocations[0]?.accountId ?? (g.linkedAccountId ?? null);
 
   if (!validateRequiredFields([
     '_eg-name',
@@ -517,7 +518,7 @@ function saveEditGoal(i) {
 
   g.name = name; g.target = target; g.monthly = monthly; g.date = date; g.startDate = startDate;
   g.linkedAccountId = linkedAccountId;
-  g.fundingAllocations = fundingAllocations;
+  g.fundingAllocations = fundingAllocations.length ? fundingAllocations : (g.fundingAllocations || []);
 
   if (addAmt > 0) {
     g.saved = (g.saved || 0) + addAmt;

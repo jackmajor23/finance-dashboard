@@ -265,7 +265,12 @@ function toggleStudentLoanPlanField() {
 
 function updateStudentLoanEstimate() {
   const plan = document.getElementById('dStudentLoanPlan')?.value;
-  const personIdx = Number(document.getElementById('dPerson')?.value || 0);
+  const personInput = document.getElementById('dPerson');
+  if (personInput && !personInput.dataset.studentLoanEstimateBound) {
+    personInput.addEventListener('change', updateStudentLoanEstimate);
+    personInput.dataset.studentLoanEstimateBound = 'true';
+  }
+  const personIdx = Number(personInput?.value || 0);
   const rules = UK_STUDENT_LOAN_RULES[plan];
   const salaries = (S.salaries || []).filter(sal => Number(sal.person || 0) === personIdx).sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
   const salary = salaries.find(sal => sal.ongoing !== false) || salaries[0];

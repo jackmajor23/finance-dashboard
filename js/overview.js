@@ -207,7 +207,7 @@ function computeOverviewFinancials() {
   const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + propertyEquity - creditCardBal - debtTot };
 }
 
 function computeFinancialForecast(totals) {
@@ -349,7 +349,7 @@ function _openStatModal(type, totals) {
 
   else if (type === 'liquid') {
     title = 'Liquid Assets';
-    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type}</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
