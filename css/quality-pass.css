@@ -469,3 +469,18 @@ body.form-modal-open { overflow:hidden; }
   border:1px solid #f0d9d9!important;
   box-shadow:0 7px 22px rgba(120,49,49,.065)!important;
 }
+
+
+/* The lead Overview card is the deep-green cash card. Keep this semantic
+   selector more specific than the general .sc-accent palette below. */
+#summarycards > .stat-card.sc-accent:first-child {
+  background:radial-gradient(ellipse at 90% 0%,rgba(139,195,157,.22),transparent 44%),linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border:1px solid #1d6244!important;
+  box-shadow:0 12px 28px rgba(21,75,49,.17)!important;
+}
+#summarycards > .stat-card.sc-accent:first-child .stat-label,
+#summarycards > .stat-card.sc-accent:first-child .stat-val,
+#summarycards > .stat-card.sc-accent:first-child .stat-sub,
+#summarycards > .stat-card.sc-accent:first-child .card-expand-hint {
+  color:#fff!important;
+}
