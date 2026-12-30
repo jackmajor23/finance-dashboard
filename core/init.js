@@ -135,7 +135,7 @@ window.vaultSignOut = async () => {
   try {
     const client = await getSupabaseClient();
     if (!client) return;
-    const { error } = await client.auth.signOut();
+    const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw error;
     window.vaultUser = null;
     updateSyncBadge('Signed out — saved locally');

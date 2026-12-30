@@ -177,3 +177,31 @@ test('retries transient Supabase writes and succeeds without losing the local sn
   assert.deepEqual(engine.readLocal(), local);
   assert.ok(statuses.some(status => status.includes('retrying')));
 });
+
+test('clears a stale session when its deleted Auth user violates the vault foreign key', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'preserve-after-session-expiry', amount: 99 }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  const { client } = makeClient('deleted-user');
+  let signOutOptions = null;
+  client.auth.signOut = async options => {
+    signOutOptions = options;
+    return { error: null };
+  };
+  client.from = () => ({
+    async upsert() {
+      return {
+        error: Object.assign(new Error('insert or update violates foreign key constraint "finance_vaults_user_id_fkey"'), {
+          code: '23503'
+        })
+      };
+    }
+  });
+  const statuses = [];
+  const engine = createSyncEngine({ getClient: async () => client, onStatus: value => statuses.push(value) });
+  const result = await engine.pushCloud(local, { allowUnowned: true });
+  assert.deepEqual(result, { saved: false, reason: 'stale-session' });
+  assert.deepEqual(signOutOptions, { scope: 'local' });
+  assert.deepEqual(engine.readLocal(), local);
+  assert.ok(statuses.includes('Session expired — sign in again; local data kept'));
+});

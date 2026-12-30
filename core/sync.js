@@ -198,6 +198,20 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
           data: snapshot
         }, { onConflict: 'user_id' }));
       } catch (error) {
+        // A stale session can outlive a deleted Auth user. Postgres then rejects
+        // the vault upsert with 23503 because finance_vaults.user_id references
+        // auth.users. Clear only this browser session; never touch local finance data.
+        const isDeletedAuthUser = String(error?.code || '') === '23503'
+          && /finance_vaults_user_id_fkey/.test(`${error?.message || ''} ${error?.details || ''}`);
+        if (isDeletedAuthUser) {
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch (signOutError) {
+            console.warn('Could not clear the expired local Supabase session:', signOutError);
+          }
+          onStatus('Session expired — sign in again; local data kept');
+          return { saved: false, reason: 'stale-session' };
+        }
         onStatus('Save failed — retry when connected');
         throw error;
       }
