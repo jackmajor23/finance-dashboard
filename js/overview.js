@@ -21,7 +21,8 @@ function renderOverview() {
   const totals = computeOverviewFinancials();
   const { totInv, totCur, bankBal, creditCardBal, pbBal, propertyEquity, debtTot, netWorth } = totals;
   const pl = totCur - totInv;
-  const isaTot = A.filter(a => String(a.type || '').includes('isa')).reduce((s, a) => s + Number(a.balance || 0), 0);
+  const isaTot = totals.isaBal;
+  const cashAvailable = bankBal + pbBal + isaTot;
   const forecast = computeFinancialForecast(totals);
 
   // Snapshot net worth history (once per day)
@@ -67,8 +68,8 @@ function renderOverview() {
     summaryCards.removeAttribute('aria-label');
     summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
-      <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(bankBal + pbBal)}</div>
-      <div class="stat-sub">Bank cash and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
+      <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(cashAvailable)}</div>
+      <div class="stat-sub">Bank cash, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
@@ -97,7 +98,7 @@ function renderOverview() {
       <div class="forecast-total"><span>Estimated cash at year-end</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
     </div>
     <div class="forecast-metrics">
-      <div><span>Cash available today</span><strong class="val">${fmt(bankBal + pbBal)}</strong></div>
+      <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
@@ -111,7 +112,7 @@ function renderOverview() {
       <span class="forecast-chart-toggle-arrow">⌄</span>
     </button>
     <div class="forecast-chart-wrap hidden" id="cashForecastChart">
-      ${_buildCashForecastChart(forecast, bankBal + pbBal)}
+      ${_buildCashForecastChart(forecast, cashAvailable)}
     </div>`;
 
   document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
@@ -193,6 +194,7 @@ function computeOverviewFinancials() {
   const creditCardBal = accounts.filter(a => a.type === 'credit-card').reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0);
   const pbAccountBal = accounts.filter(a => a.type === 'premium-bonds-acc').reduce((s, a) => s + Number(a.balance || 0), 0);
   const pbBal = Math.max(0, Number(S.premiumBonds?.amount || 0) - pbAccountBal);
+  const isaBal = accounts.filter(a => String(a.type || '').includes('isa')).reduce((sum, a) => sum + Number(a.balance || 0), 0);
   const propertyEquity = (S.properties || []).reduce((sum, p) => {
     const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
     const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
@@ -205,7 +207,7 @@ function computeOverviewFinancials() {
   const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + propertyEquity - creditCardBal - debtTot };
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
 }
 
 function computeFinancialForecast(totals) {
@@ -266,7 +268,7 @@ function computeFinancialForecast(totals) {
   const monthlyDebtPayments = debts.reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
     + (hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0));
   const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
-  const predictedCashAssets = totals.bankBal + totals.pbBal + Math.round(monthlySurplus * remainingMonths);
+  const predictedCashAssets = totals.bankBal + totals.pbBal + totals.isaBal + Math.round(monthlySurplus * remainingMonths);
   return {
     annualGrossIncome, monthlyIncome, monthlyRentalIncome, monthlyRentPaid, monthlyBills, monthlyDebtPayments, monthlySurplus,
     avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
@@ -342,9 +344,12 @@ function _openStatModal(type, totals) {
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type}</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
+    (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
+      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
+    });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
     rows.push({ divider: true });
-    rows.push({ label: '<strong>Total Liquid Assets</strong>', value: totals.bankBal + totals.pbBal, color: 'pos', bold: true });
+    rows.push({ label: '<strong>Total Cash Available</strong>', value: totals.bankBal + totals.pbBal + totals.isaBal, color: 'pos', bold: true });
   }
 
   else if (type === 'isa') {
@@ -362,15 +367,27 @@ function _openStatModal(type, totals) {
 
   else if (type === 'debts') {
     title = 'Debt Breakdown';
-    const sorted = [...S.debts].sort((a, b) => (b.remaining || b.total || 0) - (a.remaining || a.total || 0));
+    const mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
+    const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
     sorted.forEach(d => {
-      const amt = d.remaining || d.total || 0;
+      let amt = Math.max(0, Number(d.remaining || d.total || 0));
       const rate = d.rate ? ` · ${d.rate}% APR` : '';
       const month = d.monthly ? ` · ${fmt(d.monthly)}/mo` : '';
-      rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">${d.type || 'debt'}</span>`, value: -amt, sub: `${fmt(amt)} remaining${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
+      const isMortgage = /mortgage/i.test(String(d.type || '') + ' ' + String(d.name || ''));
+      if (isMortgage && mortgageCoveredByProperty > 0) {
+        const covered = Math.min(amt, mortgageCoveredByProperty);
+        mortgageCoveredByProperty -= covered;
+        amt -= covered;
+        if (covered > 0) rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">mortgage</span>`, value: 0, sub: `${fmt(covered)} already reflected in property equity — not counted twice`, color: 'neu' });
+      }
+      if (amt > 0) rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">${d.type || 'debt'}</span>`, value: -amt, sub: `${fmt(amt)} included in total${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
+    });
+    (S.accounts || []).filter(a => a.type === 'credit-card').forEach(a => {
+      const amount = Math.abs(Number(a.balance || 0));
+      if (amount > 0) rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
     });
     rows.push({ divider: true });
-    rows.push({ label: '<strong>Total Debt</strong>', value: -totals.debtTot, color: 'neg', bold: true, absDisplay: true });
+    rows.push({ label: '<strong>Total Debt</strong>', value: -(totals.debtTot + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
   }
 
   else if (type === 'forecast') {

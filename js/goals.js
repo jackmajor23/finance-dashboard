@@ -86,8 +86,9 @@ function applyGoalTemplate(name, target, monthly, emoji) {
   document.getElementById('gTarget').value = target;
   document.getElementById('gMonthly').value = monthly;
   document.getElementById('gEmoji').value = emoji;
-  closeModal('goalQuickAddModal');
+  // Open the destination first so the shared body-scroll lock and backdrop never drop between modals.
   openModal('goalAddFormBox');
+  closeModal('goalQuickAddModal');
 }
 
 // ── Render ─────────────────────────────────────────────

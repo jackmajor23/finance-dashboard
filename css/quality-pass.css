@@ -498,3 +498,14 @@ body.form-modal-open { overflow:hidden; }
 #page-premium-bonds .page-header .btn-secondary { order:1; }
 #page-premium-bonds .page-header .btn-primary { order:2; }
 #page-premium-bonds .pb-undo-btn { flex:0 0 auto; }
+#page-premium-bonds #pbHistorySection { padding-top:0!important; }
+#page-premium-bonds .page-header .flex-row-between > .flex-row { margin-right:0!important; }
+#page-premium-bonds #pbSummary > .stat-card { background:linear-gradient(145deg,#fff 0%,rgba(226,245,235,.96) 100%)!important;border:1px solid rgba(90,135,108,.24)!important;box-shadow:0 8px 24px rgba(26,55,38,.075)!important;border-radius:15px!important; }
+#page-premium-bonds #pbSummary > .stat-card.sc-accent { background:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;border-color:#1d6244!important;color:#fff!important; }
+#page-premium-bonds #pbSummary > .stat-card.sc-accent :is(.stat-label,.stat-val,.stat-sub) { color:#fff!important; }
+.pb-pagination { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:11px; }
+.pb-pagination > div { display:flex;align-items:center;gap:10px; }
+#page-investments .table-toolbar { border-radius:14px 14px 0 0;overflow:hidden; }
+#page-investments .table-wrap { border-radius:0 0 14px 14px;overflow:hidden; }
+#page-investments .table-toolbar + .table-wrap { border-top:0; }
+#accountsFormBox input[type="text"],#accountsFormBox input[type="number"] { autocomplete:off; }

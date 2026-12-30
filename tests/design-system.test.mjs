@@ -280,6 +280,32 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
   assert.match(bonds, /\? 'Added' : 'Withdrawn'/);
 });
 
+test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
+  assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
+  assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
+  assert.match(overviewSource, /mortgageCoveredByProperty/);
+  assert.match(overviewSource, /Total Debt.*totals\.debtTot \+ totals\.creditCardBal/s);
+});
+
+test('Premium Bonds winnings history paginates to twenty results per page', () => {
+  const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  assert.match(bonds, /const PB_WINS_PAGE_SIZE = 20/);
+  assert.match(bonds, /rowData\.slice\(\(_pbWinsPage - 1\) \* PB_WINS_PAGE_SIZE, _pbWinsPage \* PB_WINS_PAGE_SIZE\)/);
+  assert.match(bonds, /function setPBWinsPage\(page\)/);
+});
+
+test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary > \.stat-card/);
+  assert.match(qualityCss, /#page-premium-bonds #pbHistorySection \{ padding-top:0!important/);
+  assert.match(qualityCss, /#page-premium-bonds \.page-header \.flex-row-between > \.flex-row \{ margin-right:0!important/);
+  assert.match(qualityCss, /#page-investments \.table-toolbar/);
+});
+
+test('goal quick-add switches modals without dropping the shared backdrop lock', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(goals, /openModal\('goalAddFormBox'\);\s*closeModal\('goalQuickAddModal'\)/);
+});
+
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
   assert.match(htmlSource, /quality-pass\.css\?v=20261230-cash-card-cache-fix/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
