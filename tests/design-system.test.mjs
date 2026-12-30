@@ -92,6 +92,7 @@ test('salary add action opens the shared popup without legacy close-form toggle'
 
 test('shared modal close-button injection respects existing modal header controls', () => {
   assert.match(formModalSource, /\.modal-header button/);
+  assert.match(formModalSource, /overlay\.id === 'salaryAddForm'/);
 });
 
 test('money field currency markers are anchored to the input instead of percentage positioned', () => {
