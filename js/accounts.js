@@ -8,6 +8,32 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function currentAccountTaxYear(date = new Date()) { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; }
+function ensureAccountTaxYear(account) {
+  const year = currentAccountTaxYear();
+  if (!account.contributionHistory || typeof account.contributionHistory !== 'object') account.contributionHistory = {};
+  if (!account.contribTaxYear) { account.contribTaxYear = year; return false; }
+  if (account.contribTaxYear === year) return false;
+  const previous = Math.max(0, Number(account.contrib || 0));
+  if (previous) { account.contributionHistory[account.contribTaxYear] = previous; if (account.type === 'help-to-buy-isa') account.lifetimeContrib = Number(account.lifetimeContrib || 0) + previous; }
+  account.contrib = 0; account.contribTaxYear = year; return true;
+}
+function openEditAccount(index) {
+  const a = S.accounts[index]; if (!a) return; const wrap = document.getElementById('editAccountForm'); if (!wrap) return;
+  const safe = v => String(v || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  const types = [...new Set([...Object.keys(ACC_COL), 'other'])].map(t => `<option value="${t}" ${a.type === t ? 'selected' : ''}>${ISA_INFO[t]?.name || t.replace(/-/g,' ')}</option>`).join('');
+  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${safe(a.name)}"></div><div class="ff"><label>Type</label><select id="ea-type">${types}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}"></div><div class="ff"><label>Owner</label><select id="ea-person">${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''}>${n}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${Number(a.balance||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Help to Buy ISA previous contributions</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div><div class="ff"><label>Card gradient colour</label><input id="ea-colour" type="color" value="${a.cardColor || '#dcebe2'}"></div></div>`;
+  document.getElementById('editAccountModal')?.classList.remove('hidden');
+}
+function saveEditAccount() {
+  const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
+  const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
+  if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
+  if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && (contrib > 2400 || lifetime + contrib > 12000))) { toast('Check Help to Buy ISA contribution limits.'); return; }
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person:Number(document.getElementById('ea-person').value),balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,lastUpdated:new Date().toISOString()});
+  save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
+}
+
 function toggleAccountsForm(force) {
   accountsFormOpen = typeof force === 'boolean' ? force : !accountsFormOpen;
   updateAccountsFormVisibility();
@@ -133,6 +159,7 @@ function renderAccounts() {
     ownerSelect.value = currentAccountsPersonIdx;
   }
 
+  let changedTaxYear = false; S.accounts.forEach(a => { if (ensureAccountTaxYear(a)) changedTaxYear = true; }); if (changedTaxYear) save();
   // Sync premium bonds to account
   syncPremiumBondsToAccount();
 
@@ -178,10 +205,11 @@ function renderAccounts() {
           const matching = personAccounts.filter(a => a.type === key);
           const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
           const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
-          const helpToBuyLifetimeUsed = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0) : 0;
+          const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0), 0) : 0;
+          const helpToBuyLifetimeUsed = helpToBuyPriorLifetime + used;
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
           const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
-            : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyLifetimeUsed + used))
+            : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyPriorLifetime))
             : adultIsaKeys.includes(key) ? Math.min(wrapperLimit, sharedAdultRemaining + used) : wrapperLimit;
           const remaining = key === 'help-to-buy-isa' ? Math.max(0, Math.min(2400 - used, 12000 - helpToBuyLifetimeUsed))
             : limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
@@ -228,35 +256,15 @@ function renderAccounts() {
     const exceedsOverdraft = isOverdrawn && Math.abs(Number(a.balance || 0)) > overdraft;
     const balanceClass = isCreditCard || isOverdrawn ? 'neg' : Number(a.balance || 0) > 0 ? 'pos' : '';
     const lastUpdatedText = formatLastUpdated(a.lastUpdated);
-    return `<div class="acc-card" style="--account-card-color:${a.cardColor || '#e8f1eb'};" draggable="true" data-acc-index="${i}" ondragstart="dragStartAccount(event)" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)" ondragend="dragEndAccount(event)">
-      <div class="acc-top">
-        <div>
-          <div class="acc-name">${a.name}</div>
-          <div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}</div>
-        </div>
-        <div class="flex-row gap-6">
-          <label class="acc-card-color-control" title="Customize card gradient"><span class="acc-card-settings-icon" aria-hidden="true">⚙</span><input type="color" value="${a.cardColor || '#e8f1eb'}" aria-label="Change ${a.name} card gradient colour" onchange="updateAccountCardColor(${i},this.value)"></label>
-          <span class="drag-handle" title="Drag to reorder">⠿</span>
-          <button class="icon-btn del" onclick="deleteAccount(${i})">✕</button>
-        </div>
-      </div>
-      <div class="acc-bal-edit flex-row gap-8" style="cursor:pointer;" onclick="toggleEditBalance(${i})">
-        <span class="acc-bal val ${balanceClass}" style="color:${isCreditCard || isOverdrawn ? 'var(--red)' : Number(a.balance || 0) > 0 ? 'var(--green)' : 'var(--muted2)'};">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</span>
-        <span class="text-sm text-muted2">✎</span>
-      </div>
-      <div class="acc-bal-input" id="accBalInput${i}" style="display:none;gap:6px;">
-        <input type="text" id="accBalValue${i}" value="${a.balance}" placeholder="0" oninput="formatMoney(this)" style="flex:1;"/>
-        <button class="icon-btn" onclick="saveBalance(${i})" style="color:var(--green);">✓</button>
-        <button class="icon-btn" onclick="toggleEditBalance(${i})" style="color:var(--muted2);">✕</button>
-      </div>
-      <div class="text-xs" style="color:var(--muted3);margin-top:6px;margin-bottom:4px;">Last updated: <em>${lastUpdatedText}</em></div>
-      ${interestRate ? `<div class="text-xs val" style="color:var(--green);margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
-      ${overdraft > 0 ? `<div class="text-xs" style="color:${exceedsOverdraft ? 'var(--red)' : 'var(--amber)'};margin-top:4px;"><em>Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</em></div>` : ''}
-      ${isCreditCard && maxCreditLimit > 0 ? `<div class="text-xs" style="color:var(--muted2);margin-top:4px;">Credit limit: <span class="val">${fmt(maxCreditLimit)}</span> · <span class="val">${fmt(Math.max(0, maxCreditLimit - Math.abs(a.balance || 0)))}</span> available</div>` : ''}
-      ${info ? `<div class="text-sm text-muted" style="margin-top:2px;">Contributed: <span class="val">${fmt(contrib)}</span></div>
-        <div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;background:${col};"></div></div>
-        <div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(limit - contrib)}</span> left of <span class="val">${fmt(limit)}</span></span></div>`
-        : `<div class="text-sm text-muted" style="margin-top:2px;">${isCreditCard ? 'Outstanding balance' : (a.type.includes('pension') ? 'Pension pot' : 'Account balance')}</div>`}
+    return `<div class="acc-card premium-account-card" style="--account-card-color:${a.cardColor || '#dcebe2'};" data-acc-index="${i}">
+      <div class="acc-top"><div><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}</div></div><button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button></div>
+      <div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div>
+      <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
+      ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
+      ${overdraft > 0 ? `<div class="text-xs" style="margin-top:4px;">Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</div>` : ''}
+      ${isCreditCard && maxCreditLimit > 0 ? `<div class="text-xs" style="margin-top:4px;">Credit limit: <span class="val">${fmt(maxCreditLimit)}</span> · <span class="val">${fmt(Math.max(0, maxCreditLimit - Math.abs(a.balance || 0)))}</span> available</div>` : ''}
+      ${info ? `<div class="text-sm text-muted" style="margin-top:8px;">Contributed this tax year: <span class="val">${fmt(contrib)}</span></div><div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;"></div></div><div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(Math.max(0,limit - contrib))}</span> left of <span class="val">${fmt(limit)}</span></span></div>` : `<div class="text-sm text-muted" style="margin-top:8px;">${isCreditCard ? 'Outstanding balance' : 'Account balance'}</div>`}
+      <button type="button" class="account-remove-link" onclick="deleteAccount(${i})">Remove account</button>
     </div>`;
   }).join('');
 }
@@ -359,7 +367,7 @@ function addAccount() {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }
-  S.accounts.push({ name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
+  S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
   save(); toast(`Added ${name}`);
   ['accName', 'accProvider', 'accBalance', 'accContrib', 'accLifetimeContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
   const colourInput = document.getElementById('accCardColor'); if (colourInput) colourInput.value = '#e8f1eb';

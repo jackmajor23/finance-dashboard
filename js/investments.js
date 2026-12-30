@@ -435,6 +435,11 @@ function setSortCol(tab, col) {
 }
 
 // ─── Holdings rendering — All tab ────────────────────────────────
+function holdingAccountLabel(holding) {
+  const names = (holding.linkedAccountIds || []).map(id => S.accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean);
+  return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
+}
+
 function renderInvestments() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'all');
   const q = (document.getElementById('investmentsSearch') || {}).value || '';
@@ -457,7 +462,7 @@ function renderInvestments() {
     const plDisp = toDisplayCcy(pl);
     return `<tr>
       <td>
-        <span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}
+        <span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}
         ${h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${h.id}')">▸ thesis</button><div class="thesis-panel" id="th-${h.id}">${escHtml(h.thesis)}</div></div>` : ''}
       </td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
@@ -500,7 +505,7 @@ function renderStocksHoldings() {
     const liveTag = live ? `<span class="live-tag">live</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td>${h.wrapper ? `<span class="pill p-isa">${h.wrapper}</span>` : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
@@ -540,7 +545,7 @@ function renderCryptoHoldings() {
     const liveTag = live ? `<span class="live-tag">live</span>` : '';
     const liveUnit = live ? `<span class="live-tag">$${live.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>` : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toLocaleString() : '—'}</td>
       <td class="val">${liveUnit || '—'}</td>
@@ -573,7 +578,7 @@ function renderOtherHoldings() {
     const ret = pct(h.current, h.invested);
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="alt-asset-chip">${category}</span></td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${fmt(h.invested)}</td>
@@ -610,7 +615,7 @@ function renderClosed() {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}</td>
+      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
@@ -784,6 +789,12 @@ function _addTx({ txtype, date, desc, amount, pnl, notes }) {
   if (S.transactions.length > 200) S.transactions.length = 200;
 }
 
+function openAddHoldingModal() {
+  const options = document.getElementById('qhAccountOptions');
+  if (options) options.innerHTML = S.accounts.length ? S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
+  openModal('addHoldingModal');
+}
+
 function quickAddHoldingFromModal() {
   const name = (document.getElementById('qhName')?.value || '').trim();
   const ticker = (document.getElementById('qhTicker')?.value || '').trim().toUpperCase();
@@ -794,12 +805,15 @@ function quickAddHoldingFromModal() {
   if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Please complete the highlighted fields.'); return; }
   if (isNaN(invested) || invested < 0) { window.setFormFieldError?.('qhInvested', 'Enter a valid invested amount.'); toast('Please complete the highlighted fields.'); return; }
   if (isNaN(current) || current < 0) { window.setFormFieldError?.('qhCurrent', 'Enter a valid current value.'); toast('Please complete the highlighted fields.'); return; }
-  S.holdings.push({ id: Date.now(), name, ticker, type, invested, current, buyDate, notes: '', thesis: '' });
-  _addTx({ txtype: 'buy', date: buyDate || new Date().toISOString().slice(0, 10), desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: '' });
+  const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
+  const holding = { id: Date.now(), name, ticker, type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '' };
+  if (!Array.isArray(S.holdings)) S.holdings = [];
+  S.holdings.push(holding);
+  _addTx({ txtype: 'buy', date: buyDate || new Date().toISOString().slice(0, 10), desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountIds.length ? 'Linked account IDs: ' + linkedAccountIds.join(', ') : '' });
   save(); closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate'].forEach(id => { const input = document.getElementById(id); if (input) input.value = ''; });
   renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOtherHoldings();
-  renderInvestmentStats(); renderPortfolioSnapshot(); renderOverview();
+  renderInvestmentStats(); renderPortfolioSnapshot(); renderOverview(); renderOverviewCharts(); renderHeatmap();
   toast('Added ' + name);
 }
 function addHolding() {
@@ -897,6 +911,7 @@ function openEditHolding(id) {
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
     </div>
     <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${h.notes || ''}</textarea></div>
+    <div class="ff full-col"><label>Linked accounts</label><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></div>
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${h.thesis || ''}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -917,6 +932,7 @@ function saveEditHolding() {
   h.wrapper = document.getElementById('em-wrapper')?.value || h.wrapper;
   h.notes = document.getElementById('em-notes').value;
   h.thesis = (document.getElementById('em-thesis') || {}).value || '';
+  h.linkedAccountIds = [...document.querySelectorAll('#em-account-options input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); toast('Saved');
 }
 

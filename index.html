@@ -249,6 +249,7 @@
         </div>
         <div class="section-label">Your accounts</div>
         <div class="accounts-grid" id="accountsGrid"></div>
+        <div class="modal-overlay hidden" id="editAccountModal"><div class="modal" style="max-width:760px;"><div class="modal-header"><h3>Edit account details</h3><button type="button" class="icon-btn" onclick="document.getElementById('editAccountModal').classList.add('hidden')" aria-label="Close">✕</button></div><div class="modal-body" id="editAccountForm"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('editAccountModal').classList.add('hidden')">Cancel</button><button type="button" class="btn btn-primary" onclick="saveEditAccount()">Save changes</button></div></div></div>
         <details class="mobile-section-dropdown accounts-isa-dropdown" open>
           <summary>ISA allowance tracker</summary>
           <div class="mobile-section-dropdown-body">
@@ -339,6 +340,7 @@
                 <tbody id="pbWinsBody"></tbody>
               </table>
             </div>
+            <div id="pbWinsPagination"></div>
         </section>
 
       </div><!-- /page-premium-bonds -->
@@ -360,7 +362,7 @@
             <h2>Investments</h2>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="openModal('addHoldingModal')">＋ Add holding</button>
+            <button class="btn btn-primary" onclick="openAddHoldingModal()">＋ Add holding</button>
           </div>
         </div>
 
@@ -867,6 +869,7 @@
               <label>Buy date</label>
               <input type="date" id="qhBuyDate" />
             </div>
+            <div class="ff full-col"><label>Linked account(s)</label><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Select one or more accounts or leave blank if this holding is not linked to an account.</p></div>
           </div>
           <div class="modal-actions">
             <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>

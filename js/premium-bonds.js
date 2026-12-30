@@ -434,9 +434,6 @@ function _renderPBWins(){
   const pageCount = Math.max(1, Math.ceil(rowData.length / PB_WINS_PAGE_SIZE));
   _pbWinsPage = Math.min(_pbWinsPage, pageCount);
   const pageRows = rowData.slice((_pbWinsPage - 1) * PB_WINS_PAGE_SIZE, _pbWinsPage * PB_WINS_PAGE_SIZE);
-  if (filterBar) {
-    filterBar.insertAdjacentHTML('beforeend', `<div class="pb-pagination" aria-label="Winnings history pages"><span>Showing ${(_pbWinsPage - 1) * PB_WINS_PAGE_SIZE + 1}–${Math.min(_pbWinsPage * PB_WINS_PAGE_SIZE, rowData.length)} of ${rowData.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage - 1})" ${_pbWinsPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${_pbWinsPage} of ${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage + 1})" ${_pbWinsPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>`);
-  }
   tb.innerHTML = pageRows.map(({ w, origIdx, running }) => {
     const addedToBonds = w.autoAdded;
     const prizeDate = _getPBWinMonth(w);
@@ -459,6 +456,8 @@ function _renderPBWins(){
       <td><button class="icon-btn del" onclick="deletePBWin(${origIdx})">✕</button></td>
     </tr>`;
   }).join('');
+  const pagination = document.getElementById('pbWinsPagination');
+  if (pagination) pagination.innerHTML = rowData.length > PB_WINS_PAGE_SIZE ? `<div class="pb-pagination" aria-label="Winnings history pages"><span>Showing ${(_pbWinsPage - 1) * PB_WINS_PAGE_SIZE + 1}–${Math.min(_pbWinsPage * PB_WINS_PAGE_SIZE, rowData.length)} of ${rowData.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage - 1})" ${_pbWinsPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${_pbWinsPage} of ${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setPBWinsPage(${_pbWinsPage + 1})" ${_pbWinsPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>` : '';
 }
 
 // ── Delete / undo wins ────────────────────────────
