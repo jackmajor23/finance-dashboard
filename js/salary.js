@@ -510,7 +510,6 @@ function addSalary(keepOpen = false) {
   const notes = document.getElementById('salNotes').value;
   const perks = [...selectedPerks];
   const otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('salOtherPerk')?.value || '').trim() : '';
-  const perksNotes = (document.getElementById('salPerksNotes')?.value || '').trim();
   const payDay = document.getElementById('salPayDay').value;
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
   if (!employer) { window.setFormFieldError?.('salEmployer', 'Enter an employer or organisation.'); toast('Please complete the highlighted salary fields.'); return; }
@@ -518,7 +517,7 @@ function addSalary(keepOpen = false) {
   if (!startDate) { window.setFormFieldError?.('salStartDate', 'Choose when this role or salary takes effect.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!ongoing && !endDate) { window.setFormFieldError?.('salEndDate', 'Enter an end date or mark this role as ongoing.'); toast('Please complete the highlighted salary fields.'); return; }
   if (payDay === 'custom' && !payDayCustom) { window.setFormFieldError?.('salPayDayCustom', 'Enter a day between 1 and 31.'); toast('Check the highlighted pay day field.'); return; }
-  S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
+  S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, payDay, payDayCustom });
   selectedPerks = [];
   renderPerksSelector();
   document.getElementById('salEmployer').value = '';
@@ -530,8 +529,6 @@ function addSalary(keepOpen = false) {
   document.getElementById('salEndDate').value = '';
   document.getElementById('salOngoing').checked = true;
   document.getElementById('salNotes').value = '';
-  const perksNotesEl = document.getElementById('salPerksNotes');
-  if (perksNotesEl) perksNotesEl.value = '';
   document.getElementById('salPayDay').value = '';
   document.getElementById('salPayDayCustom').value = '';
   toggleSalaryOngoing('add');
@@ -608,6 +605,17 @@ function openEditSalary(i) {
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
     <div class="ff"><label>Employer pension (%)</label><input type="number" id="es-employer-pension" value="${sal.employerPension || ''}"/></div>
+    <div class="ff">
+      <label>Pay day</label>
+      <select id="es-payDay" onchange="toggleSalaryPayDayCustom('edit')">
+        <option value="">Select pay day...</option>
+        ${PAY_DAY_OPTIONS.map(opt => `<option value="${opt.value}" ${sal.payDay === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="ff${sal.payDay === 'custom' ? '' : ' hidden'}" id="esPayDayCustomWrap">
+      <label>Day of month (1–31)</label>
+      <input type="number" id="esPayDayCustom" min="1" max="31" value="${sal.payDayCustom || ''}" placeholder="e.g. 28" />
+    </div>
     <div class="ff"><label>Start date</label><input type="date" id="es-start" value="${sal.startDate || ''}"/></div>
     <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
       <label class="cb-row"><input type="checkbox" id="es-ongoing" ${ongoing ? 'checked' : ''} onchange="toggleSalaryOngoing('edit')"> Ongoing (no end date)</label>
@@ -621,18 +629,6 @@ function openEditSalary(i) {
     <div class="ff full-col">
       <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
       <div id="esPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div></details>
-    </div>
-    <div class="ff full-col"><label>Perks notes</label><input type="text" id="es-perks-notes" value="${escSalaryAttr(sal.perksNotes || '')}" placeholder="e.g. negotiated at annual review" /></div>
-    <div class="ff">
-      <label>Pay day</label>
-      <select id="es-payDay" onchange="toggleSalaryPayDayCustom('edit')">
-        <option value="">Select pay day...</option>
-        ${PAY_DAY_OPTIONS.map(opt => `<option value="${opt.value}" ${sal.payDay === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
-      </select>
-    </div>
-    <div class="ff${sal.payDay === 'custom' ? '' : ' hidden'}" id="esPayDayCustomWrap">
-      <label>Day of month (1–31)</label>
-      <input type="number" id="esPayDayCustom" min="1" max="31" value="${sal.payDayCustom || ''}" placeholder="e.g. 28" />
     </div>
     <div class="ff full-col"><label>Notes</label><textarea id="es-notes">${sal.notes || ''}</textarea></div>`;
 
@@ -672,7 +668,6 @@ function saveEditSalary() {
   sal.notes = document.getElementById('es-notes').value;
   sal.perks = [...selectedPerks];
   sal.otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '';
-  sal.perksNotes = document.getElementById('es-perks-notes')?.value || '';
   sal.payDay = document.getElementById('es-payDay').value;
   sal.payDayCustom = sal.payDay === 'custom' ? readSalaryPayDayCustom('edit') : null;
   if (sal.payDay === 'custom' && !sal.payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
