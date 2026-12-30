@@ -131,11 +131,14 @@ function renderAccounts() {
   // Sync premium bonds to account
   syncPremiumBondsToAccount();
 
-  // ISA tracker
+  // ISA tracker: show only wrapper types held by the selected person.
   const el = document.getElementById('isaTracker');
-  el.innerHTML = Object.keys(ISA_INFO).map(key => {
+  const householdView = currentAccountsPersonIdx >= S.settings.personNames.length;
+  const relevantAccounts = S.accounts.filter(a => householdView || Number(a.person || 0) === currentAccountsPersonIdx);
+  const relevantIsaTypes = [...new Set(relevantAccounts.filter(a => isIsaType(a.type)).map(a => a.type))];
+  if (el) el.innerHTML = relevantIsaTypes.map(key => {
     const info = ISA_INFO[key];
-    const matching = S.accounts.filter(a => a.type === key);
+    const matching = relevantAccounts.filter(a => a.type === key);
     const used = Math.min(matching.reduce((s, a) => s + (a.contrib || 0), 0), info.limit);
     const p = Math.min((used / info.limit) * 100, 100);
     return `<div class="isa-card">
@@ -148,7 +151,7 @@ function renderAccounts() {
         <span class="text-muted"><span class="val">${fmt(info.limit - used)}</span> of <span class="val">${fmt(info.limit)}</span> left</span>
       </div>
     </div>`;
-  }).join('');
+  }).join('') || '<div class="text-muted" style="padding:12px 0;font-size:12px;">No ISA wrappers recorded for this person yet. Add an ISA account to see its allowance tracker.</div>';
 
   // Accounts grid with drag-and-drop reordering
   const grid = document.getElementById('accountsGrid');
