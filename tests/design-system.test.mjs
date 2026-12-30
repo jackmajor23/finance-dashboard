@@ -611,3 +611,30 @@ test('initialisation uses the current Premium Bonds month input safely', () => {
   assert.doesNotMatch(initSource, /getElementById\('pbWinMonth'\)|getElementById\('pbWinYear'\)/);
   assert.match(pageSource, /js\/init\.js\?v=20261230-pb-month-input-1/);
 });
+
+
+test('UK student loan debt records use salary-linked repayments, current plan thresholds and a write-off date', () => {
+  const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+  const constants = readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8');
+  assert.match(constants, /plan1: \{ threshold: 26900, rate: 9, interestRate: 4\.1/);
+  assert.match(constants, /plan2: \{ threshold: 29385, rate: 9, interestRate: 4\.1, interestRateMax: 6/);
+  assert.match(constants, /postgrad: \{ threshold: 21000, rate: 6, interestRate: 6/);
+  assert.match(debts, /function getStudentLoanMonthlyEstimate/);
+  assert.match(debts, /studentLoanRateOverride/);
+  assert.match(debts, /writeoffDate/);
+  assert.match(debts, /d\.type === 'Student' \? getStudentLoanMonthlyEstimate/);
+  assert.match(htmlSource, /id="dWriteoffDate"/);
+  assert.match(htmlSource, /id="dMonthlyWrap"/);
+  assert.match(htmlSource, /id="dPaymentTypeWrap"/);
+});
+
+test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
+  assert.match(overviewSource, /const personLoans = \(S\.debts \|\| \[\]\)\.filter\(debt => debt\.type === 'Student'/);
+  assert.match(overviewSource, /personLoans\.map\(debt => debt\.studentLoanPlan\)/);
+  assert.match(overviewSource, /plans\.reduce/);
+  assert.match(debtsSourceForStudentLoanTest(), /d\.monthly = 0/);
+});
+
+function debtsSourceForStudentLoanTest() {
+  return readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+}
