@@ -248,12 +248,15 @@ function computeFinancialForecast(totals) {
   });
 
   const studentLoanRepayments = [...activeByPerson.entries()].reduce((sum, [personIdx, sal]) => {
-    const linkedDebt = (S.debts || []).find(debt => debt.type === 'Student' && (debt.person || 0) === personIdx);
-    const plan = sal.studentLoan && sal.studentLoan !== 'none' ? sal.studentLoan : linkedDebt?.studentLoanPlan;
-    const rules = plan && typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
-    if (!rules) return sum;
+    const personLoans = (S.debts || []).filter(debt => debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx);
+    const plans = personLoans.length
+      ? [...new Set(personLoans.map(debt => debt.studentLoanPlan).filter(Boolean))]
+      : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
     const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
-    return sum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100;
+    return sum + plans.reduce((personSum, plan) => {
+      const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
+      return rules ? personSum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : personSum;
+    }, 0);
   }, 0);
   const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
   const recurringBills = (S.bills || []).reduce((sum, bill) => {
