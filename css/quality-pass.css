@@ -312,3 +312,6 @@ body.form-modal-open { overflow:hidden; }
 
 #page-properties #propertiesContent > .sal-breakdown-grid { display:none!important; }
 #page-properties #propertiesContent .property-empty-actions { display:none!important; }
+
+#page-properties .property-value-history { margin:0 0 16px;padding:13px 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
+#page-properties .property-value-history-chart { position:relative;height:165px;max-width:100%; }
