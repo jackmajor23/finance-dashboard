@@ -191,7 +191,6 @@ function renderProperties() {
   else renderPersonProperties(el, currentPropPersonIdx);
   const isHouseholdView = showHousehold && currentPropPersonIdx === S.settings.personNames.length;
   const visiblePerson = isHouseholdView ? null : currentPropPersonIdx;
-  const visibleProps = (S.properties || []).filter(prop => visiblePerson === null || Number(prop.person || 0) === visiblePerson);
   const visibleRentals = (S.rentedProperties || []).map((rental, index) => ({ ...rental, _globalIndex: index })).filter(rent => visiblePerson === null || Number(rent.person || 0) === visiblePerson);
   if (addRentedPropertyFormOpen && !document.getElementById('addRentedPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddRentedPropertyForm());
   if (addPropertyFormOpen && !document.getElementById('addPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddPropertyFormHTML(visiblePerson === null ? 0 : visiblePerson));
@@ -1627,7 +1626,7 @@ function renderHouseholdProperties(el) {
   });
 
   if (!sortedProps.length) {
-    const hasRentedHome = (S.rentedProperties || []).some(rent => true);
+    const hasRentedHome = (S.rentedProperties || []).length > 0;
     el.innerHTML = hasRentedHome
       ? '<div class="section-label" style="margin-bottom:12px;">Rented homes</div>'
       : '<div class="empty"><div class="ei">🏠</div><p>No property details added yet.</p><p>Use Add property or Add rent above to get started.</p></div>';
