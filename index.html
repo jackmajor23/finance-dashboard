@@ -235,7 +235,8 @@
             <div class="ff money-field" id="accContribField"><label>Contributed this tax year</label><input type="text"
                 id="accContrib" autocomplete="off" data-lpignore="true" placeholder="0" oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff money-field" id="accLifetimeContribField" style="display:none;"><label>Help to Buy ISA contributions before this tax year</label><input type="text" id="accLifetimeContrib" autocomplete="off" placeholder="0" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff" id="accCardColorField"><label>Card background colour</label><input type="color" id="accCardColor" value="#e8f1eb" aria-label="Account card background colour" /></div>
+            <div class="ff" id="accCardColorField"><label>Gradient colour 1</label><input type="color" id="accCardColor" value="#e8f1eb" aria-label="First account card gradient colour" /></div>
+            <div class="ff" id="accCardColor2Field"><label>Gradient colour 2</label><input type="color" id="accCardColor2" value="#b9d7c5" aria-label="Second account card gradient colour" /></div>
             <div class="ff money-field" id="accOverdraftField" style="display:none;"><label>Overdraft
                 limit</label><input type="text" id="accOverdraft" autocomplete="off" placeholder="0" oninput="formatMoney(this)" /><span
                 class="currency">£</span></div>
@@ -249,7 +250,7 @@
         </div>
         <div class="section-label">Your accounts</div>
         <div class="accounts-grid" id="accountsGrid"></div>
-        <div class="modal-overlay hidden" id="editAccountModal"><div class="modal" style="max-width:760px;"><div class="modal-header"><h3>Edit account details</h3><button type="button" class="icon-btn" onclick="document.getElementById('editAccountModal').classList.add('hidden')" aria-label="Close">✕</button></div><div class="modal-body" id="editAccountForm"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('editAccountModal').classList.add('hidden')">Cancel</button><button type="button" class="btn btn-primary" onclick="saveEditAccount()">Save changes</button></div></div></div>
+        <div class="modal-overlay hidden" id="editAccountModal"><div class="modal account-edit-modal" style="max-width:760px;"><div class="modal-header"><h3>Edit account details</h3><button type="button" class="icon-btn" onclick="document.getElementById('editAccountModal').classList.add('hidden')" aria-label="Close">✕</button></div><div class="modal-body" id="editAccountForm"></div><div class="modal-actions account-edit-actions"><button type="button" class="btn btn-danger" id="editAccountRemove" onclick="deleteAccount(Number(this.dataset.accountIndex))">Remove account</button><div class="account-edit-actions-right"><button type="button" class="btn btn-secondary" onclick="document.getElementById('editAccountModal').classList.add('hidden')">Cancel</button><button type="button" class="btn btn-primary" id="editAccountSave" onclick="saveEditAccount()">Save changes</button></div></div></div></div>
         <details class="mobile-section-dropdown accounts-isa-dropdown" open>
           <summary>ISA allowance tracker</summary>
           <div class="mobile-section-dropdown-body">
