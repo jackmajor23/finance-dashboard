@@ -864,3 +864,45 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
   border-radius:12px;box-shadow:0 12px 32px rgba(20,42,29,.12);
 }
 .goals-header-actions .btn-primary { white-space:nowrap; }
+
+
+/* Follow-up usability and responsive polish */
+#page-bills .bills-ticker-wrapper { background:transparent !important; border:0 !important; box-shadow:none !important; }
+#page-bills .bills-ticker-wrapper .bills-ticker-header { background:transparent !important; }
+#page-bills .bills-header-actions { position:relative; z-index:30; }
+#page-bills .bills-quick-add-dropdown { position:relative; z-index:31; background:transparent; }
+#page-bills .bills-quick-add-dropdown > summary { display:flex; align-items:center; justify-content:center; min-height:40px; gap:8px; }
+#page-bills .bills-quick-add-dropdown > summary::after { display:inline-flex; align-items:center; justify-content:center; height:18px; line-height:1; transform:translateY(0); }
+#page-bills .bills-quick-add-body { position:absolute; top:calc(100% + 8px); left:0; min-width:230px; max-width:min(340px, calc(100vw - 32px)); padding:10px; background:var(--surface,#fff); border:1px solid var(--border2); border-radius:12px; box-shadow:0 16px 42px rgba(20,30,25,.16); z-index:100; }
+#page-bills .bills-quick-add-dropdown[open] { z-index:100; }
+#page-bills .bills-stats-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+#page-bills .bill-card-v2 { border:1px solid var(--border) !important; border-left:1px solid var(--border) !important; background:var(--surface) !important; box-shadow:0 3px 14px rgba(20,35,28,.045); }
+#page-bills .bill-card-v2.due-soon,#page-bills .bill-card-v2.overdue,#page-bills .bill-card-v2.auto-pay,#page-bills .bill-card-v2.manual-pay { border-color:var(--border) !important; border-left-color:var(--border) !important; }
+#page-bills .bill-card-v2.is-paid { opacity:.72; background:var(--surface2) !important; }
+.bill-mark-paid-btn { display:inline-flex; align-items:center; justify-content:center; margin-top:10px; min-height:34px; padding:6px 11px; border:1px solid var(--border2); border-radius:9px; background:var(--surface2); color:var(--text); font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
+.bill-mark-paid-btn:hover { background:var(--surface); border-color:var(--accent); }
+#page-bills .form-disclosure > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface2); cursor:pointer; }
+#page-bills .form-disclosure > summary::marker { color:var(--muted); }
+#page-accounts .account-add-btn { min-height:40px; }
+#page-premium-bonds .page-header .flex-row-between { padding-right:56px; align-items:center; }
+#page-premium-bonds .page-header .flex-row.gap-8 { align-items:center; }
+#page-premium-bonds #pbHoldingFormBox > h3,#page-premium-bonds #pbWinFormBox > h3 { display:none; }
+#page-investments .page-header { align-items:center !important; }
+.password-input-wrap { position:relative; display:flex; align-items:center; }
+.password-input-wrap input { padding-right:70px; width:100%; }
+.password-visibility-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--muted2); font:inherit; font-size:12px; font-weight:650; cursor:pointer; padding:6px 8px; }
+.ff input[aria-invalid="true"],.ff select[aria-invalid="true"],.ff textarea[aria-invalid="true"],.ff.is-invalid input,.ff.is-invalid select,.ff.is-invalid textarea { border-color:#d64545 !important; box-shadow:0 0 0 2px rgba(214,69,69,.10) !important; }
+.ff .field-error { display:block; color:#c73535; font-size:11px; margin-top:4px; }
+.summary-grid .stat-card,.pb-summary .stat-card,#page-bills .stat-card,#page-debts .stat-card,#page-salary .sal-card { background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(238,245,241,.92)); border:1px solid rgba(120,155,135,.22); box-shadow:0 7px 22px rgba(30,55,42,.065); }
+.summary-grid .stat-card.sc-accent { background:linear-gradient(145deg,#fff,rgba(226,238,255,.94)); }
+.summary-grid .stat-card.sc-green { background:linear-gradient(145deg,#fff,rgba(226,245,235,.95)); }
+.summary-grid .stat-card.sc-blue { background:linear-gradient(145deg,#fff,rgba(229,240,250,.96)); }
+.summary-grid .stat-card.sc-red { background:linear-gradient(145deg,#fff,rgba(250,232,232,.94)); }
+.summary-grid .stat-card.sc-amber { background:linear-gradient(145deg,#fff,rgba(250,242,224,.96)); }
+@media (max-width:700px) {
+  #page-bills .bills-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px; }
+  #page-bills .bills-stats-grid .stat-card { min-width:0; padding:12px; }
+  #page-bills .bills-stats-grid .stat-val { font-size:clamp(17px,5vw,23px); }
+  #page-premium-bonds .page-header .flex-row-between { padding-right:48px; align-items:flex-start; }
+  #page-premium-bonds .page-header .flex-row.gap-8 { justify-content:flex-start; }
+}
