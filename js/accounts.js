@@ -163,7 +163,7 @@ function renderAccounts() {
     return `
       <section class="isa-person-group">
         ${householdView ? `<h4>${S.settings.personNames[index]}</h4>` : ''}
-        ${age === null || ukResident !== true ? '<p class="isa-profile-hint">Set this person’s date of birth and confirm UK tax residency in Settings → Manage people to personalise eligible ISA types. Existing ISA accounts remain visible until then.</p>' : ''}
+        ${age === null ? '<p class="isa-profile-hint">Add this person’s date of birth and confirm UK tax residency in Settings → Manage people to personalise eligible ISA types. Existing ISA accounts remain visible until then.</p>' : ukResident !== true ? '<p class="isa-profile-hint">This profile is not marked as UK tax resident, so only existing ISA wrappers are shown.</p>' : ''}
         ${types.length ? types.map(key => {
           const info = ISA_INFO[key];
           const matching = personAccounts.filter(a => a.type === key);
