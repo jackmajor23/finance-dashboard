@@ -980,9 +980,6 @@ body.hidden-vals [data-sensitive="true"] {
   box-shadow: 0 0 0 3px rgba(3, 70, 148, .1);
 }
 
-#page-investments:has(#invtab-all.active) .portfolio-snapshot {
-  display: none;
-}
 
 .allowance-gauge {
   height: 6px;
