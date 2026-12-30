@@ -66,17 +66,17 @@ function renderOverview() {
     summaryCards.setAttribute('aria-busy', 'false');
     summaryCards.removeAttribute('aria-label');
     summaryCards.innerHTML = `
-    <div class="stat-card sc-accent clickable-card" data-modal="networth" role="button" tabindex="0">
-      <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
-      <div class="stat-sub val">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View breakdown ↗</div>
+    <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
+      <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(bankBal + pbBal)}</div>
+      <div class="stat-sub">Bank cash and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
-      <div class="stat-sub">After regular bills and debt payments</div><div class="card-expand-hint">View assumptions ↗</div>
+      <div class="stat-sub">After regular bills and debt payments</div><div class="card-expand-hint">View cash-flow assumptions ↗</div>
     </div>
-    <div class="stat-card sc-blue clickable-card" data-modal="liquid" role="button" tabindex="0">
-      <div class="stat-label">Liquid assets</div><div class="stat-val val">${fmt(bankBal + pbBal)}</div>
-      <div class="stat-sub">Cash and Premium Bonds</div><div class="card-expand-hint">View details ↗</div>
+    <div class="stat-card sc-blue clickable-card" data-modal="networth" role="button" tabindex="0">
+      <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
+      <div class="stat-sub">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
     </div>
     <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
       <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
@@ -93,10 +93,11 @@ function renderOverview() {
   }
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
-      <div><span class="eyebrow">PLANNING OUTLOOK</span><h3>Calendar year-end projection</h3><p>Based on recorded salary, recurring bills and debt repayments.</p></div>
-      <div class="forecast-total"><span>Projected net worth</span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
+      <div><span class="eyebrow">CASH-FLOW OUTLOOK</span><h3>How much cash could be available?</h3><p>Starting cash plus estimated monthly surplus through year-end.</p></div>
+      <div class="forecast-total"><span>Estimated cash at year-end</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
     </div>
     <div class="forecast-metrics">
+      <div><span>Cash available today</span><strong class="val">${fmt(bankBal + pbBal)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Recurring bills / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>

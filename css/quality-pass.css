@@ -111,3 +111,36 @@ body.form-modal-open { overflow:hidden; }
 }
 .events-empty-state strong { display:block;color:#52645a;font-size:12px;font-weight:700; }
 .events-empty-state small { display:block;margin-top:3px;color:#89968d;font-size:11px; }
+
+/* Employer-based salary editor: keep each role / pay revision as a selectable row. */
+.salary-employer-history { padding:13px;border:1px solid #dfe9e1;border-radius:13px;background:#f8fbf8; }
+.salary-employer-history-head { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px; }
+.salary-employer-history-head strong { display:block;color:#294333;font-size:12px; }
+.salary-employer-history-head small { display:block;margin-top:3px;color:#839087;font-size:10px; }
+.salary-employer-rows { display:grid;gap:6px; }
+.salary-employer-row { width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:12px;padding:10px 11px;text-align:left;border:1px solid #e1e9e2;border-radius:10px;background:#fff;color:#45564b;cursor:pointer; }
+.salary-employer-row:hover,.salary-employer-row.is-current { border-color:#8db99a;background:#eff7f0; }
+.salary-employer-row strong { display:block;font-size:11px;color:#304737; }
+.salary-employer-row small { display:block;margin-top:3px;color:#829087;font-size:10px; }
+.salary-employer-row b { font-size:11px;white-space:nowrap; }
+@media(max-width:560px) { .salary-employer-history-head { align-items:flex-start;flex-direction:column; }.salary-employer-row { grid-template-columns:minmax(0,1fr) auto 10px;gap:7px; } }
+
+/* Consistent page actions: undo sits before the primary action; all controls share a centre line. */
+.page-header .undo-btn,.bills-header-actions .undo-btn,.goals-header-actions .undo-btn { order:-1; }
+.page-header .flex-row-between > .flex-row,
+.page-header .page-header-actions,.bills-header-actions,.goals-header-actions { align-items:center; }
+.page-header .flex-row-between > .flex-row .btn,
+.page-header .flex-row-between > .flex-row .icon-btn { align-self:center; }
+#page-bills .page-header { position:relative;z-index:80;overflow:visible; }
+#page-bills .bills-page-header { position:relative;z-index:81;overflow:visible; }
+#page-bills .bills-header-actions { position:relative;z-index:82;align-items:center;gap:9px; }
+#page-bills .bills-quick-add-dropdown { position:relative;z-index:83;align-self:center; }
+#page-bills .bills-quick-add-dropdown > summary { min-height:40px;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1; }
+#page-bills .bills-quick-add-dropdown > summary::after { display:inline-flex;align-items:center;justify-content:center;height:20px;line-height:1;transform:translateY(-1px); }
+#page-bills .bills-quick-add-dropdown[open] { z-index:1000; }
+#page-bills .bills-quick-add-body { position:fixed;z-index:1001;right:auto;left:12px;top:100px;width:min(360px,calc(100vw - 24px));max-height:min(65vh,520px);overflow:auto;background:#fff;border:1px solid #dbe6dd;border-radius:13px;box-shadow:0 18px 48px rgba(20,35,28,.2);padding:13px; }
+#page-bills .bills-header-actions .btn-primary { min-height:40px;display:inline-flex;align-items:center;justify-content:center; }
+#page-bills .bills-header-actions .undo-btn { align-self:center; }
+#page-bills .bills-quick-add-body #billTemplates { display:flex;flex-wrap:wrap;gap:8px; }
+#page-bills .bills-quick-add-body button { white-space:normal; }
+@media(max-width:760px) { #page-bills .bills-quick-add-body { max-height:70vh; } }

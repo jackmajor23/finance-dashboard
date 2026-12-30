@@ -1042,6 +1042,7 @@
         <div id="salaryContent"></div>
         <div class="modal-overlay hidden" id="salaryAddForm" role="dialog" aria-modal="true" aria-labelledby="salaryAddTitle">
           <div class="modal salary-add-modal">
+          <button type="button" class="modal-close-btn" aria-label="Close salary form" onclick="closeSalaryAddForm()">×</button>
           <h3 id="salaryAddTitle">Add salary</h3>
           <div class="form-grid wide">
             <div class="ff"><label>Person</label>
@@ -1086,7 +1087,7 @@
                 placeholder="e.g. includes car allowance…"></textarea></div>
           </div>
           <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" onclick="toggleSalaryAddForm()">Cancel</button>
+            <button type="button" class="btn btn-secondary" onclick="closeSalaryAddForm()">Cancel</button>
             <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another role / salary change</button>
             <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
           </div>
@@ -1506,6 +1507,7 @@
   <!-- Edit salary modal -->
   <div class="modal-overlay hidden" id="editSalaryModal">
     <div class="modal">
+      <button type="button" class="modal-close-btn" aria-label="Close salary editor" onclick="closeEditSalaryModal()">×</button>
       <h3>Edit salary</h3>
       <div class="form-grid" id="editSalaryGrid"></div>
       <div class="modal-actions">

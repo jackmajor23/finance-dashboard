@@ -563,6 +563,37 @@ function undoLastSalaryDelete() {
   save(); renderSalary(); toast('Restored');
 }
 
+function renderSalaryEmployerEditorRows(personIdx, employer) {
+  const norm = value => String(value || '').trim().toLowerCase();
+  const related = S.salaries.map((record, index) => ({ record, index }))
+    .filter(x => Number(x.record.person || 0) === Number(personIdx) && norm(x.record.employer) === norm(employer))
+    .sort((a, b) => String(a.record.startDate || '').localeCompare(String(b.record.startDate || '')));
+  return '<div class="ff full-col salary-employer-history"><div class="salary-employer-history-head"><div><strong>Roles &amp; salary updates at this employer</strong><small>Select a dated row to edit it.</small></div>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="openSalaryAddForEmployer(' + Number(personIdx) + ', &quot;' + escSalaryAttr(employer) + '&quot;)">＋ Add role / salary update</button></div><div class="salary-employer-rows">' +
+    related.map(x => '<button type="button" class="salary-employer-row ' + (x.index === editingSalaryIdx ? 'is-current' : '') + '" onclick="openEditSalary(' + x.index + ')"><span><strong>' + escSalaryText(x.record.jobTitle || 'Role not specified') + '</strong><small>' + fmtDate(x.record.startDate) + ' · ' + (x.record.ongoing !== false ? 'Ongoing' : 'Ended ' + fmtDate(x.record.endDate)) + '</small></span><b class="val">' + fmt(x.record.gross || 0) + ' / yr</b><span>›</span></button>').join('') + '</div></div>';
+}
+
+function openSalaryAddForEmployer(personIdx, employer) {
+  document.getElementById('editSalaryModal')?.classList.add('hidden');
+  const person = document.getElementById('salPerson'); if (person) person.value = String(personIdx);
+  const employerField = document.getElementById('salEmployer'); if (employerField) employerField.value = employer || '';
+  ['salJobTitle', 'salGross', 'salPensionPct', 'salEmployerPension', 'salNotes', 'salEndDate', 'salPayDayCustom'].forEach(id => {
+    const field = document.getElementById(id); if (field) field.value = '';
+  });
+  const start = document.getElementById('salStartDate'); if (start) start.value = new Date().toISOString().slice(0, 10);
+  const ongoing = document.getElementById('salOngoing'); if (ongoing) ongoing.checked = true;
+  selectedPerks = [];
+  renderPerksSelector();
+  renderSalaryBonusRows('add', []);
+  toggleSalaryOngoing('add');
+  toggleSalaryPayDayCustom('add');
+  const payDay = document.getElementById('salPayDay'); if (payDay) payDay.value = '';
+  openFinanceFormModal('salaryAddForm', 'Add role / salary update');
+}
+
+function closeEditSalaryModal() { document.getElementById('editSalaryModal')?.classList.add('hidden'); }
+function closeSalaryAddForm() { window.closeFinanceFormModal?.(); document.getElementById('salaryAddForm')?.classList.add('hidden'); }
+
 function openEditSalary(i) {
   const sal = S.salaries[i];
   editingSalaryIdx = i;
@@ -571,6 +602,7 @@ function openEditSalary(i) {
   const ongoing = sal.ongoing !== false;
 
   document.getElementById('editSalaryGrid').innerHTML = `
+    ${renderSalaryEmployerEditorRows(sal.person || 0, sal.employer)}
     <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${sal.employer || ''}"/></div>
     <div class="ff"><label>Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
     <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
