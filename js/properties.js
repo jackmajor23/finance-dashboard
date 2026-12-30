@@ -1196,7 +1196,10 @@ function cancelEditProperty(globalIdx) {
   const cardEl = document.getElementById(`propCard_${globalIdx}`);
   if (!cardEl) { renderProperties(); return; }
   cardEl.outerHTML = renderPropertyCard(prop, globalIdx);
-  if (!prop.isRented) setTimeout(() => drawEquityChart(globalIdx, calcPropertyMetrics(prop)), 60);
+  setTimeout(() => {
+    if (!prop.isRented) drawEquityChart(globalIdx, calcPropertyMetrics(prop));
+    drawPropertyValueHistoryChart(globalIdx, prop);
+  }, 60);
 }
 
 // ── Save inline edit ──────────────────────────────────────────────
