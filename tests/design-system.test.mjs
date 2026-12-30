@@ -667,3 +667,18 @@ test('salary take-home and generated income can deduct one or multiple student l
   assert.match(salary, /const plans = \[\.\.\.new Set/);
   assert.match(salary, /linkedStudentPlans/);
 });
+
+
+test('legacy student loan records infer their plan from the saved name and keep payroll deductions linked', () => {
+  const constants = readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8');
+  const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+  const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const transactions = readFileSync(new URL('../js/transactions.js', import.meta.url), 'utf8');
+  assert.match(constants, /function getUKStudentLoanPlan/);
+  assert.match(constants, /name\.includes\('postgrad'\)/);
+  assert.match(debts, /slDebt\.studentLoanPlan = plan/);
+  assert.match(overview, /getUKStudentLoanPlan\(debt\)/);
+  assert.match(salary, /getUKStudentLoanPlan\(debt\)/);
+  assert.match(transactions, /getUKStudentLoanPlan\(debt\)/);
+});
