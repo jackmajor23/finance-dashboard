@@ -209,7 +209,9 @@ function updProj() {
   const sp0 = parseInt(document.getElementById('slP').value);
   const g   = parseFloat(document.getElementById('selG').value);
   const inflation = parseFloat(document.getElementById('slInflation')?.value || 2.5);
-  const fees = parseFloat(document.getElementById('slFees')?.value || 0.5);
+  const weightedAccountFees = totalBalance() > 0 ? accs.reduce((sum, account) => sum + account.balance * (Number(account.annualFeePct) || 0), 0) / totalBalance() : 0;
+  const feeControl = document.getElementById('slFees');
+  const fees = feeControl?.dataset.userEdited === 'true' ? parseFloat(feeControl.value) : (weightedAccountFees || 0.5);
   const drawdownRate = parseFloat(document.getElementById('slDrawdown')?.value || 4);
   const spY = parseInt(document.getElementById('slSP').value, 10);
 
@@ -235,8 +237,9 @@ function updProj() {
   const fm = m5[m5.length - 1];
   const fo = o7[o7.length - 1];
   const drawdownGross = fm * drawdownRate / 100;
-  const estimatedTax = pensionTax(drawdownGross * 0.75);
-  const netRetirementIncome = drawdownGross - estimatedTax + sp;
+  const estimatedTax = pensionTax(drawdownGross * 0.75 + sp);
+  const netRetirementIncome = drawdownGross + sp - estimatedTax;
+  const taxFreeCash = Math.min(fm * 0.25, 268275);
 
   const tickCol = (typeof getComputedStyle !== 'undefined' && document.documentElement)
     ? (getComputedStyle(document.documentElement).getPropertyValue('--muted3').trim() || '#9a999d')
@@ -272,7 +275,8 @@ function updProj() {
         </div>`).join('')}
     </div>
     ${penDivider()}
-    <p style="font-size:11px;color:var(--muted2);line-height:1.5;">Assumes 3% / 5% / 7% gross growth, less fees, then inflation-adjusted into today's money. Drawdown tax is illustrative: it assumes 25% tax-free and taxes the remaining 75% as the only taxable income. Actual tax depends on other income, tax code, jurisdiction, scheme rules and available Lump Sum Allowance.</p>
+    <div class="card" style="margin-top:12px;"><div class="pen-row"><span>Illustrative tax-free cash (25%, capped at standard Lump Sum Allowance)</span><strong>${fmt(taxFreeCash)}</strong></div></div>
+    <p style="font-size:11px;color:var(--muted2);line-height:1.5;">Assumes 3% / 5% / 7% gross growth, less fees, then inflation-adjusted into today's money. Indicative income tax includes the State Pension and assumes 25% of the pension pot is available tax-free, subject to the standard Lump Sum Allowance and scheme rules. Actual tax depends on other income, tax code, jurisdiction, protections and personal circumstances.</p>
   `;
 
   // Chart
@@ -454,7 +458,7 @@ function renderPension() {
           <div class="ff"><label>Growth rate</label><select id="selG" onchange="updProj()"><option value="3">3%</option><option value="5" selected>5%</option><option value="7">7%</option></select></div>
           <div class="ff"><label>State Pension NI qualifying years</label><input id="slSP" type="range" min="0" max="35" value="${pensionNiYears()}" oninput="document.getElementById('oSP').textContent=this.value;updProj()"/><div style="font-size:12px;color:var(--muted2);margin-top:6px;">Selected: <span id="oSP">${pensionNiYears()}</span></div><p class="field-hint">Use your HMRC NI record or State Pension forecast. 35 years is the usual full new State Pension requirement.</p></div>
           <div class="ff"><label>Inflation assumption</label><input id="slInflation" type="range" min="0" max="6" step="0.5" value="2.5" oninput="updProj()"/></div>
-          <div class="ff"><label>Annual fees (portfolio estimate)</label><input id="slFees" type="range" min="0" max="2" step="0.05" value="0.5" oninput="updProj()"/></div>
+          <div class="ff"><label>Annual fees (portfolio estimate)</label><input id="slFees" type="range" min="0" max="2" step="0.05" value="0.5" oninput="this.dataset.userEdited='true';updProj()"/><p class="field-hint">Defaults to your balance-weighted account fees when recorded.</p></div>
           <div class="ff"><label>Drawdown rate</label><input id="slDrawdown" type="range" min="2" max="8" step="0.25" value="4" oninput="updProj()"/></div>
         </div>
       </div>
