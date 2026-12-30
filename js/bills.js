@@ -459,6 +459,7 @@ function _buildBillsPageStructure(pageEl) {
           <p>Track recurring payments, subscriptions & one-off expenses</p>
         </div>
         <div class="bills-header-actions">
+          <button class="icon-btn undo-btn" title="Undo last deletion" id="billsUndoBtn" onclick="undoLastBillDelete()">↺</button>
           <details class="bills-quick-add-dropdown bills-header-quick-add">
             <summary>Quick add</summary>
             <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
