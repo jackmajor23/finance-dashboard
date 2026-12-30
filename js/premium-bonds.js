@@ -317,10 +317,43 @@ function deletePBHistoryEntry(idx){
 }
 
 // ── Wins ──────────────────────────────────────────
-// NS&I monthly draws take place on the first weekday of the month.
+// NS&I monthly draws take place on the first working day. Treat England
+// and Wales bank holidays as non-working days as well as weekends.
+function _pbEasterSunday(year) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function _pbEnglandWalesBankHolidays(year) {
+  const easter = _pbEasterSunday(year);
+  const iso = date => date.toISOString().slice(0, 10);
+  const move = (date, days) => { const copy = new Date(date); copy.setUTCDate(copy.getUTCDate() + days); return copy; };
+  const firstMonday = (month) => { const date = new Date(Date.UTC(year, month - 1, 1)); date.setUTCDate(1 + ((8 - date.getUTCDay()) % 7)); return date; };
+  const lastMonday = month => { const date = new Date(Date.UTC(year, month, 0)); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); return date; };
+  const actual = [
+    new Date(Date.UTC(year, 0, 1)), move(easter, -2), move(easter, 1),
+    firstMonday(5), lastMonday(5), lastMonday(8),
+    new Date(Date.UTC(year, 11, 25)), new Date(Date.UTC(year, 11, 26))
+  ].sort((x, y) => x - y);
+  const holidays = new Set();
+  actual.forEach(date => {
+    let observed = new Date(date);
+    while (observed.getUTCDay() === 0 || observed.getUTCDay() === 6 || holidays.has(iso(observed))) observed = move(observed, 1);
+    holidays.add(iso(observed));
+  });
+  return holidays;
+}
+
 function getPBPrizeDrawDate(year, month) {
   const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
-  while (date.getUTCDay() === 0 || date.getUTCDay() === 6) date.setUTCDate(date.getUTCDate() + 1);
+  const holidays = _pbEnglandWalesBankHolidays(Number(year));
+  while (date.getUTCDay() === 0 || date.getUTCDay() === 6 || holidays.has(date.toISOString().slice(0, 10))) date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0, 10);
 }
 
