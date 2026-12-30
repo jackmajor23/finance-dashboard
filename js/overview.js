@@ -81,7 +81,7 @@ function renderOverview() {
     <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
       <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
       <div class="stat-sub">Outstanding balances</div><div class="card-expand-hint">View breakdown ↗</div>
-    </div>
+    </div>`;
   }
 
   let forecastPanel = document.getElementById('overviewForecastPanel');
