@@ -116,6 +116,32 @@
     }
     field.focus({ preventScroll: true });
   };
+  window.validateRequiredFields = function (requirements, message) {
+    const invalid = [];
+    (requirements || []).forEach(requirement => {
+      const spec = typeof requirement === 'string' ? { id: requirement } : requirement || {};
+      const field = document.getElementById(spec.id);
+      if (!field) return;
+      const value = String(field.value ?? '').trim();
+      let valid = value.length > 0;
+      if (valid && spec.type === 'money') {
+        const parsed = typeof window.parseMoney === 'function'
+          ? window.parseMoney(value)
+          : Number(value.replace(/[^0-9.-]/g, ''));
+        valid = Number.isFinite(parsed) && parsed > 0;
+      }
+      if (!valid) {
+        window.setFormFieldError?.(spec.id, spec.type === 'money' ? 'Enter an amount greater than zero.' : 'This field is required.');
+        invalid.push(field);
+      }
+    });
+    if (invalid.length) {
+      if (typeof window.toast === 'function') window.toast(message || 'Please check the highlighted fields.');
+      invalid[0].focus?.({ preventScroll: true });
+      return false;
+    }
+    return true;
+  };
   window.clearFormFieldError = function (field) {
     if (!field) return;
     field.removeAttribute('aria-invalid');
