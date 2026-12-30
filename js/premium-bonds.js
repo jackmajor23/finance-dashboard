@@ -39,6 +39,8 @@ function renderPremiumBonds(){
       <div class="stat-sub">all time</div>
     </div>`;
 
+  const prizeDateInput = document.getElementById('pbWinDate');
+  if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = new Date().toISOString().slice(0, 10);
   _renderPBHoldingForm();
   const historySection = document.getElementById('pbHistorySection');
   if (historySection) historySection.innerHTML = _buildPBHistoryList();
