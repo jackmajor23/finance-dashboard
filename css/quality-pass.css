@@ -394,7 +394,8 @@ body.card-gradients-enabled #page-accounts .acc-card {
 
 /* A more premium, softly layered finish for account cards, while respecting
    each account's saved colour choice. */
-#page-accounts .acc-card {
+body:not(.card-gradients-enabled) #page-accounts .acc-card,
+body.card-gradients-enabled #page-accounts .acc-card {
   position:relative;
   overflow:hidden;
   background:
