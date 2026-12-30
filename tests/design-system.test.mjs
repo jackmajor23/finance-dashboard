@@ -257,3 +257,30 @@ test('Overview cash available card keeps its deep-green background after semanti
   assert.match(cashCardRule.at(-1), /linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
   assert.match(css, /#summarycards > \.stat-card\.sc-accent:first-child \.stat-val[\s\S]*?color:#fff!important/);
 });
+
+
+test('existing Help to Buy ISA accounts remain in the allowance tracker for every age profile', () => {
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  assert.match(accounts, /if \(existingTypes\.includes\('help-to-buy-isa'\)\) types\.push\('help-to-buy-isa'\)/);
+  assert.match(accounts, /Lifetime contributed: \\?\$\{fmt\(helpToBuyLifetimeUsed\)\} of £12,000/);
+  assert.match(accounts, /annual allowance remaining/i);
+});
+
+test('Premium Bonds uses month-only prize dates, four date filters and newest-first rows', () => {
+  const bonds = readFileSync(new URL('../js/premium-bonds.js', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => new Function(bonds));
+  assert.ok(bonds.includes('const match = /^(\\d{4})-(\\d{2})$/'));
+  assert.match(htmlSource, /id="pbWinDate"[^>]*type="month"|type="month" id="pbWinDate"/);
+  for (const filter of ['All time', 'This year', 'Last year', 'Last 6 months']) assert.ok(bonds.includes(filter));
+  assert.match(bonds, /\.sort\(\(a, b\) => _getPBWinMonth\(b\.w\) - _getPBWinMonth\(a\.w\)/);
+  assert.match(bonds, /month: 'short', year: 'numeric'/);
+  assert.doesNotMatch(bonds, /day: 'numeric', month: 'short', year: 'numeric'/);
+  assert.match(htmlSource, /id="pbUndoBtn"[\s\S]*?id="pbHoldingFormBox"/);
+  assert.doesNotMatch(htmlSource.slice(htmlSource.indexOf('aria-label="Winnings history"'), htmlSource.indexOf('id="page-premium-bonds"') + 12000), /id="pbUndoBtn"/);
+  assert.match(bonds, /\? 'Added' : 'Withdrawn'/);
+});
+
+test('Overview cash card cache key is invalidated when the green background rule changes', () => {
+  assert.match(htmlSource, /quality-pass\.css\?v=20261230-cash-card-cache-fix/);
+  assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
+});

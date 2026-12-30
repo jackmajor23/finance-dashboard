@@ -163,10 +163,12 @@ function renderAccounts() {
       else {
         types = ['stocks-isa', 'cash-isa', 'innovative-isa'];
         if (age <= 39 || existingTypes.includes('lifetime-isa')) types.push('lifetime-isa');
-        if (existingTypes.includes('help-to-buy-isa')) types.push('help-to-buy-isa');
       }
-      types = [...new Set(types)];
     }
+    // Help to Buy ISAs are closed to new applicants, but existing accounts
+    // must remain visible regardless of the holder's age/residency profile.
+    if (existingTypes.includes('help-to-buy-isa')) types.push('help-to-buy-isa');
+    types = [...new Set(types)];
     return `
       <section class="isa-person-group">
         ${householdView ? `<h4>${S.settings.personNames[index]}</h4>` : ''}
@@ -196,8 +198,9 @@ function renderAccounts() {
             <div class="isa-name">${info.name}</div>
             <div class="isa-desc">${info.desc}</div>
             <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
-            <div class="isa-stats"><span class="val">${fmt(used)} contributed</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
+            <div class="isa-stats"><span class="val">${fmt(used)} ${key === 'help-to-buy-isa' ? 'contributed this tax year' : 'contributed'}</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
             <p class="isa-allowance-note">${allowanceNote}</p>
+            ${key === 'help-to-buy-isa' ? `<p class="isa-allowance-note">Lifetime contributed: ${fmt(helpToBuyLifetimeUsed)} of £12,000. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
             ${matching.length ? `<div class="text-sm text-muted2">${matching.map(a => a.name).join(' · ')}</div>` : '<div class="text-sm text-muted2">No account added yet</div>'}
           </div>`;
         }).join('') : '<div class="isa-empty-hint">No ISA types are currently shown. Add a date of birth in Settings to determine eligibility.</div>'}
