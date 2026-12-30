@@ -715,7 +715,8 @@ function addDebt() {
   }
   
   const total = parseMoney(document.getElementById('dTotal').value) || 0;
-  const remaining = parseMoney(document.getElementById('dRemaining').value) || total;
+  const enteredRemaining = parseMoney(document.getElementById('dRemaining').value);
+  const remaining = Number.isFinite(enteredRemaining) ? enteredRemaining : total;
   const studentLoanPlan = type === 'Student' ? document.getElementById('dStudentLoanPlan').value : null;
   const salary = type === 'Student' ? getStudentLoanSalary(person) : null;
   const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
