@@ -385,3 +385,52 @@ test('Overview cash card cache key is invalidated when the green background rule
   assert.match(htmlSource, /quality-pass\.css\?v=20261230-cross-page-finance-polish/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
+
+
+test('investment quick-add accepts one supplied value, defaults the other, and saves linked accounts', () => {
+  const source = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function nextHoldingId() {');
+  const end = source.indexOf('function addHolding() {', start);
+  assert.ok(start >= 0 && end > start);
+  const fields = {
+    qhName: { value: 'Global Equity Fund', focus() {} },
+    qhTicker: { value: 'geq' },
+    qhType: { value: 'isa' },
+    qhInvested: { value: '1,250' },
+    qhCurrent: { value: '' },
+    qhBuyDate: { value: '2026-12-30' }
+  };
+  const accountInputs = [{ value: 'account-1', checked: true }];
+  const context = {
+    S: { holdings: [], transactions: [], accounts: [{ id: 'account-1', name: 'Stocks ISA' }], closedHoldings: [], dividends: [] },
+    Date, Math, Number, Array, String,
+    document: {
+      getElementById: id => fields[id] || null,
+      querySelectorAll: selector => selector.includes('qhAccountOptions') ? accountInputs : []
+    },
+    parseMoney: value => Number(String(value).replace(/,/g, '')),
+    save: () => {},
+    closeModal: () => {},
+    _addTx: () => {},
+    refreshInvestmentViews: () => {},
+    toast: () => {},
+    window: { setFormFieldError: () => {} }
+  };
+  vm.runInNewContext(source.slice(start, end) + '; quickAddHoldingFromModal;', context);
+  assert.equal(context.quickAddHoldingFromModal(), true);
+  assert.equal(context.S.holdings.length, 1);
+  assert.equal(context.S.holdings[0].invested, 1250);
+  assert.equal(context.S.holdings[0].current, 1250);
+  assert.equal(context.S.holdings[0].type, 'isa');
+  assert.deepEqual(Array.from(context.S.holdings[0].linkedAccountIds), ['account-1']);
+});
+
+test('investment add flows refresh every holding view and expose all supported types', () => {
+  const source = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  assert.match(source, /function refreshInvestmentViews\(\)/);
+  assert.match(source, /renderHoldingsWithLive\(\)/);
+  assert.match(source, /function addInlineHolding\(kind\)/);
+  assert.match(source, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
+  assert.match(source, /'cash', 'pension', 'property', 'other'/);
+  assert.match(source, /function nextHoldingId\(\)/);
+});
