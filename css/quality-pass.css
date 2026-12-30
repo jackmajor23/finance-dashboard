@@ -340,18 +340,18 @@ body.form-modal-open { overflow:hidden; }
 
 
 /* Keep card surfaces calm by default; make gradients an explicit Appearance option. */
-body:not(.card-gradients-enabled) .page .summary-grid:not(#summarycards) > .stat-card,
-body:not(.card-gradients-enabled) .page .stat-grid > .stat-card,
-body:not(.card-gradients-enabled) .page .stat-cards > .stat-card,
-body:not(.card-gradients-enabled) .page .sal-breakdown-grid > .sal-card,
-body:not(.card-gradients-enabled) .page .investment-stat-row > .stat-card,
-body:not(.card-gradients-enabled) .page .pb-summary > .stat-card,
-body:not(.card-gradients-enabled) .page .portfolio-snapshot > .stat-card,
-body:not(.card-gradients-enabled) .summary-grid:not(#summarycards) .stat-card,
-body:not(.card-gradients-enabled) #page-tax .tax-grid > .stat-card,
-body:not(.card-gradients-enabled) #page-bills .stat-card,
-body:not(.card-gradients-enabled) #page-debts .stat-card,
-body:not(.card-gradients-enabled) #page-salary .sal-card {
+.page .summary-grid:not(#summarycards) > .stat-card,
+.page .stat-grid > .stat-card,
+.page .stat-cards > .stat-card,
+.page .sal-breakdown-grid > .sal-card,
+.page .investment-stat-row > .stat-card,
+.page .pb-summary > .stat-card,
+.page .portfolio-snapshot > .stat-card,
+.summary-grid:not(#summarycards) .stat-card,
+#page-tax .tax-grid > .stat-card,
+#page-bills .stat-card,
+#page-debts .stat-card,
+#page-salary .sal-card {
   background:var(--surface,#fff)!important;
   background-image:none!important;
 }
