@@ -250,7 +250,7 @@ function computeFinancialForecast(totals) {
   const studentLoanRepayments = [...activeByPerson.entries()].reduce((sum, [personIdx, sal]) => {
     const personLoans = (S.debts || []).filter(debt => debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx);
     const plans = personLoans.length
-      ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt) || (sal.studentLoan !== 'none' ? sal.studentLoan : null)).filter(Boolean))]
+      ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
       : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
     const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
     return sum + plans.reduce((personSum, plan) => {
