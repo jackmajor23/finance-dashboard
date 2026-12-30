@@ -46,16 +46,21 @@
       }
       card.classList.toggle('paid', paid);
       card.classList.toggle('overdue', Boolean(overdue));
-      let actions = card.querySelector('.ux-bill-actions');
-      if (!actions) {
-        actions = document.createElement('div');
-        actions.className = 'ux-bill-actions';
-        card.appendChild(actions);
-      }
       const lastPayment = (bill.paymentHistory || []).slice(-1)[0];
-      actions.innerHTML = paid
-        ? '<span class="ux-paid-note">✓ Paid' + (lastPayment && (lastPayment.paidDate || lastPayment.date) ? ' · ' + (lastPayment.paidDate || lastPayment.date) : '') + '</span>'
-        : lastPayment ? '<span class="ux-paid-note">Last paid ' + (lastPayment.paidDate || lastPayment.date || '') + '</span>' : '';
+      const paidNote = paid
+        ? '✓ Paid' + (lastPayment && (lastPayment.paidDate || lastPayment.date) ? ' · ' + (lastPayment.paidDate || lastPayment.date) : '')
+        : lastPayment ? 'Last paid ' + (lastPayment.paidDate || lastPayment.date || '') : '';
+      let actions = card.querySelector('.ux-bill-actions');
+      if (paidNote) {
+        if (!actions) {
+          actions = document.createElement('div');
+          actions.className = 'ux-bill-actions';
+          card.appendChild(actions);
+        }
+        actions.innerHTML = '<span class="ux-paid-note">' + paidNote + '</span>';
+      } else if (actions) {
+        actions.remove();
+      }
     });
     const stats = document.getElementById('billsStatsGrid');
     if (stats) {
