@@ -138,7 +138,7 @@ function rOverview() {
     <div class="card">
       <div class="card-header" style="margin-bottom:12px;">
         <span class="card-title">Retirement income estimate</span>
-        <span class="card-sub">Moderate growth · age 67</span>
+        <span class="card-sub">Illustrative · age 67 · today's money</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
         <div>
@@ -155,7 +155,7 @@ function rOverview() {
         <span style="font-size:13px;font-variation-settings:'wght' 600;">Combined annual income</span>
         <span class="val" style="font-size:20px;font-variation-settings:'wght' 700;">${fmt(ti)}</span>
       </div>
-      <div style="font-size:12px;color:var(--muted2);margin-top:6px;text-align:right;">${fmt(ti / 12)} per month</div>
+      <div style="font-size:12px;color:var(--muted2);margin-top:6px;text-align:right;">${fmt(ti / 12)} per month · before income tax</div>
     </div>
     </div>
   `;
@@ -384,7 +384,7 @@ function rAllowances() {
   document.getElementById('allC').innerHTML = `
     <div class="card">
       <div class="card-header" style="margin-bottom:12px;">
-        <span class="card-title">Annual allowance 2026/27</span>
+        <span class="card-title">Annual allowance 2026/27 (standard limit)</span>
       </div>
       <div class="pen-row" style="margin-bottom:8px;"><span style="font-size:13px;color:var(--muted2);">Contributions this tax year</span><span class="val" style="font-size:15px;font-variation-settings:'wght' 600;">${fmt(used)}</span></div>
       <div class="prog-outer"><div class="prog-fill" style="width:${pct}%;background:${gaugeCol};"></div></div>
