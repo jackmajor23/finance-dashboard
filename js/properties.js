@@ -205,8 +205,10 @@ function _renderPropertyPortfolioSummary(el, props, rentals) {
   const value = metrics.reduce((sum, item) => sum + item.estValue, 0);
   const mortgage = metrics.reduce((sum, item) => sum + item.mortgageBalance, 0);
   const equity = metrics.reduce((sum, item) => sum + item.equity, 0);
-  const rentalIncome = props.reduce((sum, item) => sum + (item.isRented ? Number(item.rentalMonthly || 0) : 0), 0);
-  const rentPaid = rentals.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyRent || 0)), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const activeRentals = rentals.filter(item => (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today));
+  const rentalIncome = props.filter(item => item.isRented && (!item.tenancyStart || item.tenancyStart <= today) && (!item.hasTenancyEnd || !item.tenancyEnd || item.tenancyEnd >= today)).reduce((sum, item) => sum + Number(item.rentalMonthly || 0), 0);
+  const rentPaid = activeRentals.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyRent || 0)), 0);
   const ltv = value > 0 ? mortgage / value * 100 : 0;
   const netRent = rentalIncome - rentPaid;
   const summary = document.createElement('section');
