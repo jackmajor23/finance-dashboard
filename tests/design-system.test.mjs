@@ -442,9 +442,9 @@ test('investment add flows refresh every holding view and expose all supported t
 test('investments All tab includes every P&L holding and navigation cannot override its filter state', () => {
   const investmentSource = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
-  assert.match(investmentSource, /const allHoldings = Array\.isArray\(S\.holdings\) \? S\.holdings : \[\]/);
-  assert.match(investmentSource, /let H = \[\.\.\.allHoldings\]/);
-  assert.match(investmentSource, /String\(h\.name \|\| h\.ticker \|\| 'Unnamed holding'\)/);
+  assert.match(investmentSource, /const source = Array\\.isArray\\(S\\.holdings\\) \\? S\\.holdings : \\[\\]/);
+  assert.match(investmentSource, /let H = source/);
+  assert.match(investmentSource, /name: String\\(h\\.name \\|\\| h\\.ticker \\|\\| 'Unnamed holding'\\)/);
   assert.doesNotMatch(navigationSource, /function invTab\s*\(/);
   assert.match(investmentSource, /function invTab\(tab, el\)/);
 });
@@ -485,10 +485,10 @@ test('Help to Buy ISA tracker separates linked balances from lifetime contributi
 test('All investments table cannot inherit a stale category filter and its header aligns with rendered columns', () => {
   const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(investments, /let H = \[\.\.\.allHoldings\]/);
+  assert.match(investments, /let H = source/);
   const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
   assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
-  assert.match(investments, /const invested = Number\(h\.invested\) \|\| 0/);
+  assert.match(investments, /invested: Number\\.isFinite\\(Number\\(h\\.invested\\)\\)/);
 });
 
 
@@ -508,7 +508,7 @@ test('All investments rows define invested value before rendering it', () => {
   const start = investments.indexOf('function renderInvestments()');
   const end = investments.indexOf('// ─── Holdings rendering — Stocks tab', start);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /const invested = Number\(h\.invested\) \|\| 0/);
+  assert.match(renderer, /const invested = h\\.invested/);
   assert.match(renderer, /fmt2\(toDisplayCcy\(invested\)\)/);
   assert.doesNotMatch(renderer, /fmt2\(toDisplayCcy\(h\.invested\)\)/);
 });
@@ -527,7 +527,7 @@ test('Account gradients update inline and drag reordering shows an insertion pos
 test('Premium Bonds amber card and forecast toggle use consistent requested styling', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
   const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?background:#b9843c!important/);
+  assert.match(css, /#page-premium-bonds #pbSummary \\.stat-card\\.sc-amber[\\s\\S]*?linear-gradient\\(145deg,#fff 0%,rgba\\(185,132,60,\\.16\\) 100%\\)/);
   assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
   assert.match(overview, /if \(arrow\) arrow\.textContent = '⌄'/);
 });
