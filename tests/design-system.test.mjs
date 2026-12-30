@@ -248,3 +248,12 @@ test('Goals popup markup keeps modal layers separate from the Goals page wrapper
   assert.match(beforeQuickModal, /<div class="form-actions">/);
   assert.match(htmlSource.slice(quickModalStart, transactionsPageStart), /id="goalTemplates"/);
 });
+
+
+test('Overview cash available card keeps its deep-green background after semantic palette rules', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const cashCardRule = css.match(/#summarycards > \.stat-card\.sc-accent:first-child\s*\{[^}]+\}/g);
+  assert.ok(cashCardRule?.length, 'a specific rule must target the first semantic accent card');
+  assert.match(cashCardRule.at(-1), /linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
+  assert.match(css, /#summarycards > \.stat-card\.sc-accent:first-child \.stat-val[\s\S]*?color:#fff!important/);
+});
