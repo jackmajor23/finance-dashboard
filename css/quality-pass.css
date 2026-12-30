@@ -183,6 +183,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .isa-person-group { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px; }
 #page-accounts .isa-person-group > h4,#page-accounts .isa-person-group > .isa-profile-hint,#page-accounts .isa-person-group > .isa-empty-hint { grid-column:1/-1; }
 .isa-date-help { margin:-2px 0 8px;color:var(--muted2);font-size:11px;line-height:1.45; }
+.isa-legacy-isa-note { margin:0 0 10px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);font-size:11px;line-height:1.5; }
 .person-isa-profile-row input[type="date"] { min-height:38px;min-width:155px;padding:8px 10px;border:1px solid var(--border2);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:12px; }
 
 
@@ -241,7 +242,6 @@ body.form-modal-open { overflow:hidden; }
   color:var(--text);
   font:inherit;
   font-size:13px;
-  color-scheme:light;
 }
 .page input[type="date"]:focus-visible {
   outline:2px solid var(--accent);
