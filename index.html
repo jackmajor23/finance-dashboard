@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
-  <link rel="stylesheet" href="css/experience.css?v=consistency-2">
+  <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1">
   <link rel="stylesheet" href="css/quality-pass.css?v=20261230">
 </head>
 
@@ -377,6 +377,516 @@
             <p>Track what you own and how it is performing.</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openModal('addHoldingModal')">＋ Add holding</button>
+          </div>
+        </div>
+
+        <!-- ── Price alert banner (shown only when alert triggers) ── -->
+        <div id="alertBanner" class="alert alert-amber" style="display:none;"></div>
+
+        <!-- ── Live status bar ── -->
+        <!-- ── Portfolio snapshot bar ── -->
+        <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
+
+        <!-- ── Tab navigation ── -->
+        <div class="tab-row" style="flex-wrap:wrap;">
+          <button class="tab-btn active" onclick="invTab('all',this)">
+            All <span class="holdings-count-badge" id="allHoldingsBadge">0</span>
+          </button>
+          <button class="tab-btn" onclick="invTab('stocks',this)">
+            Stocks <span class="holdings-count-badge" id="stocksBadge">0</span>
+          </button>
+          <button class="tab-btn" onclick="invTab('crypto',this)">
+            Crypto <span class="holdings-count-badge" id="cryptoBadge">0</span>
+          </button>
+          <button class="tab-btn" onclick="invTab('other',this)">
+            Other <span class="holdings-count-badge" id="otherBadge">0</span>
+          </button>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: ALL HOLDINGS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane active" id="invtab-all">
+          <div id="investmentStats"></div>
+
+          <!-- Filter chips -->
+          <div class="table-wrap">
+            <div class="table-toolbar">
+              <div class="search-wrapper">
+                <input class="search-box" id="investmentsSearch" placeholder="Search by name or ticker…"
+                  oninput="renderHoldings(); toggleSearchClear('investmentsSearch')" />
+                <button class="search-clear" onclick="clearSearch('investmentsSearch')"
+                  aria-label="Clear search">×</button>
+              </div>
+              <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ Export CSV</button>
+            </div>
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th data-sort="name" onclick="setSortCol('all','name')">Name <span class="sort-arrow">↕</span></th>
+                  <th data-sort="type" onclick="setSortCol('all','type')">Type <span class="sort-arrow">↕</span></th>
+                  <th data-sort="buyDate" onclick="setSortCol('all','buyDate')">Buy date <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="invested" onclick="setSortCol('all','invested')">Invested <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="current" onclick="setSortCol('all','current')">Value <span class="sort-arrow">↕</span>
+                  </th>
+                  <th data-sort="pl" onclick="setSortCol('all','pl')">P&amp;L <span class="sort-arrow">↕</span></th>
+                  <th data-sort="ret" onclick="setSortCol('all','ret')">Return <span class="sort-arrow">↕</span></th>
+                  <th>Notes</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="holdingsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: STOCKS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-stocks">
+          <div id="stocksStats"></div>
+          <div class="inline-ingest-row" aria-label="Add stock holding inline">
+            <input id="stockInlineName" type="text" placeholder="Name" />
+            <input id="stockInlineTicker" type="text" placeholder="Ticker" style="text-transform:uppercase;" />
+            <input id="stockInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="stockInlineShares" type="number" placeholder="Shares" step="any" />
+            <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
+          </div>
+          <div class="table-wrap">
+            <div class="table-toolbar">
+              <div class="search-wrapper">
+                <input class="search-box" id="holdingsSearch" placeholder="Search stocks &amp; ETFs…"
+                  oninput="renderStocksHoldings(); toggleSearchClear('holdingsSearch')" />
+                <button class="search-clear" onclick="clearSearch('holdingsSearch')"
+                  aria-label="Clear search">×</button>
+              </div>
+              <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ CSV</button>
+              <button class="btn btn-primary btn-sm"
+                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+            </div>
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th data-sort="name" onclick="setSortCol('stocks','name')">Name <span class="sort-arrow">↕</span></th>
+                  <th>Wrapper</th>
+                  <th>Buy price</th>
+                  <th>Shares</th>
+                  <th data-sort="invested" onclick="setSortCol('stocks','invested')">Invested <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="current" onclick="setSortCol('stocks','current')">Value <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="pl" onclick="setSortCol('stocks','pl')">P&amp;L <span class="sort-arrow">↕</span></th>
+                  <th data-sort="ret" onclick="setSortCol('stocks','ret')">Return <span class="sort-arrow">↕</span></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="stocksBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: CRYPTO
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-crypto">
+          <div id="cryptoStats"></div>
+          <div class="inline-ingest-row" aria-label="Add crypto holding inline">
+            <input id="cryptoInlineName" type="text" placeholder="Token" />
+            <input id="cryptoInlineTicker" type="text" placeholder="Symbol" style="text-transform:uppercase;" />
+            <input id="cryptoInlineInvested" type="text" placeholder="Invested" oninput="formatMoney(this)" />
+            <input id="cryptoInlineCurrent" type="text" placeholder="Current value" oninput="formatMoney(this)" />
+            <input id="cryptoInlineShares" type="number" placeholder="Units" step="any" />
+            <button class="btn btn-primary btn-sm" onclick="addInlineHolding('crypto')">Add crypto</button>
+          </div>
+          <div class="table-wrap">
+            <div class="table-toolbar">
+              <div class="search-wrapper">
+                <input class="search-box" id="cryptoSearch" placeholder="Search crypto…"
+                  oninput="renderCryptoHoldings(); toggleSearchClear('cryptoSearch')" />
+                <button class="search-clear" onclick="clearSearch('cryptoSearch')" aria-label="Clear search">×</button>
+              </div>
+              <button class="btn btn-primary btn-sm"
+                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+            </div>
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th data-sort="name" onclick="setSortCol('crypto','name')">Name <span class="sort-arrow">↕</span></th>
+                  <th>Units</th>
+                  <th>Buy price</th>
+                  <th>Live price</th>
+                  <th data-sort="invested" onclick="setSortCol('crypto','invested')">Invested <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="current" onclick="setSortCol('crypto','current')">Value <span
+                      class="sort-arrow">↕</span></th>
+                  <th data-sort="pl" onclick="setSortCol('crypto','pl')">P&amp;L <span class="sort-arrow">↕</span></th>
+                  <th data-sort="ret" onclick="setSortCol('crypto','ret')">Return <span class="sort-arrow">↕</span></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="cryptoBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: OTHER INVESTMENTS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-other">
+          <div id="otherStats"></div>
+          <div class="table-wrap">
+            <div class="table-toolbar">
+              <div>
+                <div class="card-title">Other investments</div>
+                <div class="card-sub">Cars, art, collectibles and non-market assets</div>
+              </div>
+              <button class="btn btn-primary btn-sm"
+                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+            </div>
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Category</th>
+                  <th>Acquired</th>
+                  <th>Cost basis</th>
+                  <th>Current value</th>
+                  <th>Gain / loss</th>
+                  <th>Notes</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="otherBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: WATCHLIST (PRICE CARDS)
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-watchlist">
+
+          <!-- Add ticker form -->
+          <div class="form-box" style="margin-bottom:16px;">
+            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+              <div class="ff" style="flex:1;min-width:180px;">
+                <label>Add ticker to watchlist</label>
+                <input type="text" id="watchTicker" placeholder="e.g. NVDA, BTC-GBP, ^FTSE…"
+                  onkeydown="if(event.key==='Enter')addWatchTicker()" />
+              </div>
+              <button class="btn btn-primary" onclick="addWatchTicker()">Add</button>
+            </div>
+          </div>
+
+          <!-- Filter strip -->
+          <div class="watchlist-filter-strip">
+            <button class="filter-btn active"
+              onclick="renderPriceGrid('all');this.closest('.watchlist-filter-strip').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">All</button>
+            <button class="filter-btn"
+              onclick="renderPriceGrid('stocks');this.closest('.watchlist-filter-strip').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Stocks
+              &amp; ETFs</button>
+            <button class="filter-btn"
+              onclick="renderPriceGrid('crypto');this.closest('.watchlist-filter-strip').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Crypto</button>
+            <button class="filter-btn"
+              onclick="renderPriceGrid('index');this.closest('.watchlist-filter-strip').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Indices</button>
+          </div>
+
+          <!-- Price card grid -->
+          <div id="priceGrid"></div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: CLOSED POSITIONS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-closed">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+              <div class="card-title">Closed positions</div>
+              <div class="card-sub">Realised gains &amp; losses</div>
+            </div>
+            <button class="export-csv-btn" onclick="exportClosedCSV()">↓ Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Buy price</th>
+                  <th>Buy date</th>
+                  <th>Sell price</th>
+                  <th>Sell date</th>
+                  <th>Cost</th>
+                  <th>Proceeds</th>
+                  <th>Realised P&amp;L</th>
+                  <th>Return</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="closedBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: HEATMAP
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-heatmap">
+          <div style="margin-bottom:14px;">
+            <div class="card-title">Portfolio heatmap</div>
+            <div class="card-sub">Colour intensity = gain/loss relative to cost basis. Hover for exact figure.</div>
+          </div>
+          <!-- Legend -->
+          <div
+            style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;align-items:center;font-size:11px;color:var(--muted);">
+            <span>Loss</span>
+            <div style="width:18px;height:14px;border-radius:3px;background:#a02a2a;"></div>
+            <div style="width:18px;height:14px;border-radius:3px;background:#d45050;"></div>
+            <div style="width:18px;height:14px;border-radius:3px;background:#ec9d9d;"></div>
+            <div
+              style="width:18px;height:14px;border-radius:3px;background:var(--surface2);border:1px solid var(--border);">
+            </div>
+            <div style="width:18px;height:14px;border-radius:3px;background:#2aba61;"></div>
+            <div style="width:18px;height:14px;border-radius:3px;background:#0f6b38;"></div>
+            <div style="width:18px;height:14px;border-radius:3px;background:#0a4a28;"></div>
+            <span>Gain</span>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: DIVIDENDS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-dividends">
+          <div class="form-box" style="margin-bottom:16px;">
+            <h3>Log dividend payment</h3>
+            <div class="div-add-row">
+              <div class="ff">
+                <label>Holding</label>
+                <select id="divHolding" class="alert-sym-select">
+                  <option value="">Select holding…</option>
+                </select>
+              </div>
+              <div class="ff">
+                <label>Date</label>
+                <input type="date" id="divDate" />
+              </div>
+              <div class="ff money-field">
+                <label>Amount (£)</label>
+                <input type="number" id="divAmount" placeholder="0.00" step="0.01" min="0" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff">
+                <label>Notes</label>
+                <input type="text" id="divNotes" placeholder="Q1 dividend…" />
+              </div>
+              <button class="btn btn-primary" style="align-self:flex-end;" onclick="addDividend()">Log</button>
+            </div>
+          </div>
+          <div id="dividendsList"></div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: PRICE ALERTS
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-alerts">
+          <div class="alert alert-amber" style="margin-bottom:14px;">
+            ⚠ Alerts are checked on each price refresh (every 60s). Alerts reset when you close the page.
+          </div>
+
+          <!-- Add alert form -->
+          <div class="form-box" style="margin-bottom:16px;">
+            <h3>Set price alert</h3>
+            <div
+              style="display:grid;grid-template-columns:1fr 120px 1fr auto;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+              <div class="ff">
+                <label>Symbol</label>
+                <input type="text" id="alertSym" placeholder="AAPL, BTC-USD…" style="text-transform:uppercase;" />
+              </div>
+              <div class="ff">
+                <label>Direction</label>
+                <select id="alertDir" class="alert-sym-select">
+                  <option value="above">Above ↑</option>
+                  <option value="below">Below ↓</option>
+                </select>
+              </div>
+              <div class="ff">
+                <label>Target price</label>
+                <input type="number" id="alertPrice" placeholder="e.g. 200.00" step="0.01" />
+              </div>
+              <button class="btn btn-primary" style="align-self:flex-end;" onclick="addPriceAlert()">Set alert</button>
+            </div>
+          </div>
+
+          <div class="section-label">Active alerts</div>
+          <div id="alertsList">
+            <div style="color:var(--muted);font-size:12px;padding:8px 0;">No alerts set.</div>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+       TAB: ADD HOLDING
+       ══════════════════════════════════════════ -->
+        <div class="tab-pane" id="invtab-add">
+          <div class="form-box">
+            <h3>Add new holding</h3>
+            <div class="form-grid wide">
+              <div class="ff">
+                <label>Name</label>
+                <input type="text" id="hName" placeholder="Apple Inc." />
+              </div>
+              <div class="ff">
+                <label>Ticker symbol</label>
+                <input type="text" id="hTicker" placeholder="AAPL" style="text-transform:uppercase;" />
+              </div>
+              <div class="ff">
+                <label>Type</label>
+                <select id="hType">
+                  <option value="stocks">Stocks</option>
+                  <option value="crypto">Crypto</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="ff">
+                <label>Wrapper</label>
+                <select id="hWrapper">
+                  <option value="">None</option>
+                  <option value="ISA">ISA</option>
+                  <option value="SIPP">SIPP</option>
+                  <option value="GIA">GIA</option>
+                  <option value="LISA">LISA</option>
+                </select>
+              </div>
+              <div class="ff money-field">
+                <label>Amount invested (£)</label>
+                <input type="text" id="hInvested" placeholder="0" oninput="formatMoney(this)" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff money-field">
+                <label>Current value (£)</label>
+                <input type="text" id="hCurrent" placeholder="0" oninput="formatMoney(this)" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff money-field">
+                <label>Buy price / unit (£)</label>
+                <input type="text" id="hBuyPrice" placeholder="0.00" oninput="formatMoney(this)" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff">
+                <label>Shares / units</label>
+                <input type="number" id="hShares" placeholder="0" step="any" />
+              </div>
+              <div class="ff">
+                <label>Buy date</label>
+                <input type="date" id="hBuyDate" />
+              </div>
+              <div class="ff full-col">
+                <label>Short notes</label>
+                <input type="text" id="hNotes" placeholder="Portfolio note…" />
+              </div>
+              <div class="ff full-col">
+                <label>Investment thesis</label>
+                <textarea id="hThesis" placeholder="Why are you buying this? Target price, catalyst, time horizon…"
+                  style="min-height:70px;"></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" onclick="addHolding()">Add holding</button>
+              <span style="font-size:11px;color:var(--muted);">Tip: enter a ticker like <code>AAPL</code> or
+                <code>BTC-USD</code> to get live prices automatically.</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /#page-investments -->
+
+
+      <!-- ═══════════════════════════════════════════════════
+     EDIT / SELL MODAL (investments)
+     ═══════════════════════════════════════════════════ -->
+      <div class="modal-overlay hidden" id="editModal">
+        <div class="modal">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3>Edit holding</h3>
+            <button class="icon-btn" onclick="closeModal('editModal')">✕</button>
+          </div>
+          <div class="form-grid wide" id="editFormGrid"></div>
+
+          <!-- Sell section -->
+          <div class="modal-section">
+            <div class="modal-section-title">⚡ Sell / close position</div>
+            <div class="form-grid">
+              <div class="ff money-field">
+                <label>Sell price / unit (£)</label>
+                <input type="text" id="editSellPrice" placeholder="0.00" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff money-field">
+                <label>Total proceeds (£)</label>
+                <input type="text" id="editSellTotal" placeholder="0.00" oninput="formatMoney(this)" />
+                <span class="currency">£</span>
+              </div>
+              <div class="ff">
+                <label>Sell date</label>
+                <input type="date" id="editSellDate" />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn btn-danger" onclick="sellHolding()">⚡ Sell &amp; close</button>
+            <button class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveEditHolding()">Save changes</button>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ═══════════════════════════════════════════════════
+     ADD HOLDING MODAL (quick add from anywhere)
+     ═══════════════════════════════════════════════════ -->
+      <div class="modal-overlay hidden" id="addHoldingModal">
+        <div class="modal">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3>Quick-add holding</h3>
+            <button class="icon-btn" onclick="closeModal('addHoldingModal')">✕</button>
+          </div>
+          <div class="form-grid wide">
+            <div class="ff"><label>Name</label><input type="text" id="qhName" placeholder="Apple Inc." /></div>
+            <div class="ff"><label>Ticker</label><input type="text" id="qhTicker" placeholder="AAPL"
+                style="text-transform:uppercase;" /></div>
+            <div class="ff">
+              <label>Type</label>
+              <select id="qhType">
+                <option value="stocks">Stocks</option>
+                <option value="isa">ISA</option>
+                <option value="crypto">Crypto</option>
+                <option value="pension">Pension</option>
+                <option value="cash">Cash</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="ff money-field">
+              <label>Invested (£)</label>
+              <input type="text" id="qhInvested" placeholder="0" oninput="formatMoney(this)" />
+              <span class="currency">£</span>
+            </div>
+            <div class="ff money-field">
+              <label>Current value (£)</label>
+              <input type="text" id="qhCurrent" placeholder="0" oninput="formatMoney(this)" />
+              <span class="currency">£</span>
+            </div>
+            <div class="ff">
+              <label>Buy date</label>
+              <input type="date" id="qhBuyDate" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>
             <button class="btn btn-primary" onclick="quickAddHoldingFromModal()">Add holding</button>>
           </div>
         </div>
@@ -577,7 +1087,8 @@
           </div>
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" onclick="toggleSalaryAddForm()">Cancel</button>
-            <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another role / salary change</button>
+            <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another</button>
+            <button type="button" class="btn btn-primary" onclick="addSalary(true)">Save &amp; add another role / salary change</button>
             <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
           </div>
           </div>
@@ -1050,13 +1561,13 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js"></script>
   <script src="js/state.js?v=privacy-gradient-4"></script>
-  <script src="js/overview.js?v=ui-refine-2"></script>
-  <script src="js/investments.js?v=ui-refine-2"></script>
-  <script src="js/accounts.js?v=ui-refine-2"></script>
-  <script src="js/properties.js"></script>
-  <script src="js/premium-bonds.js"></script>
-  <script src="js/salary.js?v=salary-refine-2"></script>
-  <script src="js/bills.js"></script>
+  <script src="js/overview.js?v=remaining-fixes-1"></script>
+  <script src="js/investments.js?v=remaining-fixes-1"></script>
+  <script src="js/accounts.js?v=remaining-fixes-1"></script>
+  <script src="js/properties.js?v=remaining-fixes-1"></script>
+  <script src="js/premium-bonds.js?v=remaining-fixes-1"></script>
+  <script src="js/salary.js?v=remaining-fixes-1"></script>
+  <script src="js/bills.js?v=remaining-fixes-1"></script>
   <script src="js/pension.js"></script>
   <script src="js/debts.js"></script>
   <script src="js/ux-enhancements.js?v=polish-1"></script>
@@ -1064,10 +1575,10 @@
   <script src="js/transactions.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/tax.js?v=ui-refine-2"></script>
-  <script src="js/settings.js?v=privacy-gradient-4"></script>
+  <script src="js/settings.js?v=remaining-fixes-1"></script>
   <script src="js/nav.js?v=mobile-nav-2"></script>
   <script src="js/init.js"></script>
-  <script src="js/form-modals.js?v=20261230"></script>
+  <script src="js/form-modals.js?v=remaining-fixes-1"></script>
   <script type="module" src="core/enhancements.js?v=sync-review-1"></script>
   <script type="module" src="core/init.js?v=sync-review-1" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
