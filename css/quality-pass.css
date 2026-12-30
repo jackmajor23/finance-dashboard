@@ -309,3 +309,6 @@ body.form-modal-open { overflow:hidden; }
   #page-properties .property-header-actions { width:100%;justify-content:flex-start;flex-wrap:wrap;margin-top:8px; }
   #page-properties .property-rent-metrics { grid-template-columns:1fr;gap:9px; }
 }
+
+#page-properties #propertiesContent > .sal-breakdown-grid { display:none!important; }
+#page-properties #propertiesContent .property-empty-actions { display:none!important; }
