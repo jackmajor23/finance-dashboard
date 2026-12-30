@@ -83,7 +83,7 @@ function enhanceMobileDropdownSections() {
   if (billTemplates && billHeading && !billTemplates.closest('.mobile-section-dropdown')) {
     const details = document.createElement('details');
     details.className = 'mobile-section-dropdown bills-quick-add-dropdown';
-    details.open = true;
+    details.open = false;
     const summary = document.createElement('summary');
     summary.textContent = billHeading.textContent || 'Quick add';
     const body = document.createElement('div');
