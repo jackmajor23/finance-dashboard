@@ -657,3 +657,100 @@ body.form-modal-open { overflow:hidden; }
 #page-salary .sal-breakdown-grid > .take-home-primary { background:linear-gradient(145deg,#e5f5e9 0%,#d1eedb 100%)!important; background-image:linear-gradient(145deg,#e5f5e9 0%,#d1eedb 100%)!important; border:1px solid #9ed2ad!important; box-shadow:0 5px 18px rgba(10,143,92,.12); }
 #page-salary .take-home-primary .sal-label { color:#24633c!important; }
 #page-salary .take-home-primary .sal-val { color:#176b3b!important; font-size:30px; }
+
+
+/* Bills: keep the Quick Add control compact and its template menu inside the viewport. */
+#page-bills .bills-page-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+  min-width:0;
+}
+#page-bills .bills-page-header > div:first-child { flex:1 1 auto;min-width:0; }
+#page-bills .bills-header-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  flex:0 1 auto;
+  min-width:0;
+  max-width:calc(100% - 100px);
+  margin:0 58px 0 auto;
+}
+#page-bills .bills-header-actions > * { flex:0 0 auto; }
+#page-bills .bills-quick-add-dropdown {
+  display:block;
+  flex:0 0 auto;
+  min-width:0;
+  width:auto;
+  margin:0;
+  padding:0 11px;
+  border:1px solid var(--border2);
+  border-radius:10px;
+  background:var(--surface);
+  box-shadow:none;
+}
+#page-bills .bills-quick-add-dropdown > summary {
+  min-height:40px;
+  padding:0;
+  white-space:nowrap;
+  line-height:1;
+}
+#page-bills .bills-quick-add-dropdown > summary::after,
+#page-bills .form-disclosure > summary::after,
+#page-bills .bill-split-details > summary::after {
+  content:"";
+  display:inline-block;
+  flex:0 0 7px;
+  width:7px;
+  height:7px;
+  margin:0 2px 3px 5px;
+  border-right:1.7px solid currentColor;
+  border-bottom:1.7px solid currentColor;
+  transform:rotate(45deg);
+  transition:transform .18s ease;
+}
+#page-bills .bills-quick-add-dropdown[open] > summary::after,
+#page-bills .form-disclosure[open] > summary::after,
+#page-bills .bill-split-details[open] > summary::after {
+  transform:rotate(225deg);
+}
+#page-bills .form-disclosure > summary { justify-content:space-between; }
+#page-bills .form-disclosure > summary::after { margin-left:auto; }
+#page-bills .bills-quick-add-body {
+  position:fixed;
+  z-index:1001;
+  width:min(360px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  box-sizing:border-box;
+  overflow-x:hidden;
+}
+#page-bills .bills-quick-add-body #billTemplates {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  min-width:0;
+}
+#page-bills .bills-quick-add-body #billTemplates > button {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  min-width:0;
+  min-height:38px;
+  height:auto;
+  max-width:100%;
+  padding:8px 10px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
+@media(max-width:760px) {
+  #page-bills .bills-header-actions { max-width:calc(100% - 70px);margin-right:48px; }
+  #page-bills .bills-quick-add-body #billTemplates { grid-template-columns:1fr; }
+}
+@media(min-width:761px) {
+  #page-bills .bills-header-actions { margin-right:58px; }
+}
