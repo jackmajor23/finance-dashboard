@@ -219,3 +219,29 @@ test('Accounts retain user colour choices with premium layered card backgrounds'
   assert.match(css, /#page-accounts \.acc-card::before/);
   assert.match(css, /var\(--account-card-color/);
 });
+
+
+test('cash projection graph renders a month-by-month line from the forecast values', () => {
+  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash) {');
+  const end = overviewSource.indexOf('\n}\n', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = overviewSource.slice(start, end + 2);
+  const render = vm.runInNewContext(helper + '; _buildCashForecastChart;', {
+    fmt: value => '£' + Math.round(value).toLocaleString('en-GB')
+  });
+  const html = render({ remainingMonths: 3, monthlySurplus: 100 }, 1000);
+  assert.match(html, /cash-forecast-svg/);
+  assert.match(html, /£1,300/);
+  assert.match(html, /Projected cash balance/);
+});
+
+test('Goals popup markup keeps modal layers separate from the Goals page wrapper', () => {
+  const goalsPageStart = htmlSource.indexOf('id="page-goals"');
+  const quickModalStart = htmlSource.indexOf('id="goalQuickAddModal"');
+  const transactionsPageStart = htmlSource.indexOf('id="page-transactions"');
+  assert.ok(goalsPageStart >= 0 && quickModalStart > goalsPageStart && transactionsPageStart > quickModalStart);
+  const beforeQuickModal = htmlSource.slice(goalsPageStart, quickModalStart);
+  assert.match(beforeQuickModal, /id="goalAddFormBox"/);
+  assert.match(beforeQuickModal, /<div class="form-actions">/);
+  assert.match(htmlSource.slice(quickModalStart, transactionsPageStart), /id="goalTemplates"/);
+});
