@@ -53,7 +53,7 @@
         card.appendChild(actions);
       }
       const lastPayment = (bill.paymentHistory || []).slice(-1)[0];
-      const hasUndoablePayment = Boolean(lastPayment);
+      const hasUndoablePayment = Boolean(lastPayment && bill.lastPaymentUndoable);
       const actionLabel = paid ? '↶ Mark unpaid' : hasUndoablePayment ? '↶ Undo last paid mark' : '✓ Mark paid';
       const actionMode = (paid || hasUndoablePayment) ? 'unmark' : 'mark';
       actions.innerHTML = (paid
@@ -69,6 +69,7 @@
           if (latest && latest.dueDate && current.occurrence !== 'one-off') current.nextDueDate = latest.dueDate;
           current.paid = false;
           current.paidDate = null;
+          current.lastPaymentUndoable = false;
           current.paymentHistory = history;
           save();
           renderBills();
@@ -79,6 +80,7 @@
         const now = new Date();
         if (!Array.isArray(current.paymentHistory)) current.paymentHistory = [];
         current.paymentHistory.push({ dueDate: isoDate(scheduled), paidDate: isoDate(now), amount: Number(current.amount || 0) });
+        current.lastPaymentUndoable = true;
         current.paymentHistory = current.paymentHistory.slice(-36);
         if (current.occurrence === 'one-off') {
           current.paid = true;
