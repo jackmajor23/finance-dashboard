@@ -11,7 +11,7 @@ function updateSyncBadge(statusText) {
   if (el) el.textContent = statusText;
   const button = document.getElementById('vaultAuthButton');
   if (button && window.vaultUser) button.textContent = 'Sign out';
-  else if (button) button.textContent = 'Sign in to sync';
+  else if (button) button.textContent = 'Sign in';
   const panel = document.querySelector('.vault-sync-panel');
   if (panel) panel.classList.toggle('is-signed-in', !!window.vaultUser);
   const chip = document.querySelector('.user-chip');
