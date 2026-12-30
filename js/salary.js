@@ -513,6 +513,7 @@ function addSalary(keepOpen = false) {
   const perksNotes = (document.getElementById('salPerksNotes')?.value || '').trim();
   const payDay = document.getElementById('salPayDay').value;
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
+  if (!employer) { window.setFormFieldError?.('salEmployer', 'Enter an employer or organisation.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!gross) { window.setFormFieldError?.('salGross', 'Enter a gross annual salary.'); toast('Please complete the highlighted salary fields.'); return; }
   if (payDay === 'custom' && !payDayCustom) { window.setFormFieldError?.('salPayDayCustom', 'Enter a day between 1 and 31.'); toast('Check the highlighted pay day field.'); return; }
   S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, perksNotes, payDay, payDayCustom });
