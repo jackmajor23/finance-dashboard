@@ -48,6 +48,7 @@
   }
   function installModalCloseControls(root) {
     (root || document).querySelectorAll('.modal-overlay').forEach(overlay => {
+      if (overlay.id === 'salaryAddForm') return; // The shared popup supplies its only close control.
       const dialog = overlay.querySelector('.modal');
       if (!dialog) return;
       dialog.setAttribute('role', 'dialog');
