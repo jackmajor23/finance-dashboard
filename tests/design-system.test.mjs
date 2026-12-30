@@ -530,7 +530,7 @@ test('Premium Bonds amber card and forecast toggle use consistent requested styl
   const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
   assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(145deg,#fff 0%,rgba\(185,132,60,\.16\) 100%\)/);
   assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
-  assert.match(overview, /if \(arrow\) arrow\.textContent = '⌄'/);
+  assert.match(overview, /forecast-chart-toggle-arrow[\s\S]*?aria-hidden="true"/);
 });
 
 test('Investments All renderer displays valid and legacy holdings without one malformed record blanking the table', () => {
