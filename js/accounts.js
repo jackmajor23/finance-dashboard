@@ -21,16 +21,22 @@ function ensureAccountTaxYear(account) {
 function openEditAccount(index) {
   const a = S.accounts[index]; if (!a) return; const wrap = document.getElementById('editAccountForm'); if (!wrap) return;
   const safe = v => String(v || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-  const types = [...new Set([...Object.keys(ACC_COL), 'other'])].map(t => `<option value="${t}" ${a.type === t ? 'selected' : ''}>${ISA_INFO[t]?.name || t.replace(/-/g,' ')}</option>`).join('');
-  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${safe(a.name)}"></div><div class="ff"><label>Type</label><select id="ea-type">${types}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}"></div><div class="ff"><label>Owner</label><select id="ea-person">${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''}>${n}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${Number(a.balance||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Help to Buy ISA previous contributions</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div><div class="ff"><label>Card gradient colour</label><input id="ea-colour" type="color" value="${a.cardColor || '#dcebe2'}"></div></div>`;
+  const types = [...new Set([...Object.keys(ACC_COL).filter(t => t !== 'premium-bonds-acc'), 'other'])].map(t => `<option value="${t}" ${a.type === t ? 'selected' : ''}>${ISA_INFO[t]?.name || t.replace(/-/g,' ')}</option>`).join('');
+  const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
+  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${safe(a.name)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Type</label><select id="ea-type" ${isSyncedPremiumBonds ? 'disabled' : ''}>${types}${isSyncedPremiumBonds ? '<option value="premium-bonds-acc" selected>Premium Bonds (synced)</option>' : ''}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Owner</label><select id="ea-person" ${isSyncedPremiumBonds ? 'disabled' : ''}>${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''}>${n}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${Number(a.balance||0).toLocaleString('en-GB')}" oninput="formatMoney(this)" ${isSyncedPremiumBonds ? 'readonly' : ''}><span class="currency">£</span></div><div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Help to Buy ISA previous contributions</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div><div class="ff"><label>Card gradient colour 1</label><input id="ea-colour" type="color" value="${a.cardColor || '#dcebe2'}"></div><div class="ff"><label>Card gradient colour 2</label><input id="ea-colour-2" type="color" value="${a.cardColor2 || '#b9d7c5'}"></div></div>${isSyncedPremiumBonds ? '<p class="account-sync-note">This account is linked to Premium Bonds. Its balance updates automatically from your Premium Bonds holding.</p>' : ''}`;
+  const remove = document.getElementById('editAccountRemove');
+  if (remove) { remove.classList.toggle('hidden', !!isSyncedPremiumBonds); remove.dataset.accountIndex = String(index); }
+  const saveButton = document.getElementById('editAccountSave');
+  if (saveButton) saveButton.classList.toggle('hidden', !!isSyncedPremiumBonds);
   document.getElementById('editAccountModal')?.classList.remove('hidden');
 }
 function saveEditAccount() {
   const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
+  if (a.type === 'premium-bonds-acc' && a.isSynced) { toast('Premium Bonds are managed from the Premium Bonds page.'); return; }
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && (contrib > 2400 || lifetime + contrib > 12000))) { toast('Check Help to Buy ISA contribution limits.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person:Number(document.getElementById('ea-person').value),balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,lastUpdated:new Date().toISOString()});
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person:Number(document.getElementById('ea-person').value),balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -101,35 +107,21 @@ function formatLastUpdated(isoString) {
 
 function syncPremiumBondsToAccount() {
   // Check if premium bonds exist and should be synced as an account
-  const pbAmount = S.premiumBonds?.amount || 0;
-  const pbAccount = S.accounts.find(a => a.type === 'premium-bonds-acc');
-
-  if (pbAmount > 0 && !pbAccount) {
-    // Auto-create premium bonds account
-    S.accounts.push({
-      name: 'Premium Bonds',
-      type: 'premium-bonds-acc',
-      provider: 'NS&I',
-      balance: pbAmount,
-      contrib: 0,
-      lastUpdated: new Date().toISOString(),
-      isSynced: true
-    });
-    save();
-  } else if (pbAccount && pbAccount.isSynced) {
-    // Update existing synced account
-    pbAccount.balance = pbAmount;
-    pbAccount.lastUpdated = new Date().toISOString();
+  const pbAmount = Math.max(0, Number(S.premiumBonds?.amount) || 0);
+  let pbAccount = S.accounts.find(a => a.type === 'premium-bonds-acc');
+  const now = new Date().toISOString();
+  if (!pbAccount) {
+    pbAccount = { id: 'premium-bonds-linked-account', name: 'Premium Bonds', type: 'premium-bonds-acc', provider: 'NS&I', balance: pbAmount, contrib: 0, person: 0, lastUpdated: now, isSynced: true };
+    S.accounts.push(pbAccount); save(); return;
   }
+  const changed = Number(pbAccount.balance || 0) !== pbAmount || !pbAccount.isSynced;
+  Object.assign(pbAccount, { name: 'Premium Bonds', provider: 'NS&I', balance: pbAmount, isSynced: true });
+  if (changed) { pbAccount.lastUpdated = now; save(); }
 }
 
 function syncAccountToPremiumBonds(accountIndex) {
   const account = S.accounts[accountIndex];
-  if (account.type === 'premium-bonds-acc' && account.isSynced) {
-    S.premiumBonds.amount = account.balance;
-    S.premiumBonds.date = new Date().toISOString().split('T')[0];
-    save();
-  }
+  if (account?.type === 'premium-bonds-acc' && account.isSynced && typeof renderPremiumBonds === 'function') renderPremiumBonds();
 }
 
 function renderAccounts() {
@@ -256,15 +248,17 @@ function renderAccounts() {
     const exceedsOverdraft = isOverdrawn && Math.abs(Number(a.balance || 0)) > overdraft;
     const balanceClass = isCreditCard || isOverdrawn ? 'neg' : Number(a.balance || 0) > 0 ? 'pos' : '';
     const lastUpdatedText = formatLastUpdated(a.lastUpdated);
-    return `<div class="acc-card premium-account-card" style="--account-card-color:${a.cardColor || '#dcebe2'};" data-acc-index="${i}">
-      <div class="acc-top"><div><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}</div></div><button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button></div>
+    const colour1 = a.cardColor || '#dcebe2';
+    const colour2 = a.cardColor2 || '#b9d7c5';
+    const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
+    return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
+      <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button>${isSyncedPremiumBonds ? '' : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button>`}</div></div>
       <div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div>
       <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
       ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
       ${overdraft > 0 ? `<div class="text-xs" style="margin-top:4px;">Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</div>` : ''}
       ${isCreditCard && maxCreditLimit > 0 ? `<div class="text-xs" style="margin-top:4px;">Credit limit: <span class="val">${fmt(maxCreditLimit)}</span> · <span class="val">${fmt(Math.max(0, maxCreditLimit - Math.abs(a.balance || 0)))}</span> available</div>` : ''}
       ${info ? `<div class="text-sm text-muted" style="margin-top:8px;">Contributed this tax year: <span class="val">${fmt(contrib)}</span></div><div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;"></div></div><div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(Math.max(0,limit - contrib))}</span> left of <span class="val">${fmt(limit)}</span></span></div>` : `<div class="text-sm text-muted" style="margin-top:8px;">${isCreditCard ? 'Outstanding balance' : 'Account balance'}</div>`}
-      <button type="button" class="account-remove-link" onclick="deleteAccount(${i})">Remove account</button>
     </div>`;
   }).join('');
 }
@@ -272,37 +266,38 @@ function renderAccounts() {
 let draggedAccountIndex = -1;
 
 function dragStartAccount(e) {
-  draggedAccountIndex = parseInt(e.target.closest('[data-acc-index]').dataset.accIndex);
-  e.target.closest('.acc-card').style.opacity = '0.5';
+  const card = e.target.closest('[data-acc-index]');
+  if (!card) { e.preventDefault(); return; }
+  draggedAccountIndex = Number.parseInt(card.dataset.accIndex, 10);
+  card.classList.add('is-dragging');
   e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(draggedAccountIndex));
 }
 
 function dragOverAccount(e) {
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
   const card = e.target.closest('.acc-card');
-  if (card) card.style.borderTop = '2px solid var(--accent)';
+  if (card && Number(card.dataset.accIndex) !== draggedAccountIndex) card.classList.add('drop-target');
 }
 
 function dropAccount(e) {
   e.preventDefault();
   const targetCard = e.target.closest('.acc-card');
   if (!targetCard) return;
-  const targetIndex = parseInt(targetCard.dataset.accIndex);
+  const targetIndex = Number.parseInt(targetCard.dataset.accIndex, 10);
   if (draggedAccountIndex !== targetIndex && draggedAccountIndex !== -1) {
     const account = S.accounts[draggedAccountIndex];
     S.accounts.splice(draggedAccountIndex, 1);
-    S.accounts.splice(targetIndex, 0, account);
+    const insertionIndex = draggedAccountIndex < targetIndex ? targetIndex - 1 : targetIndex;
+    S.accounts.splice(insertionIndex, 0, account);
     save();
     renderAccounts();
   }
 }
 
 function dragEndAccount(e) {
-  document.querySelectorAll('.acc-card').forEach(card => {
-    card.style.opacity = '1';
-    card.style.borderTop = '';
-  });
+  document.querySelectorAll('.acc-card').forEach(card => card.classList.remove('is-dragging', 'drop-target'));
   draggedAccountIndex = -1;
 }
 
@@ -349,6 +344,7 @@ function addAccount() {
   const overdraft = parseMoney(document.getElementById('accOverdraft').value) || 0;
   const lifetimeContrib = parseMoney(document.getElementById('accLifetimeContrib')?.value) || 0;
   const cardColor = document.getElementById('accCardColor')?.value || '#e8f1eb';
+  const cardColor2 = document.getElementById('accCardColor2')?.value || '#b9d7c5';
   const maxCreditLimit = parseMoney(document.getElementById('accCreditLimit').value) || 0;
   const interestRate = parseFloat(document.getElementById('accInterestRate').value) || 0;
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
@@ -367,10 +363,11 @@ function addAccount() {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }
-  S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
+  S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, cardColor2, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
   save(); toast(`Added ${name}`);
   ['accName', 'accProvider', 'accBalance', 'accContrib', 'accLifetimeContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
   const colourInput = document.getElementById('accCardColor'); if (colourInput) colourInput.value = '#e8f1eb';
+  const colourInput2 = document.getElementById('accCardColor2'); if (colourInput2) colourInput2.value = '#b9d7c5';
   accountsFormOpen = false;
   updateAccountsFormVisibility();
   renderAccounts();
@@ -387,7 +384,10 @@ function updateAccountCardColor(i, colour) {
 }
 
 function deleteAccount(i) {
+  const account = S.accounts[i];
+  if (!account || (account.type === 'premium-bonds-acc' && account.isSynced)) return;
   const deleted = S.accounts.splice(i, 1)[0];
+  document.getElementById('editAccountModal')?.classList.add('hidden');
   window._lastDeletedAccount = { item: deleted, index: i };
   updateUndoButton('accountsUndoBtn', window._lastDeletedAccount);
   save();
