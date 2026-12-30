@@ -193,22 +193,30 @@ function computeFinancialForecast(totals) {
   });
 
   const monthlyIncome = annualTakeHome / 12;
-  const monthlyBills = (S.bills || []).reduce((sum, bill) => {
+  const recurringBills = (S.bills || []).reduce((sum, bill) => {
     const amount = Math.max(0, Number(bill.amount || 0));
     const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
     return sum + amount * (factors[bill.occurrence || 'monthly'] ?? 1);
   }, 0);
+  const activeRentedHomes = (S.rentedProperties || []).filter(rent =>
+    (!rent.tenancyStart || rent.tenancyStart <= today) &&
+    (!rent.hasTenancyEnd || !rent.tenancyEnd || rent.tenancyEnd >= today)
+  );
+  const monthlyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + Math.max(0, Number(rent.monthlyRent || 0)), 0);
+  const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented)
+    .reduce((sum, property) => sum + Math.max(0, Number(property.rentalMonthly || 0)), 0);
+  const monthlyBills = recurringBills + monthlyRentPaid;
   const debts = S.debts || [];
   const hasMortgageDebtRecords = debts.some(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   const monthlyDebtPayments = debts.reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
     + (hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0));
-  const monthlySurplus = monthlyIncome - monthlyBills - monthlyDebtPayments;
+  const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
   const predictedCashAssets = totals.bankBal + totals.pbBal + Math.round(monthlySurplus * remainingMonths);
   return {
-    annualGrossIncome, monthlyIncome, monthlyBills, monthlyDebtPayments, monthlySurplus,
+    annualGrossIncome, monthlyIncome, monthlyRentalIncome, monthlyRentPaid, monthlyBills, monthlyDebtPayments, monthlySurplus,
     avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + monthlySurplus * remainingMonths),
-    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance and employee pension contributions. Excludes student loans, variable spending, rental income, tax relief differences and changes in rates or income.'
+    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance and employee pension contributions. Excludes student loans, variable spending, property running costs, tax relief differences and changes in rates or income.'
   };
 }
 
