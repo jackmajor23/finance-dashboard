@@ -154,3 +154,26 @@ test('preserves divergent same-account versions until the user chooses one', asy
   assert.equal(engine.readPendingConflict(), null);
   assert.equal(calls.length, 1);
 });
+
+
+test('retries transient Supabase writes and succeeds without losing the local snapshot', async () => {
+  globalThis.localStorage = makeStorage();
+  const local = { transactions: [{ id: 'retry-save', amount: 42 }] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+  let attempts = 0;
+  const { client } = makeClient('user-retry');
+  client.from = () => ({
+    async upsert() {
+      attempts += 1;
+      if (attempts < 3) return { error: new Error('temporary network interruption') };
+      return { error: null };
+    }
+  });
+  const statuses = [];
+  const engine = createSyncEngine({ getClient: async () => client, onStatus: value => statuses.push(value) });
+  const result = await engine.pushCloud(local, { allowUnowned: true });
+  assert.deepEqual(result, { saved: true, localCached: true });
+  assert.equal(attempts, 3);
+  assert.deepEqual(engine.readLocal(), local);
+  assert.ok(statuses.some(status => status.includes('retrying')));
+});
