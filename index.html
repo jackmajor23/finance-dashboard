@@ -1055,7 +1055,9 @@
         </div>
         <div class="person-tab" id="personTabs"></div>
         <div id="salaryContent"></div>
-        <div class="form-box hidden" id="salaryAddForm">
+        <div class="modal-overlay hidden" id="salaryAddForm" role="dialog" aria-modal="true" aria-labelledby="salaryAddTitle">
+          <div class="modal salary-add-modal">
+          <h3 id="salaryAddTitle">Add salary</h3>
           <h3>Add salary</h3>
           <div class="form-grid wide">
             <div class="ff"><label>Person</label>
@@ -1101,8 +1103,10 @@
             <div class="ff full-col"><label>Notes</label><textarea id="salNotes"
                 placeholder="e.g. includes car allowance…"></textarea></div>
           </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" onclick="addSalary()">Save salary</button>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="toggleSalaryAddForm()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
+          </div>
           </div>
         </div>
       </div>
