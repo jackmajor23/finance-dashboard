@@ -488,48 +488,124 @@ function _renderEventsTicker(now = new Date()) {
   if (!wrapper || !el) return;
 
   const events = [];
-  const daysDiff = (d) => Math.round((new Date(d) - now) / 86400000);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const dateOnly = value => {
+    if (!value) return null;
+    const d = value instanceof Date ? new Date(value) : new Date(String(value).length === 10 ? value + 'T00:00:00' : value);
+    if (Number.isNaN(d.getTime())) return null;
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+  const daysDiff = value => {
+    const d = dateOnly(value);
+    return d ? Math.round((d - today) / 86400000) : null;
+  };
+  const addEvent = (emoji, label, date, amount) => {
+    const days = daysDiff(date);
+    if (days === null || days < 0) return;
+    events.push({ emoji, label, days, amount });
+  };
 
-  // ISA year reset (5 April)
-  const isaReset = new Date(now.getFullYear(), 3, 5); // April 5
-  if (isaReset < now) isaReset.setFullYear(isaReset.getFullYear() + 1);
-  const isaDays = daysDiff(isaReset);
-  if (isaDays <= 60) events.push({ emoji: '🏦', label: `ISA year resets`, days: isaDays });
+  // ISA year reset (5 April).
+  const isaReset = new Date(today.getFullYear(), 3, 5);
+  if (isaReset < today) isaReset.setFullYear(isaReset.getFullYear() + 1);
+  if (daysDiff(isaReset) <= 60) addEvent('🏦', 'ISA year resets', isaReset);
 
-  // Premium Bond draw: first working day of the next month, excluding
-  // weekends and England/Wales bank holidays (same rule as the PB tracker).
-  if (S.premiumBonds?.amount) {
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const pbDrawDate = getPBPrizeDrawDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1);
-    const [pbYear, pbMonth, pbDay] = pbDrawDate.split('-').map(Number);
-    const pbDraw = new Date(pbYear, pbMonth - 1, pbDay);
-    events.push({ emoji: '🎟️', label: `Premium Bond draw`, days: daysDiff(pbDraw) });
+  // Premium Bond draw: first working day of the next month.
+  if (S.premiumBonds?.amount && typeof getPBPrizeDrawDate === 'function') {
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const drawDate = getPBPrizeDrawDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1);
+    addEvent('🎟️', 'Premium Bond draw', drawDate);
   }
 
-  // Goals with target dates
-  (S.goals || []).filter(g => g.date).forEach(g => {
-    const d = daysDiff(g.date);
-    if (d >= 0) events.push({ emoji: g.emoji || '🎯', label: `Goal: ${g.name}`, days: d });
+  // Every bill's next scheduled payment, including one-off bills with a date.
+  (S.bills || []).forEach(bill => {
+    if (bill.paid || typeof getNextPaymentDate !== 'function') return;
+    const next = getNextPaymentDate(bill);
+    addEvent(bill.emoji || '🧾', `Bill: ${bill.name || 'Payment'}`, next, Number(bill.amount) || 0);
   });
 
-  // Debts — estimated payoff
-  (S.debts || []).filter(d => d.monthly && d.remaining).forEach(d => {
-    const months = Math.ceil(d.remaining / d.monthly);
-    const payoffDate = new Date(now); payoffDate.setMonth(payoffDate.getMonth() + months);
-    events.push({ emoji: '💳', label: `${d.name} paid off`, days: daysDiff(payoffDate) });
+  // Expected PAYE salary dates for active employment records.
+  const nextSalaryDate = salary => {
+    const payDay = salary.payDay || '';
+    const customDay = Number(salary.payDayCustom) || 0;
+    const start = dateOnly(salary.startDate);
+    const end = dateOnly(salary.endDate);
+    if (start && start > today) return null;
+    if (end && end < today) return null;
+    if (salary.ongoing === false && !end) return null;
+
+    if (payDay === 'weekly') {
+      const d = new Date(today);
+      d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7));
+      return d;
+    }
+    if (payDay === 'bi_weekly' || payDay === 'four_weekly') {
+      const interval = payDay === 'bi_weekly' ? 14 : 28;
+      const anchor = start || today;
+      const d = new Date(anchor);
+      while (d <= today) d.setDate(d.getDate() + interval);
+      return d;
+    }
+    let day = payDay === 'last_day' ? 0
+      : payDay === 'first_day' ? 1
+      : payDay === '15th' ? 15
+      : payDay === '25th' ? 25
+      : payDay === 'custom' ? customDay : 0;
+    if (!day) return null;
+    const candidate = day === 0
+      ? new Date(today.getFullYear(), today.getMonth() + 1, 0)
+      : new Date(today.getFullYear(), today.getMonth(), Math.min(day, 28));
+    if (candidate <= today) {
+      if (day === 0) return new Date(today.getFullYear(), today.getMonth() + 2, 0);
+      return new Date(today.getFullYear(), today.getMonth() + 1, Math.min(day, 28));
+    }
+    return candidate;
+  };
+
+  const activeSalaries = (S.salaries || []).filter(salary => {
+    const start = dateOnly(salary.startDate);
+    const end = dateOnly(salary.endDate);
+    return (!start || start <= today) && (!end || end >= today) && salary.ongoing !== false;
+  });
+  const salaryGroups = new Map();
+  activeSalaries.forEach(salary => {
+    const key = `${Number(salary.person || 0)}|${String(salary.employer || '').trim().toLowerCase()}`;
+    const current = salaryGroups.get(key);
+    if (!current || String(salary.startDate || '') > String(current.startDate || '')) salaryGroups.set(key, salary);
+  });
+  salaryGroups.forEach(salary => {
+    const date = nextSalaryDate(salary);
+    if (date) addEvent('💷', `Salary: ${salary.employer || 'Expected pay'}`, date, Number(salary.gross) || 0);
+    (typeof getSalaryBonuses === 'function' ? getSalaryBonuses(salary) : (salary.bonuses || [])).forEach(bonus => {
+      if (bonus.date && Number(bonus.amount) > 0) addEvent('🎁', bonus.label || `Bonus: ${salary.employer || 'Salary'}`, bonus.date, Number(bonus.amount));
+    });
   });
 
-  // Account anniversaries (if created date stored)
-  (S.accounts || []).filter(a => a.openedDate).forEach(a => {
-    const ann = new Date(a.openedDate);
-    ann.setFullYear(now.getFullYear());
-    if (ann < now) ann.setFullYear(now.getFullYear() + 1);
-    const d = daysDiff(ann);
-    if (d <= 30) events.push({ emoji: '📅', label: `${a.name} anniversary`, days: d });
+  // Goals with target dates.
+  (S.goals || []).filter(goal => goal.date).forEach(goal => {
+    addEvent(goal.emoji || '🎯', `Goal: ${goal.name}`, goal.date);
   });
 
-  events.sort((a, b) => a.days - b.days);
+  // Estimated debt payoff dates.
+  (S.debts || []).filter(debt => debt.monthly && (debt.remaining || debt.total)).forEach(debt => {
+    const months = Math.ceil((debt.remaining || debt.total) / debt.monthly);
+    const payoffDate = new Date(today);
+    payoffDate.setMonth(payoffDate.getMonth() + months);
+    addEvent('💳', `${debt.name} paid off`, payoffDate);
+  });
 
+  // Account anniversaries.
+  (S.accounts || []).filter(account => account.openedDate).forEach(account => {
+    const anniversary = dateOnly(account.openedDate);
+    if (!anniversary) return;
+    anniversary.setFullYear(today.getFullYear());
+    if (anniversary < today) anniversary.setFullYear(today.getFullYear() + 1);
+    if (daysDiff(anniversary) <= 30) addEvent('📅', `${account.name} anniversary`, anniversary);
+  });
+
+  events.sort((a, b) => a.days - b.days || a.label.localeCompare(b.label));
   if (!events.length) {
     wrapper.style.display = '';
     el.innerHTML = '<div class="events-empty-state"><span class="events-empty-icon" aria-hidden="true">✓</span><span><strong>You’re all caught up</strong><small>No upcoming financial dates to show.</small></span></div>';
@@ -537,25 +613,18 @@ function _renderEventsTicker(now = new Date()) {
   }
 
   wrapper.style.display = '';
-
-  const chips = events.slice(0, 6).map(ev => {
-    const urgent = ev.days <= 7;
-    // Use neutral colors (amber/orange) instead of red for urgent
-    return `<div style="
-      display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
-      padding:5px 12px;border-radius:20px;
-      background:${urgent ? 'rgba(223,156,55,.08)' : 'rgba(3,70,148,.06)'};
-      border:1px solid ${urgent ? 'rgba(223,156,55,.2)' : 'rgba(3,70,148,.15)'},
-      font-size:12px;color:var(--text);">
-      <span>${ev.emoji}</span>
-      <span style="color:var(--muted2);">${ev.label}</span>
-      <span style="font-variation-settings:'wght' 700;color:${urgent ? 'var(--amber)' : '#034694'};">
-        ${ev.days === 0 ? 'today' : ev.days === 1 ? 'tomorrow' : `in ${ev.days}d`}
-      </span>
+  const chips = events.map(event => {
+    const urgent = event.days <= 7;
+    const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
+    const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';
+    return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}">
+      <span aria-hidden="true">${event.emoji}</span>
+      <span class="events-ticker-label">${event.label}</span>
+      ${amount}
+      <strong>${when}</strong>
     </div>`;
   }).join('');
-
-  el.innerHTML = `<div style="display:inline-flex;gap:6px;">${chips}</div>`;
+  el.innerHTML = `<div class="events-ticker-chips">${chips}</div>`;
 }
 
 // ══════════════════════════════════════════════════
