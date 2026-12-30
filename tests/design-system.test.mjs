@@ -204,7 +204,7 @@ test('Goals Quick Add and Add Goal are popup modals, not inline page forms', () 
   const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
   assert.match(htmlSource, /id="goalQuickAddModal"/);
-  assert.match(htmlSource, /id="goalAddFormBox" class="modal-overlay hidden"/);
+  assert.match(htmlSource, /class="modal-overlay hidden" id="goalAddFormBox"/);
   assert.match(htmlSource, /onclick="openModal\('goalQuickAddModal'\)"/);
   assert.doesNotMatch(htmlSource, /<details class="goals-quick-add-dropdown">/);
   assert.match(goals, /openModal\('goalAddFormBox'\)/);
