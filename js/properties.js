@@ -195,27 +195,7 @@ function renderProperties() {
   const visibleRentals = (S.rentedProperties || []).map((rental, index) => ({ ...rental, _globalIndex: index })).filter(rent => visiblePerson === null || Number(rent.person || 0) === visiblePerson);
   if (addRentedPropertyFormOpen && !document.getElementById('addRentedPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddRentedPropertyForm());
   if (addPropertyFormOpen && !document.getElementById('addPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddPropertyFormHTML(visiblePerson === null ? 0 : visiblePerson));
-  _renderPropertyPortfolioSummary(el, visibleProps, visibleRentals);
   _renderRentedPropertiesPanel(el, visibleRentals);
-}
-
-function _renderPropertyPortfolioSummary(el, props) {
-  // Only show portfolio metrics when this view actually contains owned property.
-  if (!el || !props || !props.length) return;
-  const metrics = props.map(calcPropertyMetrics);
-  const value = metrics.reduce((sum, item) => sum + item.estValue, 0);
-  const mortgage = metrics.reduce((sum, item) => sum + item.mortgageBalance, 0);
-  const equity = metrics.reduce((sum, item) => sum + item.equity, 0);
-  const ltv = value > 0 ? mortgage / value * 100 : 0;
-  const summary = document.createElement('section');
-  summary.className = 'property-portfolio-summary';
-  summary.innerHTML = `<div class="summary-grid property-summary-grid">
-    <div class="stat-card sc-blue"><div class="stat-label">Portfolio value</div><div class="stat-val val">${fmt(value)}</div><div class="stat-sub">${props.length} owned propert${props.length === 1 ? 'y' : 'ies'}</div></div>
-    <div class="stat-card sc-red"><div class="stat-label">Mortgage debt</div><div class="stat-val val">${fmt(mortgage)}</div><div class="stat-sub">Outstanding balances</div></div>
-    <div class="stat-card sc-green"><div class="stat-label">Property equity</div><div class="stat-val val">${fmt(equity)}</div><div class="stat-sub">${value > 0 ? (equity / value * 100).toFixed(1) : '0.0'}% of portfolio value</div></div>
-    <div class="stat-card sc-accent"><div class="stat-label">Portfolio LTV</div><div class="stat-val val">${ltv.toFixed(1)}%</div><div class="stat-sub">Mortgage debt ÷ property value</div></div>
-  </div>`;
-  el.prepend(summary);
 }
 
 function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
@@ -285,12 +265,15 @@ function renderPersonProperties(el, personIdx) {
       ${props.map(p => renderPropertyCard(p, S.properties.indexOf(p))).join('')}
     `;
   } else {
+    const hasRentedHome = (S.rentedProperties || []).some(rent => Number(rent.person || 0) === Number(personIdx));
     summaryHTML = `
-      <div class="empty"><div class="ei">🏠</div>
-        <p>No properties added for ${personName} yet.</p>
-        <p>Add your home or an investment property to start tracking its value, mortgage and equity.</p>
-      </div>
-${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
+      ${hasRentedHome
+        ? '<div class="section-label" style="margin-bottom:12px;">Rented home</div>'
+        : `<div class="empty"><div class="ei">🏠</div>
+            <p>No property details added for ${personName} yet.</p>
+            <p>Use Add property or Add rent above to add the details you want to track.</p>
+          </div>`}
+      ${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
       ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
     `;
   }
@@ -1644,7 +1627,10 @@ function renderHouseholdProperties(el) {
   });
 
   if (!sortedProps.length) {
-    el.innerHTML = `<div class="empty"><div class="ei">🏠</div><p>No properties added yet.</p></div>`;
+    const hasRentedHome = (S.rentedProperties || []).some(rent => true);
+    el.innerHTML = hasRentedHome
+      ? '<div class="section-label" style="margin-bottom:12px;">Rented homes</div>'
+      : '<div class="empty"><div class="ei">🏠</div><p>No property details added yet.</p><p>Use Add property or Add rent above to get started.</p></div>';
     return;
   }
 
