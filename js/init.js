@@ -8,9 +8,15 @@ const privacyIcon = document.querySelector('#eyeBtn span');
 if (privacyIcon) privacyIcon.textContent = S.settings.privacyMode ? 'visibility_off' : 'visibility';
 renderOverview();
 if (typeof initInvestments === 'function') initInvestments();
-// Set the current month/year in PB win form
-document.getElementById('pbWinMonth').value = new Date().getMonth() + 1;
-document.getElementById('pbWinYear').value = new Date().getFullYear();
+// Default the Premium Bonds prize-month input when it is present.
+// The form now uses a single <input type="month"> (pbWinDate), not separate
+// month/year fields. Keep this optional so page variants cannot break startup.
+const pbWinDateInput = document.getElementById('pbWinDate');
+if (pbWinDateInput && !pbWinDateInput.value) {
+    const now = new Date();
+    pbWinDateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (typeof updatePBPrizeDrawHint === 'function') updatePBPrizeDrawHint();
+}
 
 // ── Global keyboard shortcut for undo ─────────────────
 document.addEventListener('keydown', (e) => {
