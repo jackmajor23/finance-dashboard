@@ -1059,11 +1059,11 @@
               </select>
             </div>
             <div class="ff"><label>Start date</label><input type="date" id="salStartDate" /></div>
-            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
             <div class="ff salary-ongoing-option">
               <label class="cb-row"><input type="checkbox" id="salOngoing" checked
                   onchange="toggleSalaryOngoing('add')"> Ongoing (no end date)</label>
             </div>
+            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
             <div class="ff full-col">
               <label>Bonuses (optional)</label>
               <div id="salBonusesList" class="sal-bonus-list"></div>
@@ -1524,7 +1524,7 @@
       <h3>Edit salary</h3>
       <div class="form-grid" id="editSalaryGrid"></div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('editSalaryModal')">Cancel</button>
+        <button class="btn btn-secondary" onclick="closeEditSalaryModal()">Cancel</button>
         <button class="btn btn-primary" onclick="saveEditSalary()">Save changes</button>
       </div>
     </div>
