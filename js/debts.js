@@ -302,7 +302,8 @@ function getStudentLoanInterestRateForDebt(debt) {
     && Number.isFinite(Number(debt.studentLoanRateOverride))) return Number(debt.studentLoanRateOverride);
   const salary = getStudentLoanSalary(debt?.person || 0);
   const gross = Math.max(0, Number(salary?.gross || 0) + Number(salary?.bonus || 0));
-  return Number(getStudentLoanRulesForIncome(debt?.studentLoanPlan || 'plan1', gross)?.interestRate || debt?.rate || 0);
+  const plan = getUKStudentLoanPlan(debt) || 'plan1';
+  return Number(getStudentLoanRulesForIncome(plan, gross)?.interestRate || debt?.rate || 0);
 }
 
 function selectedDebtPersonForStudentForm() {
@@ -466,7 +467,7 @@ function renderDebts() {
 
   const totOwed = debts.reduce((s, d) => s + (d.remaining ?? d.total ?? 0), 0);
   const totMonthly = debts.reduce((s, d) => s + (d.type === 'Student'
-    ? getStudentLoanMonthlyEstimate(d.person || 0, d.studentLoanPlan || 'plan1') : Number(d.monthly || 0)), 0);
+    ? getStudentLoanMonthlyEstimate(d.person || 0, getUKStudentLoanPlan(d) || 'plan1') : Number(d.monthly || 0)), 0);
   const conventionalDebtOwed = debts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Number(d.remaining ?? d.total ?? 0), 0);
   const conventionalDebtPayments = debts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Number(d.monthly || 0), 0);
   const estMonths = conventionalDebtPayments > 0 ? Math.ceil(conventionalDebtOwed / conventionalDebtPayments) : 0;
@@ -541,7 +542,7 @@ function renderDebts() {
       <div class="flex-row-between" style="align-items:flex-start;margin-bottom:6px;">
         <div>
           <div class="debt-name">${d.name}</div>
-          <div class="debt-meta">${d.type === 'Student' ? `UK student loan · ${String(d.studentLoanPlan || 'plan1').toUpperCase()} · ${displayedRate.toFixed(1)}% current interest` : `${d.lender || d.type || 'Debt'} · ${d.rate || 0}% APR`} · ${assignedTo}</div>
+          <div class="debt-meta">${d.type === 'Student' ? `UK student loan · ${String(getUKStudentLoanPlan(d) || 'plan1').toUpperCase()} · ${displayedRate.toFixed(1)}% current interest` : `${d.lender || d.type || 'Debt'} · ${d.rate || 0}% APR`} · ${assignedTo}</div>
         </div>
         <div class="flex-row gap-6">
           <span class="pill p-debt">${(d.type || 'other').toLowerCase().replace(/-/g, ' ')}</span>
@@ -875,7 +876,7 @@ function saveEditDebt() {
   d.start = document.getElementById('ed-start').value;
   d.notes = document.getElementById('ed-notes').value;
   if (d.type === 'Student') {
-    d.studentLoanPlan = document.getElementById('ed-studentPlan')?.value || d.studentLoanPlan || 'plan1';
+    d.studentLoanPlan = document.getElementById('ed-studentPlan')?.value || getUKStudentLoanPlan(d) || 'plan1';
     const editedRate = document.getElementById('ed-rate')?.value ?? '';
     d.studentLoanRateOverride = editedRate === '' ? null : Number(editedRate);
     d.rate = Number.isFinite(d.studentLoanRateOverride) ? d.studentLoanRateOverride : getStudentLoanInterestRateForDebt(d);
