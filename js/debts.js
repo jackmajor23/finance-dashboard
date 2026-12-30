@@ -306,7 +306,7 @@ function toggleStudentLoanPlanField() {
   const studentLoanField = document.getElementById('studentLoanPlanField');
   if (!studentLoanField) return;
   studentLoanField.classList.toggle('hidden', !isStudent);
-  ['dMonthlyWrap', 'dPaymentTypeWrap', 'dEndWrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isStudent));
+  ['dMonthlyWrap', 'dPaymentTypeWrap', 'dEndWrap', 'dLenderWrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isStudent));
   const rateLabel = document.querySelector('#dRateWrap label');
   if (rateLabel) rateLabel.textContent = isStudent ? 'Current annual interest rate (estimated)' : 'Interest rate (%)';
   if (isStudent) updateStudentLoanEstimate();
