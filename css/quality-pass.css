@@ -84,3 +84,30 @@ body.form-modal-open { overflow:hidden; }
 /* Keep the currency marker inside the input's left padding at every label height. */
 .ff.money-field .currency { top:auto; bottom:10px; transform:none; line-height:1; display:block; }
 .ff.money-field input { padding-left:30px!important; }
+
+
+/* Final control alignment overrides (loaded after the legacy form rules). */
+.ff.money-field .currency {
+  top:calc(100% - 20px)!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+  line-height:1!important;
+}
+.events-ticker-wrapper { padding:13px 15px; }
+.events-ticker-header {
+  display:flex;align-items:center;gap:7px;margin-bottom:9px;
+  color:#718177;font-size:10px;font-weight:750;letter-spacing:.11em;
+}
+.events-ticker-header::before {
+  content:'';width:6px;height:6px;border-radius:50%;background:#8eaa96;
+}
+.events-empty-state {
+  display:flex;align-items:center;gap:11px;min-height:54px;padding:10px 12px;
+  border:1px dashed #dce6de;border-radius:11px;background:#f8faf8;color:#78867d;
+}
+.events-empty-icon {
+  display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;
+  border-radius:9px;background:#eaf3ec;color:#47805b;font-weight:800;
+}
+.events-empty-state strong { display:block;color:#52645a;font-size:12px;font-weight:700; }
+.events-empty-state small { display:block;margin-top:3px;color:#89968d;font-size:11px; }
