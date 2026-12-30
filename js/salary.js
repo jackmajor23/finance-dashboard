@@ -310,7 +310,8 @@ function renderPersonSalary(el, personIdx) {
 
   if (!personSals.length) {
     const personName = S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'this person';
-    el.innerHTML = `<div class="empty"><div class="ei">◈</div><p>No salary added for ${personName} yet.</p></div>`;
+    el.innerHTML = `<div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="empty"><div class="ei">◈</div><p>No salary added for ${personName}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
+    setTimeout(() => renderInvoiceList(), 0);
     return;
   }
 
