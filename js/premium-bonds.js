@@ -46,6 +46,7 @@ function renderPremiumBonds(){
   const today = new Date();
   const localMonth = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0')].join('-');
   if (prizeDateInput && !prizeDateInput.value) prizeDateInput.value = localMonth;
+  updatePBPrizeDrawHint();
   updatePBUndoButton();
   _renderPBHoldingForm();
   const historySection = document.getElementById('pbHistorySection');
@@ -316,6 +317,23 @@ function deletePBHistoryEntry(idx){
 }
 
 // ── Wins ──────────────────────────────────────────
+// NS&I monthly draws take place on the first weekday of the month.
+function getPBPrizeDrawDate(year, month) {
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
+  while (date.getUTCDay() === 0 || date.getUTCDay() === 6) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+function updatePBPrizeDrawHint() {
+  const input = document.getElementById('pbWinDate');
+  const hint = document.getElementById('pbPrizeDrawDateHint');
+  if (!input || !hint) return;
+  const match = /^(\\d{4})-(\\d{2})$/.exec(input.value || '');
+  if (!match) { hint.textContent = 'The draw takes place on the first working day of the month.'; return; }
+  const date = getPBPrizeDrawDate(Number(match[1]), Number(match[2]));
+  hint.textContent = 'Prize draw date: ' + new Date(date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 function addPBWin(){
   const tier = parseInt(document.getElementById('pbWinTier').value) || 25;
   const dateInput = document.getElementById('pbWinDate');
@@ -328,7 +346,7 @@ function addPBWin(){
     toast('Choose the month and year of the prize.'); return;
   }
   const year = Number(match[1]), month = Number(match[2]);
-  const date = `${year}-${String(month).padStart(2, '0')}-01`;
+  const date = getPBPrizeDrawDate(year, month);
   const autoAdd = document.getElementById('pbAutoAdd').checked;
 
   S.premiumBonds.wins.unshift({ amount: tier, date, month, year, autoAdded: autoAdd });
