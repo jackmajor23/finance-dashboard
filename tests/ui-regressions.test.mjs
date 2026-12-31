@@ -237,7 +237,8 @@ test('bill monthly totals use full household amounts and split shares on individ
   const end = bills.indexOf('function fmtOccurrence', start);
   const source = bills.slice(start, end);
   const helpers = vm.runInNewContext(source + '\n({ billShareForPerson, toMonthlyAmount })', {
-    S: { settings: { personNames: ['Alex', 'Sam'] } }
+    S: { settings: { personNames: ['Alex', 'Sam'] } },
+    MONTHLY_FACTOR: { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 4 / 12, annually: 1 / 12, yearly: 1 / 12, 'one-off': 0 }
   });
   const bill = { amount: 100, occurrence: 'monthly', splitCount: 2, splitParticipants: ['Alex', 'Sam'], splitAmounts: [60, 40] };
   assert.equal(helpers.toMonthlyAmount(bill, -1), 100);
