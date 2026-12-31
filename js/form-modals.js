@@ -152,7 +152,7 @@
   // Validate required controls consistently before any modal action can save.
   document.addEventListener('click', function (event) {
     const button = event.target.closest('button');
-    if (!button || button.type === 'button' && button.dataset.skipRequiredValidation === 'true') return;
+    if (!button || !/save|add|update|submit|confirm/i.test((button.textContent || '') + ' ' + (button.getAttribute('onclick') || ''))) return;
     const overlay = button.closest('.modal-overlay,.form-modal-overlay');
     if (!overlay) return;
     const dialog = button.closest('.modal') || button.closest('.form-modal-dialog');
@@ -175,11 +175,10 @@
   // Data tooltips are also operable by click/tap, not hover alone.
   document.addEventListener('click', function (event) {
     const tip = event.target.closest('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
-    document.querySelectorAll('.info-icon.tooltip-open,.info-tooltip.tooltip-open').forEach(el => {
-      if (el !== tip) el.classList.remove('tooltip-open');
-    });
-    if (tip) {
-      tip.classList.toggle('tooltip-open');
+    const wasOpen = !!tip?.classList.contains('tooltip-open');
+    document.querySelectorAll('.info-icon.tooltip-open,.info-tooltip.tooltip-open').forEach(el => el.classList.remove('tooltip-open'));
+    if (tip && !wasOpen) {
+      tip.classList.add('tooltip-open');
       tip.setAttribute('tabindex', '0');
       event.stopPropagation();
     }
