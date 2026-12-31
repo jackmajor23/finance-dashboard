@@ -90,8 +90,36 @@
   };
   window.closeFinanceFormModal = function () { closeFormModal(false); };
 
+  function trapFocusInVisibleModal(event) {
+    if (event.key !== 'Tab') return;
+    const overlays = Array.from(document.querySelectorAll('.modal-overlay'))
+      .filter(overlay => !overlay.classList.contains('hidden'));
+    const overlay = overlays[overlays.length - 1];
+    if (!overlay) return;
+    const dialog = overlay.querySelector('.modal');
+    if (!dialog) return;
+    const focusable = Array.from(dialog.querySelectorAll('a[href],button:not([disabled]),input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(element => element.offsetParent !== null);
+    if (!focusable.length) {
+      event.preventDefault();
+      dialog.setAttribute('tabindex', '-1');
+      dialog.focus({ preventScroll: true });
+      return;
+    }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (!overlay.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
   document.addEventListener('keydown', event => {
-    if (!active) return;
+    if (!active) { trapFocusInVisibleModal(event); return; }
     if (event.key === 'Escape') { event.preventDefault(); closeFormModal(true); return; }
     if (event.key === 'Tab') {
       const focusable = Array.from(active.overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
