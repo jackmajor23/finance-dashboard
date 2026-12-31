@@ -339,14 +339,14 @@ function renderPersonSalary(el, personIdx) {
   const taxBand = getTaxBand(calc.totalIncome);
   const bonusBreakdown = getSalaryBonuses(sal).length > 1
     ? getSalaryBonuses(sal).map(b =>
-      `<div style="font-size:11px;color:var(--muted2);margin-top:4px;">${b.label || 'Bonus'}${b.date ? ' · ' + fmtDate(b.date) : ''}: ${fmt(b.amount)}</div>`
+      `<div style="font-size:11px;color:var(--muted2);margin-top:4px;">${escSalaryText(b.label || 'Bonus')}${b.date ? ' · ' + fmtDate(b.date) : ''}: ${fmt(b.amount)}</div>`
     ).join('') : '';
 
   const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
   el.innerHTML = `
     ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
     <div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
-      <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${sal.employer || '—'}</div></div>
+      <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${escSalaryText(sal.employer || '—')}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
       <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
@@ -388,10 +388,10 @@ function renderPersonSalary(el, personIdx) {
       </div>
     </div>
 
-<div class="section-label">Salary timeline · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
+<div class="section-label">Salary timeline · ${escSalaryText(S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person')}</div>
     ${renderSalaryTimeline(el, personIdx)}
 
-    <div class="section-label">Salary history · ${S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person'}</div>
+    <div class="section-label">Salary history · ${escSalaryText(S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'Person')}</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Employer</th><th>Gross</th><th>Bonus</th><th>Take-home/mo</th><th>Pay day</th><th>Perks</th><th>Started</th><th>Status</th><th></th></tr></thead>
@@ -403,7 +403,7 @@ function renderPersonSalary(el, personIdx) {
       ? s.perks.slice(0, 3).map(p => SALARY_PERKS.find(perk => perk.value === p)?.icon || '').join(' ') + (s.perks.length > 3 ? ` +${s.perks.length - 3}` : '')
       : '—';
     return `<tr>
-              <td class="font-semibold">${s.employer || '—'}${s.jobTitle ? '<div class="text-sm text-muted2">'+escSalaryText(s.jobTitle)+'</div>' : ''}</td>
+              <td class="font-semibold">${escSalaryText(s.employer || '—')}${s.jobTitle ? '<div class="text-sm text-muted2">'+escSalaryText(s.jobTitle)+'</div>' : ''}</td>
               <td class="val">${fmt(s.gross)}</td>
               <td class="val">${formatSalaryBonusSummary(s)}</td>
               <td class="pos val">${fmt(c.takeHomeMonthly)}</td>
@@ -420,7 +420,7 @@ function renderPersonSalary(el, personIdx) {
         </tbody>
       </table>
     </div>
-    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${sal.notes}</div>` : ''}
+    ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${escSalaryText(sal.notes)}</div>` : ''}
     </div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
 
   setTimeout(() => {
@@ -643,7 +643,7 @@ function openEditSalary(i) {
       <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
       <div id="esPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div></details>
     </div>
-    <div class="ff full-col"><label for="es-notes">Notes</label><textarea id="es-notes">${sal.notes || ''}</textarea></div>`;
+    <div class="ff full-col"><label for="es-notes">Notes</label><textarea id="es-notes">${escSalaryText(sal.notes || '')}</textarea></div>`;
 
   renderEditPerksSelector();
   renderSalaryBonusRows('edit', getSalaryBonuses(sal));
