@@ -1105,29 +1105,29 @@
           <button type="button" class="modal-close-btn" aria-label="Close salary form" onclick="closeSalaryAddForm()">×</button>
           <h3 id="salaryAddTitle">Add salary</h3>
           <div class="form-grid wide">
-            <div class="ff"><label>Person</label>
+            <div class="ff"><label for="salPerson">Person</label>
               <select id="salPerson"></select>
             </div>
-            <div class="ff"><label>Employer</label><input type="text" id="salEmployer" placeholder="e.g. Acme Ltd" /></div>
-            <div class="ff"><label>Job role / title</label><input type="text" id="salJobTitle" placeholder="e.g. Senior Analyst" /></div>
-            <div class="ff money-field"><label>Gross annual salary</label><input type="text" id="salGross"
+            <div class="ff"><label for="salEmployer">Employer</label><input type="text" id="salEmployer" placeholder="e.g. Acme Ltd" /></div>
+            <div class="ff"><label for="salJobTitle">Job role / title</label><input type="text" id="salJobTitle" placeholder="e.g. Senior Analyst" /></div>
+            <div class="ff money-field"><label for="salGross">Gross annual salary</label><input type="text" id="salGross"
                 placeholder="45,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff"><label>Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
+            <div class="ff"><label for="salPensionPct">Your pension (%)</label><input type="number" id="salPensionPct" placeholder="5%"
                 min="0" max="100" step=".5" /></div>
-            <div class="ff"><label>Employer pension (%)</label><input type="number" id="salEmployerPension"
+            <div class="ff"><label for="salEmployerPension">Employer pension (%)</label><input type="number" id="salEmployerPension"
                 placeholder="3%" min="0" max="100" step=".5" /></div>
             <div class="ff">
-              <label>Pay day</label>
+              <label for="salPayDay">Pay day</label>
               <select id="salPayDay" onchange="toggleSalaryPayDayCustom('add')">
                 <option value="">Select pay day...</option>
               </select>
             </div>
-            <div class="ff"><label>Start date</label><input type="date" id="salStartDate" /></div>
+            <div class="ff"><label for="salStartDate">Start date</label><input type="date" id="salStartDate" /></div>
             <div class="ff salary-ongoing-option">
               <label class="cb-row"><input type="checkbox" id="salOngoing" checked
                   onchange="toggleSalaryOngoing('add')"> Ongoing (no end date)</label>
             </div>
-            <div class="ff hidden" id="salEndDateWrap"><label>End date</label><input type="date" id="salEndDate" /></div>
+            <div class="ff hidden" id="salEndDateWrap"><label for="salEndDate">End date</label><input type="date" id="salEndDate" /></div>
             <div class="ff full-col">
               <label>Bonuses (optional)</label>
               <div id="salBonusesList" class="sal-bonus-list"></div>
@@ -1140,10 +1140,10 @@
               </details>
             </div>
             <div class="ff hidden" id="salPayDayCustomWrap">
-              <label>Day of month (1–31)</label>
+              <label for="salPayDayCustom">Day of month (1–31)</label>
               <input type="number" id="salPayDayCustom" min="1" max="31" placeholder="e.g. 28" />
             </div>
-            <div class="ff full-col"><label>Notes</label><textarea id="salNotes"
+            <div class="ff full-col"><label for="salNotes">Notes</label><textarea id="salNotes"
                 placeholder="e.g. includes car allowance…"></textarea></div>
           </div>
           <div class="modal-actions">
