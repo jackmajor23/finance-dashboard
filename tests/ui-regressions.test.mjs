@@ -754,7 +754,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20261231-tax-impact-taper-1/);
+  assert.match(html, /js\/tax\.js\?v=20261231-tax-preview-pension-bonus-1/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
@@ -826,4 +826,35 @@ test('tax impact preview applies the UK personal allowance taper above £100,000
   assert.equal(calculate(100000, config), 27432, 'no taper applies at the threshold');
   assert.equal(calculate(110000, config), 33432, '£5,000 allowance reduction adds £2,000 tax');
   assert.equal(calculate(125140, config), 42516, 'the allowance is fully tapered at £125,140');
+});
+
+
+test('tax impact preview includes pension-adjusted income and all recorded salary bonuses', () => {
+  const config = {
+    personalAllowance: 12570,
+    bands: [
+      { from: 0, to: 12570, rate: 0 },
+      { from: 12570, to: 50270, rate: 20 },
+      { from: 50270, to: 125140, rate: 40 },
+      { from: 125140, to: Infinity, rate: 45 }
+    ],
+    ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
+  };
+  const calculate = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxImpact', {
+    UK_TAX: config,
+    UK_TAX_NEXT: structuredClone(config)
+  });
+  const result = calculate({
+    gross: 80000,
+    pensionPct: 5,
+    bonuses: [{ amount: 3000 }, { amount: 2000 }]
+  });
+  assert.equal(result.current, 23462);
+  assert.equal(result.next, 23462);
+  assert.equal(result.difference, 0);
+  assert.equal(result.details[0].current, 19832);
+  assert.equal(result.details[1].current, 3630);
+
+  const legacy = calculate({ gross: 80000, pensionPct: 5, bonus: 5000 });
+  assert.equal(legacy.current, result.current, 'legacy single-bonus records retain the same tax basis');
 });

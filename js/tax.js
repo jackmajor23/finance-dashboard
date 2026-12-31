@@ -35,11 +35,18 @@ function calculateTaxYearRealisedPnl(closedHoldings = [], date = new Date()) {
 function calculateTaxImpact(salary) {
   if (!salary) return { current: 0, next: 0, difference: 0, details: [] };
 
-  const gross = salary.gross || 0;
-  const currentTax = calculateIncomeTax(gross, UK_TAX);
-  const nextTax = calculateIncomeTax(gross, UK_TAX_NEXT);
-  const currentNI = calculateNI(gross, UK_TAX.ni);
-  const nextNI = calculateNI(gross, UK_TAX_NEXT.ni);
+  const gross = Number(salary.gross) || 0;
+  const pensionPct = Number(salary.pensionPct) || 0;
+  const bonus = Array.isArray(salary.bonuses)
+    ? salary.bonuses.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0)
+    : Number(salary.bonus) || 0;
+  // Keep this preview aligned with calcUKTax on the Salary page: pension
+  // contributions reduce the modelled taxable/NI income and bonuses are added.
+  const totalIncome = Math.max(0, gross - gross * pensionPct / 100) + bonus;
+  const currentTax = calculateIncomeTax(totalIncome, UK_TAX);
+  const nextTax = calculateIncomeTax(totalIncome, UK_TAX_NEXT);
+  const currentNI = calculateNI(totalIncome, UK_TAX.ni);
+  const nextNI = calculateNI(totalIncome, UK_TAX_NEXT.ni);
 
   const currentTotal = currentTax + currentNI;
   const nextTotal = nextTax + nextNI;
