@@ -549,7 +549,7 @@ test('forecast taxes and student-loan repayments use pension-adjusted taxable sa
     UK_STUDENT_LOAN_RULES: { plan2: { threshold: 29385, rate: 9 } },
     getUKStudentLoanPlan: () => 'plan2'
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   const taxableIncome = 60000 - 3000 + 12000;
   const expectedTax = (taxableIncome - 12570) * 0.20;
   const expectedStudentLoan = (taxableIncome - 29385) * 0.09;
