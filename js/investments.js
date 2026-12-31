@@ -96,7 +96,7 @@ function fetchAllLivePrices() {
     };
     sparkHistory[sym] = [price];
   });
-  setStatusBar('Prices from Yahoo Finance · unofficial free feed');
+  setStatusBar('Yahoo Finance quotes · unofficial feed · may be delayed');
   renderTickerTape();
   renderMarketSummary();
   renderPriceGrid();
@@ -305,7 +305,7 @@ function renderHeatmap() {
   }
   el.innerHTML = S.holdings.map(h => {
     const live = getLivePrice(h.ticker);
-    const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
+    const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const ret = h.invested ? ((cur / h.invested - 1) * 100) : 0;
     const cls = heatClass(ret);
     return `<div class="heatmap-cell ${cls}" title="${h.name}: ${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%">
@@ -470,7 +470,7 @@ function exportHoldingsCSV() {
     const live = getLivePrice(h.ticker);
     const invested = Number(h.invested) || 0;
     const storedCurrent = Number(h.current) || 0;
-    const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : storedCurrent;
+    const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : storedCurrent;
     const pl = cur - invested;
     const ret = h.invested ? ((cur / h.invested - 1) * 100).toFixed(2) : '0';
     rows.push([h.name, h.ticker || '', h.type, h.invested.toFixed(2), cur.toFixed(2), pl.toFixed(2), ret, h.buyPrice || '', h.shares || '', h.buyDate || '', h.wrapper || '', (h.notes || '').replace(/,/g, ' ')]);
@@ -597,7 +597,7 @@ function renderInvestments() {
           const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : h.current;
           const pl = cur - invested;
           const ret = pct(cur, invested);
-          const liveTag = live ? '<span class="live-tag">live</span>' : '';
+          const liveTag = live ? '<span class="live-tag">quote</span>' : '';
           const curDisp = toDisplayCcy(cur);
           const plDisp = toDisplayCcy(pl);
           const safeId = Number.isFinite(Number(h.id)) ? String(Number(h.id)) : null;
@@ -652,7 +652,7 @@ function renderStocksHoldings() {
     const cur = live ? live.price * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
     const ret = pct(cur, h.invested);
-    const liveTag = live ? `<span class="live-tag">live</span>` : '';
+    const liveTag = live ? `<span class="live-tag">quote</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
       <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
@@ -852,6 +852,14 @@ function removeFromWatchlist(sym) {
 }
 
 // ─── Stats cards ──────────────────────────────────────────────────
+function marketPriceInGBP(quote) {
+  const price = Number(quote?.price);
+  if (!Number.isFinite(price)) return 0;
+  // Holdings are stored in GBP. Reuse the dashboard's stated USD display
+  // conversion estimate when a quote is returned in dollars.
+  return quote?.currency === 'USD' && Number(fxRate) > 0 ? price / fxRate : price;
+}
+
 function computeWithLive(holdings) {
   return (Array.isArray(holdings) ? holdings : []).reduce((acc, h) => {
     if (!h || typeof h !== 'object') return acc;
@@ -859,7 +867,7 @@ function computeWithLive(holdings) {
     const storedCurrent = Number(h.current) || 0;
     const live = getLivePrice(h.ticker);
     const shares = Number.parseFloat(h.shares) || 1;
-    const cur = live ? Number(live.price) * shares : storedCurrent;
+    const cur = live ? marketPriceInGBP(live) * shares : storedCurrent;
     acc.invested += invested;
     acc.current += Number.isFinite(cur) ? cur : 0;
     return acc;
