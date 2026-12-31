@@ -320,7 +320,7 @@ function computeFinancialForecast(totals) {
     else if (/mortgage/i.test(label)) totals.mortgage += monthly;
     else totals.other += monthly;
     return totals;
-  }, { other: 0, rent: 0, mortgage: 0 });
+  }, { other: 0, rent: 0, mortgage: 0, propertyCosts: 0 });
 
   const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + positive(rent.monthlyRent), 0);
   // Dedicated rent records and Bills may describe the same commitment. Use the
@@ -335,7 +335,12 @@ function computeFinancialForecast(totals) {
   const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented &&
     isActiveOnDate(property.tenancyStart, property.tenancyEnd, !!property.hasTenancyEnd)
   ).reduce((sum, property) => sum + positive(property.rentalMonthly), 0);
-  const monthlyBills = billTotals.other + monthlyRentPaid;
+  const propertyAnnualCharges = (S.properties || []).reduce((sum, property) =>
+    sum + positive(property.serviceCharge) + positive(property.groundRent), 0);
+  // Property details store these charges annually; matching bill entries may
+  // also exist, so compare source totals rather than add likely duplicates.
+  const monthlyPropertyCosts = Math.max(propertyAnnualCharges / 12, billTotals.propertyCosts);
+  const monthlyBills = billTotals.other + monthlyRentPaid + monthlyPropertyCosts;
   const nonMortgageDebtPayments = activeDebts.filter(debt =>
     debt.type !== 'Student' && !/mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || ''))
   ).reduce((sum, debt) => sum + positive(debt.monthly), 0);
@@ -356,12 +361,12 @@ function computeFinancialForecast(totals) {
   const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
   return {
     annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome,
-    monthlyRentPaid, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
+    monthlyRentPaid, monthlyPropertyCosts, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
     monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
     startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
-    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded costs, property running costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
+    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
   };
 }
 
@@ -530,6 +535,7 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Estimated take-home income (after student loan)', value: f.monthlyIncome, color: 'neu' });
     if (f.studentLoanRepayments > 0) rows.push({ label: 'Estimated student loan deductions', value: -f.studentLoanRepayments / 12, color: 'neg', sub: 'Calculated from linked salary and plan thresholds' });
     rows.push({ label: 'Recurring monthly bills (including rent)', value: -f.monthlyBills, color: 'neg', absDisplay: true });
+    if (f.monthlyPropertyCosts > 0) rows.push({ label: 'Service charge and ground rent', value: -f.monthlyPropertyCosts, color: 'neg', absDisplay: true, sub: 'Annual property charges converted to a monthly amount' });
     rows.push({ label: 'Mortgage commitment', value: -f.monthlyMortgagePayments, color: 'neg', absDisplay: true });
     rows.push({ label: 'Bills and housing as a share of take-home', value: f.billsVsTakeHomePct, color: 'neu', sub: `${f.billsVsTakeHomePct.toFixed(1)}% of take-home · ${fmt(f.afterBills)} remaining after bills, rent and mortgage` });
     rows.push({ label: 'Other debt payments', value: -(f.monthlyDebtPayments - f.monthlyMortgagePayments), color: 'neg', absDisplay: true });
