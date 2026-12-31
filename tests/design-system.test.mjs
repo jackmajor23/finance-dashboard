@@ -1035,3 +1035,12 @@ test('Production bill and startup code contain no debug console logging', () => 
   assert.doesNotMatch(bills, /console\.log\(/);
   assert.doesNotMatch(init, /console\.log\(/);
 });
+
+
+test('Quality-pass CSS does not repeat superseded pension visibility or tooltip stacking declarations', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const pensionVisibility = css.match(/#page-pension #pensionContent > \.flex-row-between:first-child\s*\{[^}]*display\s*:\s*none\s*!important/gi) || [];
+  const tooltipStacking = css.match(/\.global-data-tooltip\s*\{[^}]*z-index\s*:\s*2147483647\s*!important/gi) || [];
+  assert.equal(pensionVisibility.length, 1, 'the pension content visibility override should have one owner');
+  assert.equal(tooltipStacking.length, 1, 'the global tooltip stacking level should have one owner');
+});
