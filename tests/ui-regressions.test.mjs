@@ -218,7 +218,7 @@ test('Personal Assets uses the standard modal and the requested green summary ca
 
 test('net worth includes personal asset value less finance and shows the asset breakdown', () => {
   const start = overview.indexOf('function computeOverviewFinancials()');
-  const end = overview.indexOf('function _openStatModal', start);
+  const end = overview.indexOf('function computeFinancialForecast', start);
   const source = overview.slice(start, end);
   const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
     S: {
