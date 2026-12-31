@@ -111,8 +111,10 @@ test('shared modal close-button injection respects existing modal header control
   assert.match(formModalSource, /overlay\.id === 'salaryAddForm'/);
 });
 
-test('money field currency markers are anchored to the input instead of percentage positioned', () => {
-  assert.match(qualityCss, /\.ff\.money-field \.currency\s*\{[^}]*top:auto;[^}]*bottom:10px/s);
+test('money field currency markers use the final shared alignment override', () => {
+  assert.match(qualityCss, /\.ff\.money-field \.currency\s*\{[^}]*top:calc\(100% - 20px\)!important;[^}]*bottom:auto!important;[^}]*transform:translateY\(-50%\)!important/s);
+  assert.match(qualityCss, /\.ff\.money-field input\s*\{\s*padding-left:30px!important;/);
+  assert.doesNotMatch(qualityCss, /top:auto;\s*bottom:10px;\s*transform:none/);
 });
 
 test('account and ISA form saves preserve the entered values', () => {
@@ -401,7 +403,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-style-cleanup-2'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-money-field-cascade-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 

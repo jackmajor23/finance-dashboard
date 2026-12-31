@@ -81,8 +81,7 @@ body.form-modal-open { overflow:hidden; }
 .page-header .flex-row-between > .flex-row .btn { white-space:nowrap; }
 @media(max-width:760px) { .page-header .flex-row-between { flex-wrap:wrap; } .page-header .flex-row-between > .flex-row { margin-right:48px; margin-left:auto; max-width:100%; } }
 
-/* Keep the currency marker inside the input's left padding at every label height. */
-.ff.money-field .currency { top:auto; bottom:10px; transform:none; line-height:1; display:block; }
+/* Reserve space for the currency marker; its final position is set below. */
 .ff.money-field input { padding-left:30px!important; }
 
 
