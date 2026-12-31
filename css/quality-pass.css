@@ -844,3 +844,38 @@ body.form-modal-open { overflow:hidden; }
   #page-bills #billsGridV2.bills-grid-v2 { grid-template-columns:minmax(0,1fr); }
   #page-bills .bills-quick-add-dropdown .bills-quick-add-body #billTemplates { grid-template-columns:minmax(0,1fr)!important; }
 }
+
+
+/* Rental cards and tenancy editor: readable hierarchy and consistent responsive form layout. */
+#page-properties .rented-home-card { overflow:hidden;min-width:0; }
+#page-properties .rented-home-card-head,#page-properties .rented-home-form-head,#page-properties .rented-home-edit-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid var(--border); }
+#page-properties .rented-home-identity { display:flex;flex-direction:column;gap:4px;min-width:0; }
+#page-properties .rented-home-identity strong,#page-properties .rented-home-form-head strong,#page-properties .rented-home-edit-head strong { font-size:15px;color:var(--text);overflow-wrap:anywhere; }
+#page-properties .rented-home-kicker { display:block;font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted2); }
+#page-properties .rented-home-head-actions { display:flex;gap:6px;flex-shrink:0; }
+#page-properties .rented-home-rent-summary { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 17px;background:linear-gradient(135deg,rgba(26,137,91,.09),rgba(26,137,91,.025)); }
+#page-properties .rented-home-rent-summary>div { display:flex;flex-direction:column;gap:3px; }
+#page-properties .rented-home-rent-value { font-size:25px;line-height:1.15;color:var(--green);font-variant-numeric:tabular-nums; }
+#page-properties .rented-home-due { text-align:right; }
+#page-properties .rented-home-due strong { font-size:18px;color:var(--text); }
+#page-properties .rented-home-due>span:last-child { font-size:10px;color:var(--muted2); }
+#page-properties .rented-home-facts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px;padding:15px 17px; }
+#page-properties .rented-home-facts>div { display:flex;flex-direction:column;gap:3px;min-width:0; }
+#page-properties .rented-home-facts span { font-size:10px;color:var(--muted2); }
+#page-properties .rented-home-facts strong { font-size:11px;color:var(--text);overflow-wrap:anywhere; }
+#page-properties .rented-home-history { margin:0 17px;padding:12px 0;border-top:1px solid var(--border); }
+#page-properties .rented-home-history-title,#page-properties .rented-home-history-row { display:flex;justify-content:space-between;align-items:center;gap:10px; }
+#page-properties .rented-home-history-title { margin-bottom:6px;font-size:11px;color:var(--text); }
+#page-properties .rented-home-history-title span { color:var(--muted2);font-size:10px;font-weight:400; }
+#page-properties .rented-home-history-row { padding:5px 0;font-size:11px;border-bottom:1px solid var(--border2); }
+#page-properties .rented-home-history-row strong { font-variant-numeric:tabular-nums;white-space:nowrap; }
+#page-properties .rented-home-form,#page-properties .rented-home-card { margin-top:14px; }
+#page-properties .rented-home-form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:16px; }
+#page-properties .rented-form-field { display:flex;flex-direction:column;gap:5px;min-width:0;font-size:11px;color:var(--muted2); }
+#page-properties .rented-form-field .form-input { width:100%;min-width:0;box-sizing:border-box; }
+#page-properties .rented-form-wide { grid-column:1/-1; }
+#page-properties .rented-form-check { flex-direction:row;align-items:center;gap:8px; }
+#page-properties .rented-home-form-note { margin:0 16px; }
+#page-properties .rented-home-form-actions,#page-properties .rented-home-edit-actions { display:flex;justify-content:flex-end;gap:8px;padding:14px 16px 16px; }
+#page-properties .rented-home-notes { margin:0 17px 14px;padding:9px 11px;border-radius:8px;background:var(--surface2);font-size:11px;color:var(--muted2);white-space:pre-wrap; }
+@media(max-width:560px) { #page-properties .rented-home-form-grid,#page-properties .rented-home-facts { grid-template-columns:minmax(0,1fr); } #page-properties .rented-form-wide { grid-column:auto; } }
