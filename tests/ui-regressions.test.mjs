@@ -79,7 +79,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20261231-investment-history-ledger-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-networth-bills-freelance-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-overview-bills-ui-2/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
   assert.match(html, /js\/salary\.js\?v=20261231-freelance-modal-invoice-prefix-2/);
 });
