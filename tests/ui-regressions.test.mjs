@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const html = read('../index.html');
+const state = read('../js/state.js');
+const investments = read('../js/investments.js');
+const qualityCss = read('../css/quality-pass.css');
+
+test('investment quick-add modal escapes transformed page stacking context', () => {
+  assert.match(state, /id === 'addHoldingModal'/);
+  assert.match(state, /modal\.parentElement !== document\.body\) document\.body\.appendChild\(modal\)/);
+  assert.match(html, /id="addHoldingModal"/);
+  assert.match(html, /type="button" onclick="openAddHoldingModal\(\)"/);
+});
+
+test('investment quick-add tolerates an absent or malformed accounts collection', () => {
+  assert.match(investments, /const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/);
+  assert.match(investments, /accounts\.length \? accounts\.map\(account =>/);
+});
+
+test('property header actions are ordered rent first, owned property second', () => {
+  const header = html.slice(html.indexOf('class="property-header-actions"'), html.indexOf('</div>', html.indexOf('class="property-header-actions"')));
+  assert.ok(header.indexOf('＋ Add rent') < header.indexOf('＋ Add property'));
+});
+
+test('rental cost cards use explicit rent, share and history layout selectors', () => {
+  assert.match(qualityCss, /\.rented-home-rent-summary/);
+  assert.match(qualityCss, /\.rented-home-split-pill/);
+  assert.match(qualityCss, /\.rented-home-facts/);
+  assert.match(qualityCss, /\.rented-home-history\{margin-top:0!important/);
+  assert.doesNotMatch(qualityCss, /#page-properties \.rented-property-grid \.card > div:last-child\s*\{/);
+});
+
+test('non-Bills page headers share the Bills header spacing and responsive action alignment', () => {
+  assert.match(qualityCss, /\.page:not\(#page-bills\) > \.page-header\{display:flex/);
+  assert.match(qualityCss, /\.page:not\(#page-bills\) > \.page-header \.btn\{min-height:40px/);
+  assert.match(qualityCss, /@media\(max-width:720px\)\{\.page:not\(#page-bills\) > \.page-header/);
+});
