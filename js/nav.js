@@ -22,9 +22,15 @@ function nav(page, el){
   const target=document.getElementById('page-'+page);
   if(!target){ console.warn('nav: page not found:',page); return; }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.remove('active');
+    n.removeAttribute('aria-current');
+  });
   target.classList.add('active');
-  if(el) el.classList.add('active');
+  if(el) {
+    el.classList.add('active');
+    el.setAttribute('aria-current', 'page');
+  }
   if(PAGE_RENDERS[page]) PAGE_RENDERS[page]();
   applyMobileSectionDisclosure();
   closeMobileNav();
