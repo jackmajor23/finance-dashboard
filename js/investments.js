@@ -1258,8 +1258,13 @@ function openEditHolding(id) {
 
 function saveEditHolding() {
   const h = _findHoldingById(editingId);
-  if (!h) return;
-  h.name = document.getElementById('em-name').value;
+  if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
+  const name = document.getElementById('em-name')?.value.trim();
+  const invested = parseMoney(document.getElementById('em-invested')?.value || '');
+  const current = parseMoney(document.getElementById('em-current')?.value || '');
+  if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
+  if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  h.name = name;
   h.type = document.getElementById('em-type').value;
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
   h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
