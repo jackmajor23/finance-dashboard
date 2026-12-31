@@ -112,7 +112,11 @@
       wrap.classList.add('is-invalid');
       let error = wrap.querySelector('.field-error');
       if (!error) { error = document.createElement('span'); error.className = 'field-error'; wrap.appendChild(error); }
+      error.id = (field.id || inputId) + '-error';
       error.textContent = message || 'Please check this field.';
+      const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (!descriptions.includes(error.id)) descriptions.push(error.id);
+      field.setAttribute('aria-describedby', descriptions.join(' '));
     }
     field.focus({ preventScroll: true });
   };
@@ -145,6 +149,11 @@
   window.clearFormFieldError = function (field) {
     if (!field) return;
     field.removeAttribute('aria-invalid');
+    const errorId = (field.id || '') + '-error';
+    const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    const remaining = descriptions.filter(id => id !== errorId);
+    if (remaining.length) field.setAttribute('aria-describedby', remaining.join(' '));
+    else field.removeAttribute('aria-describedby');
     const wrap = field.closest('.ff') || field.parentElement;
     if (wrap) { wrap.classList.remove('is-invalid'); wrap.querySelector('.field-error')?.remove(); }
   };
