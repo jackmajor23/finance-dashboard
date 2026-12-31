@@ -1090,6 +1090,10 @@ function initInvoiceSystem() {
 
 let editingInvoiceIndex = null;
 
+function refreshFreelanceIncomePanel() {
+  refreshFreelanceIncomePanel();
+}
+
 function addInvoice() {
   initInvoiceSystem();
   const personIdx = currentPersonIdx;
@@ -1241,7 +1245,7 @@ function toggleInvoiceStatus(idx) {
   const invoice = S.invoices[idx];
   invoice.status = invoice.status === 'paid' ? 'unpaid' : 'paid';
   save();
-  renderInvoiceList();
+  refreshFreelanceIncomePanel();
   toast(`Invoice marked as ${invoice.status}`);
 }
 
@@ -1250,7 +1254,7 @@ function deleteInvoice(idx) {
   if (confirm('Delete this invoice record?')) {
     S.invoices.splice(idx, 1);
     save();
-    renderInvoiceList();
+    refreshFreelanceIncomePanel();
     toast('Invoice deleted');
   }
 }
