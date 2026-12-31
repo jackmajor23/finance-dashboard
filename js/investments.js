@@ -119,9 +119,20 @@ function _marketSymbolsToRefresh() {
     .filter(sym => sym && sym.length <= 24);
 }
 
+function _stockHistorySymbols() {
+  const held = (Array.isArray(S.holdings) ? S.holdings : [])
+    .filter(h => ['stocks','etf','isa'].includes(h?.type))
+    .map(h => String(h?.ticker || '').trim().toUpperCase());
+  const watched = (Array.isArray(S.watchlist) ? S.watchlist : [])
+    .filter(w => typeof w === 'string' || ['stock','etf'].includes(w?.type))
+    .map(w => String(typeof w === 'string' ? w : w?.sym || '').trim().toUpperCase());
+  return new Set([...held, ...watched].filter(Boolean));
+}
+
 async function refreshMarketPrices(options = {}) {
   if (_marketRefreshInProgress) return false;
   const symbols = _marketSymbolsToRefresh();
+  const historySymbols = _stockHistorySymbols();
   if (!symbols.length) { setStatusBar('Add a ticker to refresh prices'); return false; }
   _marketRefreshInProgress = true;
   const button = document.getElementById('marketRefreshBtn');
@@ -135,8 +146,9 @@ async function refreshMarketPrices(options = {}) {
     for (let i = 0; i < symbols.length; i += 4) {
       const batch = symbols.slice(i, i + 4);
       const results = await Promise.allSettled(batch.map(async sym => {
+        const historyRequested = historySymbols.has(sym);
         const target = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
-          encodeURIComponent(sym) + '?range=1d&interval=1d';
+          encodeURIComponent(sym) + (historyRequested ? '?range=1y&interval=1wk' : '?range=1d&interval=1d');
         const response = await fetch('https://proxy.cors.dev/' + target, {
           method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' }
         });
@@ -148,15 +160,29 @@ async function refreshMarketPrices(options = {}) {
         const price = Number(meta.regularMarketPrice);
         if (!Number.isFinite(price) || price <= 0) throw new Error(sym + ' has no current price');
         const prevClose = Number(meta.chartPreviousClose || meta.previousClose || price);
+        const timestamps = result.timestamp || [];
+        const closes = result.indicators?.quote?.[0]?.close || [];
+        const history = historyRequested ? timestamps.map((stamp, index) => ({
+          date: new Date(stamp * 1000).toISOString().slice(0, 10),
+          price: Number(closes[index])
+        })).filter(point => Number.isFinite(point.price) && point.price > 0) : undefined;
         return {
           sym, price, currency: meta.currency || 'USD',
           prevClose, change: price - prevClose,
           changePct: prevClose ? ((price / prevClose) - 1) * 100 : 0,
+          history,
           updatedAt: meta.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString()
         };
       }));
       results.forEach(result => {
-        if (result.status === 'fulfilled') { S.marketQuotes[result.value.sym] = result.value; refreshed++; }
+        if (result.status === 'fulfilled') {
+          S.marketQuotes[result.value.sym] = result.value;
+          if (Array.isArray(result.value.history) && result.value.history.length > 1) {
+            if (!S.marketHistory) S.marketHistory = {};
+            S.marketHistory[result.value.sym] = result.value.history;
+          }
+          refreshed++;
+        }
         else failures.push(String(result.reason?.message || result.reason));
       });
     }
@@ -637,6 +663,28 @@ function renderInvestments() {
   maybeAnnualMarketRefresh();
 }
 
+function renderStockTrend(ticker) {
+  const sym = String(ticker || '').trim().toUpperCase();
+  const history = S.marketHistory?.[sym] || S.marketQuotes?.[sym]?.history || [];
+  const values = history.map(point => Number(point?.price)).filter(value => Number.isFinite(value) && value > 0);
+  if (values.length < 2) return '<span class="stock-trend-empty">Refresh for 1Y trend</span>';
+  const width = 116, height = 32, pad = 3;
+  const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+  const points = values.map((value, index) => {
+    const x = pad + index * (width - pad * 2) / (values.length - 1);
+    const y = height - pad - ((value - min) / span) * (height - pad * 2);
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ');
+  const up = values[values.length - 1] >= values[0];
+  const stroke = up ? '#16834a' : '#c34b4b';
+  const firstDate = history[0]?.date || '';
+  const lastDate = history[history.length - 1]?.date || '';
+  return '<span class="stock-trend-wrap" title="1Y history: ' + firstDate + ' to ' + lastDate + '">' +
+    '<svg class="stock-trend-chart" viewBox="0 0 116 32" role="img" aria-label="One-year stock price trend">' +
+    '<polyline points="' + points + '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<small>1Y</small></span>';
+}
+
 // ─── Holdings rendering — Stocks tab ─────────────────────────────
 function renderStocksHoldings() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
@@ -646,7 +694,7 @@ function renderStocksHoldings() {
   H = sortHoldingsByCols(H, 'stocks');
   const tb = document.getElementById('stocksBody');
   if (!tb) return;
-  if (!H.length) { tb.innerHTML = emptyRow(9, 'No stock holdings yet.'); return; }
+  if (!H.length) { tb.innerHTML = emptyRow(10, 'No stock holdings yet.'); return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
     const idx = S.holdings.findIndex(x => x.id === h.id);
@@ -663,6 +711,7 @@ function renderStocksHoldings() {
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(cur))} ${liveTag} ${dayChg}</td>
+      <td class="stock-trend-cell">${renderStockTrend(h.ticker)}</td>
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</td>
       <td>${pctBadge(ret)}</td>
       <td style="white-space:nowrap;">
