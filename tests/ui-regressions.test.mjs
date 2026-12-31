@@ -15,6 +15,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
 const qualityCss = read('../css/quality-pass.css');
@@ -1111,4 +1112,8 @@ test('credit score cards and debt forms escape stored provider, person and debt 
   populate();
   assert.ok(!personWrap.innerHTML.includes('<img'));
   assert.ok(personWrap.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.match(debts, /class="debt-name">\$\{_escapeDebtHtml\(d\.name/);
+  assert.match(debts, /value="\$\{_escapeDebtHtml\(d\.name/);
+  assert.match(debts, /<textarea id="ed-notes">\$\{_escapeDebtHtml\(d\.notes/);
+  assert.match(debts, /\$\{_escapeDebtHtml\(assignedTo\)\}/);
 });
