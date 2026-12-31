@@ -993,7 +993,7 @@ function renderFreelanceIncomePanel(personIdx) {
     ? (now.getFullYear() - 1) + '/' + String(now.getFullYear()).slice(-2)
     : now.getFullYear() + '/' + String(now.getFullYear() + 1).slice(-2);
   return `<div class="card freelance-panel">
-    <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Log invoices, track business costs and keep an eye on what you may need to set aside.</p></div></div>
+    <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Log business costs and keep an eye on what you may need to set aside.</p></div></div>
     <div class="freelance-kpi-grid">
       <div class="sal-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
