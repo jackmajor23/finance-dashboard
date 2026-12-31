@@ -798,7 +798,7 @@ function _parseBillPropertyLink(value) {
 function _populateBillFormDropdowns() {
   // Person dropdown
   const personSel = document.getElementById('billPerson');
-  if (personSel) personSel.innerHTML = _billPersonOptions(0);
+  if (personSel) personSel.innerHTML = _billPersonOptions();
   // Property dropdown
   const propSel = document.getElementById('billProperty');
   if (propSel) propSel.innerHTML = _billPropertyOptions();
