@@ -377,7 +377,7 @@ function openModal(id) {
   // These overlays are authored inside animated .page elements. Moving them
   // to body prevents the page transform from becoming their fixed-position
   // containing block, so the backdrop covers the complete application.
-  if (id === 'goalAddFormBox' || id === 'goalQuickAddModal' || id === 'billQuickAddModal' || id === 'addHoldingModal' || id === 'editModal' || id === 'personalAssetModal') {
+  if (id === 'goalAddFormBox' || id === 'goalQuickAddModal' || id === 'billQuickAddModal' || id === 'addHoldingModal' || id === 'editModal' || id === 'personalAssetModal' || id === 'freelanceInvoiceModal') {
     if (modal.parentElement !== document.body) document.body.appendChild(modal);
   }
   modal.classList.remove('hidden');
