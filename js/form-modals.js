@@ -20,8 +20,8 @@
     target.parentNode.insertBefore(placeholder, target);
     const overlay = document.createElement('div');
     overlay.className = 'form-modal-overlay';
-    overlay.innerHTML = '<section class="form-modal-dialog" role="dialog" aria-modal="true" aria-label="Form dialog"><header class="form-modal-header"><h2></h2><button type="button" class="form-modal-close" aria-label="Close dialog">×</button></header><div class="form-modal-content"></div></section>';
-    overlay.querySelector('h2').textContent = title;
+    overlay.innerHTML = '<section class="form-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="financeFormModalTitle"><header class="form-modal-header"><h2 id="financeFormModalTitle"></h2><button type="button" class="form-modal-close" aria-label="Close dialog">×</button></header><div class="form-modal-content"></div></section>';
+    overlay.querySelector('#financeFormModalTitle').textContent = title;
     overlay.querySelector('.form-modal-content').appendChild(target);
     target.classList.remove('hidden'); document.body.appendChild(overlay); document.body.classList.add('form-modal-open');
     const trigger = document.activeElement; active = { target, placeholder, overlay, trigger, onClose };
