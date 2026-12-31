@@ -511,8 +511,8 @@ function _buildBillsPageStructure(pageEl) {
           <label>Icon</label>
           <button id="billEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="_openEmojiPicker('add')" title="Choose emoji">📋</button>
         </div>
-        <div class="ff"><label>Bill name</label><input type="text" id="billName" required aria-required="true" placeholder="e.g. Electricity" oninput="_autoSetBillEmoji()"/></div>
-        <div class="ff"><label>Category</label>
+        <div class="ff"><label for="billName">Bill name</label><input type="text" id="billName" required aria-required="true" placeholder="e.g. Electricity" oninput="_autoSetBillEmoji()"/></div>
+        <div class="ff"><label for="billCategory">Category</label>
           <select id="billCategory">
             <option value="Utilities">Utilities</option>
             <option value="Subscriptions">Subscriptions</option>
@@ -521,23 +521,23 @@ function _buildBillsPageStructure(pageEl) {
             <option value="Other">Other</option>
           </select>
         </div>
-        <div class="ff"><label>Provider / Company</label><input type="text" id="billCompany" placeholder="e.g. Octopus Energy"/></div>
-        <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" required aria-required="true" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-        <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
+        <div class="ff"><label for="billCompany">Provider / Company</label><input type="text" id="billCompany" placeholder="e.g. Octopus Energy"/></div>
+        <div class="ff money-field"><label for="billAmount">Amount</label><input type="text" id="billAmount" required aria-required="true" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+        <div class="ff"><label for="billPerson">Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
         <details class="form-disclosure full-col">
           <summary class="bill-split-summary">Split payment between people <span class="disclosure-hint">Optional</span></summary>
           <div class="form-grid">
-            <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
-            <div class="ff"><label>Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
-            <div class="ff"><label>Amounts per person (optional)</label><input type="text" id="billSplitAmounts" placeholder="£60, £40"><span class="field-hint">Enter one amount per person, separated by commas. The amounts must add up to the full bill.</span></div>
+            <div class="ff"><label for="billSplitCount">Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
+            <div class="ff"><label for="billSplitNames">Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
+            <div class="ff"><label for="billSplitAmounts">Amounts per person (optional)</label><input type="text" id="billSplitAmounts" placeholder="£60, £40"><span class="field-hint">Enter one amount per person, separated by commas. The amounts must add up to the full bill.</span></div>
           </div>
         </details>
-        <div class="ff"><label>Link to property</label>
+        <div class="ff"><label for="billProperty">Link to property</label>
           <select id="billProperty">
             <option value="">— none —</option>
           </select>
         </div>
-        <div class="ff"><label>Payment mode</label>
+        <div class="ff"><label for="billPayMode">Payment mode</label>
           <select id="billPayMode">
             <option value="auto">🔄 Automatic (Direct Debit / Standing Order)</option>
             <option value="manual">✋ Manual (Pay each time)</option>
@@ -547,7 +547,7 @@ function _buildBillsPageStructure(pageEl) {
 
       <div class="form-section-label">When does it occur?</div>
       <div class="form-grid">
-        <div class="ff"><label>Occurrence</label>
+        <div class="ff"><label for="billOccurrence">Occurrence</label>
           <select id="billOccurrence" onchange="_toggleBillOccurrenceFields()">
             <option value="monthly">Monthly</option>
             <option value="weekly">Weekly</option>
@@ -558,23 +558,23 @@ function _buildBillsPageStructure(pageEl) {
           </select>
         </div>
         <div class="ff" id="addBillDayField">
-          <label>Day of month (1–28)</label>
+          <label for="billPaymentDay">Day of month (1–28)</label>
           <input type="number" id="billPaymentDay" min="1" max="28" value="1" placeholder="1"/>
         </div>
         <div class="ff hidden" id="addBillMonthField">
-          <label>Month</label>
+          <label for="billPaymentMonth">Month</label>
           <select id="billPaymentMonth">
             ${MONTH_NAMES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}
           </select>
         </div>
         <div class="ff hidden" id="addBillWeekdayField">
-          <label>Day of week</label>
+          <label for="billPaymentWeekday">Day of week</label>
           <select id="billPaymentWeekday">
             ${WEEK_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}
           </select>
         </div>
         <div class="ff hidden" id="addBillDateField">
-          <label>Date</label>
+          <label for="billPaymentDate">Date</label>
           <input type="date" id="billPaymentDate"/>
         </div>
       </div>
@@ -584,11 +584,11 @@ function _buildBillsPageStructure(pageEl) {
         <div class="ff" style="grid-column:1/-1;">
           <div class="first-payment-row">
             <label class="toggle"><input type="checkbox" id="billDiffFirst" onchange="_toggleFirstPayment('add')"><span class="toggle-track"></span></label>
-            <span style="font-size:12.5px;color:var(--muted2);">First payment is a different amount</span>
+            <label for="billDiffFirst" style="font-size:12.5px;color:var(--muted2);">First payment is a different amount</label>
           </div>
         </div>
         <div class="ff money-field hidden" id="addFirstPaymentField">
-          <label>First payment amount</label>
+          <label for="billFirstPayment">First payment amount</label>
           <input type="text" id="billFirstPayment" placeholder="0.00" oninput="formatMoney(this)"/>
           <span class="currency">£</span>
         </div>
@@ -596,7 +596,7 @@ function _buildBillsPageStructure(pageEl) {
 
       <div class="form-section-label">Notes</div>
       <div class="form-grid">
-        <div class="ff full-col"><textarea id="billNotes" placeholder="Any notes about this bill…" rows="2"></textarea></div>
+        <div class="ff full-col"><label for="billNotes">Notes</label><textarea id="billNotes" placeholder="Any notes about this bill…" rows="2"></textarea></div>
       </div>
 
       <div class="form-actions" style="margin-top:14px;">
