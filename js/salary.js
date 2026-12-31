@@ -477,8 +477,9 @@ function renderHouseholdSalary(el) {
       <div class="sal-card"><div class="sal-label">Combined income</div><div class="sal-val val">${fmt(totals.gross + totals.bonus)}</div><div class="sal-sub">salary + bonus</div></div>
       <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(totals.incomeTax)}</div><div class="sal-sub">combined PAYE</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(totals.ni)}</div><div class="sal-sub">combined NI</div></div>
+      <div class="sal-card"><div class="sal-label">Student loan repayments</div><div class="sal-val neg val">${fmt(totals.slRepayment)}</div><div class="sal-sub">linked plan deductions</div></div>
       <div class="sal-card"><div class="sal-label">Pensions</div><div class="sal-val val">${fmt(totals.pensionAmt)}</div><div class="sal-sub">combined</div></div>
-      <div class="sal-card" style="border-color:var(--green);"><div class="sal-label">Combined take-home (annual)</div><div class="sal-val pos val">${fmt(totals.takeHome)}</div><div class="sal-sub">after tax & NI</div></div>
+      <div class="sal-card" style="border-color:var(--green);"><div class="sal-label">Combined take-home (annual)</div><div class="sal-val pos val">${fmt(totals.takeHome)}</div><div class="sal-sub">after tax, NI & student loans</div></div>
       <div class="sal-card" style="border-color:var(--green);"><div class="sal-label">Combined take-home (monthly)</div><div class="sal-val pos val">${fmt(totals.takeHome / 12)}</div><div class="sal-sub">approximate</div></div>
     </div>
 
