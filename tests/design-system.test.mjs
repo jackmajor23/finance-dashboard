@@ -1085,7 +1085,7 @@ test('Quality-pass CSS does not duplicate superseded global declarations', () =>
     ['#page-salary .salary-income-tabs', 'flex-wrap:\\s*wrap']
   ];
   for (const [selector, declaration] of duplicates) {
-    const count = rules.filter(rule => rule[1].trim().replace(/\s+/g, ' ') === selector && new RegExp('(?:^|;)\\s*' + declaration + '(?=;|$)').test(rule[2])).length;
+    const count = rules.filter(rule => rule[1].trim().replace(/\s+/g, ' ') === selector && new RegExp('(?:^|;)\\s*' + declaration + '(?=;|\\s*$)').test(rule[2])).length;
     assert.equal(count, 1, `Expected one owner for ${selector} ${declaration}, found ${count}`);
   }
 });
