@@ -300,6 +300,8 @@ function dragStartAccount(e) {
   if (!card) { e.preventDefault(); return; }
   draggedAccountIndex = Number.parseInt(card.dataset.accIndex, 10);
   card.classList.add('is-dragging');
+  card.setAttribute('aria-grabbed', 'true');
+  try { e.dataTransfer.setDragImage(card, Math.min(32, card.offsetWidth / 2), 24); } catch (_) {}
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', String(draggedAccountIndex));
 }
@@ -334,7 +336,7 @@ function dropAccount(e) {
 }
 
 function dragEndAccount(e) {
-  document.querySelectorAll('.acc-card').forEach(card => card.classList.remove('is-dragging', 'drop-target'));
+  document.querySelectorAll('.acc-card').forEach(card => { card.classList.remove('is-dragging', 'drop-target', 'drop-before', 'drop-after'); card.removeAttribute('aria-grabbed'); });
   draggedAccountIndex = -1;
 }
 
