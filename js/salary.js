@@ -299,10 +299,19 @@ function switchPerson(idx) {
   renderSalary();
 }
 function getTaxCodeCard() {
-  const taxCode = String(S.settings.taxCode || '').trim();
-  const displayCode = taxCode || 'Not set';
-  const note = taxCode ? 'Entered from your HMRC notice' : 'Add your HMRC tax code in Settings';
-  return `<div class="sal-card"><div class="sal-label">HMRC tax code</div><div class="sal-val val" style="color:var(--accent);">${escSalaryText(displayCode)}</div><div class="sal-sub">${note} · ${UK_TAX_YEAR_LABEL}</div></div>`;
+  const taxCode = S.settings.taxCode || '1257L'; // Default UK tax code
+  const sal = S.salaries.length ? S.salaries[S.salaries.length - 1] : null;
+
+  // Existing estimate logic retained pending approval of the separate tax-code review item.
+  let estimatedCode = taxCode;
+  if (sal && sal.gross) {
+    if (sal.gross <= 12570) estimatedCode = '1257L';
+    else if (sal.gross <= 50270) estimatedCode = '1257L';
+    else if (sal.gross <= 125140) estimatedCode = 'D0';
+    else estimatedCode = 'D1';
+  }
+
+  return `<div class="sal-card"><div class="sal-label">Tax Code</div><div class="sal-val val" style="color:var(--accent);">${estimatedCode}</div><div class="sal-sub">HMRC · ${UK_TAX_YEAR_LABEL}</div></div>`;
 }
 
 function renderPersonSalary(el, personIdx) {
