@@ -1618,3 +1618,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-properties .rented-home-settings>summary::-webkit-details-marker{display:none;}
 #page-properties .rented-home-settings-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:5;min-width:132px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12);}
 #page-properties .rented-home-settings-menu .icon-btn{width:100%;justify-content:flex-start;}
+
+/* Toasts stay visible for three seconds, then fade and slide away. */
+#toast.toast{transition:opacity .25s ease,transform .25s ease;}
+#toast.toast.is-fading{opacity:0!important;transform:translateY(12px)!important;pointer-events:none;}
