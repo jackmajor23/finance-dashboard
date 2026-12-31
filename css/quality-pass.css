@@ -1679,3 +1679,8 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-salary #salaryFreelanceContent .freelance-invoice-table { min-width:820px; }
 #page-salary #salaryFreelanceContent .freelance-invoice-table th,
 #page-salary #salaryFreelanceContent .freelance-invoice-table td { vertical-align:middle; }
+
+/* Personal Assets layout */
+#page-personal-assets .card { padding:16px; }
+#page-personal-assets .summary-grid { margin:14px 0; }
+@media(max-width:640px){#page-personal-assets .form-grid{grid-template-columns:1fr;}}
