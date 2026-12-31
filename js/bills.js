@@ -463,17 +463,14 @@ function _buildBillsPageStructure(pageEl) {
         </div>
         <div class="bills-header-actions">
           <button class="icon-btn undo-btn" title="Undo last deletion" id="billsUndoBtn" onclick="undoLastBillDelete()">↺</button>
-          <details class="bills-quick-add-dropdown bills-header-quick-add" ontoggle="positionBillsQuickAdd(this)">
-            <summary>Quick add</summary>
-            <div class="bills-quick-add-body"><div id="billTemplates"></div></div>
-          </details>
+          <button type="button" class="btn btn-secondary bills-quick-add-trigger" onclick="openModal('billQuickAddModal')">Quick add</button>
           <button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button>
         </div>
       </div>`;
   } else {
     const h = document.createElement('div');
     h.className = 'page-header';
-    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2></div><div class="bills-header-actions"><details class="bills-quick-add-dropdown bills-header-quick-add" ontoggle="positionBillsQuickAdd(this)"><summary>Quick add</summary><div class="bills-quick-add-body"><div id="billTemplates"></div></div></details><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
+    h.innerHTML = `<div class="bills-page-header"><div><h2>Bills</h2></div><div class="bills-header-actions"><button type="button" class="btn btn-secondary bills-quick-add-trigger" onclick="openModal('billQuickAddModal')">Quick add</button><button class="btn btn-primary" onclick="toggleAddBillForm()" id="addBillToggleBtn">+ Add bill</button></div></div>`;
     pageEl.insertBefore(h, pageEl.firstChild);
   }
 
@@ -613,6 +610,25 @@ function _buildBillsPageStructure(pageEl) {
 
   `;
   pageEl.appendChild(structure);
+
+  // Quick-add templates use the same centred, blurred modal pattern as Goals.
+  if (!document.getElementById('billQuickAddModal')) {
+    const quickModal = document.createElement('div');
+    quickModal.className = 'modal-overlay hidden';
+    quickModal.id = 'billQuickAddModal';
+    quickModal.innerHTML = `
+      <div class="modal bill-quick-modal" role="dialog" aria-modal="true" aria-labelledby="billQuickAddTitle">
+        <div class="modal-header">
+          <span class="modal-title" id="billQuickAddTitle">Quick add a bill</span>
+          <button class="icon-btn" type="button" onclick="closeModal('billQuickAddModal')" aria-label="Close quick add">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-muted" style="margin:0 0 14px;">Choose a starting point. You can adjust the amount and details before saving.</p>
+          <div id="billTemplates" class="bill-template-grid"></div>
+        </div>
+      </div>`;
+    document.body.appendChild(quickModal);
+  }
 
   // Also add edit modal if not present
   if (!document.getElementById('editBillModalV2')) {
@@ -1269,14 +1285,15 @@ function _renderBillTemplates() {
   ];
 
   container.innerHTML = templates.map(t => `
-    <button class="pill bill-template-btn" onclick="_applyBillTemplate('${t.name}', '${t.category}', '${t.emoji}', ${t.amount}, '${t.occurrence}', ${t.paymentDay}, ${t.paymentMonth || 0})">
-      <span>${t.emoji}</span>
+    <button class="btn btn-secondary btn-sm bill-template-btn" onclick="_applyBillTemplate('${t.name}', '${t.category}', '${t.emoji}', ${t.amount}, '${t.occurrence}', ${t.paymentDay}, ${t.paymentMonth || 0})">
+      <span class="bill-template-icon">${t.emoji}</span>
       <span>${t.name}</span>
     </button>
   `).join('');
 }
 
 function _applyBillTemplate(name, category, emoji, amount, occurrence, paymentDay, paymentMonth) {
+  closeModal('billQuickAddModal');
   toggleAddBillForm();
   setTimeout(() => {
     document.getElementById('billName').value = name;
