@@ -455,7 +455,7 @@
               </div>
               <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ CSV</button>
               <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+                onclick="openAddHoldingModal('other')">+ Add other holding</button>
             </div>
             <table class="inv-table">
               <thead>
@@ -852,12 +852,14 @@
           </div>
           <div class="form-grid wide">
             <div class="ff"><label>Name</label><input type="text" id="qhName" placeholder="Apple Inc." /></div>
-            <div class="ff"><label>Ticker</label><input type="text" id="qhTicker" placeholder="AAPL"
+            <div class="ff" id="qhTickerField"><label>Ticker / symbol</label><input type="text" id="qhTicker" placeholder="AAPL / BTC"
                 style="text-transform:uppercase;" /></div>
             <div class="ff">
               <label>Type</label>
-              <select id="qhType">
+              <select id="qhType" onchange="updateQuickHoldingFields()">
+                <option value="other" selected>Other holding</option>
                 <option value="stocks">Stocks</option>
+                <option value="etf">ETF</option>
                 <option value="isa">ISA</option>
                 <option value="crypto">Crypto</option>
                 <option value="pension">Pension</option>
