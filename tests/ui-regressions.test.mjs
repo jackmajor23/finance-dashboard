@@ -1006,3 +1006,69 @@ test('invalid transaction delete indexes cannot remove the last saved record', (
   assert.deepEqual(S.transactions, [{ id: 1 }]);
   assert.equal(window._lastDeletedTx.item.id, 2);
 });
+
+
+test('bill cards and dropdowns escape stored names, notes, labels and history text', () => {
+  const extract = name => {
+    const start = bills.indexOf('function ' + name + '(');
+    const end = bills.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start, name + ' should be present');
+    return bills.slice(start, end);
+  };
+  const hostile = '<img src=x onerror=alert(1)>';
+  const S = {
+    bills: [],
+    settings: { personNames: [hostile] },
+    properties: [{ nickname: '<svg onload=alert(1)>' }],
+    rentedProperties: []
+  };
+  const grid = { innerHTML: '' };
+  const renderGrid = vm.runInNewContext(
+    extract('_escapeBillHtml') + String.fromCharCode(10) + extract('_renderBillsGrid') + String.fromCharCode(10) + '_renderBillsGrid',
+    {
+      S,
+      document: { getElementById: id => id === 'billsGridV2' ? grid : null },
+      getNextPaymentDate: () => new Date(2027, 0, 1),
+      autoEmoji: () => '📋',
+      FREQ_LABEL: { monthly: '/mo' },
+      fmtDate: value => String(value),
+      fmtBillAmount: value => '£' + value,
+      fmtOccurrence: () => 'Monthly'
+    }
+  );
+  const bill = {
+    id: 1,
+    name: hostile,
+    category: '<svg onload=alert(1)>',
+    company: '" onmouseover="alert(1)',
+    emoji: hostile,
+    amount: 12,
+    occurrence: 'monthly',
+    paymentDay: 1,
+    payMode: 'auto',
+    person: 0,
+    splitCount: 2,
+    splitParticipants: [hostile, 'Alex'],
+    splitAmounts: [6, 6],
+    propertyIdx: 0,
+    notes: '<script>alert(1)</script>',
+    costHistory: [{ date: hostile, reason: '<svg onload=alert(1)>', amount: 1 }]
+  };
+  S.bills.push(bill);
+  renderGrid([bill]);
+  assert.ok(!grid.innerHTML.includes('<img'));
+  assert.ok(!grid.innerHTML.includes('<svg'));
+  assert.ok(!grid.innerHTML.includes('<script'));
+  assert.ok(grid.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(grid.innerHTML.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+
+  const options = vm.runInNewContext(
+    extract('_escapeBillHtml') + String.fromCharCode(10) +
+    extract('_billPersonOptions') + String.fromCharCode(10) +
+    extract('_billPropertyOptions') + String.fromCharCode(10) +
+    '({ _billPersonOptions, _billPropertyOptions })',
+    { S }
+  );
+  assert.ok(!options._billPersonOptions().includes('<img'));
+  assert.ok(!options._billPropertyOptions().includes('<svg'));
+});
