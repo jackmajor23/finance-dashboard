@@ -1032,6 +1032,14 @@ function openAddHoldingModal(initialType = 'other') {
   openModal('addHoldingModal');
 }
 
+function updateMainHoldingFields() {
+  const type = document.getElementById('hType')?.value || 'stocks';
+  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const wrapperAsset = ['isa', 'pension'].includes(type);
+  [['hTickerField', marketAsset], ['hBuyPriceField', marketAsset], ['hSharesField', marketAsset], ['hWrapperField', wrapperAsset]]
+    .forEach(([id, visible]) => document.getElementById(id)?.classList.toggle('hidden', !visible));
+}
+
 function updateQuickHoldingFields() {
   const type = document.getElementById('qhType')?.value || 'other';
   const show = (id, visible) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !visible); };
@@ -1102,6 +1110,7 @@ function quickAddHoldingFromModal() {
   const qhType = document.getElementById('qhType'); if (qhType) qhType.value = 'other';
   ['qhWrapper','qhCategory','qhInterest'].forEach(id => { const input = field(id); if (input) input.value = ''; });
   if (typeof updateQuickHoldingFields === 'function') updateQuickHoldingFields();
+  if (typeof updateMainHoldingFields === 'function') updateMainHoldingFields();
   refreshInvestmentViews();
   toast('Added ' + name);
   return true;
@@ -1110,15 +1119,17 @@ function addHolding() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
   const field = id => document.getElementById(id);
   const name = (field('hName')?.value || '').trim();
-  const ticker = (field('hTicker')?.value || '').trim().toUpperCase();
   const type = field('hType')?.value || 'stocks';
+  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const wrapperAsset = ['isa', 'pension'].includes(type);
+  const ticker = marketAsset ? (field('hTicker')?.value || '').trim().toUpperCase() : '';
   const invested = parseMoney(field('hInvested')?.value || '');
   const currentRaw = field('hCurrent')?.value || '';
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
-  const buyPrice = field('hBuyPrice')?.value || '';
-  const shares = field('hShares')?.value || '';
+  const buyPrice = marketAsset ? (field('hBuyPrice')?.value || '') : '';
+  const shares = marketAsset ? (field('hShares')?.value || '') : '';
   const buyDate = field('hBuyDate')?.value || new Date().toISOString().slice(0, 10);
-  const wrapper = field('hWrapper')?.value || '';
+  const wrapper = wrapperAsset ? (field('hWrapper')?.value || '') : '';
   const notes = field('hNotes')?.value || '';
   const thesis = field('hThesis')?.value || '';
   if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
@@ -1131,6 +1142,7 @@ function addHolding() {
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
   if (field('hType')) field('hType').value = 'stocks';
   if (field('hWrapper')) field('hWrapper').value = '';
+  if (typeof updateMainHoldingFields === 'function') updateMainHoldingFields();
   refreshInvestmentViews();
   toast(`Added ${name}`);
   return true;
