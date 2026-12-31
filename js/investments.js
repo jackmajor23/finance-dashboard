@@ -216,7 +216,7 @@ function maybeAnnualMarketRefresh() {
   const year = new Date().getFullYear();
   if (_annualMarketRefreshStarted || Number(S.marketPriceAnnualYear) === year) return;
   _annualMarketRefreshStarted = true;
-  window.setTimeout(() => refreshMarketPrices({ automatic: true }), 900);
+  if (typeof window.setTimeout === 'function') window.setTimeout(() => refreshMarketPrices({ automatic: true }), 900);
 }
 
 function startLiveRefresh() {
@@ -1101,7 +1101,7 @@ function quickAddHoldingFromModal() {
   document.querySelectorAll('#qhAccountOptions input[type="checkbox"]').forEach(input => { input.checked = false; });
   const qhType = document.getElementById('qhType'); if (qhType) qhType.value = 'other';
   ['qhWrapper','qhCategory','qhInterest'].forEach(id => { const input = field(id); if (input) input.value = ''; });
-  updateQuickHoldingFields();
+  if (typeof updateQuickHoldingFields === 'function') updateQuickHoldingFields();
   refreshInvestmentViews();
   toast('Added ' + name);
   return true;
