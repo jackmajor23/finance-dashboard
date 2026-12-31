@@ -201,8 +201,23 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   if (!el || !rentals.length) return;
   const panel = document.createElement('section');
   panel.className = 'rented-property-list';
-  panel.innerHTML = '<div class="section-label" style="margin-top:20px;">Rented homes</div><div class="rented-property-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">' +
-    rentals.map((r,i)=>`<article class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div><strong>${r.nickname || 'Rented home'}</strong><div class="text-sm text-muted2" style="margin-top:4px;">${r.landlordName ? 'Landlord: '+r.landlordName : 'Rental property'}</div></div><span class="val" style="font-weight:700;">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}/mo</span></div><div class="text-sm text-muted2" style="margin-top:10px;">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>${r.landlordContact?'<div class="text-sm" style="margin-top:6px;">'+r.landlordContact+'</div>':''}${r.notes?'<p class="text-sm text-muted2" style="margin-top:8px;">'+r.notes+'</p>':''}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Update monthly rent">Edit rent</button><button class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete</button></div></article>`).join('') +
+  panel.innerHTML = '<div class="section-label rented-property-heading">Rented homes</div><div class="rented-property-grid">' +
+    rentals.map((r,i)=>`<article class="card rented-home-card">
+      <div class="rented-home-top">
+        <div class="rented-home-identity">
+          <strong class="rented-home-name">${escHtml(r.nickname || 'Rented home')}</strong>
+          <div class="rented-home-landlord">${r.landlordName ? 'Landlord: '+escHtml(r.landlordName) : 'Rental property'}</div>
+        </div>
+        <span class="rented-home-rent">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>/mo</small></span>
+      </div>
+      <div class="rented-home-dates">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>
+      ${r.landlordContact?'<div class="rented-home-contact">'+escHtml(r.landlordContact)+'</div>':''}
+      ${r.notes?'<p class="rented-home-notes">'+escHtml(r.notes)+'</p>':''}
+      <div class="rented-home-actions">
+        <button type="button" class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Update rental details">Edit details</button>
+        <button type="button" class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete</button>
+      </div>
+    </article>`).join('') +
     '</div>';
   el.appendChild(panel);
 }
