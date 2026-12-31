@@ -72,6 +72,8 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20261231-holdings-actions-id-fix-1/);
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goals-rent-freelance-fix-1/);
+  assert.match(html, /js\\/goals\\.js\\?v=20261231-goal-edit-persistence-1/);
+  assert.match(html, /js\\/salary\\.js\\?v=20261231-freelance-client-po-fields-1/);
 });
 
 
