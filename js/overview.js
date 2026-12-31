@@ -1232,7 +1232,7 @@ function _renderGoalRings() {
         <circle cx="${SZ / 2}" cy="${SZ / 2}" r="${R}" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${dash.toFixed(1)} ${gap.toFixed(1)}" stroke-linecap="round"/>
       </svg>
       <div style="margin-top:-${SZ / 2 + 14}px;margin-bottom:${SZ / 2 - 4}px;font-size:13px;font-variation-settings:'wght' 700;color:${col};">${Math.round(p * 100)}%</div>
-      <div style="font-size:11px;color:var(--muted2);text-align:center;max-width:80px;">${g.emoji || ''} ${g.name}</div>
+      <div style="font-size:11px;color:var(--muted2);text-align:center;max-width:80px;">${escHtml(g.emoji || '')} ${escHtml(g.name || 'Goal')}</div>
     </div>`;
   }).join('') + '</div>';
 }
@@ -1245,7 +1245,7 @@ function _renderISAMini() {
   el.innerHTML = relevant.map(a => {
     const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);
     return `<div>
-      <div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${a.name}</div>
+      <div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div>
       <div class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
       <div style="display:flex;justify-content:space-between;font-size:11px;">
         <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span>
