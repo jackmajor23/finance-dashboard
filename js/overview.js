@@ -465,7 +465,7 @@ function _openStatModal(type, totals) {
 
   else if (type === 'liquid') {
     title = 'Liquid Assets';
-    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
       rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type}</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
