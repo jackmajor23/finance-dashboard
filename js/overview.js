@@ -104,6 +104,7 @@ function renderOverview() {
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
+      <div><span>Bills vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
       <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
@@ -264,29 +265,48 @@ function computeFinancialForecast(totals) {
     }, 0);
   }, 0);
   const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
-  const recurringBills = (S.bills || []).reduce((sum, bill) => {
-    const amount = Math.max(0, Number(bill.amount || 0));
-    const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
-    return sum + amount * (factors[bill.occurrence || 'monthly'] ?? 1);
-  }, 0);
   const activeRentedHomes = (S.rentedProperties || []).filter(rent =>
     (!rent.tenancyStart || rent.tenancyStart <= today) &&
     (!rent.hasTenancyEnd || !rent.tenancyEnd || rent.tenancyEnd >= today)
   );
-  const monthlyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + Math.max(0, Number(rent.monthlyRent || 0)), 0);
+  const debts = S.debts || [];
+  const mortgageDebts = debts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
+  const hasMortgageDebtRecords = mortgageDebts.length > 0;
+  const propertyMortgagePayments = hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0);
+  const billTotals = (S.bills || []).reduce((totals, bill) => {
+    const amount = Math.max(0, Number(bill.amount || 0));
+    const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
+    const monthly = amount * (factors[bill.occurrence || 'monthly'] ?? 1);
+    const label = String(bill.name || '') + ' ' + String(bill.category || '');
+    if (/\brent\b/i.test(label)) totals.rent += monthly;
+    else if (/mortgage/i.test(label)) totals.mortgage += monthly;
+    else totals.other += monthly;
+    return totals;
+  }, { other: 0, rent: 0, mortgage: 0 });
+  const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + Math.max(0, Number(rent.monthlyRent || 0)), 0);
+  // Rent/mortgage can be recorded in Bills or in the dedicated property/debt records.
+  // Use the larger source total for each commitment rather than adding duplicate entries.
+  const monthlyRentPaid = Math.max(propertyRentPaid, billTotals.rent);
+  const monthlyMortgagePayments = Math.max(
+    mortgageDebts.reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0) + propertyMortgagePayments,
+    billTotals.mortgage
+  );
   const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented &&
     (!property.tenancyStart || property.tenancyStart <= today) &&
     (!property.hasTenancyEnd || !property.tenancyEnd || property.tenancyEnd >= today)
   ).reduce((sum, property) => sum + Math.max(0, Number(property.rentalMonthly || 0)), 0);
-  const monthlyBills = recurringBills + monthlyRentPaid;
-  const debts = S.debts || [];
-  const hasMortgageDebtRecords = debts.some(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const monthlyDebtPayments = debts.filter(debt => debt.type !== 'Student').reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0)
-    + (hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0));
+  const monthlyBills = billTotals.other + monthlyRentPaid;
+  const nonMortgageDebts = debts.filter(debt => debt.type !== 'Student');
+  const nonMortgageDebtPayments = nonMortgageDebts.filter(debt => !/mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
+    .reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0);
+  const monthlyDebtPayments = nonMortgageDebtPayments + monthlyMortgagePayments;
+  const monthlyCommittedOutgoings = monthlyBills + monthlyMortgagePayments;
+  const afterBills = monthlyIncome - monthlyCommittedOutgoings;
+  const billsVsTakeHomePct = monthlyIncome > 0 ? monthlyCommittedOutgoings / monthlyIncome * 100 : 0;
   const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
   const predictedCashAssets = totals.bankBal + totals.pbBal + totals.isaBal + Math.round(monthlySurplus * remainingMonths);
   return {
-    annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome, monthlyRentPaid, monthlyBills, monthlyDebtPayments, monthlySurplus,
+    annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome, monthlyRentPaid, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments, monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
     avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + monthlySurplus * remainingMonths),
     assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance, employee pension contributions and plan-based student loan deductions. Excludes variable spending, property running costs, tax relief differences and changes in rates or income.'
@@ -429,8 +449,10 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
     rows.push({ label: 'Estimated take-home income (after student loan)', value: f.monthlyIncome, color: 'neu' });
     if (f.studentLoanRepayments > 0) rows.push({ label: 'Estimated student loan deductions', value: -f.studentLoanRepayments / 12, color: 'neg', sub: 'Calculated from linked salary and plan thresholds' });
-    rows.push({ label: 'Recurring monthly bills', value: -f.monthlyBills, color: 'neg', absDisplay: true });
-    rows.push({ label: 'Debt and mortgage payments', value: -f.monthlyDebtPayments, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Recurring monthly bills (including rent)', value: -f.monthlyBills, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Mortgage commitment', value: -f.monthlyMortgagePayments, color: 'neg', absDisplay: true });
+    rows.push({ label: 'Bills and housing as a share of take-home', value: f.billsVsTakeHomePct, color: 'neu', sub: `${f.billsVsTakeHomePct.toFixed(1)}% of take-home · ${fmt(f.afterBills)} remaining after bills, rent and mortgage` });
+    rows.push({ label: 'Other debt payments', value: -(f.monthlyDebtPayments - f.monthlyMortgagePayments), color: 'neg', absDisplay: true });
     rows.push({ label: 'Assumptions', value: 0, color: 'neu', sub: f.assumptions });
   }
 
@@ -680,7 +702,8 @@ function _renderMonthlyCashFlow() {
   // Aggregate last 6 months
   const months = [];
   for (let i = 5; i >= 0; i--) {
-    const d = new Date(); d.setMonth(d.getMonth() - i);
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({
       label: d.toLocaleDateString('en-GB', { month: 'short' }),
       year: d.getFullYear(),

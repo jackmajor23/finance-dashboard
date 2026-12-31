@@ -599,7 +599,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-modal-open-other-tab-3'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-investment-history-ledger-1'));
 });
 
 
@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261231-networth-personal-assets-breakdown-2/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261231-housing-commitments-cashflow-months-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
