@@ -1473,3 +1473,94 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 /* Tooltips are rendered in the global body layer by form-modals.js. */
 .info-icon[data-tooltip]::after,.info-tooltip[data-tooltip]::after { content:none!important; }
 .global-data-tooltip { z-index:2147483647!important; }
+
+
+/* Latest refinements: card colour borders, debt palette and compact page controls. */
+#page-accounts .accounts-grid .acc-card {
+  border:1px solid var(--account-card-color-2,var(--gradient-end,#1b6041))!important;
+}
+#page-properties .rented-property-grid .card {
+  border:1px solid var(--gradient-end,#1b6041)!important;
+}
+#page-debts #debtSummaryCards.summary-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+}
+#page-debts #debtSummaryCards .stat-card {
+  min-width:0!important;
+  min-height:112px!important;
+  padding:16px 17px!important;
+  border:1px solid transparent!important;
+  border-radius:14px!important;
+  border-left-width:1px!important;
+  background-image:none!important;
+  box-shadow:0 5px 16px rgba(25,35,45,.055)!important;
+}
+#page-debts #debtSummaryCards .stat-card::before,
+#page-debts #debtSummaryCards .stat-card::after { display:none!important;content:none!important; }
+#page-debts #debtSummaryCards .stat-card.sc-red {
+  background:#fff0ef!important;border-color:#f0cbc8!important;
+}
+#page-debts #debtSummaryCards .stat-card.sc-amber {
+  background:#fff6e6!important;border-color:#efdfbd!important;
+}
+#page-debts #debtSummaryCards .stat-card.sc-blue {
+  background:#edf5ff!important;border-color:#d0e0f3!important;
+}
+#page-debts #debtSummaryCards .sc-red .stat-label,
+#page-debts #debtSummaryCards .sc-red .stat-sub { color:#8f4542!important; }
+#page-debts #debtSummaryCards .sc-red .stat-val { color:#a93636!important; }
+#page-debts #debtSummaryCards .sc-amber .stat-label,
+#page-debts #debtSummaryCards .sc-amber .stat-sub { color:#886022!important; }
+#page-debts #debtSummaryCards .sc-amber .stat-val { color:#9a6718!important; }
+#page-debts #debtSummaryCards .sc-blue .stat-label,
+#page-debts #debtSummaryCards .sc-blue .stat-sub { color:#46627f!important; }
+#page-debts #debtSummaryCards .sc-blue .stat-val { color:#285e96!important; }
+.goal-funding-chip { min-width:94px;justify-content:center;padding:4px 11px!important; }
+#toast { transition:opacity .18s ease,transform .18s ease; }
+#page-investments[data-inv-tab="all"] #investmentStats { display:none!important; }
+#page-premium-bonds .page-header > .flex-row-between {
+  padding-right:64px!important;
+  box-sizing:border-box;
+  min-width:0;
+}
+#page-premium-bonds .page-header .flex-row-between > .flex-row {
+  min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end;
+}
+#page-salary .sal-breakdown-grid > .take-home-primary {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border-color:#1d6244!important;
+  color:#fff!important;
+}
+#page-salary .sal-breakdown-grid > .take-home-primary :is(.sal-label,.sal-val,.sal-sub) { color:#fff!important; }
+.freelance-kpi-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 15px; }
+.freelance-kpi-grid .sal-card { min-width:0;padding:13px 14px; }
+.freelance-kpi-grid .sal-val { font-size:19px;overflow-wrap:anywhere; }
+.freelance-form-actions { display:flex;align-items:center;gap:7px;flex-wrap:wrap; }
+.freelance-cost-help { margin:9px 0 13px;color:var(--muted2);font-size:11px;line-height:1.5; }
+.freelance-tax-details { margin:0 0 15px;border:1px solid var(--border);border-radius:11px;background:var(--surface2);overflow:hidden; }
+.freelance-tax-details > summary { cursor:pointer;list-style:none;padding:11px 13px;font-size:12px;font-weight:650;color:var(--text); }
+.freelance-tax-details > summary::-webkit-details-marker { display:none; }
+.freelance-tax-details > summary::after { content:'＋';float:right;color:var(--muted2); }
+.freelance-tax-details[open] > summary::after { content:'−'; }
+.freelance-tax-details > summary span { color:var(--muted2);font-weight:400; }
+.freelance-tax-details .freelance-tax-summary { display:grid;gap:8px;margin:0;padding:0 13px 13px;border:0;background:transparent; }
+.freelance-tax-details .freelance-tax-summary > div { display:flex;justify-content:space-between;gap:14px;font-size:12px; }
+.freelance-tax-details .freelance-tax-summary > div span { color:var(--muted2); }
+.freelance-tax-details .freelance-tax-summary small { color:var(--muted2);font-size:10px;line-height:1.5; }
+.stock-trend-cell { min-width:126px; }
+.stock-trend-wrap { display:inline-flex;align-items:center;gap:5px;white-space:nowrap; }
+.stock-trend-chart { display:block;width:116px;height:32px;overflow:visible; }
+.stock-trend-wrap small { color:var(--muted2);font-size:9px;font-weight:650; }
+.stock-trend-empty { color:var(--muted2);font-size:10px;white-space:nowrap; }
+@media(max-width:760px) {
+  #page-debts #debtSummaryCards.summary-grid { grid-template-columns:1fr!important; }
+  #page-premium-bonds .page-header > .flex-row-between { padding-right:54px!important;align-items:flex-start; }
+  .freelance-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .freelance-tax-details .freelance-tax-summary > div { align-items:flex-start; }
+}
+@media(max-width:420px) {
+  .freelance-kpi-grid .sal-card { padding:10px; }
+  .freelance-kpi-grid .sal-val { font-size:16px; }
+}
