@@ -309,10 +309,10 @@
               <div class="ff"><label>Prize month</label><input type="month" id="pbWinDate" onchange="updatePBPrizeDrawHint()" /><small id="pbPrizeDrawDateHint" class="field-hint">The draw takes place on the first working day of the month.</small></div>
             </div>
             <div class="mb-8">
-              <label class="toggle-wrap">
-                <span>Add winnings to bond holding automatically</span>
+              <div class="toggle-wrap">
+                <label for="pbAutoAdd">Add winnings to bond holding automatically</label>
                 <label class="toggle"><input type="checkbox" id="pbAutoAdd"><span class="toggle-track"></span></label>
-              </label>
+              </div>
             </div>
             <div class="form-actions"><button class="btn btn-primary" onclick="addPBWin()">Log win 🎉</button></div>
           </div>
@@ -1055,7 +1055,7 @@
               <div class="section-label">Rental</div>
               <div class="form-grid">
                 <div class="ff flex-row">
-                  <label style="margin:0;">Rented out?</label>
+                  <label for="ep-rented" style="margin:0;">Rented out?</label>
                   <label class="toggle"><input type="checkbox" id="ep-rented"
                       onchange="toggleEditPropRentalFields()" /><span></span></label>
                 </div>
@@ -1276,11 +1276,11 @@
           <div class="form-actions"><button class="btn btn-primary" onclick="addDebt()">Add debt</button></div>
         </div>
         <div class="mb-8" id="studentDebtsToggleContainer">
-          <label class="toggle-wrap">
-            <span>Include student debts in totals</span>
+          <div class="toggle-wrap">
+            <label for="includeStudentDebts">Include student debts in totals</label>
             <label class="toggle"><input type="checkbox" id="includeStudentDebts" onchange="renderDebts()" checked><span
                 class="toggle-track"></span></label>
-          </label>
+          </div>
         </div>
         <div class="summary-grid" id="debtSummaryCards" style="grid-template-columns:repeat(3,1fr);"></div>
         <div class="card" id="creditScoreCard" style="margin-bottom: 24px;"></div>
