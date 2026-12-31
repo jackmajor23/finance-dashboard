@@ -510,6 +510,7 @@ test('single-person forecast uses that person’s income, split bills, rent shar
   assert.equal(result.monthlyPropertyCosts, 100);
   assert.equal(result.monthlyDebtPayments, 800);
   assert.equal(result.monthlyPensionContributions, 400, 'employee and employer pension percentages apply to base salary, not bonus');
+  assert.equal(result.monthlyIncome, 5750, 'employee pension deduction is based on base salary, matching the Salary page');
   assert.equal(result.isPersonalForecast, true);
   assert.match(result.assumptions, /Personal estimate for Alex/);
 });
@@ -525,4 +526,5 @@ test('forecast pension contributions align with the Salary page gross-salary bas
   };
   const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   assert.equal(result.monthlyPensionContributions, 400);
+  assert.equal(result.monthlyIncome, 5750, 'annual bonus is not included in the pension deduction base');
 });

@@ -104,7 +104,7 @@ function renderOverview() {
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
-      <div><span>Bills vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
+      <div><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Property charges / month</span><strong class="val">${fmt(forecast.monthlyPropertyCosts)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
@@ -286,7 +286,9 @@ function computeFinancialForecast(totals) {
   const taxConfig = UK_TAX;
   let annualTakeHome = 0, annualGrossIncome = 0;
   [...activeByPerson.values()].forEach(sal => {
-    const gross = positive(sal.gross) + positive(sal.bonus);
+    const baseGross = positive(sal.gross);
+    const bonus = positive(sal.bonus);
+    const gross = baseGross + bonus;
     annualGrossIncome += gross;
     const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, gross - 100000) / 2);
     let incomeTax = 0;
@@ -300,7 +302,7 @@ function computeFinancialForecast(totals) {
     const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
     const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
       + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
-    const pension = gross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
     annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
   });
 
