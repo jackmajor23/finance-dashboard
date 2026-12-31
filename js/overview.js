@@ -104,7 +104,7 @@ function renderOverview() {
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
-      <div><span>Bills vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
+      <div><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Property charges / month</span><strong class="val">${fmt(forecast.monthlyPropertyCosts)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
@@ -254,8 +254,28 @@ function computeFinancialForecast(totals) {
     (!start || String(start).slice(0, 10) <= today) &&
     (!hasEnd || !end || String(end).slice(0, 10) >= today);
   const positive = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
+  const personNames = Array.isArray(S.settings?.personNames) ? S.settings.personNames : [];
+  // A one-person account is a personal forecast. Multi-person accounts retain
+  // the existing household-wide view.
+  const isPersonalForecast = personNames.length === 1;
+  const forecastPersonIdx = 0;
+  const appliesToForecastPerson = record =>
+    !isPersonalForecast || record.person == null || Number(record.person) === forecastPersonIdx;
+  const billShare = bill => {
+    const total = positive(bill.amount);
+    const count = Math.max(1, Number(bill.splitCount) || 1);
+    if (!isPersonalForecast || count <= 1) return total;
+    const personName = String(personNames[forecastPersonIdx] || '').trim().toLowerCase();
+    const participants = Array.isArray(bill.splitParticipants) ? bill.splitParticipants : [];
+    const amounts = Array.isArray(bill.splitAmounts) ? bill.splitAmounts : [];
+    const splitIndex = personName ? participants.findIndex(name =>
+      String(name || '').trim().toLowerCase() === personName) : -1;
+    if (splitIndex >= 0 && amounts[splitIndex] != null && String(amounts[splitIndex]).trim() !== '' &&
+        Number.isFinite(Number(amounts[splitIndex]))) return positive(amounts[splitIndex]);
+    return total / count;
+  };
   const activeByPerson = new Map();
-  (S.salaries || []).forEach(sal => {
+  (S.salaries || []).filter(appliesToForecastPerson).forEach(sal => {
     if (sal.ongoing === false && !sal.endDate) return;
     const endDate = sal.endDate || '9999-12-31';
     if (!isActiveOnDate(sal.startDate, endDate)) return;
@@ -266,7 +286,9 @@ function computeFinancialForecast(totals) {
   const taxConfig = UK_TAX;
   let annualTakeHome = 0, annualGrossIncome = 0;
   [...activeByPerson.values()].forEach(sal => {
-    const gross = positive(sal.gross) + positive(sal.bonus);
+    const baseGross = positive(sal.gross);
+    const bonus = positive(sal.bonus);
+    const gross = baseGross + bonus;
     annualGrossIncome += gross;
     const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, gross - 100000) / 2);
     let incomeTax = 0;
@@ -280,7 +302,7 @@ function computeFinancialForecast(totals) {
     const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
     const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
       + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
-    const pension = gross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
     annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
   });
 
@@ -299,7 +321,9 @@ function computeFinancialForecast(totals) {
   // Employee pension contributions are deducted from take-home above; employer
   // contributions are not income, but both increase the projected pension asset.
   const monthlyPensionContributions = [...activeByPerson.values()].reduce((sum, sal) => {
-    const gross = positive(sal.gross) + positive(sal.bonus);
+    // Match the Salary page: pension percentages apply to base gross salary,
+    // not annual bonus amounts unless a bonus-specific pension rule is recorded.
+    const gross = positive(sal.gross);
     return sum + gross * (Math.max(0, Number(sal.pensionPct || 0)) + Math.max(0, Number(sal.employerPension || 0))) / 100 / 12;
   }, 0);
 
@@ -307,16 +331,17 @@ function computeFinancialForecast(totals) {
     isActiveOnDate(rent.tenancyStart, rent.tenancyEnd, !!rent.hasTenancyEnd)
   );
   const debts = S.debts || [];
-  const activeDebts = debts.filter(debt => isActiveOnDate(debt.start, debt.end) && positive(debt.remaining ?? debt.total) > 0);
+  const activeDebts = debts.filter(debt => appliesToForecastPerson(debt) && isActiveOnDate(debt.start, debt.end) && positive(debt.remaining ?? debt.total) > 0);
   const mortgageDebts = activeDebts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const propertyMortgagePayments = (S.properties || []).filter(property =>
+  const forecastProperties = (S.properties || []).filter(appliesToForecastPerson);
+  const propertyMortgagePayments = forecastProperties.filter(property =>
     isActiveOnDate('', property.mortgageEndDate)
   ).reduce((sum, property) => sum + positive(property.mortgageMonthly), 0);
 
   const billTotals = (S.bills || []).filter(bill =>
-    bill.occurrence !== 'one-off' && isActiveOnDate('', bill.endDate)
+    appliesToForecastPerson(bill) && bill.occurrence !== 'one-off' && isActiveOnDate('', bill.endDate)
   ).reduce((totals, bill) => {
-    const amount = positive(bill.amount);
+    const amount = billShare(bill);
     const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12 };
     const monthly = amount * (factors[bill.occurrence || 'monthly'] ?? 1);
     const label = String(bill.name || '') + ' ' + String(bill.category || '');
@@ -327,7 +352,11 @@ function computeFinancialForecast(totals) {
     return totals;
   }, { other: 0, rent: 0, mortgage: 0, propertyCosts: 0 });
 
-  const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + positive(rent.monthlyRent), 0);
+  const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => {
+    const fullRent = positive(rent.monthlyRent);
+    const people = Math.max(1, Number(rent.peopleCount) || 1);
+    return sum + (isPersonalForecast && rent.splitRent && people > 1 ? fullRent / people : fullRent);
+  }, 0);
   // Dedicated rent records and Bills may describe the same commitment. Use the
   // larger household total to avoid charging the same rent twice.
   const monthlyRentPaid = Math.max(propertyRentPaid, billTotals.rent);
@@ -337,10 +366,10 @@ function computeFinancialForecast(totals) {
   // source rather than adding potentially duplicate representations together.
   const monthlyMortgagePayments = Math.max(debtMortgageMonthly, propertyMortgagePayments, billTotals.mortgage);
 
-  const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented &&
+  const monthlyRentalIncome = forecastProperties.filter(property => property.isRented &&
     isActiveOnDate(property.tenancyStart, property.tenancyEnd, !!property.hasTenancyEnd)
   ).reduce((sum, property) => sum + positive(property.rentalMonthly), 0);
-  const propertyAnnualCharges = (S.properties || []).reduce((sum, property) =>
+  const propertyAnnualCharges = forecastProperties.reduce((sum, property) =>
     sum + positive(property.serviceCharge) + positive(property.groundRent), 0);
   // Property details store these charges annually; matching bill entries may
   // also exist, so compare source totals rather than add likely duplicates.
@@ -366,12 +395,13 @@ function computeFinancialForecast(totals) {
   const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
   return {
     annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome,
+    isPersonalForecast, forecastPersonName: isPersonalForecast ? personNames[0] : null,
     monthlyRentPaid, monthlyPropertyCosts, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
     monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
     startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
-    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
+    assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
   };
 }
 
@@ -535,15 +565,15 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Property equity', value: totals.propertyEquity || 0, color: 'neu' });
     rows.push({ label: 'Personal asset equity', value: totals.personalAssetEquity || 0, color: 'neu', sub: 'Recorded value less outstanding asset finance' });
     rows.push({ label: 'Projected surplus over remaining months', value: f.projectedSurplus, color: f.projectedSurplus >= 0 ? 'pos' : 'neg', signed: true });
-    rows.push({ label: 'Projected pension contributions', value: f.projectedPensionContributions || 0, color: 'pos', sub: 'Employee and employer contributions from active salary records' });
+    rows.push({ label: 'Projected pension contributions', value: f.projectedPensionContributions || 0, color: 'pos', sub: 'Employee and employer percentages applied to base salary (excluding bonuses)' });
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
     rows.push({ divider: true });
     rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
     rows.push({ label: 'Estimated take-home income (after student loan)', value: f.monthlyIncome, color: 'neu' });
     if (f.studentLoanRepayments > 0) rows.push({ label: 'Estimated student loan deductions', value: -f.studentLoanRepayments / 12, color: 'neg', sub: 'Calculated from linked salary and plan thresholds' });
-    rows.push({ label: 'Recurring monthly bills (including rent)', value: -f.monthlyBills, color: 'neg', absDisplay: true });
+    rows.push({ label: f.isPersonalForecast ? 'Your recurring monthly bills (including rent)' : 'Recurring monthly bills (including rent)', value: -f.monthlyBills, color: 'neg', absDisplay: true, sub: f.isPersonalForecast ? 'Your assigned bills and recorded rent share' : 'Household recurring commitments' });
     if (f.monthlyPropertyCosts > 0) rows.push({ label: 'Service charge and ground rent', value: -f.monthlyPropertyCosts, color: 'neg', absDisplay: true, sub: 'Annual property charges converted to a monthly amount' });
-    rows.push({ label: 'Mortgage commitment', value: -f.monthlyMortgagePayments, color: 'neg', absDisplay: true });
+    rows.push({ label: f.isPersonalForecast ? 'Your mortgage commitment' : 'Mortgage commitment', value: -f.monthlyMortgagePayments, color: 'neg', absDisplay: true, sub: f.isPersonalForecast ? 'Your assigned property or mortgage-debt payment' : 'Recorded household mortgage payments' });
     rows.push({ label: 'Bills and housing as a share of take-home', value: f.billsVsTakeHomePct, color: 'neu', sub: `${f.billsVsTakeHomePct.toFixed(1)}% of take-home · ${fmt(f.afterBills)} remaining after bills, rent and mortgage` });
     rows.push({ label: 'Other debt payments', value: -(f.monthlyDebtPayments - f.monthlyMortgagePayments), color: 'neg', absDisplay: true });
     rows.push({ label: 'Assumptions', value: 0, color: 'neu', sub: f.assumptions });
@@ -758,14 +788,16 @@ function _renderEventsTicker(now = new Date()) {
   });
 
   events.sort((a, b) => a.days - b.days || a.label.localeCompare(b.label));
-  if (!events.length) {
+  // Keep the ticker focused on the nearest upcoming dates rather than every future event.
+  const upcomingEvents = events.slice(0, 10);
+  if (!upcomingEvents.length) {
     wrapper.style.display = '';
     el.innerHTML = '<div class="events-empty-state"><span class="events-empty-icon" aria-hidden="true">✓</span><span><strong>You’re all caught up</strong><small>No upcoming financial dates to show.</small></span></div>';
     return;
   }
 
   wrapper.style.display = '';
-  const chips = events.map(event => {
+  const chips = upcomingEvents.map(event => {
     const urgent = event.days <= 7;
     const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
     const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';

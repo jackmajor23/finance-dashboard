@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261231-assets-forecast-audit-1/);
+  assert.ok(htmlSource.includes('js/overview.js?v=20261231-personal-forecast-events-cap-1'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
@@ -706,13 +706,14 @@ test('Bills quick add templates use a full-screen goal-style modal', () => {
   assert.match(qualityCss, /#page-bills \.form-disclosure\[open\] > summary::after/);
 });
 
-test('Overview upcoming ticker includes all bill and salary events without truncating the list', () => {
+test('Overview upcoming ticker includes bill and salary events and caps display at ten', () => {
   assert.match(overviewSource, /\(S\.bills \|\| \[\]\)\.forEach\(bill =>/);
   assert.match(overviewSource, /\(S\.salaries \|\| \[\]\)\.filter\(salary =>/);
   assert.match(overviewSource, /\(S\.invoices \|\| \[\]\)\.filter\(invoice => invoice\.status !== 'paid'/);
   assert.match(overviewSource, /Debt payment:/);
   assert.match(overviewSource, /bonus\.date/);
-  assert.match(overviewSource, /const chips = events\.map\(event =>/);
+  assert.match(overviewSource, /const upcomingEvents = events\.slice\(0, 10\)/);
+  assert.match(overviewSource, /const chips = upcomingEvents\.map\(event =>/);
   assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
   assert.match(qualityCss, /#eventsTicker \.events-ticker-chips[\s\S]*?flex-wrap:wrap/);
 });
