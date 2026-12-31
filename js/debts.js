@@ -837,7 +837,7 @@ function openEditDebt(i) {
           ${S.settings.personNames.map((name, idx) => `
             <label class="cb-row" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
               <input type="checkbox" class="ed-person-cb" value="${idx}" ${selectedPeople.includes(idx) ? 'checked' : ''} />
-              <span style="font-size:13px;">${name}</span>
+              <span style="font-size:13px;">${_escapeDebtHtml(name)}</span>
             </label>
           `).join('')}
         </div>
