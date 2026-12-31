@@ -217,9 +217,6 @@
                 <optgroup label="Cash">
                   <option value="cash">Cash</option>
                 </optgroup>
-                <optgroup label="Other">
-                  
-                </optgroup>
               </select>
             </div>
             <div class="ff"><label>Provider</label><input type="text" id="accProvider" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="e.g. Vanguard" />
@@ -730,13 +727,13 @@
                 <label>Name</label>
                 <input type="text" id="hName" placeholder="Apple Inc." />
               </div>
-              <div class="ff">
+              <div class="ff" id="hTickerField">
                 <label>Ticker symbol</label>
                 <input type="text" id="hTicker" placeholder="AAPL" style="text-transform:uppercase;" />
               </div>
               <div class="ff">
                 <label>Type</label>
-                <select id="hType">
+                <select id="hType" onchange="updateMainHoldingFields()">
                   <option value="stocks">Stocks</option>
                   <option value="isa">ISA / ETF</option>
                   <option value="etf">ETF</option>
@@ -747,7 +744,7 @@
                   <option value="other">Other</option>
                 </select>
               </div>
-              <div class="ff">
+              <div class="ff" id="hWrapperField">
                 <label>Wrapper</label>
                 <select id="hWrapper">
                   <option value="">None</option>
@@ -767,12 +764,12 @@
                 <input type="text" id="hCurrent" placeholder="0" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
-              <div class="ff money-field">
+              <div class="ff money-field" id="hBuyPriceField">
                 <label>Buy price / unit (£)</label>
                 <input type="text" id="hBuyPrice" placeholder="0.00" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
-              <div class="ff">
+              <div class="ff" id="hSharesField">
                 <label>Shares / units</label>
                 <input type="number" id="hShares" placeholder="0" step="any" />
               </div>
@@ -859,11 +856,11 @@
               <label>Type</label>
               <select id="qhType" onchange="updateQuickHoldingFields()">
                 <option value="stocks">Stocks</option>
+                <option value="isa">ISA / ETF</option>
                 <option value="etf">ETF</option>
-                <option value="isa">ISA</option>
                 <option value="crypto">Crypto</option>
+                <option value="cash">Cash investment</option>
                 <option value="pension">Pension</option>
-                <option value="cash">Cash</option>
                 <option value="property">Property</option>
                 <option value="other">Other</option>
               </select>
