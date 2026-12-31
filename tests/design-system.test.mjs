@@ -599,7 +599,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-legacy-holding-actions-2'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-modal-open-other-tab-3'));
 });
 
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
@@ -74,7 +75,8 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-legacy-holding-actions-2/);
+  assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
+  assert.ok(html.includes('js/personal-assets.js?v=20261231-delegated-edit-actions-3'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
@@ -145,4 +147,52 @@ test('personal assets persist separately and contribute net equity to net worth'
   assert.match(overview, /propertyEquity \+ personalAssetValue/);
   assert.match(nav, /'personal-assets':\s*\(\) => renderPersonalAssets\(\)/);
   assert.match(investments, /function ensureInvestmentHoldingIds\(\)/);
+});
+
+
+test('Personal Assets edit and delete buttons use delegated data actions', () => {
+  assert.match(personalAssets, /rows\.onclick = event =>/);
+  assert.match(personalAssets, /data-pa-action="edit"/);
+  assert.match(personalAssets, /data-pa-action="delete"/);
+  assert.match(personalAssets, /button\.dataset\.paId/);
+  assert.doesNotMatch(personalAssets, /onclick="editPersonalAsset/);
+});
+
+test('investment add controls open the correct quick-add modal and obsolete buttons are removed', () => {
+  assert.match(html, /onclick="openAddHoldingModal\(\)"/);
+  assert.match(html, /onclick="openAddHoldingModal\('other'\)">\+ Add<\/button>/);
+  assert.equal(html.split('openAddHoldingModal(\'other\')').length - 1, 1);
+  assert.equal(html.split('+ Add other holding').length - 1, 0);
+  assert.equal(html.split('id="overviewDate"').length - 1, 0);
+  assert.equal(html.split("invTab('add'").length - 1, 0);
+  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 2);
+  assert.ok((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length >= 2);
+});
+
+
+test('Personal Assets edit click fills the existing asset into the edit form', () => {
+  const ids = ['personalAssetsBody','personalAssetsSummary','paName','paType','paPurchaseDate','paCurrentValue','paFinanceBalance','paNotes','personalAssetFormTitle','paCancelEdit'];
+  const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', hidden: true, innerHTML: '', focus() {}, contains() { return true; } }]));
+  const context = {
+    S: { personalAssets: [{ id: 'car-1', name: 'My car', type: 'Vehicle', purchaseDate: '2024-05-01', currentValue: 12000, financeBalance: 4500, notes: 'Daily car' }] },
+    document: { getElementById: id => elements[id] || null },
+    escHtml: value => String(value ?? ''),
+    fmt: value => String(value),
+    fmtDate: value => value,
+    toast() {},
+    save() {},
+    renderOverview() {},
+    renderOverviewCharts() {}
+  };
+  vm.runInNewContext(personalAssets, context);
+  context.renderPersonalAssets();
+  const button = { dataset: { paAction: 'edit', paId: 'car-1' } };
+  elements.personalAssetsBody.onclick({ target: { closest: () => button } });
+  assert.equal(elements.paName.value, 'My car');
+  assert.equal(elements.paType.value, 'Vehicle');
+  assert.equal(elements.paCurrentValue.value, 12000);
+  assert.equal(elements.paFinanceBalance.value, 4500);
+  assert.equal(elements.paNotes.value, 'Daily car');
+  assert.equal(elements.personalAssetFormTitle.textContent, 'Edit personal asset');
+  assert.equal(elements.paCancelEdit.hidden, false);
 });

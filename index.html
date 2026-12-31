@@ -101,7 +101,7 @@
       <div class="page active" id="page-overview">
         <div class="page-header">
           <h2 id="overviewGreeting">Overview</h2>
-          <p id="overviewDate"></p>
+          
         </div>
 
         <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
@@ -454,8 +454,7 @@
                   aria-label="Clear search">×</button>
               </div>
               <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ CSV</button>
-              <button class="btn btn-primary btn-sm"
-                onclick="openAddHoldingModal('other')">+ Add other holding</button>
+              
             </div>
             <table class="inv-table">
               <thead>
@@ -499,8 +498,7 @@
                   oninput="renderCryptoHoldings(); toggleSearchClear('cryptoSearch')" />
                 <button class="search-clear" onclick="clearSearch('cryptoSearch')" aria-label="Clear search">×</button>
               </div>
-              <button class="btn btn-primary btn-sm"
-                onclick="openAddHoldingModal('other')">+ Add other holding</button>
+              
             </div>
             <table class="inv-table">
               <thead>
@@ -534,8 +532,7 @@
                 <div class="card-title">Other investments</div>
                 <div class="card-sub">Cars, art, collectibles and non-market assets</div>
               </div>
-              <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="openAddHoldingModal('other')">+ Add</button>
             </div>
             <table class="inv-table">
               <thead>
@@ -1597,10 +1594,10 @@
   <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
   <script src="js/state.js?v=20261231-personal-assets-state-1"></script>
   <script src="js/overview.js?v=20261231-personal-assets-networth-1"></script>
-  <script src="js/investments.js?v=20261231-legacy-holding-actions-2"></script>
+  <script src="js/investments.js?v=20261231-modal-open-other-tab-3"></script>
   <script src="js/accounts.js?v=20261231-account-card-escaping-3"></script>
   <script src="js/properties.js?v=20261231-rent-due-ordinal-1"></script>
-  <script src="js/personal-assets.js?v=20261231-personal-assets-2"></script>
+  <script src="js/personal-assets.js?v=20261231-delegated-edit-actions-3"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
   <script src="js/salary.js?v=20261231-freelance-client-po-fields-1"></script>
   <script src="js/bills.js?v=20261231-remove-debug-logs-3"></script>
