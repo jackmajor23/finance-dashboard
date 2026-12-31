@@ -261,5 +261,5 @@ test('freelance invoices use a modal, labelled invoice number and hash-prefixed 
 
 test('Personal Assets add action stays clear of the fixed privacy eye control', () => {
   assert.match(html, /id="page-personal-assets"[\s\S]*?onclick="openPersonalAssetModal\(\)">＋ Add asset/);
-  assert.match(css, /#page-personal-assets > \.page-header \{ padding-right:64px/);
+  assert.match(qualityCss, /#page-personal-assets > \.page-header \{ padding-right:64px/);
 });
