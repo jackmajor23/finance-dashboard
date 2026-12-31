@@ -599,7 +599,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-holding-types-dividends-5'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-type-aware-holding-forms-xss-6'));
 });
 
 
@@ -976,4 +976,51 @@ test('Pension accounts are excluded from Accounts cards, rental actions are poli
  assert.match(accounts,/visibleAccounts = S\.accounts\.map[\s\S]*?!\/pension\|sipp\/i/);
   assert.match(qualityCss, /#page-properties \.rented-home-settings/);
  assert.match(transactions,/"Recurring payment"/);
+});
+
+
+test('Current tax year configuration and salary calculations are shared across pages', () => {
+  const constants = readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8');
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+  const tax = readFileSync(new URL('../js/tax.js', import.meta.url), 'utf8');
+  assert.match(constants, /UK_TAX_YEAR_LABEL = '2026\/27'/);
+  assert.match(constants, /UK_TAX_NEXT_YEAR_LABEL = '2027\/28'/);
+  assert.match(salary, /function getSalaryStudentLoanPlans\(sal\)/);
+  assert.match(salary, /getSalaryStudentLoanPlans\(sal\)/);
+  assert.match(salary, /Student loan repayments/);
+  assert.match(salary, /HMRC tax code/);
+  assert.doesNotMatch(salary, /estimatedCode/);
+  assert.match(overview, /const taxConfig = UK_TAX;/);
+  assert.match(tax, /Next Tax Year: \$\{UK_TAX_NEXT_YEAR_LABEL\}/);
+});
+
+test('Holding add and edit forms adapt to holding type and escape user-entered values', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  assert.match(htmlSource, /onchange="updateMainHoldingFields\(\)"/);
+  assert.match(htmlSource, /id="hCategoryField"/);
+  assert.match(htmlSource, /id="hInterestField"/);
+  assert.match(investments, /function updateMainHoldingFields\(\)/);
+  assert.match(investments, /function updateQuickHoldingFields\(\)/);
+  assert.match(investments, /function updateEditHoldingFields\(\)/);
+  assert.match(investments, /value="\$\{escHtml\(h\.name\)\}"/);
+  assert.match(investments, /\$\{escHtml\(h\.notes \|\| ''\)\}/);
+  assert.match(investments, /function escHtml\(s\)/);
+});
+
+test('Property and account cards escape stored user text without changing the visual theme', () => {
+  const properties = readFileSync(new URL('../js/properties.js', import.meta.url), 'utf8');
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  assert.match(properties, /\$\{escHtml\(prop\.nickname \|\| prop\.address \|\| 'Property'\)\}/);
+  assert.match(properties, /\$\{escHtml\(p\.nickname \|\| ''\)\}/);
+  assert.match(accounts, /safe\(a\.name\)/);
+  assert.doesNotMatch(tokens, /--bg:|--surface:|--text:|--accent:/);
+});
+
+test('Production bill and startup code contain no debug console logging', () => {
+  const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+  const init = readFileSync(new URL('../js/init.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(bills, /console\.log\(/);
+  assert.doesNotMatch(init, /console\.log\(/);
 });
