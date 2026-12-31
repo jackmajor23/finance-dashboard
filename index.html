@@ -773,6 +773,16 @@
                 <label>Shares / units</label>
                 <input type="number" id="hShares" placeholder="0" step="any" />
               </div>
+              <div class="ff hidden" id="hCategoryField">
+                <label>Asset category</label>
+                <select id="hCategory">
+                  <option value="">Choose category</option><option value="Property">Property</option><option value="Vehicle">Vehicle</option><option value="Art">Art</option><option value="Collectible">Collectible</option><option value="Business">Business</option><option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="ff hidden" id="hInterestField">
+                <label>Interest rate (%)</label>
+                <input type="number" id="hInterest" min="0" step="0.01" placeholder="e.g. 4.5" />
+              </div>
               <div class="ff">
                 <label>Buy date</label>
                 <input type="date" id="hBuyDate" />
