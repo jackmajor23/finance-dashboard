@@ -65,8 +65,10 @@ const WATCHED_SYMBOLS = [
 const MKT_SUMMARY_SYMS = ['^GSPC', '^IXIC', '^FTSE', '^DJI'];
 const LIVE_REFRESH_MS = 60_000;
 
-// ─── Manual market prices ────────────────────────────────────────
-// Prices are stored in the dashboard state; no external quote service is used.
+// ─── Free market prices ──────────────────────────────────────────
+// Uses Yahoo Finance's undocumented chart endpoint via the free cors.dev
+// bridge. No API key or paid plan is required. This is an unofficial source:
+// availability, symbols and rate limits can change without notice.
 function fetchAllLivePrices() {
   if (!S.marketPrices) S.marketPrices = {};
   livePrices = {};
@@ -81,7 +83,20 @@ function fetchAllLivePrices() {
     };
     sparkHistory[sym] = [price];
   });
-  setStatusBar('Manual prices · enter or update each price below');
+  Object.entries(S.marketQuotes || {}).forEach(([sym, entry]) => {
+    const price = Number(entry?.price);
+    if (!Number.isFinite(price) || price <= 0) return;
+    livePrices[sym] = {
+      sym, price, currency: entry.currency || 'USD',
+      prevClose: Number(entry.prevClose) || price,
+      change: Number(entry.change) || 0,
+      changePct: Number(entry.changePct) || 0,
+      updatedAt: entry.updatedAt || null,
+      sparkline: [price],
+    };
+    sparkHistory[sym] = [price];
+  });
+  setStatusBar('Prices from Yahoo Finance · unofficial free feed');
   renderTickerTape();
   renderMarketSummary();
   renderPriceGrid();
@@ -90,6 +105,80 @@ function fetchAllLivePrices() {
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
+}
+
+let _marketRefreshInProgress = false;
+let _annualMarketRefreshStarted = false;
+
+function _marketSymbolsToRefresh() {
+  const held = (Array.isArray(S.holdings) ? S.holdings : []).map(h => String(h?.ticker || '').trim().toUpperCase());
+  const watched = (Array.isArray(S.watchlist) ? S.watchlist : []).map(w => String(typeof w === 'string' ? w : w?.sym || '').trim().toUpperCase());
+  return [...new Set([...held, ...watched, ...WATCHED_SYMBOLS.map(w => w.sym), ...MKT_SUMMARY_SYMS])]
+    .filter(sym => sym && sym.length <= 24);
+}
+
+async function refreshMarketPrices(options = {}) {
+  if (_marketRefreshInProgress) return false;
+  const symbols = _marketSymbolsToRefresh();
+  if (!symbols.length) { setStatusBar('Add a ticker to refresh prices'); return false; }
+  _marketRefreshInProgress = true;
+  const button = document.getElementById('marketRefreshBtn');
+  if (button) { button.disabled = true; button.textContent = 'Refreshing…'; }
+  setStatusBar('Refreshing ' + symbols.length + ' market prices…');
+  let refreshed = 0;
+  const failures = [];
+  try {
+    if (!S.marketQuotes) S.marketQuotes = {};
+    // Keep concurrency modest to avoid triggering upstream rate limits.
+    for (let i = 0; i < symbols.length; i += 4) {
+      const batch = symbols.slice(i, i + 4);
+      const results = await Promise.all(batch.map(async sym => {
+        const target = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
+          encodeURIComponent(sym) + '?range=1d&interval=1d';
+        const response = await fetch('https://proxy.cors.dev/' + target, {
+          method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) throw new Error(sym + ' returned HTTP ' + response.status);
+        const payload = await response.json();
+        const result = payload?.chart?.result?.[0];
+        if (!result || payload?.chart?.error) throw new Error(sym + ' quote unavailable');
+        const meta = result.meta || {};
+        const price = Number(meta.regularMarketPrice);
+        if (!Number.isFinite(price) || price <= 0) throw new Error(sym + ' has no current price');
+        const prevClose = Number(meta.chartPreviousClose || meta.previousClose || price);
+        return {
+          sym, price, currency: meta.currency || 'USD',
+          prevClose, change: price - prevClose,
+          changePct: prevClose ? ((price / prevClose) - 1) * 100 : 0,
+          updatedAt: meta.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString()
+        };
+      }));
+      results.forEach(quote => { S.marketQuotes[quote.sym] = quote; refreshed++; });
+    }
+    S.marketQuotesUpdatedAt = new Date().toISOString();
+    if (options.automatic) S.marketPriceAnnualYear = new Date().getFullYear();
+    save();
+    fetchAllLivePrices();
+    const stamp = new Date(S.marketQuotesUpdatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    setStatusBar('Updated ' + refreshed + ' prices · ' + stamp + ' · Yahoo Finance');
+    if (!options.automatic) toast('Updated ' + refreshed + ' market prices');
+    return refreshed > 0;
+  } catch (error) {
+    console.warn('Market price refresh failed:', error);
+    setStatusBar(refreshed ? 'Updated ' + refreshed + ' prices; some symbols unavailable' : 'Price refresh unavailable · showing last saved prices');
+    if (!options.automatic) toast('Could not refresh prices. Your saved prices are unchanged.');
+    return refreshed > 0;
+  } finally {
+    _marketRefreshInProgress = false;
+    if (button) { button.disabled = false; button.textContent = '↻ Refresh prices'; }
+  }
+}
+
+function maybeAnnualMarketRefresh() {
+  const year = new Date().getFullYear();
+  if (_annualMarketRefreshStarted || Number(S.marketPriceAnnualYear) === year) return;
+  _annualMarketRefreshStarted = true;
+  window.setTimeout(() => refreshMarketPrices({ automatic: true }), 900);
 }
 
 function startLiveRefresh() {
@@ -534,6 +623,7 @@ function renderInvestments() {
   // Stats are supplementary: never let a summary-card error prevent the holdings list.
   try { renderInvestmentStats(); }
   catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
+  maybeAnnualMarketRefresh();
 }
 
 // ─── Holdings rendering — Stocks tab ─────────────────────────────
