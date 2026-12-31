@@ -352,7 +352,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
 /**
