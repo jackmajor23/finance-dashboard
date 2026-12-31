@@ -71,6 +71,8 @@ const LIVE_REFRESH_MS = 60_000;
 // availability, symbols and rate limits can change without notice.
 function fetchAllLivePrices() {
   if (!S.marketPrices) S.marketPrices = {};
+  const currentGBPUSD = Number(S.marketQuotes?.['GBPUSD=X']?.price);
+  if (Number.isFinite(currentGBPUSD) && currentGBPUSD > 0) fxRate = currentGBPUSD;
   livePrices = {};
   Object.entries(S.marketQuotes || {}).forEach(([sym, entry]) => {
     const price = Number(entry?.price);
@@ -113,7 +115,7 @@ let _annualMarketRefreshStarted = false;
 function _marketSymbolsToRefresh() {
   const held = (Array.isArray(S.holdings) ? S.holdings : []).map(h => String(h?.ticker || '').trim().toUpperCase());
   const watched = (Array.isArray(S.watchlist) ? S.watchlist : []).map(w => String(typeof w === 'string' ? w : w?.sym || '').trim().toUpperCase());
-  return [...new Set([...held, ...watched, ...WATCHED_SYMBOLS.map(w => w.sym), ...MKT_SUMMARY_SYMS])]
+  return [...new Set([...held, ...watched, ...WATCHED_SYMBOLS.map(w => w.sym), ...MKT_SUMMARY_SYMS, 'GBPUSD=X'])]
     .filter(sym => sym && sym.length <= 24);
 }
 
