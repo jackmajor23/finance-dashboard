@@ -3267,19 +3267,9 @@ Transactions · CSS Copy
   color: var(--accent, #58a6ff);
 }
 
-.sort-arrow {
-  font-size: 10px;
-  margin-left: 3px;
-  opacity: 0.6;
-}
-
 /* ── Copy row button ─────────────────────────────────────────────────────── */
 .icon-btn.copy {
   opacity: 0.45;
-}
-
-.icon-btn.copy:hover {
-  opacity: 1;
 }
 
 /* ── Result count ────────────────────────────────────────────────────────── */
