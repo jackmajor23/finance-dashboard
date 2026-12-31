@@ -775,7 +775,7 @@ test('Goal progress includes allocated account funding and schedule status uses 
   assert.match(goals, /clamp\(goalTotal \/ g\.target, 0, 1\)/);
   assert.match(goals, /_goalSchedule\(g, goalTotal\)/);
   assert.match(goals, /fmt\(goalTotal\)/);
-  assert.match(goals, /Set a <strong>Start Date<\/strong>[\s\S]*?margin-bottom:10px/);
+  assert.match(goals, /background:rgba\\(0,0,0,\\.04\\);border-radius:10px;padding:10px 12px;font-size:13px;color:var\\(--muted\\);margin-bottom:10px/);
 });
 
 test('Credit score checked dates include the calendar year', () => {
