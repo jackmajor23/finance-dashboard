@@ -367,7 +367,7 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
         { name: 'Settled loan', type: 'Loan', remaining: 0, total: 5000 }]
     }
   };
-  const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', context);
+  const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', context);
   assert.equal(totals.bankBal, 2500);
   assert.equal(totals.pbBal, 500);
   assert.equal(totals.otherAccountBal, 700);
@@ -404,7 +404,7 @@ test('forecast excludes ended and one-off bills and deduplicates rent and mortga
     UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 50000, netWorth: 40000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 50000, netWorth: 40000 })', context);
   assert.equal(result.monthlyBills, 1000);
   assert.equal(result.monthlyMortgagePayments, 1200);
   assert.equal(result.monthlyDebtPayments, 1250);
@@ -419,7 +419,7 @@ test('forecasted cash/assets value starts from all recorded asset categories, no
     UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 125000, totCur: 20000, bankBal: 5000, pbBal: 1000, isaBal: 3000, pensionBal: 4000, netWorth: 110000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 125000, totCur: 20000, bankBal: 5000, pbBal: 1000, isaBal: 3000, pensionBal: 4000, netWorth: 110000 })', context);
   assert.equal(result.startingAssets, 125000);
   assert.equal(result.predictedCashAssets, 125000 + result.monthlySurplus * result.remainingMonths);
 });
@@ -441,7 +441,7 @@ test('forecast includes recorded annual service charges and ground rent as month
     UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 0, netWorth: 0 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 0, netWorth: 0 })', context);
   assert.equal(result.monthlyPropertyCosts, 250);
   assert.equal(result.monthlyBills, 100);
   assert.equal(result.monthlyCommittedOutgoings, 350);
@@ -456,7 +456,7 @@ test('forecast adds employee and employer pension contributions to the asset pro
     UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   assert.equal(result.monthlyPensionContributions, 400);
   assert.equal(result.predictedCashAssets, 10000 + (result.monthlySurplus + 400) * result.remainingMonths);
 });
