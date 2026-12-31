@@ -904,7 +904,22 @@ function _renderDonut() {
 function _renderBar() {
   if (barChart && typeof barChart.destroy === 'function') barChart.destroy();
   const H = [...S.holdings].sort((a, b) => (b.current - b.invested) - (a.current - a.invested));
-  if (!H.length || typeof Chart === 'undefined' || !document.getElementById('barChart')) return;
+  if (!H.length) {
+    const canvas = document.getElementById('barChart');
+    const wrap = canvas?.closest('.chart-section, .card, .chart-wrap');
+    if (canvas) canvas.style.display = 'none';
+    if (wrap && !wrap.querySelector('.investment-empty-skeleton')) {
+      const empty = document.createElement('div');
+      empty.className = 'investment-empty-skeleton';
+      empty.innerHTML = '<div class="investment-skeleton-icon">◫</div><strong>No investments tracked yet</strong><span>Add an investment to see your profit and loss here.</span><div class="investment-skeleton-line"></div><div class="investment-skeleton-line short"></div>';
+      wrap.appendChild(empty);
+    }
+    return;
+  }
+  const chartCanvas = document.getElementById('barChart');
+  if (chartCanvas) chartCanvas.style.display = '';
+  document.querySelectorAll('.investment-empty-skeleton').forEach(node => node.remove());
+  if (typeof Chart === 'undefined' || !chartCanvas) return;
   const labels = H.map(h => h.ticker || String(h.name || 'Holding').substring(0, 8));
   const pls = H.map(h => Math.round(h.current - h.invested));
   barChart = new Chart(document.getElementById('barChart'), {
