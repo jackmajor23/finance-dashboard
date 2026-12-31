@@ -44,3 +44,9 @@ test('rental summary totals coerce legacy numeric strings and escape household n
   assert.match(properties, /totalRent \+= Number\(r\.monthlyRent\) \|\| 0/);
   assert.match(properties, /<option value="\$\{index\}"[\s\S]*?\$\{escHtml\(name\)\}<\/option>/);
 });
+
+test('rental overview totals the renter share rather than the full shared rent', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /totalRent \+= r\.splitRent && people > 1 \? rent \/ people : rent/);
+  assert.match(properties, /Your monthly rent/);
+});
