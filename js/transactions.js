@@ -760,8 +760,8 @@ function _csvEsc(value) {
   const text = String(value ?? '');
   // Spreadsheet applications may execute cells beginning with formula
   // operators, including when preceded by whitespace or control characters.
-  const safe = /^[\\s\\u0000]*[=+\\-@]/.test(text) ? "'" + text : text;
-  if (/[",\\r\\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  const safe = /^[\s\u0000]*[=+\-@]/.test(text) ? "'" + text : text;
+  if (/[",\r\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
   return safe;
 }
 
