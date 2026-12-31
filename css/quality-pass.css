@@ -1684,3 +1684,51 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-personal-assets .card { padding:16px; }
 #page-personal-assets .summary-grid { margin:14px 0; }
 @media(max-width:640px){#page-personal-assets .form-grid{grid-template-columns:1fr;}}
+
+
+/* Personal Assets: summary emphasis, shared modal treatment and responsive layout. */
+#page-personal-assets #personalAssetsSummary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px; }
+#page-personal-assets #personalAssetsSummary > .stat-card { min-width:0;overflow-wrap:anywhere; }
+#page-personal-assets #personalAssetsSummary > .personal-asset-value-card {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border-color:#1d6244!important;color:#fff!important;
+}
+#page-personal-assets #personalAssetsSummary > .personal-asset-value-card :is(.stat-label,.stat-val,.stat-sub) { color:#fff!important; }
+#personalAssetModal .personal-asset-modal { width:min(720px,calc(100vw - 32px));max-height:min(88vh,calc(100dvh - 32px));overflow:auto; }
+#personalAssetModal .modal-header { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px; }
+#personalAssetModal .modal-header h3,#personalAssetModal .modal-body { min-width:0; }
+#personalAssetModal .form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px; }
+#personalAssetModal .form-grid > .ff { min-width:0; }
+#personalAssetModal .form-grid input,#personalAssetModal .form-grid select { width:100%;min-width:0; }
+#personalAssetModal .modal-actions { display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:20px; }
+#personalAssetModal .personal-asset-modal-note { margin-top:12px;line-height:1.55; }
+#page-personal-assets .table-wrap { max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch; }
+#page-personal-assets .inv-table { min-width:820px; }
+#page-personal-assets .inv-table th,#page-personal-assets .inv-table td { white-space:normal; }
+#page-personal-assets .inv-table td:last-child { white-space:nowrap; }
+
+/* Account card title/actions have explicit flex boundaries so text cannot sit under the drag handle. */
+.premium-account-card .acc-top { display:flex;align-items:flex-start;gap:12px;min-width:0; }
+.premium-account-card .account-card-title { flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere; }
+.premium-account-card .account-card-title .acc-name,
+.premium-account-card .account-card-title .acc-type-lbl { min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal; }
+.premium-account-card .account-card-actions { flex:0 0 auto;min-width:max-content;gap:6px; }
+.premium-account-card .account-drag-handle,.premium-account-card .account-settings-trigger { flex:0 0 auto; }
+
+@media(max-width:760px) {
+  #page-personal-assets > .page-header { align-items:flex-start;gap:12px; }
+  #page-personal-assets > .page-header > .btn { flex:0 0 auto;white-space:nowrap; }
+}
+@media(max-width:620px) {
+  #page-personal-assets #personalAssetsSummary { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  #personalAssetModal .modal { width:calc(100vw - 24px);max-width:calc(100vw - 24px);padding:18px; }
+  #personalAssetModal .form-grid { grid-template-columns:1fr; }
+  #personalAssetModal .modal-actions { flex-direction:column-reverse;align-items:stretch; }
+  #personalAssetModal .modal-actions .btn { width:100%; }
+}
+@media(max-width:390px) {
+  #page-personal-assets #personalAssetsSummary { grid-template-columns:1fr; }
+  #page-personal-assets > .page-header { flex-direction:column; }
+  #page-personal-assets > .page-header > .btn { width:100%; }
+}
