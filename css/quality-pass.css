@@ -1576,8 +1576,8 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 /* Bills monthly total: deep green-to-red tile with white copy. */
 #page-bills .bills-stats-grid > .stat-card.sc-accent {
-  position:relative;background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
-  border-color:#b44141!important;color:#fff!important;
+  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#ff0000 100%)!important;
+  border-color:#ff0000!important;color:#fff!important;
 }
 #page-bills .bills-stats-grid > .stat-card.sc-accent :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
 
@@ -1595,7 +1595,9 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 /* Debts summary: requested blue and red gradient cards with white typography. */
 #page-debts #debtSummaryCards > .stat-card.sc-blue{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;border-color:#274489!important;color:#fff!important;}
-#page-debts #debtSummaryCards > .stat-card.sc-red{position:relative;background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-red{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-amber{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-amber :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
 #page-debts #debtSummaryCards > .stat-card.sc-blue :is(.stat-label,.stat-val,.stat-sub),#page-debts #debtSummaryCards > .stat-card.sc-red :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
 
 /* Rental property actions use balanced secondary and destructive buttons. */
@@ -1613,3 +1615,9 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .investment-account-disclosure>summary .field-hint{margin-left:auto;}
 
 #page-bills #billCostSummary{display:none!important;}
+
+/* Invoice row actions: keep paid toggle distinct from delete. */
+#page-salary #invoiceList td:last-child{white-space:nowrap;}
+#page-salary #invoiceList td:last-child .icon-btn{margin:0 3px;vertical-align:middle;}
+#page-salary #invoiceList .invoice-status-btn.is-paid{color:var(--green);border-color:rgba(20,130,80,.25);}
+#page-salary #invoiceList .invoice-status-btn.is-unpaid{color:var(--muted2);}
