@@ -202,13 +202,19 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   const panel = document.createElement('section');
   panel.className = 'rented-property-list';
   panel.innerHTML = '<div class="section-label rented-property-heading">Rented homes</div><div class="rented-property-grid">' +
-    rentals.map((r,i)=>`<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">
+    rentals.map((r,i)=>{
+      const monthlyRent = Number(r.monthlyRent) || 0;
+      const people = Number(r.peopleCount);
+      const isSplit = Boolean(r.splitRent && people > 1);
+      const monthlyShare = isSplit ? monthlyRent / people : monthlyRent;
+      return `<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">`;
+
       <div class="rented-home-top">
         <div class="rented-home-identity">
           <strong class="rented-home-name">${escHtml(r.nickname || 'Rented home')}</strong>
           <div class="rented-home-landlord">${r.landlordName ? 'Landlord: '+escHtml(r.landlordName) : 'Rental property'}</div>
         </div>
-        <span class="rented-home-rent">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>/mo</small></span>
+        <span class="rented-home-rent">£${monthlyShare.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>${isSplit ? 'your share /mo' : '/mo'}</small></span>
         <div class="rented-home-head-actions">
           <button type="button" class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Edit">✎</button>
           <details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete rental</button></div></details>
@@ -219,11 +225,16 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
         <div><span>Deposit</span><strong>${Number(r.deposit||0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
         <div><span>Deposit protection</span><strong>${escHtml(r.depositScheme || 'Not recorded')}</strong></div>
         <div><span>Rent due</span><strong>${Math.min(31,Math.max(1,Number(r.rentDueDay||1)))} each month</strong></div>
-        <div><span>Rent split</span><strong>${r.splitRent && Number(r.peopleCount)>1 ? fmt(Number(r.monthlyRent||0)/Number(r.peopleCount))+' each · '+Number(r.peopleCount)+' people' : 'Not split'}</strong></div>
       </div>
+      ${isSplit ? `<div class="rented-home-cost-breakdown">
+        <div><span>Full monthly rent</span><strong>${fmt(monthlyRent)}</strong></div>
+        <div><span>Your monthly share</span><strong>${fmt(monthlyShare)}</strong></div>
+        <div><span>Split between</span><strong>${people} people</strong></div>
+      </div>` : ''}
       ${r.landlordContact?'<div class="rented-home-contact">'+escHtml(r.landlordContact)+'</div>':''}
       ${r.notes?'<p class="rented-home-notes">'+escHtml(r.notes)+'</p>':''}
-    </article>`).join('') +
+    </article>`;
+    }).join('') +
     '</div>';
   el.appendChild(panel);
 }
