@@ -77,7 +77,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-investment-duplicate-cleanup-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-zero-sale-proceeds-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -755,4 +755,58 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
   assert.match(html, /js\/tax\.js\?v=20261231-tax-year-cgt-scope-1/);
+});
+
+test('selling a holding preserves zero proceeds and records the full loss', () => {
+  const runSale = saleInput => {
+    const holding = { id: 'holding-1', name: 'Delisted shares', invested: 1000, current: 1200 };
+    const S = { holdings: [holding], closedHoldings: [] };
+    const fields = {
+      editSellPrice: { value: '0' },
+      editSellDate: { value: '2026-12-31' },
+      editSellTotal: { value: saleInput }
+    };
+    let transaction = null, saved = false, message = '';
+    const context = {
+      editingId: 'holding-1', S,
+      document: { getElementById: id => fields[id] || null },
+      _findHoldingById: id => String(id) === holding.id ? holding : null,
+      _holdingIdMatches: (item, id) => String(item.id) === String(id),
+      parseMoney: value => {
+        const cleaned = String(value).replace(/[£$,]/g, '');
+        const parsed = parseFloat(cleaned);
+        return Number.isFinite(parsed) ? parsed : NaN;
+      },
+      _addTx: value => { transaction = value; },
+      save: () => { saved = true; }, closeModal() {},
+      renderHoldings() {}, renderStocksHoldings() {}, renderCryptoHoldings() {},
+      renderClosed() {}, renderOverview() {}, renderOverviewCharts() {},
+      renderPortfolioSnapshot() {}, renderHeatmap() {}, renderInvestmentHistory() {},
+      fmt: value => String(value), fmtS: value => String(value),
+      toast: value => { message = value; }
+    };
+    const start = investments.indexOf('function sellHolding() {');
+    const end = investments.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start);
+    const sell = vm.runInNewContext(investments.slice(start, end) + String.fromCharCode(10) + 'sellHolding', context);
+    sell();
+    return { S, transaction, saved, message };
+  };
+
+  const zeroSale = runSale('0');
+  assert.equal(zeroSale.S.closedHoldings[0].soldFor, 0);
+  assert.equal(zeroSale.S.closedHoldings[0].sellDate, '2026-12-31');
+  assert.equal(zeroSale.transaction.amount, 0);
+  assert.equal(zeroSale.transaction.pnl, -1000);
+  assert.equal(zeroSale.S.holdings.length, 0);
+  assert.equal(zeroSale.saved, true);
+
+  const blankSale = runSale('');
+  assert.equal(blankSale.S.closedHoldings[0].soldFor, 1200, 'blank proceeds retain the existing current-value fallback');
+
+  const invalidSale = runSale('-1');
+  assert.equal(invalidSale.S.closedHoldings.length, 0);
+  assert.equal(invalidSale.S.holdings.length, 1);
+  assert.equal(invalidSale.saved, false);
+  assert.match(invalidSale.message, /£0 or more/);
 });
