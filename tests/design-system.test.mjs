@@ -24,6 +24,18 @@ test('stale duplicate holding modal IDs and sidebar save-time label are removed'
   assert.doesNotMatch(htmlSource, /id="lastUpdated"/);
 });
 
+test('investment module contains one authoritative implementation of each global function', () => {
+  const declarations = [...investmentsSource().matchAll(/^function\s+([\w$]+)\s*\(/gm)].map(match => match[1]);
+  assert.equal(new Set(declarations).size, declarations.length, 'duplicate function declarations can silently override newer implementations');
+  assert.match(investmentsSource(), /function renderOtherHoldings\(\) \{[\s\S]*?ensureInvestmentHoldingIds\(\)/);
+});
+
+test('Overview introduction and forecast cards use the refreshed visual hierarchy', () => {
+  assert.match(htmlSource, /class="overview-intro">Your financial picture at a glance/);
+  assert.match(qualityCss, /#page-overview \.overview-intro/);
+  assert.match(qualityCss, /#page-overview \.overview-forecast-panel \{ border-left:3px solid #2b8157/);
+  assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
+});
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
   assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
   assert.match(qualityCss, /background-position:right 13px center/);
