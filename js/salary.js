@@ -612,28 +612,28 @@ function openEditSalary(i) {
   const ongoing = sal.ongoing !== false;
 
   document.getElementById('editSalaryGrid').innerHTML = `
-    <div class="ff"><label>Employer</label><input type="text" id="es-employer" value="${escSalaryAttr(sal.employer || '')}"/></div>
+    <div class="ff"><label for="es-employer">Employer</label><input type="text" id="es-employer" value="${escSalaryAttr(sal.employer || '')}"/></div>
     ${renderSalaryEmployerEditorRows(sal.person || 0, sal.employer)}
-    <div class="ff"><label>Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
-    <div class="ff money-field"><label>Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff"><label>Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
-    <div class="ff"><label>Employer pension (%)</label><input type="number" id="es-employer-pension" value="${sal.employerPension || ''}"/></div>
+    <div class="ff"><label for="es-job-title">Job role / title</label><input type="text" id="es-job-title" value="${escSalaryAttr(sal.jobTitle || '')}"/></div>
+    <div class="ff money-field"><label for="es-gross">Gross</label><input type="text" id="es-gross" value="${sal.gross ? sal.gross.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+    <div class="ff"><label for="es-pension">Your pension (%)</label><input type="number" id="es-pension" value="${sal.pensionPct || ''}"/></div>
+    <div class="ff"><label for="es-employer-pension">Employer pension (%)</label><input type="number" id="es-employer-pension" value="${sal.employerPension || ''}"/></div>
     <div class="ff">
-      <label>Pay day</label>
+      <label for="es-payDay">Pay day</label>
       <select id="es-payDay" onchange="toggleSalaryPayDayCustom('edit')">
         <option value="">Select pay day...</option>
         ${PAY_DAY_OPTIONS.map(opt => `<option value="${opt.value}" ${sal.payDay === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
       </select>
     </div>
     <div class="ff${sal.payDay === 'custom' ? '' : ' hidden'}" id="esPayDayCustomWrap">
-      <label>Day of month (1–31)</label>
+      <label for="esPayDayCustom">Day of month (1–31)</label>
       <input type="number" id="esPayDayCustom" min="1" max="31" value="${sal.payDayCustom || ''}" placeholder="e.g. 28" />
     </div>
-    <div class="ff"><label>Start date</label><input type="date" id="es-start" value="${sal.startDate || ''}"/></div>
+    <div class="ff"><label for="es-start">Start date</label><input type="date" id="es-start" value="${sal.startDate || ''}"/></div>
     <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
       <label class="cb-row"><input type="checkbox" id="es-ongoing" ${ongoing ? 'checked' : ''} onchange="toggleSalaryOngoing('edit')"> Ongoing (no end date)</label>
     </div>
-    <div class="ff${ongoing ? ' is-muted' : ''}" id="esEndDateWrap"><label>End date</label><input type="date" id="es-end" value="${sal.endDate || ''}"/></div>
+    <div class="ff${ongoing ? ' is-muted' : ''}" id="esEndDateWrap"><label for="es-end">End date</label><input type="date" id="es-end" value="${sal.endDate || ''}"/></div>
     <div class="ff full-col">
       <label>Bonuses (optional)</label>
       <div id="esBonusesList" class="sal-bonus-list"></div>
@@ -643,7 +643,7 @@ function openEditSalary(i) {
       <details class="salary-perks-details"><summary>Job perks (optional) · click to show</summary>
       <div id="esPerksContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;"></div></details>
     </div>
-    <div class="ff full-col"><label>Notes</label><textarea id="es-notes">${sal.notes || ''}</textarea></div>`;
+    <div class="ff full-col"><label for="es-notes">Notes</label><textarea id="es-notes">${sal.notes || ''}</textarea></div>`;
 
   renderEditPerksSelector();
   renderSalaryBonusRows('edit', getSalaryBonuses(sal));
