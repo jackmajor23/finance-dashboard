@@ -104,6 +104,7 @@ function fetchAllLivePrices() {
   renderPriceGrid();
   renderInvestmentStats();
   renderHoldingsWithLive();
+  if (document.getElementById('page-investments')?.dataset.invTab === 'stocks') renderStocksHoldings();
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
