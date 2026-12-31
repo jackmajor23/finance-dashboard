@@ -53,7 +53,7 @@
       if (!dialog) return;
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
-      const heading = dialog.querySelector('h3');
+      const heading = dialog.querySelector('h1, h2, h3, h4, .modal-title');
       if (heading) {
         if (!heading.id) heading.id = 'dialog-title-' + (overlay.id || Math.random().toString(36).slice(2, 8));
         dialog.setAttribute('aria-labelledby', heading.id);
