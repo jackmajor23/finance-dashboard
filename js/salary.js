@@ -1091,7 +1091,9 @@ function initInvoiceSystem() {
 let editingInvoiceIndex = null;
 
 function refreshFreelanceIncomePanel() {
-  refreshFreelanceIncomePanel();
+  const panel = document.getElementById('salaryFreelanceContent');
+  if (panel) panel.innerHTML = renderFreelanceIncomePanel(currentPersonIdx);
+  renderInvoiceList();
 }
 
 function addInvoice() {
@@ -1238,7 +1240,10 @@ function cancelEditInvoice() {
 function toggleInvoiceStatus(idx) {
   initInvoiceSystem();
   const invoice = S.invoices[idx];
+  if (!invoice || Number(invoice.person) !== Number(currentPersonIdx)) return;
   invoice.status = invoice.status === 'paid' ? 'unpaid' : 'paid';
+  if (invoice.status === 'paid' && !invoice.paymentDate) invoice.paymentDate = new Date().toISOString().slice(0, 10);
+  if (invoice.status === 'unpaid') invoice.paymentDate = '';
   save();
   refreshFreelanceIncomePanel();
   toast(`Invoice marked as ${invoice.status}`);
