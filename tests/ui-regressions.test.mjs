@@ -1072,3 +1072,43 @@ test('bill cards and dropdowns escape stored names, notes, labels and history te
   assert.ok(!options._billPersonOptions().includes('<img'));
   assert.ok(!options._billPropertyOptions().includes('<svg'));
 });
+
+
+test('credit score cards and debt forms escape stored provider, person and debt text', () => {
+  const extract = name => {
+    const start = debts.indexOf('function ' + name + '(');
+    const end = debts.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start, name + ' should be present');
+    return debts.slice(start, end);
+  };
+  const hostile = '<img src=x onerror=alert(1)>';
+  const S = {
+    creditScores: [{ score: 700, provider: hostile, date: '2026-12-31', notes: '<svg onload=alert(1)>' }],
+    settings: { personNames: [hostile, 'Alex', 'Sam'] }
+  };
+  const card = { innerHTML: '' };
+  const renderScores = vm.runInNewContext(
+    extract('_escapeDebtHtml') + String.fromCharCode(10) +
+    extract('renderCreditScores') + String.fromCharCode(10) + 'renderCreditScores',
+    {
+      S,
+      document: { getElementById: id => id === 'creditScoreCard' ? card : null },
+      getCreditScoreRating: () => ({ label: 'Good (indicative)', color: '#1d6fca' })
+    }
+  );
+  renderScores();
+  assert.ok(!card.innerHTML.includes('<img'));
+  assert.ok(!card.innerHTML.includes('<svg'));
+  assert.ok(card.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(card.innerHTML.includes('&lt;svg onload=alert(1)&gt;'));
+
+  const personWrap = { innerHTML: '', className: '', dataset: {}, addEventListener() {} };
+  const populate = vm.runInNewContext(
+    extract('_escapeDebtHtml') + String.fromCharCode(10) +
+    extract('populateDebtForm') + String.fromCharCode(10) + 'populateDebtForm',
+    { S, document: { getElementById: id => id === 'addDebtPersonWrap' ? personWrap : null }, updateStudentLoanEstimate() {} }
+  );
+  populate();
+  assert.ok(!personWrap.innerHTML.includes('<img'));
+  assert.ok(personWrap.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+});
