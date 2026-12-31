@@ -15,6 +15,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const tax = read('../js/tax.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -681,4 +682,77 @@ test('quarterly payment dates advance to the next three-month cycle after the du
   assert.equal(next.getFullYear(), 2026);
   assert.equal(next.getMonth(), 6);
   assert.equal(next.getDate(), 1);
+});
+
+test('CGT allowance counts only dated taxable investment disposals in the current UK tax year', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-31T12:00:00'])); }
+  }
+  const calculate = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: FixedDate });
+  const result = calculate([
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 1500, sellDate: '2026-04-05' },
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 3000, sellDate: '2026-04-06' },
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 500, sellDate: '2026-08-01' },
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 1900, sellDate: '2027-04-06' },
+    { type: 'stocks', wrapper: 'ISA', invested: 1000, soldFor: 5000, sellDate: '2026-09-01' },
+    { type: 'stocks', wrapper: 'SIPP', invested: 1000, soldFor: 4000, sellDate: '2026-09-02' },
+    { type: 'stocks', wrapper: 'LISA', invested: 1000, soldFor: 3000, sellDate: '2026-09-03' },
+    { type: 'pension', wrapper: 'GIA', invested: 1000, soldFor: 2500, sellDate: '2026-09-04' },
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 1800 },
+    { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 1800, sellDate: 'not-a-date' }
+  ]);
+  assert.equal(result.startDate, '2026-04-06');
+  assert.equal(result.nextStartDate, '2027-04-06');
+  assert.equal(result.gains, 2000);
+  assert.equal(result.losses, 500);
+  assert.equal(result.netGain, 1500);
+});
+
+test('UK CGT tax-year boundary changes on 6 April', () => {
+  class BeforeTaxYearDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2027-04-05T12:00:00'])); }
+  }
+  class NewTaxYearDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2027-04-06T12:00:00'])); }
+  }
+  const before = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: BeforeTaxYearDate })([]);
+  const after = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: NewTaxYearDate })([]);
+  assert.equal(before.startYear, 2026);
+  assert.equal(after.startYear, 2027);
+});
+
+test('Tax page applies the allowance to current-year taxable disposals, not lifetime P&L', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-31T12:00:00'])); }
+  }
+  const elements = Object.fromEntries(['taxGrid', 'taxYearDisplay', 'taxYearCountdown', 'taxIsaDetail'].map(id => [id, { innerHTML: '', textContent: '' }]));
+  const context = {
+    Date: FixedDate,
+    S: {
+      accounts: [],
+      closedHoldings: [
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 6000, sellDate: '2026-06-01' },
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 500, sellDate: '2026-08-01' },
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 11000, sellDate: '2026-04-05' },
+        { type: 'stocks', wrapper: 'ISA', invested: 1000, soldFor: 11000, sellDate: '2026-09-01' }
+      ],
+      premiumBonds: { wins: [] }, salaries: [], holdings: []
+    },
+    ISA_INFO: {}, UK_TAX_YEAR_LABEL: '2026/27',
+    UK_TAX: { personalAllowance: 12570 }, UK_TAX_NEXT: {},
+    document: { getElementById: id => elements[id] || null },
+    fmt: value => '£' + Number(value).toFixed(2),
+    fmtS: value => '£' + Number(value).toFixed(2),
+    cls: () => '',
+    renderTaxYearChanges() {}
+  };
+  vm.runInNewContext(tax + String.fromCharCode(10) + 'renderTax()', context);
+  assert.match(elements.taxGrid.innerHTML, /CGT allowance 2026\/27/);
+  assert.match(elements.taxGrid.innerHTML, /£1500\.00 liable/);
+  assert.match(elements.taxGrid.innerHTML, /Investment gains: £5000\.00 · losses: £500\.00/);
+  assert.match(elements.taxGrid.innerHTML, /Realised P&amp;L \(total\)/);
+});
+
+test('tax script cache key is refreshed for the current-year CGT calculation', () => {
+  assert.match(html, /js\/tax\.js\?v=20261231-tax-year-cgt-scope-1/);
 });
