@@ -413,19 +413,34 @@ function renderAlertsList() {
 
 // ─── Dividend tracker ─────────────────────────────────────────────
 function addDividend() {
-  if (!S.dividends) S.dividends = [];
-  const holdingId = parseInt((document.getElementById('divHolding') || {}).value || '0');
-  const date = (document.getElementById('divDate') || {}).value || new Date().toISOString().split('T')[0];
-  const amount = parseFloat((document.getElementById('divAmount') || {}).value || '0');
-  const notes = (document.getElementById('divNotes') || {}).value || '';
-  if (!holdingId || isNaN(amount) || amount <= 0) { toast('Select holding and enter amount.'); return; }
+  if (!Array.isArray(S.dividends)) S.dividends = [];
+  const holdingId = Number.parseInt(document.getElementById('divHolding')?.value || '0', 10);
+  const date = document.getElementById('divDate')?.value || new Date().toISOString().split('T')[0];
+  const amount = parseMoney(document.getElementById('divAmount')?.value || '');
+  const notes = (document.getElementById('divNotes')?.value || '').trim();
+  const holding = S.holdings.find(h => Number(h.id) === holdingId);
+  if (!holding || !['stocks', 'etf', 'isa'].includes(holding.type) || !Number.isFinite(amount) || amount <= 0) {
+    toast('Select a stock or ETF and enter a dividend amount greater than zero.');
+    return;
+  }
   S.dividends.push({ id: Date.now(), holdingId, date, amount, notes });
-  const holding = S.holdings.find(h => h.id === holdingId);
-  if (holding) holding.dividendsReceived = Number(holding.dividendsReceived || 0) + amount;
+  holding.dividendsReceived = Number(holding.dividendsReceived || 0) + amount;
   save();
+  const amountInput = document.getElementById('divAmount');
+  const notesInput = document.getElementById('divNotes');
+  if (amountInput) amountInput.value = '';
+  if (notesInput) notesInput.value = '';
   renderDividends();
   renderPortfolioSnapshot();
+  renderStocksStats();
   toast('Dividend logged');
+}
+
+function logDividendForHolding(holdingId) {
+  invTab('dividends', document.querySelector('#page-investments .tab-btn[onclick*="dividends"]'));
+  const select = document.getElementById('divHolding');
+  if (select) select.value = String(holdingId);
+  document.getElementById('divAmount')?.focus();
 }
 
 function deleteDividend(id) {
@@ -447,9 +462,12 @@ function renderDividends() {
 
   // Populate holding select
   const sel = document.getElementById('divHolding');
-  if (sel && S.holdings.length) {
-    sel.innerHTML = '<option value="">Select holding…</option>' +
-      S.holdings.map(h => `<option value="${h.id}">${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}</option>`).join('');
+  if (sel) {
+    const stockHoldings = (S.holdings || []).filter(h => ['stocks', 'etf', 'isa'].includes(h.type));
+    const previous = sel.value;
+    sel.innerHTML = '<option value="">Select stock / ETF…</option>' +
+      stockHoldings.map(h => `<option value="${h.id}">${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}</option>`).join('');
+    if (stockHoldings.some(h => String(h.id) === previous)) sel.value = previous;
   }
 
   if (!divs.length) {
@@ -718,6 +736,7 @@ function renderStocksHoldings() {
       <td style="white-space:nowrap;">
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
+        <button class="icon-btn" onclick="logDividendForHolding(${h.id})" title="Log dividend">£+</button>
         <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
         <button class="icon-btn del"  onclick="deleteHolding(${h.id})">✕</button>
       </td>
