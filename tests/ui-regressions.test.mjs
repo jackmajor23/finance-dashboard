@@ -646,3 +646,39 @@ test('Overview distinguishes the liquid cash graph from the total-asset projecti
   assert.match(overview, /Starting recorded assets plus estimated monthly surplus and pension contributions/);
   assert.match(overview, /_buildCashForecastChart\(forecast, cashAvailable\)/);
 });
+
+test('quarterly bills recur every three months from their creation month', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-02-02T12:00:00'])); }
+  }
+  const context = { Date: FixedDate, window: { addEventListener() {} } };
+  vm.runInNewContext(bills, context);
+  const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1, createdDate: '2026-01-15' });
+  assert.equal(next.getFullYear(), 2026);
+  assert.equal(next.getMonth(), 3);
+  assert.equal(next.getDate(), 1);
+});
+
+test('quarterly legacy bills without a creation date use calendar quarter months', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-02-02T12:00:00'])); }
+  }
+  const context = { Date: FixedDate, window: { addEventListener() {} } };
+  vm.runInNewContext(bills, context);
+  const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1 });
+  assert.equal(next.getFullYear(), 2026);
+  assert.equal(next.getMonth(), 3);
+  assert.equal(next.getDate(), 1);
+});
+
+test('quarterly payment dates advance to the next three-month cycle after the due day', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-04-02T12:00:00'])); }
+  }
+  const context = { Date: FixedDate, window: { addEventListener() {} } };
+  vm.runInNewContext(bills, context);
+  const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1, createdDate: '2026-01-15' });
+  assert.equal(next.getFullYear(), 2026);
+  assert.equal(next.getMonth(), 6);
+  assert.equal(next.getDate(), 1);
+});
