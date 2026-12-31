@@ -197,7 +197,7 @@ function computeOverviewFinancials() {
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
-  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'];
+  const liquidTypes = ['current', 'savings', 'joint', 'cash'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
     .reduce((sum, account) => sum + amount(account.balance), 0);
   const otherAccountBal = accounts.filter(account => account.type === 'other')
@@ -206,7 +206,7 @@ function computeOverviewFinancials() {
     .reduce((sum, account) => sum + Math.abs(amount(account.balance)), 0);
   const pbAccountBal = accounts.filter(account => account.type === 'premium-bonds-acc')
     .reduce((sum, account) => sum + positive(account.balance), 0);
-  const pbBal = Math.max(0, positive(S.premiumBonds?.amount) - pbAccountBal);
+  const pbBal = Math.max(positive(S.premiumBonds?.amount), pbAccountBal);
   const isaBal = accounts.filter(account => String(account.type || '').includes('isa'))
     .reduce((sum, account) => sum + amount(account.balance), 0);
   // Pension accounts are stored in S.accounts but intentionally hidden from the
@@ -391,8 +391,8 @@ function _openStatModal(type, totals) {
     S.holdings.forEach(h => {
       rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
     });
-    // Bank and cash accounts (including synced Premium Bonds cash wrappers).
-    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
+    // Bank and cash accounts. Premium Bonds are shown once as a separate total.
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: Number(a.balance || 0), color: 'neu' });
     });
     (S.accounts || []).filter(a => a.type === 'other').forEach(a => {
@@ -409,8 +409,7 @@ function _openStatModal(type, totals) {
     (S.accounts || []).filter(a => /pension|sipp/i.test(String(a.type || ''))).forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
-    // Premium Bonds not already represented by the synced account row.
-    if (totals.pbBal) rows.push({ label: 'Premium Bonds (unlinked balance)', value: totals.pbBal, color: 'neu' });
+    if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'neu' });
     // Property equity includes owned and rented-out properties. Mortgage balances
     // are netted here so linked mortgage debts are not deducted a second time.
     (S.properties || []).forEach(p => {
@@ -530,7 +529,7 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Bank and cash accounts', value: totals.bankBal, color: 'neu' });
     rows.push({ label: 'Other financial accounts', value: totals.otherAccountBal || 0, color: 'neu' });
     rows.push({ label: 'ISAs', value: totals.isaBal, color: 'neu' });
-    rows.push({ label: 'Premium Bonds', value: totals.pbBal + (S.accounts || []).filter(a => a.type === 'premium-bonds-acc').reduce((sum, a) => sum + Math.max(0, Number(a.balance || 0)), 0), color: 'neu' });
+    rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'neu' });
     rows.push({ label: 'Pension accounts', value: totals.pensionBal || 0, color: 'neu' });
     rows.push({ label: 'Property equity', value: totals.propertyEquity || 0, color: 'neu' });
     rows.push({ label: 'Personal asset equity', value: totals.personalAssetEquity || 0, color: 'neu', sub: 'Recorded value less outstanding asset finance' });
