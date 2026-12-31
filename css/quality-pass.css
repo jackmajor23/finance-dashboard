@@ -1359,9 +1359,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 /* Bills quick-add opens as a centred, modal-like chooser. */
 #page-bills .bills-quick-add-dropdown[open] { z-index:200010!important; }
-#page-bills .bills-quick-add-dropdown[open]::before {
-  content:'';position:fixed;inset:0;z-index:200009;background:rgba(10,25,16,.48);backdrop-filter:blur(7px);
-}
 #page-bills .bills-quick-add-body {
   position:fixed!important;left:50%!important;top:50%!important;right:auto!important;
   transform:translate(-50%,-50%)!important;z-index:200011!important;
@@ -1399,4 +1396,10 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   background:var(--surface,#fff);color:var(--text,#24372b);
   box-shadow:0 14px 38px rgba(5,20,11,.24);font-size:12px;line-height:1.5;
   white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+}
+
+.bills-quick-add-backdrop {
+  position:fixed!important;inset:0!important;z-index:2147482000!important;
+  background:rgba(10,25,16,.52)!important;
+  -webkit-backdrop-filter:blur(9px)!important;backdrop-filter:blur(9px)!important;
 }
