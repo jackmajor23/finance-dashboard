@@ -15,6 +15,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
 const qualityCss = read('../css/quality-pass.css');
 
@@ -77,7 +78,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-zero-sale-proceeds-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-transaction-history-retention-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -826,4 +827,24 @@ test('tax impact preview applies the UK personal allowance taper above £100,000
   assert.equal(calculate(100000, config), 27432, 'no taper applies at the threshold');
   assert.equal(calculate(110000, config), 33432, '£5,000 allowance reduction adds £2,000 tax');
   assert.equal(calculate(125140, config), 42516, 'the allowance is fully tapered at £125,140');
+});
+
+
+test('adding transactions retains the full saved history beyond 200 entries', () => {
+  const extractAddTx = source => {
+    const start = source.indexOf('function _addTx(');
+    const end = source.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start);
+    return source.slice(start, end);
+  };
+  for (const source of [investments, transactions]) {
+    const S = { transactions: [] };
+    const addTx = vm.runInNewContext(extractAddTx(source) + String.fromCharCode(10) + '_addTx', { S, Date });
+    for (let i = 0; i < 205; i++) {
+      addTx({ txtype: 'expense', date: '2026-12-31', desc: 'transaction ' + i, amount: 1 });
+    }
+    assert.equal(S.transactions.length, 205);
+    assert.equal(S.transactions[0].desc, 'transaction 204');
+    assert.equal(S.transactions[204].desc, 'transaction 0');
+  }
 });
