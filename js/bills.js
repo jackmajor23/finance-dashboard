@@ -939,9 +939,9 @@ function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
   if (shares.length !== count || shares.some(value => !Number.isFinite(value) || value < 0)) {
     throw new Error('Enter one valid, non-negative amount per participant.');
   }
-  const totalCents = Math.round(amount * 100);
+  const billCents = Math.round(amount * 100);
   const shareCents = shares.map(value => Math.round(Number(value) * 100));
-  if (shareCents.reduce((sum, value) => sum + value, 0) !== totalCents) {
+  if (shareCents.reduce((sum, value) => sum + value, 0) !== billCents) {
     throw new Error('Split shares must add up to the bill total.');
   }
   const validatedShares = window.financeTools?.splitShares
