@@ -28,8 +28,10 @@
   </button>
   <button class="mobile-nav-backdrop" id="mobileNavBackdrop" type="button" aria-label="Close navigation"></button>
 
-  <button class="eye-fab" id="eyeBtn" onclick="toggleHide()" title="Show/hide figures">
-    <span class="material-symbols-outlined">visibility</span>
+  <button class="eye-fab" id="eyeBtn" type="button" onclick="toggleHide()"
+    aria-label="Toggle visibility of financial figures" aria-pressed="false"
+    title="Toggle visibility of financial figures">
+    <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
   </button>
 
   <div class="app">
