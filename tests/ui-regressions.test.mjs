@@ -1150,3 +1150,38 @@ test('overview goal rings and ISA mini cards escape stored labels', () => {
   assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
   assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
 });
+
+
+test('account edit and card colors accept only valid hex values and escape owner labels', () => {
+  const extract = name => {
+    const start = accounts.indexOf('function ' + name + '(');
+    const end = accounts.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start, name + ' should be present');
+    return accounts.slice(start, end);
+  };
+  const safeColor = vm.runInNewContext(extract('_safeAccountColor') + String.fromCharCode(10) + '_safeAccountColor');
+  assert.equal(safeColor('#12aBcD', '#000000'), '#12aBcD');
+  assert.equal(safeColor('";background:url(https://attacker.invalid)', '#153c2b'), '#153c2b');
+  assert.equal(safeColor('red', '#1b6041'), '#1b6041');
+
+  const hostile = '<img src=x onerror=alert(1)>';
+  const wrap = { innerHTML: '' };
+  const modal = { classList: { remove() {} } };
+  const S = {
+    accounts: [{ name: 'Current', type: 'current', provider: 'Bank', cardColor: hostile, cardColor2: '#1b6041' }],
+    settings: { personNames: [hostile] }
+  };
+  const open = vm.runInNewContext(extract('openEditAccount') + String.fromCharCode(10) + 'openEditAccount', {
+    S,
+    ACC_COL: { current: 'green', other: 'grey' },
+    ISA_INFO: {},
+    escHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+    document: {
+      getElementById: id => id === 'editAccountForm' ? wrap : id === 'editAccountModal' ? modal : null
+    }
+  });
+  open(0);
+  assert.ok(!wrap.innerHTML.includes('<img'));
+  assert.ok(wrap.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(wrap.innerHTML.includes('value="#000000"'));
+});
