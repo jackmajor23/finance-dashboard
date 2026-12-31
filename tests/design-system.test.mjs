@@ -732,7 +732,7 @@ test('Bills page removes the cost summary, uses compact cards, and has one manua
 
 test('student loans remain in total debt but are excluded from net worth', () => {
   const start = overviewSource.indexOf('function computeOverviewFinancials() {');
-  const end = overviewSource.indexOf('\\n}\\n\\nfunction computeFinancialForecast', start);
+  const end = overviewSource.indexOf('\n}\n\nfunction computeFinancialForecast', start);
   assert.ok(start >= 0 && end > start);
   const fn = overviewSource.slice(start, end + 2);
   const compute = vm.runInNewContext(fn + '; computeOverviewFinancials;', {
