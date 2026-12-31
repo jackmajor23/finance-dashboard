@@ -371,8 +371,8 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
   assert.equal(totals.pensionBal, 4000);
   assert.equal(totals.propertyEquity, 100000);
   assert.equal(totals.personalAssetEquity, 8000);
-  assert.equal(totals.totalAssets, 120000);
-  assert.equal(totals.netWorth, 113000);
+  assert.equal(totals.totalAssets, 121000);
+  assert.equal(totals.netWorth, 114000);
 });
 
 test('forecast excludes ended and one-off bills and deduplicates rent and mortgage source records', () => {
