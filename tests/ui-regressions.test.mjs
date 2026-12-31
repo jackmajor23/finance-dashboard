@@ -77,7 +77,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20261231-investment-history-ledger-1/);
-  assert.ok(html.includes('js/personal-assets.js?v=20261231-optional-finance-zero-1'));
+  assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-networth-bills-freelance-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
@@ -597,7 +597,8 @@ test('rolling cash forecast always shows 12 months, including on 31 December', (
   const render = vm.runInNewContext(source + '\n_buildCashForecastChart', context);
   const html = render({ remainingMonths: 12, monthlySurplus: 100 }, 1000);
   assert.equal((html.match(/<circle /g) || []).length, 13);
-  assert.match(html, /Jan 27/);
+  assert.match(html, /Dec 26/);
+  assert.match(html, /Feb 27/);
   assert.match(html, /Dec 27/);
   assert.match(html, /next 12 months/);
   assert.match(html, /Estimated cash in 12 months/);
