@@ -186,48 +186,74 @@ function toggleOverviewStudentDebt(event) {
 }
 
 function computeOverviewFinancials() {
-  const holdings = S.holdings || [];
-  const accounts = S.accounts || [];
-  const totInv = holdings.reduce((s, h) => s + Number(h.invested || 0), 0);
-  const totCur = holdings.reduce((s, h) => s + Number(h.current || 0), 0);
-  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'];
-  const bankBal = accounts.filter(a => liquidTypes.includes(a.type)).reduce((s, a) => s + Number(a.balance || 0), 0);
-  const creditCardBal = accounts.filter(a => a.type === 'credit-card').reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0);
-  const pbAccountBal = accounts.filter(a => a.type === 'premium-bonds-acc').reduce((s, a) => s + Number(a.balance || 0), 0);
-  const pbBal = Math.max(0, Number(S.premiumBonds?.amount || 0) - pbAccountBal);
-  const isaBal = accounts.filter(a => String(a.type || '').includes('isa')).reduce((sum, a) => sum + Number(a.balance || 0), 0);
-  const personalAssetValue = (S.personalAssets || []).reduce((sum, asset) => sum + Math.max(0, Number(asset.currentValue || 0)), 0);
-  const personalAssetFinance = (S.personalAssets || []).reduce((sum, asset) => sum + Math.max(0, Number(asset.financeBalance || 0)), 0);
-  const personalAssetEquity = personalAssetValue - personalAssetFinance;
-  const propertyEquity = (S.properties || []).reduce((sum, p) => {
-    const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
-    const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
-    return sum + Math.max(0, value - mortgage);
-  }, 0);
-  const debts = S.debts || [];
-  const propertyMortgageTotal = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
-  const mortgageDebts = debts.filter(d => /mortgage/i.test(String(d.type || '') + ' ' + String(d.name || '')));
-  const otherDebts = debts.filter(d => !mortgageDebts.includes(d));
-  const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
-  const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
-  // Keep student loans in the overall debt figure, but exclude them from net worth:
-  // repayments are income-contingent and do not behave like conventional debt.
-  const studentDebts = otherDebts.filter(d => /student/i.test(String(d.type || '') + ' ' + String(d.name || '')));
-  const studentDebtTot = studentDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
-  const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt + personalAssetFinance;
-  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt + personalAssetFinance;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, personalAssetEquity, debtTot, studentDebtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity + personalAssetValue - creditCardBal - netWorthDebtTot };
-}
+  const holdings = Array.isArray(S.holdings) ? S.holdings : [];
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  const properties = Array.isArray(S.properties) ? S.properties : [];
+  const personalAssets = Array.isArray(S.personalAssets) ? S.personalAssets : [];
+  const debts = Array.isArray(S.debts) ? S.debts : [];
+  const amount = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const positive = value => Math.max(0, amount(value));
 
+  const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
+  const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
+  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'];
+  const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
+    .reduce((sum, account) => sum + amount(account.balance), 0);
+  const creditCardBal = accounts.filter(account => account.type === 'credit-card')
+    .reduce((sum, account) => sum + Math.abs(amount(account.balance)), 0);
+  const pbAccountBal = accounts.filter(account => account.type === 'premium-bonds-acc')
+    .reduce((sum, account) => sum + positive(account.balance), 0);
+  const pbBal = Math.max(0, positive(S.premiumBonds?.amount) - pbAccountBal);
+  const isaBal = accounts.filter(account => String(account.type || '').includes('isa'))
+    .reduce((sum, account) => sum + amount(account.balance), 0);
+  // Pension accounts are stored in S.accounts but intentionally hidden from the
+  // ordinary bank-account list. They still form part of total assets and net worth.
+  const pensionBal = accounts.filter(account => /pension|sipp/i.test(String(account.type || '')))
+    .reduce((sum, account) => sum + amount(account.balance), 0);
+
+  const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
+  const personalAssetFinance = personalAssets.reduce((sum, asset) => sum + positive(asset.financeBalance), 0);
+  const personalAssetEquity = personalAssetValue - personalAssetFinance;
+
+  const propertyValue = properties.reduce((sum, property) =>
+    sum + positive(property.estValue || property.currentValue || property.purchasePrice), 0);
+  const propertyMortgageTotal = properties.reduce((sum, property) =>
+    sum + positive(property.mortgageBalance || property.mortgage || property.outstandingMortgage), 0);
+  // Equity may be negative where a property's mortgage exceeds its current value.
+  const propertyEquity = propertyValue - propertyMortgageTotal;
+
+  const mortgageDebts = debts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
+  const otherDebts = debts.filter(debt => !mortgageDebts.includes(debt));
+  const mortgageDebtTotal = mortgageDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
+  const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
+  const studentDebts = otherDebts.filter(debt => /student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
+  const studentDebtTot = studentDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
+  const otherDebtTotal = otherDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
+  const debtTot = otherDebtTotal + unlinkedMortgageDebt + personalAssetFinance;
+  const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
+    .reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0) + unlinkedMortgageDebt + personalAssetFinance;
+
+  const totalAssets = totCur + bankBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetValue;
+  const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
+  return {
+    totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, pensionBal,
+    propertyValue, propertyMortgageTotal, propertyEquity,
+    personalAssetValue, personalAssetFinance, personalAssetEquity,
+    totalAssets, debtTot, studentDebtTot, netWorthDebtTot, netWorth
+  };
+}
 function computeFinancialForecast(totals) {
   const now = new Date();
   const remainingMonths = Math.max(0, 11 - now.getMonth());
   const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+  const isActiveOnDate = (start, end, hasEnd = true) =>
+    (!start || String(start).slice(0, 10) <= today) &&
+    (!hasEnd || !end || String(end).slice(0, 10) >= today);
+  const positive = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
   const activeByPerson = new Map();
   (S.salaries || []).forEach(sal => {
-    const startDate = sal.startDate || '';
     const endDate = sal.endDate || (sal.ongoing === false ? '' : '9999-12-31');
-    if ((startDate && startDate > today) || !endDate || endDate < today) return;
+    if (!isActiveOnDate(sal.startDate, endDate, sal.ongoing !== false || !!sal.endDate)) return;
     const key = Number(sal.person || 0), previous = activeByPerson.get(key);
     if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
   });
@@ -235,7 +261,7 @@ function computeFinancialForecast(totals) {
   const taxConfig = UK_TAX;
   let annualTakeHome = 0, annualGrossIncome = 0;
   [...activeByPerson.values()].forEach(sal => {
-    const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
+    const gross = positive(sal.gross) + positive(sal.bonus);
     annualGrossIncome += gross;
     const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, gross - 100000) / 2);
     let incomeTax = 0;
@@ -258,24 +284,29 @@ function computeFinancialForecast(totals) {
     const plans = personLoans.length
       ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
       : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
-    const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
+    const gross = positive(sal.gross) + positive(sal.bonus);
     return sum + plans.reduce((personSum, plan) => {
       const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
       return rules ? personSum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : personSum;
     }, 0);
   }, 0);
   const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
+
   const activeRentedHomes = (S.rentedProperties || []).filter(rent =>
-    (!rent.tenancyStart || rent.tenancyStart <= today) &&
-    (!rent.hasTenancyEnd || !rent.tenancyEnd || rent.tenancyEnd >= today)
+    isActiveOnDate(rent.tenancyStart, rent.tenancyEnd, !!rent.hasTenancyEnd)
   );
   const debts = S.debts || [];
-  const mortgageDebts = debts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const hasMortgageDebtRecords = mortgageDebts.length > 0;
-  const propertyMortgagePayments = hasMortgageDebtRecords ? 0 : (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageMonthly || 0)), 0);
-  const billTotals = (S.bills || []).reduce((totals, bill) => {
-    const amount = Math.max(0, Number(bill.amount || 0));
-    const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
+  const activeDebts = debts.filter(debt => isActiveOnDate(debt.start, debt.end));
+  const mortgageDebts = activeDebts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
+  const propertyMortgagePayments = (S.properties || []).filter(property =>
+    isActiveOnDate('', property.mortgageEndDate)
+  ).reduce((sum, property) => sum + positive(property.mortgageMonthly), 0);
+
+  const billTotals = (S.bills || []).filter(bill =>
+    bill.occurrence !== 'one-off' && isActiveOnDate('', bill.endDate)
+  ).reduce((totals, bill) => {
+    const amount = positive(bill.amount);
+    const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12 };
     const monthly = amount * (factors[bill.occurrence || 'monthly'] ?? 1);
     const label = String(bill.name || '') + ' ' + String(bill.category || '');
     if (/\brent\b/i.test(label)) totals.rent += monthly;
@@ -283,33 +314,46 @@ function computeFinancialForecast(totals) {
     else totals.other += monthly;
     return totals;
   }, { other: 0, rent: 0, mortgage: 0 });
-  const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + Math.max(0, Number(rent.monthlyRent || 0)), 0);
-  // Rent/mortgage can be recorded in Bills or in the dedicated property/debt records.
-  // Use the larger source total for each commitment rather than adding duplicate entries.
+
+  const propertyRentPaid = activeRentedHomes.reduce((sum, rent) => sum + positive(rent.monthlyRent), 0);
+  // Dedicated rent records and Bills may describe the same commitment. Use the
+  // larger household total to avoid charging the same rent twice.
   const monthlyRentPaid = Math.max(propertyRentPaid, billTotals.rent);
-  const monthlyMortgagePayments = Math.max(
-    mortgageDebts.reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0) + propertyMortgagePayments,
-    billTotals.mortgage
-  );
+  const debtMortgageMonthly = mortgageDebts.reduce((sum, debt) => sum + positive(debt.monthly), 0);
+  // Mortgage payments can be recorded in Bills, Debts or Property details.
+  // These screens do not store a reliable cross-link, so use the largest total
+  // source rather than adding potentially duplicate representations together.
+  const monthlyMortgagePayments = Math.max(debtMortgageMonthly, propertyMortgagePayments, billTotals.mortgage);
+
   const monthlyRentalIncome = (S.properties || []).filter(property => property.isRented &&
-    (!property.tenancyStart || property.tenancyStart <= today) &&
-    (!property.hasTenancyEnd || !property.tenancyEnd || property.tenancyEnd >= today)
-  ).reduce((sum, property) => sum + Math.max(0, Number(property.rentalMonthly || 0)), 0);
+    isActiveOnDate(property.tenancyStart, property.tenancyEnd, !!property.hasTenancyEnd)
+  ).reduce((sum, property) => sum + positive(property.rentalMonthly), 0);
   const monthlyBills = billTotals.other + monthlyRentPaid;
-  const nonMortgageDebts = debts.filter(debt => debt.type !== 'Student');
-  const nonMortgageDebtPayments = nonMortgageDebts.filter(debt => !/mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
-    .reduce((sum, debt) => sum + Math.max(0, Number(debt.monthly || 0)), 0);
+  const nonMortgageDebtPayments = activeDebts.filter(debt =>
+    debt.type !== 'Student' && !/mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || ''))
+  ).reduce((sum, debt) => sum + positive(debt.monthly), 0);
   const monthlyDebtPayments = nonMortgageDebtPayments + monthlyMortgagePayments;
   const monthlyCommittedOutgoings = monthlyBills + monthlyMortgagePayments;
   const afterBills = monthlyIncome - monthlyCommittedOutgoings;
   const billsVsTakeHomePct = monthlyIncome > 0 ? monthlyCommittedOutgoings / monthlyIncome * 100 : 0;
   const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
-  const predictedCashAssets = totals.bankBal + totals.pbBal + totals.isaBal + Math.round(monthlySurplus * remainingMonths);
+
+  // This is an asset-value projection, not just a bank-cash projection. Include
+  // investment holdings, cash/ISAs/Premium Bonds, pensions, property equity and
+  // personal-asset value. Monthly surplus is then added once for the remaining months.
+  const startingAssets = Number(totals.totalAssets ??
+    (Number(totals.totCur || 0) + Number(totals.bankBal || 0) + Number(totals.pbBal || 0) +
+      Number(totals.isaBal || 0) + Number(totals.pensionBal || 0)));
+  const projectedSurplus = monthlySurplus * remainingMonths;
+  const predictedCashAssets = startingAssets + projectedSurplus;
   return {
-    annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome, monthlyRentPaid, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments, monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
-    avgSavings: monthlySurplus, predictedCashAssets, remainingMonths,
-    projectedNetWorth: Math.round(totals.netWorth + monthlySurplus * remainingMonths),
-    assumptions: 'Estimate uses current salary records, approximate income tax, National Insurance, employee pension contributions and plan-based student loan deductions. Excludes variable spending, property running costs, tax relief differences and changes in rates or income.'
+    annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome,
+    monthlyRentPaid, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
+    monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
+    startingAssets, projectedSurplus, predictedCashAssets,
+    avgSavings: monthlySurplus, remainingMonths,
+    projectedNetWorth: Math.round(totals.netWorth + projectedSurplus),
+    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded costs, property running costs and changes in rates or income.'
   };
 }
 
