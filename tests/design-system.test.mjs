@@ -696,11 +696,14 @@ test('legacy student loan records infer their plan from the saved name and keep 
 });
 
 
-test('Bills quick add and disclosure arrows stay compact and visible on desktop', () => {
-  assert.match(qualityCss, /#page-bills \.bills-header-actions[\s\S]*?max-width:calc\(100% - 100px\)/);
-  assert.match(qualityCss, /#page-bills \.bills-quick-add-body #billTemplates[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+test('Bills quick add templates use a full-screen goal-style modal', () => {
+  const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+  assert.match(bills, /id = 'billQuickAddModal'/);
+  assert.match(bills, /openModal\('billQuickAddModal'\)/);
+  assert.match(bills, /class="bill-template-grid"/);
+  assert.match(qualityCss, /\.bill-template-grid \{ display:grid/);
+  assert.match(qualityCss, /#billQuickAddModal\.modal-overlay/);
   assert.match(qualityCss, /#page-bills \.form-disclosure\[open\] > summary::after/);
-  assert.match(qualityCss, /#page-bills \.bills-quick-add-dropdown\[open\] > summary::after/);
 });
 
 test('Overview upcoming ticker includes all bill and salary events without truncating the list', () => {
@@ -851,4 +854,28 @@ test('Goal modal backdrop, template spacing and mobile page layouts are responsi
 test('Premium Bonds colours, goal rings and compact responsive bills UI stay in sync', () => {
  const css=readFileSync(new URL('../css/quality-pass.css',import.meta.url),'utf8'); const accounts=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8'); const overview=readFileSync(new URL('../js/overview.js',import.meta.url),'utf8'); const bills=readFileSync(new URL('../js/bills.js',import.meta.url),'utf8'); const tax=readFileSync(new URL('../js/tax.js',import.meta.url),'utf8');
  assert.match(css,/linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/); assert.match(accounts,/Premium Bonds card colours updated/); assert.match(accounts,/class="account-settings-trigger" onclick="openEditAccount/); assert.match(overview,/const goalTotal = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ accountFundingTotal/); assert.match(bills,/top', '50%'/); assert.match(bills,/emoji: '🚌'/); assert.match(bills,/emoji: '📺'/); assert.match(tax,/flex-wrap:wrap;align-items:center;gap:8px 14px/); assert.match(css,/#page-bills \.bills-quick-add-body\{position:fixed!important/);
+});
+
+
+test('Goal and bill quick-add overlays escape animated pages and blur the full application', () => {
+  const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  assert.match(state, /id === 'goalAddFormBox' \|\| id === 'goalQuickAddModal' \|\| id === 'billQuickAddModal'/);
+  assert.match(state, /document\.body\.appendChild\(modal\)/);
+  assert.match(qualityCss, /#goalAddFormBox\.modal-overlay[\s\S]*?backdrop-filter:blur\(9px\)!important/);
+});
+
+test('Investments include free annual and manual price refresh with a chart-contained empty state', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  assert.match(htmlSource, /id="marketRefreshBtn" onclick="refreshMarketPrices\(\)"/);
+  assert.match(investments, /function refreshMarketPrices\(options = \{\}\)/);
+  assert.match(investments, /function maybeAnnualMarketRefresh\(\)/);
+  assert.match(investments, /proxy\.cors\.dev/);
+  assert.match(overviewSource, /canvas\?\.closest\('\.bar-wrap'\)/);
+  assert.match(overviewSource, /wrap\?\.querySelector\('\.investment-empty-skeleton'\)\?\.remove\(\)/);
+});
+
+test('Global data tooltips render in the top-level body layer above navigation', () => {
+  assert.match(formModalSource, /document\.body\.appendChild\(bubble\)/);
+  assert.match(formModalSource, /document\.addEventListener\('pointerover'/);
+  assert.match(qualityCss, /\.global-data-tooltip \{ z-index:2147483647!important; \}/);
 });
