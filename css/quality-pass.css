@@ -1254,10 +1254,6 @@ body.form-modal-open { overflow:hidden; }
 #page-properties .rented-home-dates{padding-top:9px;border-top:1px solid var(--border);color:var(--muted2);font-size:11px;line-height:1.5;}
 #page-properties .rented-home-contact{color:var(--text);font-size:12px;overflow-wrap:anywhere;}
 #page-properties .rented-home-notes{margin:0!important;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--muted2);font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
-#page-properties .rented-home-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:3px;}
-#page-properties .rented-home-actions .icon-btn{min-height:34px;padding:7px 12px;border-radius:9px;font-size:11px;font-weight:650;}
-#page-properties .rented-home-actions .edit{background:var(--accent-dim);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 20%,transparent);}
-#page-properties .rented-home-actions .del{background:rgba(190,55,55,.06);}
 
 /* Goal add modal uses the same centred, softened overlay as the other dialogs. */
 #goalAddFormBox.modal-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(13,25,19,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
@@ -1601,12 +1597,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-debts #debtSummaryCards > .stat-card.sc-blue :is(.stat-label,.stat-val,.stat-sub),#page-debts #debtSummaryCards > .stat-card.sc-red :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
 
 /* Rental property actions use balanced secondary and destructive buttons. */
-#page-properties .rented-property-grid .rented-home-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:auto;padding-top:12px;}
-#page-properties .rented-property-grid .rented-home-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:104px;padding:8px 13px;border:1px solid var(--border2);border-radius:10px;font-size:11px;font-weight:700;letter-spacing:.01em;line-height:1.2;transition:background .16s ease,border-color .16s ease,transform .16s ease;}
-#page-properties .rented-property-grid .rented-home-actions button:hover{transform:translateY(-1px);}
-#page-properties .rented-property-grid .rented-home-actions .edit{background:#edf5ef;color:#205d3d;border-color:#cfe0d2;}
-#page-properties .rented-property-grid .rented-home-actions .del{background:#fff1f0;color:#a83c3c;border-color:#edcfcc;}
-#page-properties .rented-property-grid .rented-home-actions .del:hover{background:#fbe4e2;border-color:#dfaaa5;}
 .investment-account-disclosure{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface2);}
 .investment-account-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:650;font-size:12px;}
 .investment-account-disclosure>summary::-webkit-details-marker{display:none;}
@@ -1621,3 +1611,10 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-salary #invoiceList td:last-child .icon-btn{margin:0 3px;vertical-align:middle;}
 #page-salary #invoiceList .invoice-status-btn.is-paid{color:var(--green);border-color:rgba(20,130,80,.25);}
 #page-salary #invoiceList .invoice-status-btn.is-unpaid{color:var(--muted2);}
+
+/* Rental card settings menu. */
+#page-properties .rented-home-settings{position:relative;}
+#page-properties .rented-home-settings>summary{list-style:none;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:34px;min-height:34px;padding:5px 9px;}
+#page-properties .rented-home-settings>summary::-webkit-details-marker{display:none;}
+#page-properties .rented-home-settings-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:5;min-width:132px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12);}
+#page-properties .rented-home-settings-menu .icon-btn{width:100%;justify-content:flex-start;}
