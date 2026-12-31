@@ -67,3 +67,7 @@ test('clearing the only field error removes the now-empty aria-describedby attri
   h.window.clearFormFieldError(h.field);
   assert.equal(h.field.getAttribute('aria-describedby'), null);
 });
+
+test('form validation script cache key matches the updated accessibility implementation', () => {
+  assert.match(html, /js\/form-modals\.js\?v=20261231-associated-field-errors-1/);
+});
