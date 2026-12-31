@@ -1640,7 +1640,11 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #page-investments .table-toolbar{align-items:stretch;flex-wrap:wrap;}
   #page-investments .table-toolbar .search-wrapper{width:100%;max-width:none;}
   #page-investments .portfolio-snapshot{grid-template-columns:repeat(2,minmax(0,1fr));}
-  #page-properties .rented-home-rent-summary{grid-template-columns:1fr;gap:10px;}
+  #page-properties .rented-home-rent-summary{flex-direction:column;align-items:stretch;gap:10px;}
+  #page-properties .rented-home-due{text-align:left;}
+  #page-investments #dividendsList .div-row{grid-template-columns:minmax(0,1fr) 68px 68px 60px 34px;gap:5px;padding:8px 6px;}
+  #page-investments #dividendsList .div-row>:nth-child(5){display:none;}
+  #page-investments #dividendsList .div-row>:nth-child(6){display:flex;justify-content:flex-end;}
 }
 @media(max-width:420px){
   #page-investments .portfolio-snapshot{grid-template-columns:1fr;}
