@@ -1339,29 +1339,6 @@ function initInvestments() {
   fetchAllLivePrices();
   startLiveRefresh();
 }
- : live?.currency === 'EUR' ? '€' : '£';
-    const liveUnit = live ? `<span class="live-tag">${quoteSymbol}${live.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>` : '';
-    return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
-      <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
-      <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toLocaleString() : '—'}</td>
-      <td class="val">${liveUnit || '—'}</td>
-      <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
-      <td class="val">${sym}${fmt2(toDisplayCcy(cur))} ${liveTag}</td>
-      <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</td>
-      <td>${pctBadge(ret)}</td>
-      <td style="white-space:nowrap;">
-        <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
-        <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del"  onclick="deleteHolding(${h.id})">✕</button>
-      </td>
-    </tr>`;
-  }).join('');
-  const badge = document.getElementById('cryptoBadge');
-  if (badge) badge.textContent = H.length;
-}
-
 function renderOtherHoldings() {
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
   let H = S.holdings.filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
