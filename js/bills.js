@@ -932,7 +932,10 @@ function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
     while (participants.length < count) participants.push('Person ' + (participants.length + 1));
   }
   if (participants.length !== count) throw new Error('Enter exactly one participant name per split.');
-  const shares = rawShares ? parsedShares : Array.from({ length: count }, () => Number((amount / count).toFixed(2)));
+  const totalCents = Math.round(amount * 100);
+  const baseCents = Math.floor(totalCents / count);
+  const remainder = totalCents - baseCents * count;
+  const shares = rawShares ? parsedShares : Array.from({ length: count }, (_, index) => (baseCents + (index < remainder ? 1 : 0)) / 100);
   if (shares.length !== count || shares.some(value => !Number.isFinite(value) || value < 0)) {
     throw new Error('Enter one valid, non-negative amount per participant.');
   }
