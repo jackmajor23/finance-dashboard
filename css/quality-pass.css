@@ -1467,3 +1467,8 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 }
 .market-refresh-status { max-width:250px;color:var(--muted2);font-size:10px;line-height:1.35; }
 #marketRefreshBtn:disabled { opacity:.65;cursor:wait; }
+
+
+/* Tooltips are rendered in the global body layer by form-modals.js. */
+.info-icon[data-tooltip]::after,.info-tooltip[data-tooltip]::after { content:none!important; }
+.global-data-tooltip { z-index:2147483647!important; }
