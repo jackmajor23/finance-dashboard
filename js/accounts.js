@@ -262,9 +262,10 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
 
   // Accounts grid with drag-and-drop reordering
   const grid = document.getElementById('accountsGrid');
-  if (!S.accounts.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="ei">◳</div><p>No accounts yet. Use the add account button above.</p></div>`; return; }
+  const visibleAccounts = S.accounts.map((account, index) => ({ account, index })).filter(({account}) => !/pension|sipp/i.test(String(account.type || '')));
+  if (!visibleAccounts.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="ei">◳</div><p>No accounts yet. Use the add account button above.</p></div>`; return; }
 
-  grid.innerHTML = S.accounts.map((a, i) => {
+  grid.innerHTML = visibleAccounts.map(({account:a,index:i}) => {
     const info = ISA_INFO[a.type];
     const contrib = a.contrib || 0, limit = info ? info.limit : null;
     const pf = limit ? Math.min((contrib / limit) * 100, 100) : null;
