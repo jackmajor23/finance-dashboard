@@ -245,6 +245,7 @@ function computeOverviewFinancials() {
     totalAssets, debtTot, studentDebtTot, netWorthDebtTot, netWorth
   };
 }
+
 function computeFinancialForecast(totals) {
   const now = new Date();
   const remainingMonths = Math.max(0, 11 - now.getMonth());
