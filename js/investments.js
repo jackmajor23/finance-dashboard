@@ -647,9 +647,10 @@ function renderInvestments() {
           const liveTag = live ? '<span class="live-tag">quote</span>' : '';
           const curDisp = toDisplayCcy(cur);
           const plDisp = toDisplayCcy(pl);
-          const safeId = Number.isFinite(Number(h.id)) ? String(Number(h.id)) : null;
-          const actions = safeId === null ? '' : `<button class="icon-btn edit" onclick="openEditHolding(${safeId})">✎</button>
-            <button class="icon-btn del" onclick="deleteHolding(${safeId})">✕</button>`;
+          const safeId = h.id == null ? null : String(h.id);
+          const actionId = safeId === null ? null : escHtml(JSON.stringify(safeId));
+          const actions = actionId === null ? '' : `<button class="icon-btn edit" onclick="openEditHolding(${actionId})">✎</button>
+            <button class="icon-btn del" onclick="deleteHolding(${actionId})">✕</button>`;
           const thesis = h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${safeId ?? 'legacy'}')">▸ thesis</button><div class="thesis-panel" id="th-${safeId ?? 'legacy'}">${escHtml(h.thesis)}</div></div>` : '';
           return `<tr>
             <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${thesis}</td>
@@ -737,8 +738,8 @@ function renderStocksHoldings() {
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
         <button class="icon-btn" onclick="logDividendForHolding(${h.id})" title="Log dividend">£+</button>
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del"  onclick="deleteHolding(${h.id})">✕</button>
+        <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
   }).join('');
@@ -778,8 +779,8 @@ function renderCryptoHoldings() {
       <td style="white-space:nowrap;">
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del"  onclick="deleteHolding(${h.id})">✕</button>
+        <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
   }).join('');
@@ -808,8 +809,8 @@ function renderOtherHoldings() {
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${fmt(Math.abs(pl))} <span style="font-size:11px;">${fmtP(ret)}</span></td>
       <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
       <td style="white-space:nowrap;">
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del" onclick="deleteHolding(${h.id})">✕</button>
+        <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="icon-btn del" onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
   }).join('');
@@ -1178,8 +1179,16 @@ function addInlineHolding(kind) {
   return true;
 }
 
+function _holdingIdMatches(holding, id) {
+  return holding && id != null && String(holding.id) === String(id);
+}
+
+function _findHoldingById(id) {
+  return (Array.isArray(S.holdings) ? S.holdings : []).find(h => _holdingIdMatches(h, id));
+}
+
 function deleteHolding(id) {
-  const idx = S.holdings.findIndex(h => h.id === id);
+  const idx = (Array.isArray(S.holdings) ? S.holdings : []).findIndex(h => _holdingIdMatches(h, id));
   if (idx === -1) return;
   const deleted = S.holdings.splice(idx, 1)[0];
   window._lastDeletedHolding = { item: deleted, index: idx };
@@ -1217,10 +1226,12 @@ function updateEditHoldingFields() {
 }
 
 function openEditHolding(id) {
-  editingId = id;
-  const h = S.holdings.find(x => x.id === id);
-  if (!h) return;
-  document.getElementById('editFormGrid').innerHTML = `
+  const h = _findHoldingById(id);
+  if (!h) { toast('This holding could not be found. Refresh the page and try again.'); return; }
+  editingId = h.id;
+  const editGrid = document.getElementById('editFormGrid');
+  if (!editGrid) { toast('The holding editor is unavailable. Please refresh the page.'); return; }
+  editGrid.innerHTML = `
     <div class="ff"><label>Name</label><input type="text" id="em-name" value="${escHtml(h.name)}"/></div>
     <div class="ff em-ticker-field"><label>Ticker / symbol</label><input type="text" id="em-ticker" value="${escHtml(h.ticker || '')}"/></div>
     <div class="ff"><label>Type</label>
@@ -1241,19 +1252,24 @@ function openEditHolding(id) {
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  document.getElementById('editModal').classList.remove('hidden');
+  openModal('editModal');
   updateEditHoldingFields();
 }
 
 function saveEditHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
-  if (!h) return;
-  h.name = document.getElementById('em-name').value;
+  const h = _findHoldingById(editingId);
+  if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
+  const name = document.getElementById('em-name')?.value.trim();
+  const invested = parseMoney(document.getElementById('em-invested')?.value || '');
+  const current = parseMoney(document.getElementById('em-current')?.value || '');
+  if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
+  if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  h.name = name;
   h.type = document.getElementById('em-type').value;
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
   h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
-  h.invested = parseMoney(document.getElementById('em-invested').value) || h.invested;
-  h.current = parseMoney(document.getElementById('em-current').value) || h.current;
+  h.invested = invested;
+  h.current = current;
   h.buyPrice = marketAsset ? document.getElementById('em-buyprice').value : '';
   h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
   h.buyDate = document.getElementById('em-buydate').value;
@@ -1267,14 +1283,14 @@ function saveEditHolding() {
 }
 
 function sellHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
+  const h = _findHoldingById(editingId);
   if (!h) return;
   const sellPrice = document.getElementById('editSellPrice').value;
   const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
   const sellTotal = parseMoney(document.getElementById('editSellTotal').value) || h.current;
   const pl = sellTotal - h.invested;
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
-  S.holdings = S.holdings.filter(x => x.id !== editingId);
+  S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
   _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}` });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
@@ -1494,8 +1510,8 @@ function renderOtherHoldings() {
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${fmt(Math.abs(pl))} <span style="font-size:11px;">${fmtP(ret)}</span></td>
       <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
       <td style="white-space:nowrap;">
-        <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-        <button class="icon-btn del" onclick="deleteHolding(${h.id})">✕</button>
+        <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="icon-btn del" onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
   }).join('');
@@ -1825,7 +1841,7 @@ function addInlineHolding(kind) {
 }
 
 function deleteHolding(id) {
-  const idx = S.holdings.findIndex(h => h.id === id);
+  const idx = (Array.isArray(S.holdings) ? S.holdings : []).findIndex(h => _holdingIdMatches(h, id));
   if (idx === -1) return;
   const deleted = S.holdings.splice(idx, 1)[0];
   window._lastDeletedHolding = { item: deleted, index: idx };
@@ -1851,9 +1867,9 @@ function moveHoldingDown(i) {
 }
 
 function openEditHolding(id) {
-  editingId = id;
-  const h = S.holdings.find(x => x.id === id);
-  if (!h) return;
+  const h = _findHoldingById(id);
+  if (!h) { toast('This holding could not be found. Refresh the page and try again.'); return; }
+  editingId = h.id;
   const typeLabels = { stocks: 'Stocks', isa: 'ISA / ETF', etf: 'ETF', crypto: 'Crypto', cash: 'Cash investment', pension: 'Pension', property: 'Property', other: 'Other' };
   const types = ['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'];
   document.getElementById('editFormGrid').innerHTML = `
@@ -1877,19 +1893,24 @@ function openEditHolding(id) {
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  document.getElementById('editModal').classList.remove('hidden');
+  openModal('editModal');
   updateEditHoldingFields();
 }
 
 function saveEditHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
-  if (!h) return;
-  h.name = document.getElementById('em-name').value.trim();
+  const h = _findHoldingById(editingId);
+  if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
+  const name = document.getElementById('em-name')?.value.trim();
+  const invested = parseMoney(document.getElementById('em-invested')?.value || '');
+  const current = parseMoney(document.getElementById('em-current')?.value || '');
+  if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
+  if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  h.name = name;
   h.type = document.getElementById('em-type').value;
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
   h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
-  h.invested = parseMoney(document.getElementById('em-invested').value) || h.invested;
-  h.current = parseMoney(document.getElementById('em-current').value) || h.current;
+  h.invested = invested;
+  h.current = current;
   h.buyPrice = marketAsset ? (document.getElementById('em-buyprice')?.value || '') : '';
   h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
   h.buyDate = document.getElementById('em-buydate').value;
@@ -1902,14 +1923,14 @@ function saveEditHolding() {
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); toast('Saved');
 }
 function sellHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
+  const h = _findHoldingById(editingId);
   if (!h) return;
   const sellPrice = document.getElementById('editSellPrice').value;
   const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
   const sellTotal = parseMoney(document.getElementById('editSellTotal').value) || h.current;
   const pl = sellTotal - h.invested;
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
-  S.holdings = S.holdings.filter(x => x.id !== editingId);
+  S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
   _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}` });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
