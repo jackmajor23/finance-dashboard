@@ -491,7 +491,7 @@ function _buildBillsPageStructure(pageEl) {
           <label>Icon</label>
           <button id="billEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="_openEmojiPicker('add')" title="Choose emoji">📋</button>
         </div>
-        <div class="ff"><label>Bill name</label><input type="text" id="billName" placeholder="e.g. Electricity" oninput="_autoSetBillEmoji()"/></div>
+        <div class="ff"><label>Bill name</label><input type="text" id="billName" required aria-required="true" placeholder="e.g. Electricity" oninput="_autoSetBillEmoji()"/></div>
         <div class="ff"><label>Category</label>
           <select id="billCategory">
             <option value="Utilities">Utilities</option>
@@ -502,7 +502,7 @@ function _buildBillsPageStructure(pageEl) {
           </select>
         </div>
         <div class="ff"><label>Provider / Company</label><input type="text" id="billCompany" placeholder="e.g. Octopus Energy"/></div>
-        <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+        <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" required aria-required="true" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
         <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
         <details class="form-disclosure full-col">
           <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
@@ -580,8 +580,8 @@ function _buildBillsPageStructure(pageEl) {
       </div>
 
       <div class="form-actions" style="margin-top:14px;">
-        <button class="btn btn-primary" onclick="addBill()">Save bill</button>
-        <button class="btn btn-secondary" onclick="toggleAddBillForm()">Cancel</button>
+        <button type="button" class="btn btn-secondary" onclick="toggleAddBillForm()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="addBill()">Save bill</button>
       </div>
     </div>
 
@@ -918,6 +918,28 @@ function _toggleCostHistory(idx) {
 
 // ── Add bill ─────────────────────────────────────────
 
+function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
+  let count = Math.max(1, Math.min(20, Number.parseInt(requestedCount, 10) || 1));
+  const names = String(namesText || '').split(',').map(value => value.trim()).filter(Boolean);
+  const rawShares = String(sharesText || '').trim();
+  const parsedShares = rawShares ? rawShares.split(',').map(value => parseMoney(value.trim())) : [];
+  if (count === 1 && names.length > 1) count = names.length;
+  if (count === 1 && parsedShares.length > 1) count = parsedShares.length;
+  if (count === 1 && !names.length && !rawShares) return { splitCount: 1, splitParticipants: [], splitAmounts: [] };
+  let participants = names;
+  if (!participants.length) {
+    participants = (S.settings.personNames || []).slice(0, count);
+    while (participants.length < count) participants.push('Person ' + (participants.length + 1));
+  }
+  if (participants.length !== count) throw new Error('Enter exactly one participant name per split.');
+  const shares = rawShares ? parsedShares : Array.from({ length: count }, () => Number((amount / count).toFixed(2)));
+  if (shares.length !== count || shares.some(value => !Number.isFinite(value) || value < 0)) {
+    throw new Error('Enter one valid, non-negative amount per participant.');
+  }
+  if (!window.financeTools?.splitShares) throw new Error('Bill splitting is temporarily unavailable. Please try again.');
+  return { splitCount: count, splitParticipants: participants, splitAmounts: window.financeTools.splitShares(amount, shares) };
+}
+
 function addBill() {
   const name = (document.getElementById('billName')?.value || '').trim();
   const category = document.getElementById('billCategory')?.value;
@@ -932,20 +954,18 @@ function addBill() {
   const propVal = document.getElementById('billProperty')?.value;
   const person = personVal !== '' ? parseInt(personVal) : null;
   const propertyIdx = propVal !== '' ? parseInt(propVal) : null;
-  const splitCount = Math.max(1, Math.min(20, parseInt(document.getElementById('billSplitCount')?.value,10)||1));
-  let splitParticipants = (document.getElementById('billSplitNames')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
-  const splitRaw = (document.getElementById('billSplitAmounts')?.value || '').trim();
-  let splitAmounts = [];
-  if (splitParticipants.length || splitRaw) {
-    const names = splitParticipants.length ? splitParticipants : (S.settings.personNames || []).slice(0, splitCount);
-    if (names.length !== splitCount) { toast('Enter exactly one participant name per split.'); return; }
-    splitParticipants = names;
-    const values = splitRaw ? splitRaw.split(',').map(v => parseMoney(v.trim())) : Array.from({length: splitCount}, () => amount / splitCount);
-    try {
-      if (values.length !== splitCount || values.some(v => !Number.isFinite(v)) || !window.financeTools?.splitShares) throw new Error('Enter one valid amount per participant.');
-      splitAmounts = window.financeTools.splitShares(amount, values);
-    } catch (error) { toast(error.message); return; }
+  const splitInputCount = document.getElementById('billSplitCount')?.value;
+  let split;
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    if (!name) window.setFormFieldError?.('billName', 'Enter a bill name.');
+    if (!Number.isFinite(amount) || amount <= 0) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
+    toast('Please complete the highlighted bill fields.');
+    return;
   }
+  try {
+    split = _resolveBillSplit(amount, splitInputCount, document.getElementById('billSplitNames')?.value, document.getElementById('billSplitAmounts')?.value);
+  } catch (error) { toast(error.message); return; }
+  const { splitCount, splitParticipants, splitAmounts } = split;
 
   const paymentDay = parseInt(document.getElementById('billPaymentDay')?.value) || 1;
   const paymentMonth = parseInt(document.getElementById('billPaymentMonth')?.value) || 0;
@@ -956,13 +976,6 @@ function addBill() {
   const firstPaymentAmount = hasDiffFirst
     ? (parseMoney(document.getElementById('billFirstPayment')?.value || '') || null)
     : null;
-
-  if (!name || isNaN(amount) || !amount) {
-    if (!name) window.setFormFieldError?.('billName', 'Enter a bill name.');
-    if (isNaN(amount) || !amount) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
-    toast('Please complete the highlighted bill fields.');
-    return;
-  }
 
   S.bills.push({
     id: Date.now(),
@@ -1100,50 +1113,50 @@ function openEditBillV2(i) {
 function saveEditBillV2() {
   if (editingBillIdx === null) return;
   const b = S.bills[editingBillIdx];
+  if (!b) return;
+  const name = (document.getElementById('eb-name')?.value || '').trim();
+  const amount = parseMoney(document.getElementById('eb-amount')?.value || '');
+  if (!name) { window.setFormFieldError?.('eb-name', 'Enter a bill name.'); return; }
+  if (!Number.isFinite(amount) || amount <= 0) { window.setFormFieldError?.('eb-amount', 'Enter an amount greater than zero.'); return; }
+  let split;
+  try {
+    split = _resolveBillSplit(amount, document.getElementById('eb-split-count')?.value,
+      document.getElementById('eb-split-names')?.value, document.getElementById('eb-split-amounts')?.value);
+  } catch (error) { toast(error.message); return; }
+
   const occ = document.getElementById('eb-occurrence')?.value || 'monthly';
   const emojiBtn = document.getElementById('editBillEmojiTrigger');
   const hasDiff = document.getElementById('eb-diff-first')?.checked;
   const personVal = document.getElementById('eb-person')?.value;
   const propVal = document.getElementById('eb-property')?.value;
+  const firstPayment = hasDiff ? parseMoney(document.getElementById('eb-first-amount')?.value || '') : null;
+  if (hasDiff && !(firstPayment > 0)) { window.setFormFieldError?.('eb-first-amount', 'Enter a valid first payment amount.'); return; }
 
-  b.name = (document.getElementById('eb-name')?.value || '').trim();
-  b.category = document.getElementById('eb-category')?.value || b.category;
-  b.emoji = emojiBtn?.dataset.emoji || autoEmoji(b.name, b.category);
-  b.company = (document.getElementById('eb-company')?.value || '').trim();
-  b.amount = parseMoney(document.getElementById('eb-amount')?.value || '') || b.amount;
-  b.occurrence = occ;
-  b.paymentDay = parseInt(document.getElementById('eb-day')?.value) || 1;
-  b.paymentMonth = parseInt(document.getElementById('eb-month')?.value) || 0;
-  b.paymentDate = document.getElementById('eb-date')?.value || '';
-  b.paymentDayOfWeek = parseInt(document.getElementById('eb-weekday')?.value) || 0;
-  b.payMode = document.getElementById('eb-paymode')?.value || 'auto';
-  b.notes = document.getElementById('eb-notes')?.value || '';
-  b.person = personVal !== '' ? parseInt(personVal) : null;
-  b.propertyIdx = propVal !== '' ? parseInt(propVal) : null;
-  b.splitCount = Math.max(1,Math.min(20,parseInt(document.getElementById('eb-split-count')?.value,10)||1));
-  const names = (document.getElementById('eb-split-names')?.value || '').split(',').map(v => v.trim()).filter(Boolean);
-  const rawShares = (document.getElementById('eb-split-amounts')?.value || '').trim();
-  b.splitParticipants = [];
-  b.splitAmounts = [];
-  if (names.length || rawShares) {
-    b.splitParticipants = names.length ? names : (S.settings.personNames || []).slice(0, b.splitCount);
-    if (b.splitParticipants.length !== b.splitCount) { toast('Enter exactly one participant name per split.'); return; }
-    const shares = rawShares ? rawShares.split(',').map(v => parseMoney(v.trim())) : Array.from({length:b.splitCount}, () => b.amount / b.splitCount);
-    try {
-      if (shares.length !== b.splitCount || shares.some(v => !Number.isFinite(v)) || !window.financeTools?.splitShares) throw new Error('Enter one valid amount per participant.');
-      b.splitAmounts = window.financeTools.splitShares(b.amount, shares);
-    } catch (error) { toast(error.message); return; }
-  }
-  b.firstPaymentAmount = hasDiff
-    ? (parseMoney(document.getElementById('eb-first-amount')?.value || '') || null)
-    : null;
-
+  Object.assign(b, {
+    name,
+    category: document.getElementById('eb-category')?.value || b.category,
+    emoji: emojiBtn?.dataset.emoji || autoEmoji(name, document.getElementById('eb-category')?.value || b.category),
+    company: (document.getElementById('eb-company')?.value || '').trim(),
+    amount,
+    occurrence: occ,
+    paymentDay: parseInt(document.getElementById('eb-day')?.value, 10) || 1,
+    paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
+    paymentDate: document.getElementById('eb-date')?.value || '',
+    paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0,
+    payMode: document.getElementById('eb-paymode')?.value || 'auto',
+    notes: document.getElementById('eb-notes')?.value || '',
+    person: personVal !== '' ? parseInt(personVal, 10) : null,
+    propertyIdx: propVal !== '' ? parseInt(propVal, 10) : null,
+    splitCount: split.splitCount,
+    splitParticipants: split.splitParticipants,
+    splitAmounts: split.splitAmounts,
+    firstPaymentAmount: hasDiff ? firstPayment : null
+  });
   save();
   closeModal('editBillModalV2');
   renderBills();
   toast('Bill saved');
 }
-
 function _logCostChange() {
   if (editingBillIdx === null) return;
   const b = S.bills[editingBillIdx];
