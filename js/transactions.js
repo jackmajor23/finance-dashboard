@@ -33,7 +33,6 @@ function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
     ...(source ? { source } : {}),
     ...(sourceId != null ? { sourceId } : {}),
   });
-  if (S.transactions.length > 200) S.transactions.length = 200;
 }
 
 function _parseLocalDate(value) {
