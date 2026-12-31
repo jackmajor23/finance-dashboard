@@ -289,20 +289,23 @@ function computeFinancialForecast(totals) {
     const baseGross = positive(sal.gross);
     const bonus = positive(sal.bonus);
     const gross = baseGross + bonus;
+    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    // Match calcUKTax(): employee pension is deducted from base salary before
+    // taxable pay, while bonus remains taxable unless separately configured.
+    const taxableIncome = Math.max(0, baseGross - pension) + bonus;
     annualGrossIncome += gross;
-    const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, gross - 100000) / 2);
+    const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, taxableIncome - 100000) / 2);
     let incomeTax = 0;
     (taxConfig.bands || []).forEach(band => {
       const from = Number(band.from || 0);
-      const to = Number.isFinite(Number(band.to)) ? Number(band.to) : gross;
-      incomeTax += Math.max(0, Math.min(gross, to) - from) * Number(band.rate || 0) / 100;
+      const to = Number.isFinite(Number(band.to)) ? Number(band.to) : taxableIncome;
+      incomeTax += Math.max(0, Math.min(taxableIncome, to) - from) * Number(band.rate || 0) / 100;
     });
     incomeTax += allowanceTaper * 0.40;
     const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
     const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
-    const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
-      + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
-    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    const ni = Math.max(0, Math.min(taxableIncome, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
+      + Math.max(0, taxableIncome - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
     annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
   });
 
@@ -311,7 +314,9 @@ function computeFinancialForecast(totals) {
     const plans = personLoans.length
       ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
       : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
-    const gross = positive(sal.gross) + positive(sal.bonus);
+    const baseGross = positive(sal.gross);
+    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+    const gross = Math.max(0, baseGross - pension) + positive(sal.bonus);
     return sum + plans.reduce((personSum, plan) => {
       const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
       return rules ? personSum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : personSum;

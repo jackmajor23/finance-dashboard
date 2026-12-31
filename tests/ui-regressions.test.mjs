@@ -528,3 +528,33 @@ test('forecast pension contributions align with the Salary page gross-salary bas
   assert.equal(result.monthlyPensionContributions, 400);
   assert.equal(result.monthlyIncome, 5750, 'annual bonus is not included in the pension deduction base');
 });
+
+
+test('forecast taxes and student-loan repayments use pension-adjusted taxable salary like the Salary page', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: {
+      settings: { personNames: ['Alex'] },
+      salaries: [{ person: 0, gross: 60000, bonus: 12000, pensionPct: 5, employerPension: 3, studentLoan: 'plan2' }],
+      bills: [], properties: [], rentedProperties: [],
+      debts: [{ person: 0, type: 'Student', name: 'Plan 2 loan', shared: false, remaining: 30000 }]
+    },
+    UK_TAX: {
+      personalAllowance: 12570,
+      bands: [{ from: 0, to: 12570, rate: 0 }, { from: 12570, to: 100000, rate: 20 }],
+      ni: { ptWeekly: 999999, uelWeekly: 999999, mainRate: 0, upperRate: 0 }
+    },
+    UK_STUDENT_LOAN_RULES: { plan2: { threshold: 29385, rate: 9 } },
+    getUKStudentLoanPlan: () => 'plan2'
+  };
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  const taxableIncome = 60000 - 3000 + 12000;
+  const expectedTax = (taxableIncome - 12570) * 0.20;
+  const expectedStudentLoan = (taxableIncome - 29385) * 0.09;
+  const expectedMonthlyTakeHome = (72000 - expectedTax - 3000 - expectedStudentLoan) / 12;
+  assert.equal(result.annualGrossIncome, 72000);
+  assert.equal(result.studentLoanRepayments, expectedStudentLoan);
+  assert.ok(Math.abs(result.monthlyIncome - expectedMonthlyTakeHome) < 1e-8);
+});
