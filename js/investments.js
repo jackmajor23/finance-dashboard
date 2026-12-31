@@ -314,7 +314,7 @@ function renderPortfolioSnapshot() {
       <div class="snap-label">Unrealised P&amp;L</div>
       <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div>
     </div>
-    <div class="snap-card ${dayPL >= 0 ? 'snap-green' : 'snap-red'}">
+    <div class="snap-card ${dayPL > 0 ? 'snap-green' : 'snap-red'}">
       <div class="snap-label">Today's move</div>
       <div class="snap-val val ${dayPL >= 0 ? 'pos' : 'neg'}">${dayPL >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(dayPL)))}</div>
     </div>
