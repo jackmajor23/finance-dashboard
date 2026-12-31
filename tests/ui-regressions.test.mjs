@@ -15,6 +15,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const accounts = read('../js/accounts.js');
 const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
