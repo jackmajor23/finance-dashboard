@@ -621,13 +621,14 @@ function _buildBillsPageStructure(pageEl) {
       <div class="modal-overlay hidden" id="editBillModalV2">
         <div class="modal" style="max-width:600px;">
           <h3>Edit bill</h3>
+          <button type="button" class="modal-close-btn" aria-label="Close edit bill" onclick="closeModal(\'editBillModalV2\')">×</button>
           <div class="form-section-label" style="border-top:none;padding-top:0;margin-top:0;">Basic details</div>
           <div class="form-grid">
             <div class="ff">
               <label>Icon</label>
               <button id="editBillEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="_openEmojiPicker('edit')" title="Choose emoji">📋</button>
             </div>
-            <div class="ff"><label>Name</label><input type="text" id="eb-name"/></div>
+            <div class="ff"><label>Name</label><input type="text" id="eb-name" required aria-required="true"/></div>
             <div class="ff"><label>Category</label>
               <select id="eb-category">
                 <option value="Utilities">Utilities</option>
@@ -638,7 +639,7 @@ function _buildBillsPageStructure(pageEl) {
               </select>
             </div>
             <div class="ff"><label>Provider / Company</label><input type="text" id="eb-company" placeholder="e.g. Octopus Energy"/></div>
-            <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+            <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" required aria-required="true" inputmode="decimal" oninput="formatMoney(this)"/><span class="currency">£</span></div>
             <div class="ff"><label>Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
             <details class="form-disclosure full-col">
               <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
