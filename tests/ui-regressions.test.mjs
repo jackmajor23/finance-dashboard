@@ -913,3 +913,39 @@ test('transaction history escapes stored descriptions, notes and types before re
   assert.ok(html.includes('&lt;svg onload=alert(1)&gt;'));
   assert.ok(html.includes('expense&quot; onmouseover=&quot;alert(1)'));
 });
+
+
+test('transaction CSV export neutralizes formula cells while preserving numeric amounts', () => {
+  const extract = name => {
+    const start = transactions.indexOf('function ' + name + '(');
+    const end = transactions.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start, name + ' should be present');
+    return transactions.slice(start, end);
+  };
+  let downloaded = '';
+  const exportCsv = vm.runInNewContext(
+    extract('_csvEsc') + String.fromCharCode(10) +
+    extract('_csvNumber') + String.fromCharCode(10) +
+    extract('exportTxCSV') + String.fromCharCode(10) + 'exportTxCSV',
+    {
+      _getFilteredTx: () => [{
+        date: '2026-12-31',
+        txtype: '=1+1',
+        desc: '=HYPERLINK("https://example.invalid","open")',
+        amount: -12.5,
+        pnl: 0,
+        notes: '  +SUM(1,2)',
+        source: '@external'
+      }],
+      _isoDate: () => '2026-12-31',
+      _downloadText: content => { downloaded = content; },
+      toast() {}
+    }
+  );
+  exportCsv();
+  assert.ok(downloaded.includes("'=1+1"));
+  assert.ok(downloaded.includes("'=HYPERLINK("));
+  assert.ok(downloaded.includes("'  +SUM(1,2)"));
+  assert.ok(downloaded.includes("'@external"));
+  assert.ok(downloaded.includes(',-12.5,0,'));
+});
