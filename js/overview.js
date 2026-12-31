@@ -319,8 +319,8 @@ function _openStatModal(type, totals) {
       const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
       if (value) rows.push({ label: `${p.name || p.address || 'Property'} <span style="opacity:.5;font-size:11px;">property equity</span>`, value: Math.max(0, value - mortgage), sub: `value ${fmt(value)}${mortgage ? ` · mortgage ${fmt(mortgage)}` : ''}`, color: 'pos' });
     });
-    // Debts (negative)
-    S.debts.forEach(d => {
+    // Conventional debts only: student loans are income-contingent and excluded from net worth.
+    S.debts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
       const amt = d.remaining || d.total || 0;
       rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
     });
@@ -372,7 +372,7 @@ function _openStatModal(type, totals) {
     title = 'Debt Breakdown';
     const mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
     const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
-    sorted.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
+    sorted.forEach(d => {
       let amt = Math.max(0, Number(d.remaining || d.total || 0));
       const rate = d.rate ? ` · ${d.rate}% APR` : '';
       const month = d.monthly ? ` · ${fmt(d.monthly)}/mo` : '';
