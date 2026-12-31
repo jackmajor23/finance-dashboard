@@ -965,7 +965,7 @@ function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
   if (names.length) count = Math.min(20, names.length);
   else if (parsedShares.length > 1) count = Math.min(20, parsedShares.length);
   if (count === 1 && !names.length && !rawShares) return { splitCount: 1, splitParticipants: [], splitAmounts: [] };
-  const participants = names.length ? names : (S.settings.personNames || []).slice(0, count);
+  const participants = names.length ? names.slice(0, count) : (S.settings.personNames || []).slice(0, count);
   while (participants.length < count) participants.push('Person ' + (participants.length + 1));
   const totalCents = Math.round(amount * 100);
   const baseCents = Math.floor(totalCents / count);
