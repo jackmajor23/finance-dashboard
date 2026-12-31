@@ -318,6 +318,7 @@ function computeFinancialForecast(totals) {
     const label = String(bill.name || '') + ' ' + String(bill.category || '');
     if (/\brent\b/i.test(label)) totals.rent += monthly;
     else if (/mortgage/i.test(label)) totals.mortgage += monthly;
+    else if (/service charge|ground rent/i.test(label)) totals.propertyCosts += monthly;
     else totals.other += monthly;
     return totals;
   }, { other: 0, rent: 0, mortgage: 0, propertyCosts: 0 });
