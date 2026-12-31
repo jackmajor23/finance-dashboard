@@ -252,8 +252,9 @@ function computeFinancialForecast(totals) {
   const positive = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
   const activeByPerson = new Map();
   (S.salaries || []).forEach(sal => {
-    const endDate = sal.endDate || (sal.ongoing === false ? '' : '9999-12-31');
-    if (!isActiveOnDate(sal.startDate, endDate, sal.ongoing !== false || !!sal.endDate)) return;
+    if (sal.ongoing === false && !sal.endDate) return;
+    const endDate = sal.endDate || '9999-12-31';
+    if (!isActiveOnDate(sal.startDate, endDate)) return;
     const key = Number(sal.person || 0), previous = activeByPerson.get(key);
     if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
   });
@@ -374,44 +375,62 @@ function _openStatModal(type, totals) {
     S.holdings.forEach(h => {
       rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
     });
-    // Bank accounts
-    S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type}</span>`, value: a.balance, color: 'neu' });
+    // Bank and cash accounts (including synced Premium Bonds cash wrappers).
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
+      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: Number(a.balance || 0), color: 'neu' });
     });
-    // Credit cards (negative)
+    // Credit cards are liabilities and are displayed as negative balances.
     S.accounts.filter(a => a.type === 'credit-card').forEach(a => {
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -a.balance, color: 'neg' });
+      rows.push({ label: `${escHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -Math.abs(Number(a.balance || 0)), color: 'neg' });
     });
-    // ISAs
+    // ISAs and pensions are separate account types in the Accounts store.
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: a.balance, color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
-    // Premium Bonds
-    if (S.premiumBonds.amount) {
-      rows.push({ label: 'Premium Bonds', value: S.premiumBonds.amount, color: 'neu' });
-    }
-    // Property equity
-    (S.properties || []).filter(p => !p.isRented).forEach(p => {
+    (S.accounts || []).filter(a => /pension|sipp/i.test(String(a.type || ''))).forEach(a => {
+      rows.push({ label: `${escHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: Number(a.balance || 0), color: 'pos' });
+    });
+    // Premium Bonds not already represented by the synced account row.
+    if (totals.pbBal) rows.push({ label: 'Premium Bonds (unlinked balance)', value: totals.pbBal, color: 'neu' });
+    // Property equity includes owned and rented-out properties. Mortgage balances
+    // are netted here so linked mortgage debts are not deducted a second time.
+    (S.properties || []).forEach(p => {
       const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
-      const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
-      if (value) rows.push({ label: `${p.name || p.address || 'Property'} <span style="opacity:.5;font-size:11px;">property equity</span>`, value: Math.max(0, value - mortgage), sub: `value ${fmt(value)}${mortgage ? ` · mortgage ${fmt(mortgage)}` : ''}`, color: 'pos' });
+      const mortgage = Math.max(0, Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0));
+      if (value || mortgage) rows.push({
+        label: `${escHtml(p.name || p.nickname || p.address || 'Property')} <span style="opacity:.5;font-size:11px;">property equity</span>`,
+        value: value - mortgage,
+        sub: `value ${fmt(value)}${mortgage ? ` · mortgage ${fmt(mortgage)}` : ''}`,
+        color: value >= mortgage ? 'pos' : 'neg'
+      });
     });
-    // Personal assets contribute their net equity (current value less finance) to net worth.
+    // Personal assets are shown gross here; their finance is deducted below
+    // with other liabilities to reconcile to the net-worth total.
     (S.personalAssets || []).forEach(asset => {
       const value = Math.max(0, Number(asset.currentValue || 0));
       const finance = Math.max(0, Number(asset.financeBalance || 0));
-      const equity = value - finance;
       rows.push({
         label: `${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
-        value: equity,
-        sub: `value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}`,
-        color: equity >= 0 ? 'pos' : 'neg'
+        value,
+        sub: finance ? `finance outstanding ${fmt(finance)}` : '',
+        color: 'pos'
       });
     });
-    // Conventional debts only: student loans are income-contingent and excluded from net worth.
-    S.debts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
-      const amt = d.remaining || d.total || 0;
-      rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
+    // Deduct conventional debts, but only the mortgage portion not already
+    // reflected in property equity. Personal-asset finance is deducted here too.
+    let mortgageCoveredByProperty = Number(totals.propertyMortgageTotal || 0);
+    (S.debts || []).filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
+      let amt = Math.max(0, Number(d.remaining || d.total || 0));
+      if (/mortgage/i.test(String(d.type || '') + ' ' + String(d.name || ''))) {
+        const covered = Math.min(amt, mortgageCoveredByProperty);
+        mortgageCoveredByProperty -= covered;
+        amt -= covered;
+      }
+      if (amt > 0) rows.push({ label: `${escHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
+    });
+    (S.personalAssets || []).forEach(asset => {
+      const finance = Math.max(0, Number(asset.financeBalance || 0));
+      if (finance > 0) rows.push({ label: `${escHtml(asset.name || 'Personal asset')} finance`, value: -finance, color: 'neg' });
     });
     // Divider + total
     rows.push({ divider: true });
@@ -487,7 +506,16 @@ function _openStatModal(type, totals) {
   else if (type === 'forecast') {
     title = 'Forecast Inputs';
     const f = totals.forecast;
-    rows.push({ label: 'Predicted cash/assets value', value: f.predictedCashAssets, color: 'pos' });
+    rows.push({ label: 'Predicted cash/assets value', value: f.predictedCashAssets, color: f.predictedCashAssets >= 0 ? 'pos' : 'neg', sub: 'Starting recorded assets plus estimated surplus through year-end' });
+    rows.push({ label: 'Starting recorded assets', value: f.startingAssets, color: 'neu' });
+    rows.push({ label: 'Investment holdings', value: totals.totCur, color: 'neu' });
+    rows.push({ label: 'Bank and cash accounts', value: totals.bankBal, color: 'neu' });
+    rows.push({ label: 'ISAs', value: totals.isaBal, color: 'neu' });
+    rows.push({ label: 'Premium Bonds', value: totals.pbBal + (S.accounts || []).filter(a => a.type === 'premium-bonds-acc').reduce((sum, a) => sum + Math.max(0, Number(a.balance || 0)), 0), color: 'neu' });
+    rows.push({ label: 'Pension accounts', value: totals.pensionBal || 0, color: 'neu' });
+    rows.push({ label: 'Property equity', value: totals.propertyEquity || 0, color: 'neu' });
+    rows.push({ label: 'Personal assets', value: totals.personalAssetValue || 0, color: 'neu', sub: 'Gross recorded value; outstanding finance is shown in net worth liabilities' });
+    rows.push({ label: 'Projected surplus over remaining months', value: f.projectedSurplus, color: f.projectedSurplus >= 0 ? 'pos' : 'neg', signed: true });
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
     rows.push({ divider: true });
     rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
