@@ -1061,7 +1061,7 @@ test('Final Bills chooser owns its positioning and debt mobile layout has one ov
 
 test('Quality-pass CSS does not duplicate superseded global declarations', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  const rules = [...css.matchAll(/([^{}]+)\\{([^{}]*)\\}/g)];
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   const duplicates = [
     ['#page-bills .bills-header-actions', 'align-items:\\s*center'],
     ['#page-bills .bills-quick-add-dropdown > summary', 'min-height:\\s*40px'],
@@ -1085,7 +1085,7 @@ test('Quality-pass CSS does not duplicate superseded global declarations', () =>
     ['#page-salary .salary-income-tabs', 'flex-wrap:\\s*wrap']
   ];
   for (const [selector, declaration] of duplicates) {
-    const count = rules.filter(rule => rule[1].trim().replace(/\\s+/g, ' ') === selector && new RegExp('(?:^|;)\\\\s*' + declaration + '(?=;|$)').test(rule[2])).length;
+    const count = rules.filter(rule => rule[1].trim().replace(/\s+/g, ' ') === selector && new RegExp('(?:^|;)\\s*' + declaration + '(?=;|$)').test(rule[2])).length;
     assert.equal(count, 1, `Expected one owner for ${selector} ${declaration}, found ${count}`);
   }
 });
