@@ -2,6 +2,16 @@
 // JS: DEBTS (with Student Loan Tracking)
 // ═══════════════════════════════════════════════════
 
+function _escapeDebtHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
 // Credit-score providers use different scales. Normalise to a percentage of
 // the provider's published maximum before showing an indicative dashboard label.
 function getCreditScoreMax(provider) {
@@ -62,12 +72,12 @@ function renderCreditScores() {
               <div style="display:flex; align-items:center; gap:12px;">
                 <div style="font-size: 20px; font-weight:700; color:${rating.color}; min-width: 48px;">${cs.score}</div>
                 <div>
-                  <div style="font-size:13px; font-weight:600;">${cs.provider}</div>
+                  <div style="font-size:13px; font-weight:600;">${_escapeDebtHtml(cs.provider)}</div>
                   <div style="font-size:11px; color:var(--muted);">${rating.label} · checked ${checkedDate}</div>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                ${cs.notes ? `<span title="${cs.notes}" style="cursor:help; font-size:14px; opacity:0.7;">📝</span>` : ''}
+                ${cs.notes ? `<span title="${_escapeDebtHtml(cs.notes)}" style="cursor:help; font-size:14px; opacity:0.7;">📝</span>` : ''}
                 <button class="icon-btn edit" onclick="openEditCreditScore(${i})">✎</button>
                 <button class="icon-btn del" onclick="deleteCreditScore(${i})">✕</button>
               </div>
@@ -185,10 +195,10 @@ function openEditCreditScore(i) {
   editingCreditScoreIdx = i;
   const cs = S.creditScores[i];
   document.getElementById('editCreditScoreGrid').innerHTML = `
-    <div class="ff"><label for="ecs-provider">Provider / Bureau</label><input type="text" id="ecs-provider" value="${cs.provider}"/></div>
-    <div class="ff"><label for="ecs-score">Score</label><input type="number" id="ecs-score" value="${cs.score}" min="0" max="1250"/></div>
-    <div class="ff"><label for="ecs-date">Date checked</label><input type="date" id="ecs-date" value="${cs.date || ''}"/></div>
-    <div class="ff full-col"><label for="ecs-notes">Notes</label><textarea id="ecs-notes">${cs.notes || ''}</textarea></div>`;
+    <div class="ff"><label for="ecs-provider">Provider / Bureau</label><input type="text" id="ecs-provider" value="${_escapeDebtHtml(cs.provider)}"/></div>
+    <div class="ff"><label for="ecs-score">Score</label><input type="number" id="ecs-score" value="${_escapeDebtHtml(cs.score)}" min="0" max="1250"/></div>
+    <div class="ff"><label for="ecs-date">Date checked</label><input type="date" id="ecs-date" value="${_escapeDebtHtml(cs.date || '')}"/></div>
+    <div class="ff full-col"><label for="ecs-notes">Notes</label><textarea id="ecs-notes">${_escapeDebtHtml(cs.notes || '')}</textarea></div>`;
   document.getElementById('editCreditScoreModal').classList.remove('hidden');
 }
 
@@ -248,7 +258,7 @@ function populateDebtForm() {
         ${S.settings.personNames.map((name, idx) => `
           <label class="cb-row" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" class="d-person-cb" value="${idx}" />
-            <span style="font-size:13px;">${name}</span>
+            <span style="font-size:13px;">${_escapeDebtHtml(name)}</span>
           </label>
         `).join('')}
       </div>
@@ -259,7 +269,7 @@ function populateDebtForm() {
       <label>Assigned to</label>
       <select id="dPerson" style="width:100%;">
         ${(S.settings.personNames || []).length > 1 ? '<option value="shared">Shared (household)</option>' : ''}
-        ${S.settings.personNames.map((p, i) => `<option value="${i}">${p}</option>`).join('')}
+        ${S.settings.personNames.map((p, i) => `<option value="${i}">${_escapeDebtHtml(p)}</option>`).join('')}
       </select>
     `;
     container.className = "ff";
@@ -435,7 +445,7 @@ function renderDebts() {
   if (allPeople.length > 1) {
     tabsEl.innerHTML = allPeople.map((p, i) => {
       const isHousehold = i === allPeople.length - 1;
-      return `<button class="person-btn ${currentDebtPersonIdx === i ? 'active' : ''}" onclick="switchDebtPerson(${i})">${isHousehold ? '📊 ' + p : p}</button>`;
+      return `<button class="person-btn ${currentDebtPersonIdx === i ? 'active' : ''}" onclick="switchDebtPerson(${i})">${_escapeDebtHtml(isHousehold ? '📊 ' + p : p)}</button>`;
     }).join('');
   } else {
     tabsEl.innerHTML = '';
@@ -500,7 +510,7 @@ function renderDebts() {
 
   const grid = document.getElementById('debtGrid');
   if (!debts.length) { 
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="ei">◉</div><p>No debts tracked${isHousehold ? ' for household' : ' for ' + (S.settings.personNames[currentDebtPersonIdx] || 'this person')}</p></div>`; 
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="ei">◉</div><p>No debts tracked${isHousehold ? ' for household' : ' for ' + _escapeDebtHtml(S.settings.personNames[currentDebtPersonIdx] || 'this person')}</p></div>`; 
     return; 
   }
 
@@ -552,11 +562,11 @@ function renderDebts() {
     return `<div class="debt-card" draggable="true" data-debt-index="${debtIndex}" ondragstart="dragStartDebt(event)" ondragover="dragOverDebt(event)" ondrop="dropDebt(event)" ondragend="dragEndDebt(event)">
       <div class="flex-row-between" style="align-items:flex-start;margin-bottom:6px;">
         <div>
-          <div class="debt-name">${d.name}</div>
-          <div class="debt-meta">${d.type === 'Student' ? `UK student loan · ${String(getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1').toUpperCase()} · ${displayedRate.toFixed(1)}% current interest` : `${d.lender || d.type || 'Debt'} · ${d.rate || 0}% APR`} · ${assignedTo}</div>
+          <div class="debt-name">${_escapeDebtHtml(d.name || 'Debt')}</div>
+          <div class="debt-meta">${d.type === 'Student' ? `UK student loan · ${String(getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1').toUpperCase()} · ${displayedRate.toFixed(1)}% current interest` : `${_escapeDebtHtml(d.lender || d.type || 'Debt')} · ${d.rate || 0}% APR`} · ${_escapeDebtHtml(assignedTo)}</div>
         </div>
         <div class="flex-row gap-6">
-          <span class="pill p-debt">${(d.type || 'other').toLowerCase().replace(/-/g, ' ')}</span>
+          <span class="pill p-debt">${_escapeDebtHtml((d.type || 'other').toLowerCase().replace(/-/g, ' '))}</span>
           <span class="drag-handle" title="Drag to reorder">⠿</span>
           <button class="icon-btn edit" onclick="openEditDebt(${debtIndex})">✎</button>
           <button class="icon-btn del"  onclick="deleteDebt(${debtIndex})">✕</button>
@@ -571,7 +581,7 @@ function renderDebts() {
         <div><div class="ds-lbl">Started</div><div class="ds-val">${fmtDate(d.start)}</div></div>
         <div><div class="ds-lbl">${d.type === 'Student' ? 'Write-off date' : 'End date'}</div><div class="ds-val">${fmtDate(d.type === 'Student' ? (d.writeoffDate || d.end) : d.end)}</div></div>
       </div>
-      ${d.notes ? `<div style="margin-top:8px; background:var(--surface2); border-radius:6px; padding:7px 10px;" class="text-sm text-muted2">📝 ${d.notes}</div>` : ''}
+      ${d.notes ? `<div style="margin-top:8px; background:var(--surface2); border-radius:6px; padding:7px 10px;" class="text-sm text-muted2">📝 ${_escapeDebtHtml(d.notes)}</div>` : ''}
       
       <!-- Payments History Collapsible Details -->
       <details class="debt-history-details" id="details-${debtIndex}" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;" ${window._expandedDebtCards[debtIndex] ? 'open' : ''} ontoggle="onDebtCardToggle(${debtIndex})">
@@ -816,7 +826,7 @@ function openEditDebt(i) {
   if (d.type === 'Student') {
     personSelectorHtml = `
       <div class="ff"><label>Assigned to</label><select id="ed-person" style="width:100%;">
-        ${S.settings.personNames.map((p, idx) => `<option value="${idx}" ${(d.person || 0) === idx ? 'selected' : ''}>${p}</option>`).join('')}
+        ${S.settings.personNames.map((p, idx) => `<option value="${idx}" ${(d.person || 0) === idx ? 'selected' : ''}>${_escapeDebtHtml(p)}</option>`).join('')}
       </select></div>`;
   } else if (S.settings.personNames.length > 2) {
     const selectedPeople = d.shared ? (d.sharedPeople || []) : (d.person !== undefined ? [d.person] : [0]);
@@ -840,7 +850,7 @@ function openEditDebt(i) {
         <select id="ed-person" style="width:100%;">
           ${S.settings.personNames.length > 1 ? '<option value="shared" ' + (d.shared ? 'selected' : '') + '>Shared (household)</option>' : ''}
           ${S.settings.personNames.map((p, idx) => `
-            <option value="${idx}" ${!d.shared && (d.person || 0) === idx ? 'selected' : ''}>${p}</option>
+            <option value="${idx}" ${!d.shared && (d.person || 0) === idx ? 'selected' : ''}>${_escapeDebtHtml(p)}</option>
           `).join('')}
         </select>
       </div>
@@ -860,7 +870,7 @@ function openEditDebt(i) {
   const isStudentLoan = d.type === 'Student';
   const studentPlanOptions = Object.keys(UK_STUDENT_LOAN_RULES).map(plan => `<option value="${plan}"${(getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1') === plan ? ' selected' : ''}>${plan === 'postgrad' ? 'Postgraduate' : plan.toUpperCase()}</option>`).join('');
   document.getElementById('editDebtGrid').innerHTML = `
-    <div class="ff"><label for="ed-name">Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
+    <div class="ff"><label for="ed-name">Name</label><input type="text" id="ed-name" value="${_escapeDebtHtml(d.name || '')}"/></div>
     <div class="ff"><label for="ed-type">Type</label>
 ${isStudentLoan
         ? '<select id="ed-type" style="width:100%;" disabled><option value="Student" selected>Student loan</option></select>'
@@ -870,10 +880,10 @@ ${isStudentLoan
     ${isStudentLoan ? `<div class="ff"><label for="ed-studentPlan">Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
     <div class="ff money-field"><label for="ed-total">Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label for="ed-remaining">Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    ${isStudentLoan ? `<div class="ff"><label for="ed-rate">Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label for="ed-writeoff">Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label for="ed-monthly">Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label for="ed-rate">Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
-    <div class="ff"><label for="ed-start">${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
-    ${isStudentLoan ? '' : `<div class="ff"><label for="ed-end">End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label for="ed-lender">Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
-    <div class="ff full-col"><label for="ed-notes">Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
+    ${isStudentLoan ? `<div class="ff"><label for="ed-rate">Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${_escapeDebtHtml(d.studentLoanRateOverride ?? '')}" step=".1" min="0" max="15"/></div><div class="ff"><label for="ed-writeoff">Expected write-off date</label><input type="date" id="ed-writeoff" value="${_escapeDebtHtml(d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start))}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label for="ed-monthly">Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label for="ed-rate">Interest rate (%)</label><input type="number" id="ed-rate" value="${_escapeDebtHtml(d.rate || '')}" step=".1"/></div>`}
+    <div class="ff"><label for="ed-start">${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${_escapeDebtHtml(d.start || '')}"/></div>
+    ${isStudentLoan ? '' : `<div class="ff"><label for="ed-end">End date</label><input type="date" id="ed-end" value="${_escapeDebtHtml(d.end || '')}"/></div><div class="ff"><label for="ed-lender">Lender</label><input type="text" id="ed-lender" value="${_escapeDebtHtml(d.lender || '')}"/></div>`}
+    <div class="ff full-col"><label for="ed-notes">Notes</label><textarea id="ed-notes">${_escapeDebtHtml(d.notes || '')}</textarea></div>`;
   document.getElementById('editDebtModal').classList.remove('hidden');
 }
 
