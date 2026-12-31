@@ -372,7 +372,7 @@ function _openStatModal(type, totals) {
     title = 'Debt Breakdown';
     const mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
     const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
-    sorted.forEach(d => {
+    sorted.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
       let amt = Math.max(0, Number(d.remaining || d.total || 0));
       const rate = d.rate ? ` · ${d.rate}% APR` : '';
       const month = d.monthly ? ` · ${fmt(d.monthly)}/mo` : '';
@@ -390,7 +390,7 @@ function _openStatModal(type, totals) {
       if (amount > 0) rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
     });
     rows.push({ divider: true });
-    rows.push({ label: '<strong>Total Debt</strong>', value: -(totals.debtTot + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
+    rows.push({ label: '<strong>Debt counted in net worth</strong>', value: -((totals.netWorthDebtTot ?? totals.debtTot) + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
   }
 
   else if (type === 'forecast') {
