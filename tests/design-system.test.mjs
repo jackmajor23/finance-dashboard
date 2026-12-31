@@ -51,8 +51,8 @@ test('forecast includes net income estimates, recurring bills and debt payments'
   const result = compute({ netWorth: 100000, bankBal: 20000, pbBal: 1000 });
   assert.ok(result.monthlyIncome > 0);
   assert.equal(result.monthlyBills, 120);
-  assert.equal(result.monthlyDebtPayments, 300);
-  assert.equal(result.monthlySurplus, result.monthlyIncome - 420);
+  assert.equal(result.monthlyDebtPayments, 500, 'property and debt mortgage sources are deduplicated using the larger recorded total');
+  assert.equal(result.monthlySurplus, result.monthlyIncome - 620);
 });
 
 test('net worth includes owned rental property equity and avoids counting linked mortgage debt twice', () => {
