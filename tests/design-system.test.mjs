@@ -354,7 +354,7 @@ test('Overview cash totals include ISA balances and debt modal reconciles credit
   assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
   assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
   assert.match(overviewSource, /mortgageCoveredByProperty/);
-  assert.match(overviewSource, /Total Debt.*totals\.debtTot \+ totals\.creditCardBal/s);
+  assert.match(overviewSource, /Debt counted in net worth.*totals\.netWorthDebtTot \?\? totals\.debtTot/s);
 });
 
 test('Premium Bonds winnings history paginates to twenty results per page', () => {
@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261230-student-loan-legacy-plan-1/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261230-upcoming-financial-events-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261231-student-loan-networth-breakdown-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-2/);
