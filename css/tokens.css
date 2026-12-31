@@ -11,6 +11,13 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-subtle: #1b211e;
+    --text-muted: #98a39d;
+  }
+}
+
 .num {
   font-variant-numeric: tabular-nums;
 }
