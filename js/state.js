@@ -364,6 +364,12 @@ function toast(msg) {
 function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return false;
+  // These overlays are authored inside animated .page elements. Moving them
+  // to body prevents the page transform from becoming their fixed-position
+  // containing block, so the backdrop covers the complete application.
+  if (id === 'goalAddFormBox' || id === 'goalQuickAddModal' || id === 'billQuickAddModal') {
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+  }
   modal.classList.remove('hidden');
   const firstField = modal.querySelector('input:not([type="hidden"]), select, textarea');
   if (firstField) {
