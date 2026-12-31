@@ -72,17 +72,6 @@ const LIVE_REFRESH_MS = 60_000;
 function fetchAllLivePrices() {
   if (!S.marketPrices) S.marketPrices = {};
   livePrices = {};
-  Object.entries(S.marketPrices).forEach(([sym, entry]) => {
-    const price = Number(entry?.price);
-    if (!Number.isFinite(price) || price <= 0) return;
-    livePrices[sym] = {
-      sym, price, currency: entry.currency || 'GBP',
-      prevClose: price, change: 0, changePct: 0,
-      updatedAt: entry.updatedAt || null,
-      sparkline: [price],
-    };
-    sparkHistory[sym] = [price];
-  });
   Object.entries(S.marketQuotes || {}).forEach(([sym, entry]) => {
     const price = Number(entry?.price);
     if (!Number.isFinite(price) || price <= 0) return;
@@ -91,6 +80,17 @@ function fetchAllLivePrices() {
       prevClose: Number(entry.prevClose) || price,
       change: Number(entry.change) || 0,
       changePct: Number(entry.changePct) || 0,
+      updatedAt: entry.updatedAt || null,
+      sparkline: [price],
+    };
+    sparkHistory[sym] = [price];
+  });
+  Object.entries(S.marketPrices).forEach(([sym, entry]) => {
+    const price = Number(entry?.price);
+    if (!Number.isFinite(price) || price <= 0) return;
+    livePrices[sym] = {
+      sym, price, currency: entry.currency || 'GBP',
+      prevClose: price, change: 0, changePct: 0,
       updatedAt: entry.updatedAt || null,
       sparkline: [price],
     };
@@ -160,7 +160,7 @@ async function refreshMarketPrices(options = {}) {
     }
     if (refreshed > 0) {
       S.marketQuotesUpdatedAt = new Date().toISOString();
-      if (options.automatic) S.marketPriceAnnualYear = new Date().getFullYear();
+      S.marketPriceAnnualYear = new Date().getFullYear();
       save();
       fetchAllLivePrices();
     }
