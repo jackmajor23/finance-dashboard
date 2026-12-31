@@ -24,7 +24,7 @@ function renderOverview() {
   const displayedDebtTotal = debtTot + creditCardBal - (includeStudentDebt ? 0 : studentDebtTot);
   const pl = totCur - totInv;
   const isaTot = totals.isaBal;
-  const cashAvailable = bankBal + pbBal + isaTot;
+  const cashAvailable = totals.cashAvailable;
   const forecast = computeFinancialForecast(totals);
 
   // Snapshot net worth history (once per day)
@@ -71,7 +71,7 @@ function renderOverview() {
     summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
       <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(cashAvailable)}</div>
-      <div class="stat-sub">Bank cash, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
+      <div class="stat-sub">Bank cash, other accounts, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
@@ -97,8 +97,8 @@ function renderOverview() {
   }
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
-      <div><span class="eyebrow">CASH-FLOW OUTLOOK</span><h3>How much cash could be available?</h3><p>Starting cash plus estimated monthly surplus through year-end.</p></div>
-      <div class="forecast-total"><span>Estimated cash at year-end</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
+      <div><span class="eyebrow">CASH-FLOW OUTLOOK</span><h3>How much cash could be available?</h3><p>Starting cash plus estimated monthly surplus over the next 12 months.</p></div>
+      <div class="forecast-total"><span>Estimated cash in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
     </div>
     <div class="forecast-metrics">
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
@@ -110,7 +110,7 @@ function renderOverview() {
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
       <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
     </div>
-    <p class="forecast-caveat">${forecast.assumptions}</p>
+    <details class="forecast-assumptions-disclosure"><summary>Forecast assumptions and exclusions</summary><p class="forecast-caveat">${forecast.assumptions}</p></details>
     <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()">
       <span class="forecast-chart-toggle-icon">⌁</span>
       <span>View cash prediction graph</span>
@@ -164,15 +164,15 @@ function _buildCashForecastChart(forecast, startingCash) {
   }).join('');
   const labels = values.map((value,index) => {
     if (months > 8 && index % Math.ceil(months / 6) !== 0 && index !== months) return '';
-    const date = new Date(); date.setMonth(date.getMonth()+index);
-    return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short'})}</text>`;
+    const now = new Date(); const date = new Date(now.getFullYear(), now.getMonth() + index, 1);
+    return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})}</text>`;
   }).join('');
   const endValue = values[values.length-1] || 0;
   return `<div class="forecast-chart-title"><div><strong>Projected cash balance</strong><span>Illustrative month-by-month estimate</span></div><strong class="val">${fmt(endValue)}</strong></div>
-    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected cash balance from today through the end of the year">
+    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected cash balance from today over the next 12 months">
       ${grid}<path d="${area}" fill="rgba(35,126,79,.10)"/>
       <path d="${path}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      ${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>${index===0?'Today':new Date(new Date().setMonth(new Date().getMonth()+index)).toLocaleDateString('en-GB',{month:'long'})}: ${fmt(value)}</title></circle>`).join('')}
+      ${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
       ${labels}
     </svg>
     <p class="forecast-chart-note">The line assumes the current estimated monthly surplus stays unchanged. It is a projection, not a guaranteed balance.</p>`;
@@ -236,10 +236,11 @@ function computeOverviewFinancials() {
   const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
     .reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0) + unlinkedMortgageDebt;
 
+  const cashAvailable = bankBal + otherAccountBal + pbBal + isaBal;
   const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
   const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
   return {
-    totInv, totCur, bankBal, otherAccountBal, creditCardBal, pbBal, isaBal, pensionBal,
+    totInv, totCur, bankBal, otherAccountBal, creditCardBal, pbBal, isaBal, pensionBal, cashAvailable,
     propertyValue, propertyMortgageTotal, propertyEquity,
     personalAssetValue, personalAssetFinance, personalAssetEquity,
     totalAssets, debtTot, studentDebtTot, netWorthDebtTot, netWorth
@@ -248,7 +249,7 @@ function computeOverviewFinancials() {
 
 function computeFinancialForecast(totals) {
   const now = new Date();
-  const remainingMonths = Math.max(0, 11 - now.getMonth());
+  const remainingMonths = 12; // rolling 12-month outlook, independent of calendar-year position
   const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   const isActiveOnDate = (start, end, hasEnd = true) =>
     (!start || String(start).slice(0, 10) <= today) &&

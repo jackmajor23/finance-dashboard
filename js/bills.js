@@ -345,10 +345,10 @@ function _filterEmojiPicker(q) {
 function _selectEmoji(emoji) {
   if (_emojiPickerTarget === 'add') {
     const btn = document.getElementById('billEmojiTrigger');
-    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; }
+    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; }
   } else if (_emojiPickerTarget === 'edit') {
     const btn = document.getElementById('editBillEmojiTrigger');
-    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; }
+    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; }
   }
   _closeEmojiPicker();
 }
@@ -1306,8 +1306,9 @@ function _renderBillTemplates() {
   if (!container) return;
 
   const templates = [
-    { name: 'Electricity', category: 'Utilities', emoji: '⚡', amount: 120, occurrence: 'monthly', paymentDay: 1 },
-    { name: 'Gas', category: 'Utilities', emoji: '🔥', amount: 80, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Electricity & Gas', category: 'Utilities', emoji: '⚡', amount: 200, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Council Tax', category: 'Utilities', emoji: '🏛️', amount: 180, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Food', category: 'Other', emoji: '🛒', amount: 300, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Water', category: 'Utilities', emoji: '💧', amount: 35, occurrence: 'monthly', paymentDay: 15 },
     { name: 'Internet', category: 'Utilities', emoji: '📡', amount: 45, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Mobile Phone', category: 'Utilities', emoji: '📱', amount: 35, occurrence: 'monthly', paymentDay: 1 },
