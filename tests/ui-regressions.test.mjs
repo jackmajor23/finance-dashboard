@@ -720,3 +720,39 @@ test('UK CGT tax-year boundary changes on 6 April', () => {
   assert.equal(before.startYear, 2026);
   assert.equal(after.startYear, 2027);
 });
+
+test('Tax page applies the allowance to current-year taxable disposals, not lifetime P&L', () => {
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-31T12:00:00'])); }
+  }
+  const elements = Object.fromEntries(['taxGrid', 'taxYearDisplay', 'taxYearCountdown', 'taxIsaDetail'].map(id => [id, { innerHTML: '', textContent: '' }]));
+  const context = {
+    Date: FixedDate,
+    S: {
+      accounts: [],
+      closedHoldings: [
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 6000, sellDate: '2026-06-01' },
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 500, sellDate: '2026-08-01' },
+        { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 11000, sellDate: '2026-04-05' },
+        { type: 'stocks', wrapper: 'ISA', invested: 1000, soldFor: 11000, sellDate: '2026-09-01' }
+      ],
+      premiumBonds: { wins: [] }, salaries: [], holdings: []
+    },
+    ISA_INFO: {}, UK_TAX_YEAR_LABEL: '2026/27',
+    UK_TAX: { personalAllowance: 12570 }, UK_TAX_NEXT: {},
+    document: { getElementById: id => elements[id] || null },
+    fmt: value => '£' + Number(value).toFixed(2),
+    fmtS: value => '£' + Number(value).toFixed(2),
+    cls: () => '',
+    renderTaxYearChanges() {}
+  };
+  vm.runInNewContext(tax + String.fromCharCode(10) + 'renderTax()', context);
+  assert.match(elements.taxGrid.innerHTML, /CGT allowance 2026\/27/);
+  assert.match(elements.taxGrid.innerHTML, /£1500\.00 liable/);
+  assert.match(elements.taxGrid.innerHTML, /Investment gains: £5000\.00 · losses: £500\.00/);
+  assert.match(elements.taxGrid.innerHTML, /Realised P&amp;L \(total\)/);
+});
+
+test('tax script cache key is refreshed for the current-year CGT calculation', () => {
+  assert.match(html, /js\/tax\.js\?v=20261231-tax-year-cgt-scope-1/);
+});
