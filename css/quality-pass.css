@@ -1391,3 +1391,12 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #_goalEditModal .goal-edit-modal .modal-header {
   position:relative;z-index:1;background:transparent!important;
 }
+
+
+.global-data-tooltip {
+  position:fixed!important;z-index:2147482500!important;max-width:calc(100vw - 24px);
+  padding:9px 12px;border:1px solid var(--border2,#d9e3db);border-radius:10px;
+  background:var(--surface,#fff);color:var(--text,#24372b);
+  box-shadow:0 14px 38px rgba(5,20,11,.24);font-size:12px;line-height:1.5;
+  white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+}
