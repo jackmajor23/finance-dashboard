@@ -796,15 +796,20 @@ test('Quick balance editing is visible and inline on account and pension cards',
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
   const pensions = readFileSync(new URL('../js/pension.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  assert.match(accounts, /✎ Edit balance/);
+  assert.match(accounts, /class="account-balance-edit-trigger"/);
   assert.match(accounts, /accountBalanceEdit-/);
+  assert.match(accounts, /onblur="saveQuickAccountBalance/);
   assert.match(accounts, /function saveQuickAccountBalance/);
-  assert.match(pensions, /✎ Edit balance/);
+  assert.match(pensions, /class="pension-balance-edit-trigger"/);
   assert.match(pensions, /pensionBalanceEdit-/);
+  assert.match(pensions, /onblur="saveQuickPensionBalance/);
   assert.match(pensions, /function saveQuickPensionBalance/);
+  assert.doesNotMatch(accounts, /Save balance<\/button>|Cancel<\/button>/);
+  assert.doesNotMatch(pensions, />Save<\/button>|>Cancel<\/button>/);
   assert.match(pensions, /lastUpdated: a\.lastUpdated \|\| null/);
   assert.match(css, /#page-accounts \.account-balance-edit-trigger/);
   assert.match(css, /#page-pension \.pension-balance-edit-trigger/);
+  assert.match(css, /text-decoration:none/);
 });
 
 test('Goal add and edit forms share a responsive two-column layout', () => {
