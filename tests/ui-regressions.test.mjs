@@ -14,6 +14,7 @@ const nav = read('../js/nav.js');
 const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
+const bills = read('../js/bills.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -212,4 +213,53 @@ test('Personal Assets uses the standard modal and the requested green summary ca
   assert.match(qualityCss, /border-color:#1d6244!important/);
   assert.match(qualityCss, /\.premium-account-card \.account-card-title\s*\{[^}]*flex:1 1 auto/);
   assert.match(qualityCss, /\.premium-account-card \.account-card-actions\s*\{[^}]*flex:0 0 auto/);
+});
+
+
+test('net worth includes personal asset value less finance and shows the asset breakdown', () => {
+  const start = overview.indexOf('function computeOverviewFinancials()');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  const source = overview.slice(start, end);
+  const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
+    S: {
+      holdings: [], accounts: [], premiumBonds: { amount: 0 }, properties: [],
+      debts: [], personalAssets: [{ name: 'Car', currentValue: 6500, financeBalance: 2500 }]
+    }
+  });
+  assert.equal(totals.personalAssetEquity, 4000);
+  assert.equal(totals.netWorth, 4000);
+  assert.match(overview, /Personal assets contribute their net equity/);
+  assert.match(overview, /S\.personalAssets \|\| \[\]/);
+});
+
+test('bill monthly totals use full household amounts and split shares on individual tabs', () => {
+  const start = bills.indexOf('function billShareForPerson');
+  const end = bills.indexOf('function fmtOccurrence', start);
+  const source = bills.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\n({ billShareForPerson, toMonthlyAmount })', {
+    S: { settings: { personNames: ['Alex', 'Sam'] } }
+  });
+  const bill = { amount: 100, occurrence: 'monthly', splitCount: 2, splitParticipants: ['Alex', 'Sam'], splitAmounts: [60, 40] };
+  assert.equal(helpers.toMonthlyAmount(bill, -1), 100);
+  assert.equal(helpers.toMonthlyAmount(bill, 0), 60);
+  assert.equal(helpers.toMonthlyAmount(bill, 1), 40);
+  assert.equal(helpers.toMonthlyAmount({ amount: 100, occurrence: 'weekly', splitCount: 2 }, 0), 100 / 2 * 52 / 12);
+  assert.match(bills, /billShareForPerson\(b, personIdx\)/);
+});
+
+test('freelance invoices use a modal, labelled invoice number and hash-prefixed results', () => {
+  assert.match(html, /id="freelanceInvoiceModal"/);
+  assert.match(html, /id="freelanceAddToggle"[^>]*onclick="openFreelanceInvoiceModal\(\)"/);
+  assert.match(html, /<label for="invNumber">Invoice number<\/label>/);
+  assert.match(state, /id === 'freelanceInvoiceModal'/);
+  assert.match(salary, /String\(inv\.invoiceNum\)\.replace/);
+  assert.match(salary, /freelance-paid-card/);
+  assert.match(salary, /receipts minus costs/);
+  assert.doesNotMatch(salary, /receipts less costs/);
+  assert.doesNotMatch(salary, /class="freelance-form"/);
+});
+
+test('Personal Assets add action stays clear of the fixed privacy eye control', () => {
+  assert.match(html, /id="page-personal-assets"[\s\S]*?onclick="openPersonalAssetModal\(\)">＋ Add asset/);
+  assert.match(css, /#page-personal-assets > \.page-header \{ padding-right:64px/);
 });
