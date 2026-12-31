@@ -4,6 +4,14 @@ function renderPersonalAssets() {
   if (!Array.isArray(S.personalAssets)) S.personalAssets = [];
   const rows = document.getElementById('personalAssetsBody'), summary = document.getElementById('personalAssetsSummary');
   if (!rows || !summary) return;
+  // Delegate row actions so IDs are read from data attributes, not inline JS strings.
+  rows.onclick = event => {
+    const button = event.target.closest('button[data-pa-action]');
+    if (!button || !rows.contains(button)) return;
+    const id = button.dataset.paId;
+    if (button.dataset.paAction === 'edit') editPersonalAsset(id);
+    if (button.dataset.paAction === 'delete') deletePersonalAsset(id);
+  };
   const assets = S.personalAssets;
   const value = assets.reduce((sum, a) => sum + Math.max(0, Number(a.currentValue || 0)), 0);
   const finance = assets.reduce((sum, a) => sum + Math.max(0, Number(a.financeBalance || 0)), 0);
@@ -15,7 +23,7 @@ function renderPersonalAssets() {
     return '<tr><td><strong>' + escHtml(a.name || 'Personal asset') + '</strong>' + (a.notes ? '<div class="text-muted">' + escHtml(a.notes) + '</div>' : '') + '</td>' +
       '<td>' + escHtml(a.type || 'Other') + '</td><td>' + (a.purchaseDate ? fmtDate(a.purchaseDate) : '—') + '</td>' +
       '<td class="val">' + fmt(Number(a.currentValue || 0)) + '</td><td class="val">' + fmt(Number(a.financeBalance || 0)) + '</td><td class="val">' + fmt(net) + '</td>' +
-      '<td><button class="icon-btn edit" type="button" onclick="editPersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✎</button> <button class="icon-btn del" type="button" onclick="deletePersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✕</button></td></tr>';
+      '<td><button class="icon-btn edit" type="button" data-pa-action="edit" data-pa-id="' + escHtml(String(a.id ?? '')) + '" aria-label="Edit ' + escHtml(a.name || 'personal asset') + '">✎</button> <button class="icon-btn del" type="button" data-pa-action="delete" data-pa-id="' + escHtml(String(a.id ?? '')) + '" aria-label="Delete ' + escHtml(a.name || 'personal asset') + '">✕</button></td></tr>';
   }).join('');
 }
 function savePersonalAsset() {
@@ -35,10 +43,11 @@ function editPersonalAsset(id) {
   const a = (S.personalAssets || []).find(item => String(item.id) === String(id));
   if (!a) { toast('This personal asset could not be found.'); return; }
   editingPersonalAssetId = a.id;
-  document.getElementById('paName').value = a.name || ''; document.getElementById('paType').value = a.type || 'Other';
-  document.getElementById('paPurchaseDate').value = a.purchaseDate || ''; document.getElementById('paCurrentValue').value = Number(a.currentValue || 0);
-  document.getElementById('paFinanceBalance').value = Number(a.financeBalance || 0); document.getElementById('paNotes').value = a.notes || '';
-  document.getElementById('personalAssetFormTitle').textContent = 'Edit personal asset'; document.getElementById('paCancelEdit').hidden = false;
+  const fields = { paName: a.name || '', paType: a.type || 'Other', paPurchaseDate: a.purchaseDate || '', paCurrentValue: Number(a.currentValue || 0), paFinanceBalance: Number(a.financeBalance || 0), paNotes: a.notes || '' };
+  Object.entries(fields).forEach(([fieldId, value]) => { const field = document.getElementById(fieldId); if (field) field.value = value; });
+  const title = document.getElementById('personalAssetFormTitle'); if (title) title.textContent = 'Edit personal asset';
+  const cancel = document.getElementById('paCancelEdit'); if (cancel) cancel.hidden = false;
+  document.getElementById('paName')?.focus();
 }
 function cancelPersonalAssetEdit() {
   editingPersonalAssetId = null;
