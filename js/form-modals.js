@@ -118,17 +118,35 @@
       first.focus({ preventScroll: true });
     }
   }
+  function trapFocusInActiveFormModal(event) {
+    if (event.key !== 'Tab' || !active) return;
+    const focusable = Array.from(active.overlay.querySelectorAll('a[href],button:not([disabled]),input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(element => element.offsetParent !== null);
+    if (!focusable.length) {
+      event.preventDefault();
+      const dialog = active.overlay.querySelector('.form-modal-dialog');
+      if (dialog) {
+        dialog.setAttribute('tabindex', '-1');
+        dialog.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (!active.overlay.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
   document.addEventListener('keydown', event => {
     if (!active) { trapFocusInVisibleModal(event); return; }
     if (event.key === 'Escape') { event.preventDefault(); closeFormModal(true); return; }
-    if (event.key === 'Tab') {
-      const focusable = Array.from(active.overlay.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
-        .filter(element => element.offsetParent !== null);
-      if (!focusable.length) return;
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    }
+    trapFocusInActiveFormModal(event);
   });
   wrapToggle('toggleAccountsForm', 'accountsFormBox', 'Add account');
   window.setFormFieldError = function (inputId, message) {
