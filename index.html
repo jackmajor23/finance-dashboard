@@ -430,6 +430,16 @@
               <tbody id="holdingsBody"></tbody>
             </table>
           </div>
+          <section class="investment-history-section" aria-labelledby="investmentHistoryTitle">
+            <div class="section-label" id="investmentHistoryTitle">Investment history</div>
+            <p class="text-muted">A record of previous investment purchases and sales. Your current positions remain listed above.</p>
+            <div class="table-wrap">
+              <table class="inv-table">
+                <thead><tr><th>Date</th><th>Action</th><th>Investment</th><th>Amount</th><th>Gain / loss</th><th>Notes</th></tr></thead>
+                <tbody id="investmentHistoryBody"><tr><td colspan="6"><span class="text-muted">Loading investment history…</span></td></tr></tbody>
+              </table>
+            </div>
+          </section>
         </div>
 
         <!-- ══════════════════════════════════════════
@@ -920,7 +930,7 @@
                 <div class="ff"><label for="paType">Type</label><select id="paType"><option value="Vehicle">Vehicle</option><option value="Electronics">Electronics</option><option value="Furniture">Furniture</option><option value="Collectible">Collectible</option><option value="Other">Other</option></select></div>
                 <div class="ff"><label for="paPurchaseDate">Purchase date</label><input id="paPurchaseDate" type="date" /></div>
                 <div class="ff"><label for="paCurrentValue">Estimated current value (£)</label><input id="paCurrentValue" type="number" min="0" step="0.01" placeholder="0.00" /></div>
-                <div class="ff"><label for="paFinanceBalance">Outstanding finance (£)</label><input id="paFinanceBalance" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+                <div class="ff"><label for="paFinanceBalance">Outstanding finance (£) (optional)</label><input id="paFinanceBalance" type="number" min="0" step="0.01" placeholder="0.00" /></div>
                 <div class="ff full-col"><label for="paNotes">Notes (optional)</label><input id="paNotes" type="text" placeholder="Optional details" /></div>
               </div>
               <div class="modal-actions">
@@ -1637,11 +1647,11 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
   <script src="js/state.js?v=20261231-freelance-modal-1"></script>
-  <script src="js/overview.js?v=20261231-networth-personal-assets-breakdown-2"></script>
-  <script src="js/investments.js?v=20261231-modal-open-other-tab-3"></script>
+  <script src="js/overview.js?v=20261231-housing-commitments-cashflow-months-1"></script>
+  <script src="js/investments.js?v=20261231-investment-history-ledger-1"></script>
   <script src="js/accounts.js?v=20261231-account-card-escaping-3"></script>
   <script src="js/properties.js?v=20261231-rent-due-ordinal-1"></script>
-  <script src="js/personal-assets.js?v=20261231-personal-assets-modal-4"></script>
+  <script src="js/personal-assets.js?v=20261231-optional-finance-zero-1"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
   <script src="js/salary.js?v=20261231-freelance-modal-invoice-prefix-2"></script>
   <script src="js/bills.js?v=20261231-bill-split-monthly-calculation-2"></script>
