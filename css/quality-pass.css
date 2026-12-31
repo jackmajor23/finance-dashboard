@@ -1457,6 +1457,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 }
 
 /* Keep Premium Bonds title/actions compact without extra vertical padding. */
+#page-premium-bonds .page-header { margin-bottom:14px!important;padding-block:0!important; }
 #page-premium-bonds .page-header > .flex-row-between { margin:0!important;padding:0!important;align-items:center; }
 #page-premium-bonds .page-header > .flex-row-between h2 { margin:0!important; }
 
