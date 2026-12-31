@@ -16,7 +16,8 @@ const salary = read('../js/salary.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
-  assert.match(state, /'personalAssets'/);\n  assert.match(state, /id === 'addHoldingModal'/);
+  assert.match(state, /'personalAssets'/);
+  assert.match(state, /id === 'addHoldingModal'/);
   assert.match(state, /modal\.parentElement !== document\.body\) document\.body\.appendChild\(modal\)/);
   assert.match(html, /id="addHoldingModal"/);
   assert.match(html, /type="button" onclick="openAddHoldingModal\(\)"/);
