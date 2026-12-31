@@ -228,7 +228,7 @@ test('net worth includes personal asset value less finance and shows the asset b
   });
   assert.equal(totals.personalAssetEquity, 4000);
   assert.equal(totals.netWorth, 4000);
-  assert.match(overview, /Personal assets contribute their net equity/);
+  assert.match(overview, /Personal-asset equity is shown net of its associated finance balance/);
   assert.match(overview, /S\.personalAssets \|\| \[\]/);
 });
 
@@ -398,7 +398,7 @@ test('forecast excludes ended and one-off bills and deduplicates rent and mortga
       debts: [
         { name: 'Mortgage', type: 'Mortgage', monthly: 1200 },
         { name: 'Ended loan', type: 'Loan', monthly: 700, end: '2020-01-01' },
-        { name: 'Active loan', type: 'Loan', monthly: 50 }
+        { name: 'Active loan', type: 'Loan', monthly: 50, remaining: 5000 }
       ]
     },
     UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
