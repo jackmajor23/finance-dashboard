@@ -825,5 +825,5 @@ test('tax impact preview applies the UK personal allowance taper above £100,000
   };
   assert.equal(calculate(100000, config), 27432, 'no taper applies at the threshold');
   assert.equal(calculate(110000, config), 33432, '£5,000 allowance reduction adds £2,000 tax');
-  assert.equal(calculate(125140, config), 40002, 'the allowance is fully tapered at £125,140');
+  assert.equal(calculate(125140, config), 42516, 'the allowance is fully tapered at £125,140');
 });
