@@ -1013,7 +1013,7 @@ test('Property and account cards escape stored user text without changing the vi
   const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
   assert.match(properties, /\$\{escHtml\(prop\.nickname \|\| prop\.address \|\| 'Property'\)\}/);
   assert.match(properties, /\$\{escHtml\(p\.nickname \|\| ''\)\}/);
-  assert.match(accounts, /safe\(a\.name\)/);
+  assert.match(accounts, /\$\{escHtml\(a\.name\)\}/);
   assert.doesNotMatch(tokens, /--bg:|--surface:|--text:|--accent:/);
 });
 
