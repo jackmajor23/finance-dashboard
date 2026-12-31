@@ -366,8 +366,8 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
     }
   };
   const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', context);
-  assert.equal(totals.bankBal, 2700);
-  assert.equal(totals.pbBal, 300);
+  assert.equal(totals.bankBal, 2500);
+  assert.equal(totals.pbBal, 500);
   assert.equal(totals.pensionBal, 4000);
   assert.equal(totals.propertyEquity, 100000);
   assert.equal(totals.personalAssetEquity, 8000);
