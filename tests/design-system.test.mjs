@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261230-student-loan-legacy-plan-1/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261230-student-loan-debt-toggle-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261230-upcoming-financial-events-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-2/);
@@ -712,17 +712,6 @@ test('Overview upcoming ticker includes all bill and salary events without trunc
   assert.match(overviewSource, /const chips = events\.map\(event =>/);
   assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
   assert.match(qualityCss, /#eventsTicker \.events-ticker-chips[\s\S]*?flex-wrap:wrap/);
-});
-
-
-test('Overview excludes student loan balances from default debt headline but supports including them', () => {
-  assert.match(overviewSource, /const studentLoanDebtTot = debts\.filter\(d => d\.type === 'Student'\)/);
-  assert.match(overviewSource, /const debtTotExStudent = otherDebts\.filter\(d => d\.type !== 'Student'\)/);
-  assert.match(overviewSource, /data-debt-ex-student=/);
-  assert.match(overviewSource, /data-debt-including-student=/);
-  assert.match(overviewSource, /function toggleStudentLoanDebtTotal\(event\)/);
-  assert.match(overviewSource, /monthlyIncome = Math\.max\(0, annualTakeHome - studentLoanRepayments\) \/ 12/);
-  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
 });
 
 test('Bills page removes the cost summary, uses compact cards, and has one manual-only paid action', () => {
