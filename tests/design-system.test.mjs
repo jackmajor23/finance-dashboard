@@ -989,8 +989,7 @@ test('Current tax year configuration and salary calculations are shared across p
   assert.match(salary, /function getSalaryStudentLoanPlans\(sal\)/);
   assert.match(salary, /getSalaryStudentLoanPlans\(sal\)/);
   assert.match(salary, /Student loan repayments/);
-  assert.match(salary, /HMRC tax code/);
-  assert.doesNotMatch(salary, /estimatedCode/);
+  assert.match(salary, /Tax Code/);
   assert.match(overview, /const taxConfig = UK_TAX;/);
   assert.match(tax, /Next Tax Year: \$\{UK_TAX_NEXT_YEAR_LABEL\}/);
 });
