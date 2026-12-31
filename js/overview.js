@@ -228,24 +228,21 @@ function computeFinancialForecast(totals) {
     if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
   });
 
-  const taxConfig = typeof UK_TAX_NEXT !== 'undefined' ? UK_TAX_NEXT : {
-    personalAllowance: 12570, bands: [
-      { from: 12570, to: 50270, rate: 20 }, { from: 50270, to: 125140, rate: 40 }, { from: 125140, to: Infinity, rate: 45 }
-    ], ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
-  };
+  const taxConfig = UK_TAX;
   let annualTakeHome = 0, annualGrossIncome = 0;
   [...activeByPerson.values()].forEach(sal => {
     const gross = Math.max(0, Number(sal.gross || 0) + Number(sal.bonus || 0));
     annualGrossIncome += gross;
-    const allowance = Math.max(0, Number(taxConfig.personalAllowance || 12570) - Math.max(0, gross - 100000) / 2);
+    const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, gross - 100000) / 2);
     let incomeTax = 0;
     (taxConfig.bands || []).forEach(band => {
-      const from = Math.max(allowance, Number(band.from || 0));
+      const from = Number(band.from || 0);
       const to = Number.isFinite(Number(band.to)) ? Number(band.to) : gross;
       incomeTax += Math.max(0, Math.min(gross, to) - from) * Number(band.rate || 0) / 100;
     });
-    const pt = 12570;
-    const uel = 50270;
+    incomeTax += allowanceTaper * 0.40;
+    const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
+    const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
     const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
       + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
     const pension = gross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
