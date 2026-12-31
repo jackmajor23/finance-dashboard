@@ -701,12 +701,12 @@ function renderAddRentedPropertyForm() {
       <div class="rented-home-form-grid">
         ${showOwner ? `<label class="rented-form-field">Who is renting?<select class="form-input" id="rentedPropPerson">${ownerOptions}</select></label>` : `<input type="hidden" id="rentedPropPerson" value="${currentPropPersonIdx || 0}">`}
         <label class="rented-form-field">Property name / address<input class="form-input" id="rentedPropNickname" placeholder="e.g. Flat 4, 123 Oak Street"></label>
-        <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="rentedPropRent" type="number" min="0" step="0.01" placeholder="1,200" oninput="updateRentedPropSplitPreview('rentedProp')"></label>
+        <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="rentedPropRent" type="number" required aria-required="true" min="0" step="0.01" placeholder="1,200" oninput="updateRentedPropSplitPreview('rentedProp')"></label>
         <div class="rented-split-control rented-form-wide">
           <label class="rented-split-toggle"><input type="checkbox" id="rentedPropSplit" onchange="toggleRentedPropSplit('rentedProp')"><span><strong>Split rent between people</strong><small>Show an equal share per person</small></span></label>
           <div class="rented-split-count" id="rentedPropSplitCountWrap" hidden><label class="rented-form-field">Number of people<input class="form-input" id="rentedPropPeopleCount" type="number" min="2" max="20" step="1" value="2" oninput="updateRentedPropSplitPreview('rentedProp')"></label><span class="rented-split-hint" id="rentedPropSplitPreview">Enter rent to see each person's share.</span></div>
         </div>
-        <label class="rented-form-field">Rent due day<input class="form-input" id="rentedPropDueDay" type="number" min="1" max="31" value="1"></label>
+        <label class="rented-form-field">Rent due day<input class="form-input" id="rentedPropDueDay" type="number" required aria-required="true" min="1" max="31" value="1"></label>
         <label class="rented-form-field">Landlord name<input class="form-input" id="rentedPropLandlord" placeholder="Landlord name"></label>
         <label class="rented-form-field">Landlord contact<input class="form-input" id="rentedPropLandlordContact" placeholder="Phone or email"></label>
         <label class="rented-form-field">Tenancy start date<input class="form-input" id="rentedPropStart" type="date"></label>
@@ -760,8 +760,8 @@ function addRentedProperty() {
   const rentDueDay = Number(gV('rentedPropDueDay') || 1);
   const splitRent = gC('rentedPropSplit');
   const peopleCount = splitRent ? Number(gV('rentedPropPeopleCount') || 2) : 1;
-  if (!(monthlyRent > 0)) { toast('Please enter a valid monthly rent.'); return; }
-  if (!Number.isInteger(rentDueDay) || rentDueDay < 1 || rentDueDay > 31) { toast('Rent due day must be between 1 and 31.'); return; }
+  if (!(monthlyRent > 0)) { window.setFormFieldError?.('rentedPropRent', 'Enter a valid monthly rent.'); toast('Please enter a valid monthly rent.'); return; }
+  if (!Number.isInteger(rentDueDay) || rentDueDay < 1 || rentDueDay > 31) { window.setFormFieldError?.('rentedPropDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
 
   const rentedProp = {
@@ -809,13 +809,13 @@ function openEditRentedProperty(idx) {
     <div class="rented-home-edit-head"><div><span class="rented-home-kicker">EDIT TENANCY</span><strong>${esc(rental.nickname || rental.address || 'Rental property')}</strong></div></div>
     <div class="rented-home-form-grid">
       <label class="rented-form-field">Property name / address<input class="form-input" id="editRentNickname" value="${esc(rental.nickname || rental.address)}"></label>
-      <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="editRentAmount" type="number" min="0" step="0.01" value="${Number(rental.monthlyRent || 0)}" oninput="updateRentedPropSplitPreview('editRent')"></label>
+      <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="editRentAmount" type="number" required aria-required="true" min="0" step="0.01" value="${Number(rental.monthlyRent || 0)}" oninput="updateRentedPropSplitPreview('editRent')"></label>
       <div class="rented-split-control rented-form-wide">
         <label class="rented-split-toggle"><input type="checkbox" id="editRentSplit" ${rental.splitRent ? 'checked' : ''} onchange="toggleRentedPropSplit('editRent')"><span><strong>Split rent between people</strong><small>Show an equal share per person</small></span></label>
         <div class="rented-split-count" id="editRentSplitCountWrap" ${rental.splitRent ? '' : 'hidden'}><label class="rented-form-field">Number of people<input class="form-input" id="editRentPeopleCount" type="number" min="2" max="20" step="1" value="${Math.max(2,Number(rental.peopleCount || 2))}" oninput="updateRentedPropSplitPreview('editRent')"></label><span class="rented-split-hint" id="editRentSplitPreview">${fmt(Number(rental.monthlyRent || 0) / Math.max(2,Number(rental.peopleCount || 2)))} per person each month</span></div>
       </div>
       <label class="rented-form-field">Effective date of current rent<input class="form-input" id="editRentEffectiveDate" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
-      <label class="rented-form-field">Rent due day<input class="form-input" id="editRentDueDay" type="number" min="1" max="31" value="${Math.min(31,Math.max(1,Number(rental.rentDueDay || 1)))}"></label>
+      <label class="rented-form-field">Rent due day<input class="form-input" id="editRentDueDay" type="number" required aria-required="true" min="1" max="31" value="${Math.min(31,Math.max(1,Number(rental.rentDueDay || 1)))}"></label>
       <label class="rented-form-field">Landlord name<input class="form-input" id="editRentLandlord" value="${esc(rental.landlordName)}"></label>
       <label class="rented-form-field">Landlord contact<input class="form-input" id="editRentContact" value="${esc(rental.landlordContact)}"></label>
       <label class="rented-form-field">Tenancy start date<input class="form-input" id="editRentStart" type="date" value="${esc(rental.tenancyStart)}"></label>
@@ -835,8 +835,8 @@ function saveRentedPropertyEdit(idx) {
   const get = id => (document.getElementById(id)?.value || '').trim();
   const amount = parseMoney(get('editRentAmount'));
   const dueDay = Number(get('editRentDueDay'));
-  if (!(amount > 0)) { toast('Enter a valid monthly rent.'); return; }
-  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) { toast('Rent due day must be between 1 and 31.'); return; }
+  if (!(amount > 0)) { window.setFormFieldError?.('editRentAmount', 'Enter a valid monthly rent.'); toast('Enter a valid monthly rent.'); return; }
+  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) { window.setFormFieldError?.('editRentDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   const splitRent = !!document.getElementById('editRentSplit')?.checked;
   const peopleCount = splitRent ? Number(get('editRentPeopleCount') || 2) : 1;
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
