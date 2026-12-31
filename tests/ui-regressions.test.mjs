@@ -25,11 +25,13 @@ test('property header actions are ordered rent first, owned property second', ()
   assert.ok(header.indexOf('＋ Add rent') < header.indexOf('＋ Add property'));
 });
 
-test('rental cost cards use explicit rent, share and history layout selectors', () => {
-  assert.match(qualityCss, /\.rented-home-rent-summary/);
-  assert.match(qualityCss, /\.rented-home-split-pill/);
-  assert.match(qualityCss, /\.rented-home-facts/);
-  assert.match(qualityCss, /\.rented-home-history\{margin-top:0!important/);
+test('rental cost cards distinguish full rent from the renter share', () => {
+  const properties = read('../js/properties.js');
+  assert.match(qualityCss, /\.rented-home-cost-breakdown/);
+  assert.match(properties, /Full monthly rent/);
+  assert.match(properties, /Your monthly share/);
+  assert.match(properties, /monthlyShare\.toLocaleString/);
+  assert.match(qualityCss, /\.rented-home-facts\{[^}]*margin-top:0!important/);
   assert.doesNotMatch(qualityCss, /#page-properties \.rented-property-grid \.card > div:last-child\s*\{/);
 });
 
