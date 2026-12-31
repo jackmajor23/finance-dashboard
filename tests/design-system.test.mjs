@@ -33,8 +33,12 @@ test('investment module contains one authoritative implementation of each global
 test('Overview introduction and forecast cards use the refreshed visual hierarchy', () => {
   assert.match(htmlSource, /class="overview-intro">Your financial picture at a glance/);
   assert.match(qualityCss, /#page-overview \.overview-intro/);
-  assert.match(qualityCss, /#page-overview \.overview-forecast-panel \{ border-left:3px solid #2b8157/);
+  assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
   assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
+});
+test('Overview forecast panel and assumptions summary omit the removed styling rules', () => {
+  assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
+  assert.doesNotMatch(qualityCss, /\.forecast-assumptions-disclosure\s*>\s*summary\s*\{/);
 });
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
   assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
@@ -397,7 +401,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-visual-refresh-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-style-cleanup-2'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
