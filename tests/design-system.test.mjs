@@ -231,7 +231,7 @@ test('Bills record paid and reopened events and render a payment history table',
 test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
   assert.match(overviewSource, /const studentLoanRepayments =/);
   assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
-  assert.match(overviewSource, /activeDebts\.filter\(debt =>\\s*debt\.type !== 'Student'/);
+  assert.match(overviewSource, /activeDebts\.filter\(debt =>\s*debt\.type !== 'Student'/);
 });
 
 test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
@@ -346,14 +346,14 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
   assert.match(bonds, /\? 'Added' : 'Withdrawn'/);
 });
 
+test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
   assert.ok(overviewSource.includes('const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity'));
-  assert.match(overviewSource, /const totalAssets = totCur \\+ bankBal \\+ otherAccountBal \\+ pbBal \\+ isaBal \\+ pensionBal \\+ propertyEquity \\+ personalAssetEquity/);
 });
 
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
-  assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
-  assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
   assert.match(overviewSource, /const isaBal = accounts\.filter\(account => String\(account\.type \|\| ''\)\.includes\('isa'\)\)/);
+  assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
+  assert.match(overviewSource, /mortgageCoveredByProperty/);
   assert.match(overviewSource, /Debt counted in net worth.*totals\.netWorthDebtTot \?\? totals\.debtTot/s);
 });
 
@@ -613,7 +613,7 @@ test('initialisation uses the current Premium Bonds month input safely', () => {
 });
 
 
-
+test('UK student loan debt records use salary-linked repayments, current plan thresholds and a write-off date', () => {
   const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
   const constants = readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8');
   assert.match(constants, /plan1: \{ threshold: 26900, rate: 9, interestRate: 4\.1/);
@@ -774,7 +774,7 @@ test('Student loans appear in debt breakdown but are excluded from net-worth bre
   const forecastStart = overview.indexOf("else if (type === 'forecast')", debtStart);
   const netWorthBreakdown = overview.slice(netWorthStart, debtStart);
   const debtBreakdown = overview.slice(debtStart, forecastStart);
-  assert.match(netWorthBreakdown, /S\.debts\.filter\(d => !\/student\/i\.test/);
+  assert.ok(netWorthBreakdown.includes("(S.debts || []).filter(d => !/student/i.test"));
   assert.ok(debtBreakdown.includes('sorted.filter(d => includeStudentDebt || !/student/i.test'));
   assert.equal(debtBreakdown.includes('sorted.filter(d => !/student/i'), false);
   assert.match(debtBreakdown, /Debt counted in net worth/);
