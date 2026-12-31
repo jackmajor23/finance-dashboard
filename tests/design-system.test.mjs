@@ -823,3 +823,26 @@ test('Goal add and edit forms share a responsive two-column layout', () => {
   assert.match(css, /#_goalEditModal \.goal-edit-modal \.form-grid/);
   assert.match(css, /@media\(max-width:560px\)[\s\S]*?#_goalEditModal \.goal-edit-modal \.form-grid/);
 });
+
+
+test('Overview summary cards use requested gradients and student-debt toggle', () => {
+ const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+ const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+ assert.match(overview, /includeStudentDebtInOverview/);
+ assert.match(overview, /toggleOverviewStudentDebt/);
+ assert.match(overview, /studentDebtTot/);
+ assert.match(overview, /Total debt shown/);
+ assert.match(css, /#summarycards > \.stat-card\.sc-red[\s\S]*background-image:linear-gradient\(135deg,#153c2b 0%,#b44141 100%\)!important/);
+ assert.match(css, /#summarycards > \.stat-card\.sc-green[\s\S]*background-image:linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/);
+ assert.match(css, /#summarycards > \.stat-card\.sc-blue[\s\S]*background-image:linear-gradient\(135deg,#153c2b 0%,#274489 100%\)!important/);
+});
+test('Goal modal backdrop, template spacing and mobile page layouts are responsive', () => {
+ const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+ const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+ assert.match(css, /#goalAddFormBox:not\(\.hidden\)[\s\S]*backdrop-filter:blur\(6px\)/);
+ assert.match(css, /#goalTemplates \.btn[\s\S]*gap:7px/);
+ assert.match(css, /#page-transactions > \.table-toolbar \.search-wrapper/);
+ assert.match(css, /#page-salary \.salary-income-tabs/);
+ assert.match(css, /#page-properties \.property-header-actions/);
+ assert.match(goals, /goal-template-icon/);
+});
