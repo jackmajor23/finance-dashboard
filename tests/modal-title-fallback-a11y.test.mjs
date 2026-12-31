@@ -51,5 +51,5 @@ test('the goal add dialog contains a visible title element for its accessible na
 });
 
 test('the updated modal script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/form-modals\.js\?v=20261231-modal-title-naming-1/);
+  assert.match(html, /js\/form-modals\.js\?v=20261231-form-modal-focus-trap-1/);
 });
