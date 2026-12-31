@@ -836,17 +836,17 @@
             <div class="modal-section-title">⚡ Sell / close position</div>
             <div class="form-grid">
               <div class="ff money-field">
-                <label>Sell price / unit (£)</label>
+                <label for="editSellPrice">Sell price / unit (£)</label>
                 <input type="text" id="editSellPrice" placeholder="0.00" />
                 <span class="currency">£</span>
               </div>
               <div class="ff money-field">
-                <label>Total proceeds (£)</label>
+                <label for="editSellTotal">Total proceeds (£)</label>
                 <input type="text" id="editSellTotal" placeholder="0.00" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
               <div class="ff">
-                <label>Sell date</label>
+                <label for="editSellDate">Sell date</label>
                 <input type="date" id="editSellDate" />
               </div>
             </div>
@@ -871,11 +871,11 @@
             <button class="icon-btn" onclick="closeModal('addHoldingModal')">✕</button>
           </div>
           <div class="form-grid wide">
-            <div class="ff"><label>Name</label><input type="text" id="qhName" placeholder="Apple Inc." /></div>
-            <div class="ff" id="qhTickerField"><label>Ticker / symbol</label><input type="text" id="qhTicker" placeholder="AAPL / BTC"
+            <div class="ff"><label for="qhName">Name</label><input type="text" id="qhName" placeholder="Apple Inc." /></div>
+            <div class="ff" id="qhTickerField"><label for="qhTicker">Ticker / symbol</label><input type="text" id="qhTicker" placeholder="AAPL / BTC"
                 style="text-transform:uppercase;" /></div>
             <div class="ff">
-              <label>Type</label>
+              <label for="qhType">Type</label>
               <select id="qhType" onchange="updateQuickHoldingFields()">
                 <option value="stocks">Stocks</option>
                 <option value="isa">ISA / ETF</option>
@@ -887,22 +887,22 @@
                 <option value="other">Other</option>
               </select>
             </div>
-            <div class="ff hidden" id="qhUnitsField"><label>Units / shares</label><input type="number" id="qhUnits" step="any" placeholder="Number of units"/></div>
-            <div class="ff hidden" id="qhWrapperField"><label>Wrapper</label><select id="qhWrapper"><option value="">Select wrapper</option><option>ISA</option><option>SIPP</option><option>GIA</option><option>LISA</option></select></div>
-            <div class="ff hidden" id="qhCategoryField"><label>Asset category</label><select id="qhCategory"><option value="">Choose category</option><option>Property</option><option>Vehicle</option><option>Art</option><option>Collectible</option><option>Business</option><option>Other</option></select></div>
-            <div class="ff hidden" id="qhInterestField"><label>Interest rate (%)</label><input type="number" id="qhInterest" min="0" step="0.01" placeholder="e.g. 4.5"/></div>
+            <div class="ff hidden" id="qhUnitsField"><label for="qhUnits">Units / shares</label><input type="number" id="qhUnits" step="any" placeholder="Number of units"/></div>
+            <div class="ff hidden" id="qhWrapperField"><label for="qhWrapper">Wrapper</label><select id="qhWrapper"><option value="">Select wrapper</option><option>ISA</option><option>SIPP</option><option>GIA</option><option>LISA</option></select></div>
+            <div class="ff hidden" id="qhCategoryField"><label for="qhCategory">Asset category</label><select id="qhCategory"><option value="">Choose category</option><option>Property</option><option>Vehicle</option><option>Art</option><option>Collectible</option><option>Business</option><option>Other</option></select></div>
+            <div class="ff hidden" id="qhInterestField"><label for="qhInterest">Interest rate (%)</label><input type="number" id="qhInterest" min="0" step="0.01" placeholder="e.g. 4.5"/></div>
             <div class="ff money-field">
-              <label>Invested (£)</label>
+              <label for="qhInvested">Invested (£)</label>
               <input type="text" id="qhInvested" placeholder="0" oninput="formatMoney(this)" />
               <span class="currency">£</span>
             </div>
             <div class="ff money-field">
-              <label>Current value (£)</label>
+              <label for="qhCurrent">Current value (£)</label>
               <input type="text" id="qhCurrent" placeholder="0" oninput="formatMoney(this)" />
               <span class="currency">£</span>
             </div>
             <div class="ff">
-              <label>Buy date</label>
+              <label for="qhBuyDate">Buy date</label>
               <input type="date" id="qhBuyDate" />
             </div>
             <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Select one or more accounts or leave blank if this holding is not linked to an account.</p></details>
