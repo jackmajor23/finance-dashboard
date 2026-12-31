@@ -337,8 +337,8 @@ function renderHeatmap() {
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const ret = h.invested ? ((cur / h.invested - 1) * 100) : 0;
     const cls = heatClass(ret);
-    return `<div class="heatmap-cell ${cls}" title="${h.name}: ${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%">
-      <div class="hm-name">${h.ticker || h.name.split(' ')[0]}</div>
+    return `<div class="heatmap-cell ${cls}" title="${escHtml(h.name)}: ${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%">
+      <div class="hm-name">${escHtml(h.ticker || h.name.split(' ')[0])}</div>
       <div class="hm-pct">${ret >= 0 ? '+' : ''}${ret.toFixed(1)}%</div>
       <div class="hm-val">${displayCcySymbol()}${fmt2(toDisplayCcy(cur))}</div>
     </div>`;
@@ -466,7 +466,7 @@ function renderDividends() {
     const stockHoldings = (S.holdings || []).filter(h => ['stocks', 'etf', 'isa'].includes(h.type));
     const previous = sel.value;
     sel.innerHTML = '<option value="">Select stock / ETF…</option>' +
-      stockHoldings.map(h => `<option value="${h.id}">${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}</option>`).join('');
+      stockHoldings.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.name)}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`).join('');
     if (stockHoldings.some(h => String(h.id) === previous)) sel.value = previous;
   }
 
@@ -724,7 +724,7 @@ function renderStocksHoldings() {
     const liveTag = live ? `<span class="live-tag">quote</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td>${h.wrapper ? `<span class="pill p-isa">${h.wrapper}</span>` : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
@@ -767,7 +767,7 @@ function renderCryptoHoldings() {
     const quoteSymbol = live?.currency === 'USD' ? '$' : live?.currency === 'EUR' ? '€' : '£';
     const liveUnit = live ? '<span class="live-tag">' + quoteSymbol + Number(live.price).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '';
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toLocaleString() : '—'}</td>
       <td class="val">${liveUnit || '—'}</td>
@@ -800,13 +800,13 @@ function renderOtherHoldings() {
     const ret = pct(h.current, h.invested);
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="alt-asset-chip">${category}</span></td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${fmt(h.invested)}</td>
       <td class="val">${fmt(h.current)}</td>
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${fmt(Math.abs(pl))} <span style="font-size:11px;">${fmtP(ret)}</span></td>
-      <td class="notes-cell">${h.notes || '—'}</td>
+      <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
       <td style="white-space:nowrap;">
         <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
         <button class="icon-btn del" onclick="deleteHolding(${h.id})">✕</button>
@@ -837,7 +837,7 @@ function renderClosed() {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
@@ -1028,7 +1028,7 @@ function openAddHoldingModal(initialType = 'other') {
   if (typeSelect) typeSelect.value = initialType;
   updateQuickHoldingFields();
   const options = document.getElementById('qhAccountOptions');
-  if (options) options.innerHTML = S.accounts.length ? S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
+  if (options) options.innerHTML = S.accounts.length ? S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
   openModal('addHoldingModal');
 }
 
@@ -1220,8 +1220,8 @@ function openEditHolding(id) {
   const h = S.holdings.find(x => x.id === id);
   if (!h) return;
   document.getElementById('editFormGrid').innerHTML = `
-    <div class="ff"><label>Name</label><input type="text" id="em-name" value="${h.name}"/></div>
-    <div class="ff em-ticker-field"><label>Ticker / symbol</label><input type="text" id="em-ticker" value="${h.ticker || ''}"/></div>
+    <div class="ff"><label>Name</label><input type="text" id="em-name" value="${escHtml(h.name)}"/></div>
+    <div class="ff em-ticker-field"><label>Ticker / symbol</label><input type="text" id="em-ticker" value="${escHtml(h.ticker || '')}"/></div>
     <div class="ff"><label>Type</label>
       <select id="em-type" onchange="updateEditHoldingFields()">${['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
     </div>
@@ -1235,9 +1235,9 @@ function openEditHolding(id) {
     </div>
     <div class="ff em-category-field"><label>Asset category</label><select id="em-category"><option value="">Choose category</option>${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option value="${v}"${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="ff em-interest-field"><label>Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}"/></div>
-    <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${h.notes || ''}</textarea></div>
-    <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></details>
-    <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${h.thesis || ''}</textarea></div>
+    <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${escHtml(h.notes || '')}</textarea></div>
+    <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
+    <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('editModal').classList.remove('hidden');
@@ -1485,13 +1485,13 @@ function renderOtherHoldings() {
     const ret = pct(h.current, h.invested);
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="alt-asset-chip">${category}</span></td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${fmt(h.invested)}</td>
       <td class="val">${fmt(h.current)}</td>
       <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${fmt(Math.abs(pl))} <span style="font-size:11px;">${fmtP(ret)}</span></td>
-      <td class="notes-cell">${h.notes || '—'}</td>
+      <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
       <td style="white-space:nowrap;">
         <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
         <button class="icon-btn del" onclick="deleteHolding(${h.id})">✕</button>
@@ -1522,7 +1522,7 @@ function renderClosed() {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
-      <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td><span class="pill p-${h.type}">${h.type}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
