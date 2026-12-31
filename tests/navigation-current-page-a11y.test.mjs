@@ -22,8 +22,8 @@ function makeNavItem(active = false) {
 }
 
 test('navigation updates aria-current together with the active page', () => {
-  const oldPage = { classList: makeNavItem(true).classList };
-  const newPage = { classList: makeNavItem(false).classList };
+  const oldPage = makeNavItem(true);
+  const newPage = makeNavItem(false);
   const overview = makeNavItem(true);
   const investments = makeNavItem(false);
   let rendered = 0;
@@ -50,7 +50,7 @@ test('navigation updates aria-current together with the active page', () => {
   assert.equal(overview.getAttribute('aria-current'), null);
   assert.equal(investments.hasClass('active'), true);
   assert.equal(investments.getAttribute('aria-current'), 'page');
-  assert.equal(newPage.classList.hasClass('active'), true);
+  assert.equal(newPage.hasClass('active'), true);
   assert.equal(rendered, 1);
 });
 
