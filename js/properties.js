@@ -648,7 +648,11 @@ function renderRentedPropertiesSection(el) {
   }
 
   let totalRent = 0;
-  rentedProps.forEach(r => { totalRent += Number(r.monthlyRent) || 0; });
+  rentedProps.forEach(r => {
+    const rent = Number(r.monthlyRent) || 0;
+    const people = Number(r.peopleCount);
+    totalRent += r.splitRent && people > 1 ? rent / people : rent;
+  });
 
   el.innerHTML = `
     <div style="display:flex;justify-content:flex-end;align-items:center;margin-bottom:16px;">
@@ -657,7 +661,7 @@ function renderRentedPropertiesSection(el) {
       </button>
     </div>
     <div class="sal-breakdown-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px;">
-      <div class="sal-card"><div class="sal-label">Monthly rent</div><div class="sal-val neg val">${fmt(totalRent)}/mo</div><div class="sal-sub">${fmt(totalRent * 12)}/yr</div></div>
+      <div class="sal-card"><div class="sal-label">Your monthly rent</div><div class="sal-val neg val">${fmt(totalRent)}/mo</div><div class="sal-sub">${fmt(totalRent * 12)}/yr</div></div>
       <div class="sal-card"><div class="sal-label">Properties</div><div class="sal-val val">${rentedProps.length}</div><div class="sal-sub">rental homes</div></div>
       <div class="sal-card"><div class="sal-label">Total deposits</div><div class="sal-val val">${fmt(rentedProps.reduce((s, r) => s + (r.deposit || 0), 0))}</div><div class="sal-sub">held by landlords</div></div>
     </div>
