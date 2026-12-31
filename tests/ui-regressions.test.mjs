@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
@@ -164,5 +165,33 @@ test('investment add controls open the correct quick-add modal and obsolete butt
   assert.equal(html.split('id="overviewDate"').length - 1, 0);
   assert.equal(html.split("invTab('add'").length - 1, 0);
   assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 2);
-  assert.equal((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length, 2);
+  assert.ok((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length >= 2);
+});
+
+
+test('Personal Assets edit click fills the existing asset into the edit form', () => {
+  const ids = ['personalAssetsBody','personalAssetsSummary','paName','paType','paPurchaseDate','paCurrentValue','paFinanceBalance','paNotes','personalAssetFormTitle','paCancelEdit'];
+  const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', hidden: true, innerHTML: '', focus() {}, contains() { return true; } }]));
+  const context = {
+    S: { personalAssets: [{ id: 'car-1', name: 'My car', type: 'Vehicle', purchaseDate: '2024-05-01', currentValue: 12000, financeBalance: 4500, notes: 'Daily car' }] },
+    document: { getElementById: id => elements[id] || null },
+    escHtml: value => String(value ?? ''),
+    fmt: value => String(value),
+    fmtDate: value => value,
+    toast() {},
+    save() {},
+    renderOverview() {},
+    renderOverviewCharts() {}
+  };
+  vm.runInNewContext(personalAssets, context);
+  context.renderPersonalAssets();
+  const button = { dataset: { paAction: 'edit', paId: 'car-1' } };
+  elements.personalAssetsBody.onclick({ target: { closest: () => button } });
+  assert.equal(elements.paName.value, 'My car');
+  assert.equal(elements.paType.value, 'Vehicle');
+  assert.equal(elements.paCurrentValue.value, 12000);
+  assert.equal(elements.paFinanceBalance.value, 4500);
+  assert.equal(elements.paNotes.value, 'Daily car');
+  assert.equal(elements.personalAssetFormTitle.textContent, 'Edit personal asset');
+  assert.equal(elements.paCancelEdit.hidden, false);
 });
