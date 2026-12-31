@@ -872,6 +872,13 @@ function _renderBillsGrid(bills) {
     const personName = (b.person !== undefined && b.person !== null && b.person !== '' && S.settings.personNames)
       ? S.settings.personNames[parseInt(b.person)] || ''
       : '';
+    const splitCount = Number(b.splitCount || 1);
+    const splitNames = Array.isArray(b.splitParticipants) ? b.splitParticipants : [];
+    const splitAmounts = Array.isArray(b.splitAmounts) ? b.splitAmounts : [];
+    const assignedSplitIndex = personName ? splitNames.findIndex(name => String(name).trim().toLowerCase() === personName.trim().toLowerCase()) : -1;
+    const primaryAmount = splitCount > 1
+      ? (assignedSplitIndex >= 0 && Number.isFinite(Number(splitAmounts[assignedSplitIndex])) ? Number(splitAmounts[assignedSplitIndex]) : Number(b.amount || 0) / splitCount)
+      : Number(b.amount || 0);
 
     let dueLabel = '';
     if (isEnded) dueLabel = `<span class="due-callout">Ended ${fmtDate(b.endDate)}</span>`;
@@ -914,9 +921,9 @@ function _renderBillsGrid(bills) {
         </div>
       </div>
 
-      <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:6px;">
-        <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(b.amount)}</span>
-        ${(b.splitCount || 1) > 1 ? `<details class="bill-split-details"><summary>Split between ${b.splitCount} people</summary><div>${(b.splitAmounts || []).length ? b.splitParticipants.map((name, i) => name + ': ' + fmtBillAmount(b.splitAmounts[i])).join(' · ') : fmtBillAmount(b.amount/(b.splitCount||1)) + ' each'}</div></details>` : ''}
+      <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+        <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(primaryAmount)}</span>
+        ${splitCount > 1 ? `<span style="font-size:10px;color:var(--muted2);">your share</span><span style="font-size:10px;color:var(--muted2);">Full bill: ${fmtBillAmount(b.amount)}</span><details class="bill-split-details"><summary>Split between ${splitCount} people</summary><div>${splitAmounts.length ? splitNames.map((name, i) => name + ': ' + fmtBillAmount(splitAmounts[i])).join(' · ') : fmtBillAmount(b.amount/splitCount) + ' each'}</div></details>` : ''}
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
         ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>
