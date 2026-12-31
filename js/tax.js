@@ -247,7 +247,7 @@ function renderTax() {
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added.</div>'; return; }
   el.innerHTML = relevant.map(a => {
     const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);
-    return `<div style="display:flex;align-items:center;gap:14px;">
+    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
       <div style="width:130px;font-size:12px;color:var(--muted2);">${info.name}</div>
       <div style="flex:1;" class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
       <div style="font-size:12px;font-variation-settings:'wght' 600;width:70px;text-align:right;color:${info.color};" class="val">${fmt(used)}</div>
