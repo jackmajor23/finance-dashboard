@@ -98,7 +98,7 @@ function renderOverview() {
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
       <div><span class="eyebrow">CASH-FLOW OUTLOOK</span><h3>How much cash could be available?</h3><p>Starting cash plus estimated monthly surplus over the next 12 months.</p></div>
-      <div class="forecast-total"><span>Estimated cash at year-end</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
+      <div class="forecast-total"><span>Estimated cash in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
     </div>
     <div class="forecast-metrics">
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
