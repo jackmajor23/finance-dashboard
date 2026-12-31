@@ -761,11 +761,18 @@ test('Pension and account balances have quick-edit controls and record update ti
   assert.match(accounts, /account-balance-quick-edit/);
 });
 
-test('Student loans are omitted from the net-worth debt breakdown total', () => {
+test('Student loans appear in debt breakdown but are excluded from net-worth breakdown', () => {
   const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-  assert.match(overview, /sorted\.filter\(d => !\/student\/i\.test/);
-  assert.match(overview, /Debt counted in net worth/);
-  assert.match(overview, /totals\.netWorthDebtTot \?\? totals\.debtTot/);
+  const netWorthStart = overview.indexOf("if (type === 'networth')");
+  const debtStart = overview.indexOf("else if (type === 'debts')", netWorthStart);
+  const forecastStart = overview.indexOf("else if (type === 'forecast')", debtStart);
+  const netWorthBreakdown = overview.slice(netWorthStart, debtStart);
+  const debtBreakdown = overview.slice(debtStart, forecastStart);
+  assert.match(netWorthBreakdown, /S\.debts\.filter\(d => !\/student\/i\.test/);
+  assert.match(debtBreakdown, /sorted\.forEach\(d =>/);
+  assert.doesNotMatch(debtBreakdown, /sorted\.filter\(d => !\/student\/i/);
+  assert.match(debtBreakdown, /Debt counted in net worth/);
+  assert.match(debtBreakdown, /totals\.netWorthDebtTot \?\? totals\.debtTot/);
 });
 
 test('Goal progress includes allocated account funding and schedule status uses the combined total', () => {
@@ -782,4 +789,29 @@ test('Credit score checked dates include the calendar year', () => {
   const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
   assert.match(debts, /const checkedDate = cs\.date[\s\S]*?year: 'numeric'/);
   assert.match(debts, /checked \$\{checkedDate\}/);
+});
+
+
+test('Quick balance editing is visible and inline on account and pension cards', () => {
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  const pensions = readFileSync(new URL('../js/pension.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(accounts, /✎ Edit balance/);
+  assert.match(accounts, /accountBalanceEdit-/);
+  assert.match(accounts, /function saveQuickAccountBalance/);
+  assert.match(pensions, /✎ Edit balance/);
+  assert.match(pensions, /pensionBalanceEdit-/);
+  assert.match(pensions, /function saveQuickPensionBalance/);
+  assert.match(pensions, /lastUpdated: a\.lastUpdated \|\| null/);
+  assert.match(css, /#page-accounts \.account-balance-edit-trigger/);
+  assert.match(css, /#page-pension \.pension-balance-edit-trigger/);
+});
+
+test('Goal add and edit forms share a responsive two-column layout', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  assert.match(goals, /class="modal goal-edit-modal"/);
+  assert.match(css, /#goalAddFormBox \.goal-form-modal \.form-grid/);
+  assert.match(css, /#_goalEditModal \.goal-edit-modal \.form-grid/);
+  assert.match(css, /@media\(max-width:560px\)[\s\S]*?#_goalEditModal \.goal-edit-modal \.form-grid/);
 });
