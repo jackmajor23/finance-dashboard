@@ -207,8 +207,7 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
       const people = Number(r.peopleCount);
       const isSplit = Boolean(r.splitRent && people > 1);
       const monthlyShare = isSplit ? monthlyRent / people : monthlyRent;
-      return `<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">`;
-
+      return `<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">
       <div class="rented-home-top">
         <div class="rented-home-identity">
           <strong class="rented-home-name">${escHtml(r.nickname || 'Rented home')}</strong>
