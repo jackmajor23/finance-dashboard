@@ -132,7 +132,7 @@ async function refreshMarketPrices(options = {}) {
     // Keep concurrency modest to avoid triggering upstream rate limits.
     for (let i = 0; i < symbols.length; i += 4) {
       const batch = symbols.slice(i, i + 4);
-      const results = await Promise.all(batch.map(async sym => {
+      const results = await Promise.allSettled(batch.map(async sym => {
         const target = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
           encodeURIComponent(sym) + '?range=1d&interval=1d';
         const response = await fetch('https://proxy.cors.dev/' + target, {
@@ -153,14 +153,23 @@ async function refreshMarketPrices(options = {}) {
           updatedAt: meta.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString()
         };
       }));
-      results.forEach(quote => { S.marketQuotes[quote.sym] = quote; refreshed++; });
+      results.forEach(result => {
+        if (result.status === 'fulfilled') { S.marketQuotes[result.value.sym] = result.value; refreshed++; }
+        else failures.push(String(result.reason?.message || result.reason));
+      });
     }
-    S.marketQuotesUpdatedAt = new Date().toISOString();
-    if (options.automatic) S.marketPriceAnnualYear = new Date().getFullYear();
-    save();
-    fetchAllLivePrices();
-    const stamp = new Date(S.marketQuotesUpdatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-    setStatusBar('Updated ' + refreshed + ' prices · ' + stamp + ' · Yahoo Finance');
+    if (refreshed > 0) {
+      S.marketQuotesUpdatedAt = new Date().toISOString();
+      if (options.automatic) S.marketPriceAnnualYear = new Date().getFullYear();
+      save();
+      fetchAllLivePrices();
+    }
+    const stamp = refreshed && S.marketQuotesUpdatedAt
+      ? new Date(S.marketQuotesUpdatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
+    setStatusBar(refreshed
+      ? 'Updated ' + refreshed + ' prices' + (failures.length ? ' · ' + failures.length + ' unavailable' : '') + ' · ' + stamp
+      : 'No prices updated · showing last saved values');
     if (!options.automatic) toast('Updated ' + refreshed + ' market prices');
     return refreshed > 0;
   } catch (error) {
