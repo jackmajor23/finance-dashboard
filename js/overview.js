@@ -195,8 +195,11 @@ function computeOverviewFinancials() {
   const otherDebts = debts.filter(d => !mortgageDebts.includes(d));
   const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
+  // Keep student loans in the overall debt figure, but exclude them from net worth:
+  // repayments are income-contingent and do not behave like conventional debt.
   const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
+  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - netWorthDebtTot };
 }
 
 function computeFinancialForecast(totals) {
