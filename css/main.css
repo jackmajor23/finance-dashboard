@@ -932,16 +932,6 @@ body.hidden-vals [data-sensitive="true"] {
   box-shadow: 0 4px 16px rgba(0, 0, 0, .07);
   transform: translateY(-1px);
 }
-
-.stat-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  width: 100%;
-}
-
 .investment-stat-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1068,35 +1058,6 @@ body.hidden-vals [data-sensitive="true"] {
     grid-template-columns: 1fr;
   }
 }
-
-.sc-green::after {
-  background: var(--green);
-}
-
-.sc-red::after {
-  background: var(--red);
-}
-
-.sc-accent::after {
-  background: var(--accent);
-}
-
-.sc-amber::after {
-  background: var(--amber);
-}
-
-.sc-blue::after {
-  background: var(--blue);
-}
-
-.sc-teal::after {
-  background: var(--teal);
-}
-
-.sc-purple::after {
-  background: var(--purple);
-}
-
 .stat-label {
   font-size: 10px;
   letter-spacing: .08em;
@@ -3519,36 +3480,6 @@ Transactions · CSS Copy
   position: relative;
   overflow: hidden;
 }
-
-.snap-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-}
-
-.snap-green::before {
-  background: var(--green);
-}
-
-.snap-red::before {
-  background: var(--red);
-}
-
-.snap-blue::before {
-  background: var(--blue);
-}
-
-.snap-accent::before {
-  background: var(--accent);
-}
-
-.snap-amber::before {
-  background: var(--amber);
-}
-
 .snap-label {
   font-size: 10px;
   letter-spacing: .07em;
