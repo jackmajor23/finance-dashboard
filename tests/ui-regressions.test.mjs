@@ -84,7 +84,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
-  assert.match(html, /js\/salary\.js\?v=20261231-dynamic-salary-edit-labels-1/);
+  assert.match(html, /js\/salary\.js\?v=20261231-salary-stored-content-escaping-1/);
 });
 
 
@@ -1116,4 +1116,20 @@ test('credit score cards and debt forms escape stored provider, person and debt 
   assert.match(debts, /value="\$\{_escapeDebtHtml\(d\.name/);
   assert.match(debts, /<textarea id="ed-notes">\$\{_escapeDebtHtml\(d\.notes/);
   assert.match(debts, /\$\{_escapeDebtHtml\(assignedTo\)\}/);
+});
+
+
+test('salary cards and edit fields escape stored employer, bonus, notes and person labels', () => {
+  const start = salary.indexOf('function escSalaryText(');
+  const end = salary.indexOf(String.fromCharCode(10) + '}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const escapeText = vm.runInNewContext(salary.slice(start, end) + String.fromCharCode(10) + 'escSalaryText');
+  const hostile = '<img src=x onerror=alert(1)>';
+  assert.equal(escapeText(hostile), '&lt;img src=x onerror=alert(1)&gt;');
+  assert.match(salary, /escSalaryText\(b\.label \|\| 'Bonus'\)/);
+  assert.match(salary, /escSalaryText\(sal\.employer \|\| '—'\)/);
+  assert.match(salary, /escSalaryText\(s\.employer \|\| '—'\)/);
+  assert.match(salary, /escSalaryText\(sal\.notes\)/);
+  assert.match(salary, /escSalaryText\(S\.settings\.personNames/);
+  assert.match(salary, /<textarea id="es-notes">\$\{escSalaryText\(sal\.notes/);
 });
