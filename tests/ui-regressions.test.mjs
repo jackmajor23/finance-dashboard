@@ -949,3 +949,60 @@ test('transaction CSV export neutralizes formula cells while preserving numeric 
   assert.ok(downloaded.includes("'@external"));
   assert.ok(downloaded.includes(',-12.5,0,'));
 });
+
+
+test('transaction IDs stay unique when multiple entries share the same millisecond', () => {
+  const extract = source => {
+    const start = source.indexOf('function _addTx(');
+    const end = source.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start);
+    return source.slice(start, end);
+  };
+  for (const source of [investments, transactions]) {
+    const S = { transactions: [{ id: 42 }, { id: '43' }] };
+    const add = vm.runInNewContext(extract(source) + String.fromCharCode(10) + '_addTx', {
+      S,
+      Date: { now: () => 42 }
+    });
+    add({ txtype: 'expense', date: '2026-12-31', desc: 'first', amount: 1 });
+    add({ txtype: 'expense', date: '2026-12-31', desc: 'second', amount: 1 });
+    assert.notEqual(S.transactions[0].id, S.transactions[1].id);
+    assert.notEqual(String(S.transactions[0].id), '42');
+    assert.notEqual(String(S.transactions[0].id), '43');
+  }
+});
+
+test('manual transaction source indexes distinguish records with duplicate IDs', () => {
+  const start = transactions.indexOf('function _getManualTransactions(');
+  const end = transactions.indexOf(String.fromCharCode(10) + '}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const S = { transactions: [
+    { id: 'legacy', aggregate: true },
+    { id: 'duplicate', desc: 'first' },
+    { id: 'duplicate', desc: 'second' }
+  ] };
+  const getManual = vm.runInNewContext(
+    transactions.slice(start, end) + String.fromCharCode(10) + '_getManualTransactions',
+    { S, _isLegacyAggregateTx: tx => !!tx.aggregate }
+  );
+  const result = getManual();
+  assert.deepEqual(Array.from(result, tx => tx._sourceIndex), [1, 2]);
+});
+
+test('invalid transaction delete indexes cannot remove the last saved record', () => {
+  const start = transactions.indexOf('function deleteTransaction(');
+  const end = transactions.indexOf(String.fromCharCode(10) + '}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const S = { transactions: [{ id: 1 }, { id: 2 }] };
+  const window = {};
+  const remove = vm.runInNewContext(
+    transactions.slice(start, end) + String.fromCharCode(10) + 'deleteTransaction',
+    { S, window, updateUndoButton() {}, save() {}, renderTransactions() {}, toast() {} }
+  );
+  remove(-1);
+  remove(2);
+  assert.equal(S.transactions.length, 2);
+  remove(1);
+  assert.deepEqual(S.transactions, [{ id: 1 }]);
+  assert.equal(window._lastDeletedTx.item.id, 2);
+});

@@ -21,9 +21,11 @@ let txSourceFilter = 'all'; // 'all' | 'manual' | 'automatic'
 
 // ── Core helpers ─────────────────────────────────────
 function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
-  if (!S.transactions) S.transactions = [];
+  if (!Array.isArray(S.transactions)) S.transactions = [];
+  let id = Date.now();
+  while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
   S.transactions.unshift({
-    id: Date.now(),
+    id,
     txtype,
     date,
     desc,
@@ -102,14 +104,20 @@ function _isLegacyAggregateTx(tx) {
  * - Debt payments (monthly)
  * - Property transactions (rent, mortgage)
  */
+function _getManualTransactions() {
+  const manual = [];
+  (Array.isArray(S.transactions) ? S.transactions : []).forEach((tx, index) => {
+    if (_isLegacyAggregateTx(tx)) return;
+    manual.push({ ...tx, source: 'manual', _sourceIndex: index });
+  });
+  return manual;
+}
+
 function generateAllTransactions() {
   const allTxs = [];
 
   // 1. Manual transactions
-  S.transactions.forEach(tx => {
-    if (_isLegacyAggregateTx(tx)) return;
-    allTxs.push({ ...tx, source: 'manual' });
-  });
+  allTxs.push(..._getManualTransactions());
 
   // 2. Bill payments
   if (S.bills && S.bills.length > 0) {
@@ -658,7 +666,7 @@ function renderTransactions() {
   }
 
   tb.innerHTML = T.map(t => {
-    const originalIndex = S.transactions.findIndex(tx => tx.id === t.id);
+    const originalIndex = Number.isInteger(t._sourceIndex) ? t._sourceIndex : S.transactions.findIndex(tx => tx.id === t.id);
     return _renderTransactionRow(t, originalIndex);
   }).join('');
 
@@ -789,7 +797,9 @@ function _downloadText(content, filename, mime) {
 
 // ── Delete / Undo (unchanged logic, preserved) ────────
 function deleteTransaction(i) {
+  if (!Array.isArray(S.transactions) || !Number.isInteger(i) || i < 0 || i >= S.transactions.length) return;
   const deleted = S.transactions.splice(i, 1)[0];
+  if (!deleted) return;
   window._lastDeletedTx = { item: deleted, index: i };
   updateUndoButton('txUndoBtn', window._lastDeletedTx);
   save(); renderTransactions(); toast('Removed');
