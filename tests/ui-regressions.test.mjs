@@ -558,3 +558,82 @@ test('forecast taxes and student-loan repayments use pension-adjusted taxable sa
   assert.equal(result.studentLoanRepayments, expectedStudentLoan);
   assert.ok(Math.abs(result.monthlyIncome - expectedMonthlyTakeHome) < 1e-8);
 });
+
+
+test('manual bill emoji choices are retained and marked as user-selected for both forms', () => {
+  const fields = {
+    billEmojiTrigger: { textContent: '📋', dataset: {} },
+    editBillEmojiTrigger: { textContent: '📋', dataset: {} },
+    billsEmojiPickerOverlay: { classList: { add() { this.hidden = true; } } }
+  };
+  const source = bills.slice(bills.indexOf('function _selectEmoji('), bills.indexOf('// ══════════════════════════════════════════════════', bills.indexOf('function _selectEmoji(')));
+  const context = { _emojiPickerTarget: 'add', document: { getElementById: id => fields[id] || null }, _closeEmojiPicker() {} };
+  vm.runInNewContext(source, context);
+  context._selectEmoji('🛒');
+  assert.equal(fields.billEmojiTrigger.dataset.emoji, '🛒');
+  assert.equal(fields.billEmojiTrigger.dataset.userSet, 'true');
+  context._emojiPickerTarget = 'edit';
+  context._selectEmoji('🏛️');
+  assert.equal(fields.editBillEmojiTrigger.dataset.emoji, '🏛️');
+  assert.equal(fields.editBillEmojiTrigger.dataset.userSet, 'true');
+});
+
+test('Bills quick-add combines energy and adds council tax and food templates', () => {
+  const start = bills.indexOf('function _renderBillTemplates()');
+  const end = bills.indexOf('function _applyBillTemplate', start);
+  const source = bills.slice(start, end);
+  assert.match(source, /name: 'Electricity & Gas'/);
+  assert.doesNotMatch(source, /name: 'Electricity'|name: 'Gas'/);
+  assert.match(source, /name: 'Council Tax'/);
+  assert.match(source, /name: 'Food'/);
+});
+
+test('rolling cash forecast always shows 12 months, including on 31 December', () => {
+  class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : [2026, 11, 31])); } }
+  const start = overview.indexOf('function _buildCashForecastChart(');
+  const end = overview.indexOf('function toggleOverviewStudentDebt', start);
+  const source = overview.slice(start, end);
+  const context = { Date: FixedDate, fmt: value => String(value) };
+  const render = vm.runInNewContext(source + '\n_buildCashForecastChart', context);
+  const html = render({ remainingMonths: 12, monthlySurplus: 100 }, 1000);
+  assert.equal((html.match(/<circle /g) || []).length, 13);
+  assert.match(html, /Jan 27/);
+  assert.match(html, /Dec 27/);
+  assert.match(html, /next 12 months/);
+});
+
+test('overview cash available includes other financial accounts as well as bank, ISA and Premium Bonds', () => {
+  const start = overview.indexOf('function computeOverviewFinancials() {');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  const source = overview.slice(start, end);
+  const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
+    S: { holdings: [], accounts: [
+      { type: 'current', balance: 1000 }, { type: 'other', balance: 500 },
+      { type: 'isa', balance: 2000 }, { type: 'premium-bonds-acc', balance: 300 }
+    ], premiumBonds: { amount: 300 }, properties: [], personalAssets: [], debts: [] }
+  });
+  assert.equal(totals.cashAvailable, 3800);
+});
+
+test('personal asset currency inputs accept formatted pound values and render distinct summary cards', () => {
+  const fields = {
+    paName: { value: 'Car' }, paCurrentValue: { value: '12,500.00' },
+    paFinanceBalance: { value: '£4,000.00' }, paType: { value: 'Vehicle' },
+    paPurchaseDate: { value: '' }, paNotes: { value: '' },
+    personalAssetsBody: { innerHTML: '', onclick: null, contains() { return true; } },
+    personalAssetsSummary: { innerHTML: '' }
+  };
+  const context = {
+    S: { personalAssets: [] }, document: { getElementById: id => fields[id] || null },
+    parseMoney: value => Number(String(value).replace(/[£,\s]/g, '')),
+    escHtml: value => String(value ?? ''), fmt: value => String(value), fmtDate: value => value,
+    toast() {}, save() {}, renderOverview() {}, renderOverviewCharts() {}, closeModal() {}, cancelPersonalAssetEdit() {}
+  };
+  vm.runInNewContext(personalAssets, context);
+  assert.equal(context.savePersonalAsset(), true);
+  assert.equal(context.S.personalAssets[0].currentValue, 12500);
+  assert.equal(context.S.personalAssets[0].financeBalance, 4000);
+  context.renderPersonalAssets();
+  assert.match(fields.personalAssetsSummary.innerHTML, /finance-outstanding-card/);
+  assert.match(fields.personalAssetsSummary.innerHTML, /personal-asset-equity-card/);
+});

@@ -1771,3 +1771,62 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #page-salary > .page-header { padding-right:58px; }
   #page-salary .salary-header-actions { width:100%;justify-content:flex-start; }
 }
+
+
+/* Requested dashboard refinement pass: scoped layout, summary and disclosure fixes. */
+body > .emoji-picker-overlay {
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  width:100vw;max-width:100vw;box-sizing:border-box;padding:16px;
+}
+body > .emoji-picker-overlay .emoji-picker-panel {
+  width:min(440px,calc(100vw - 32px));max-height:min(72vh,620px);min-height:0;
+  box-sizing:border-box;
+}
+body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavior:contain;}
+#page-bills .bills-quick-add-body .bill-template-btn {
+  min-height:32px;padding:6px 8px!important;gap:5px;font-size:10.5px;line-height:1.2;
+}
+#page-bills .bills-quick-add-body .bill-template-icon {font-size:14px;flex:0 0 auto;}
+#page-personal-assets > .page-header > .btn {align-self:flex-start;margin-top:0;}
+#page-personal-assets #personalAssetsSummary > .finance-outstanding-card {
+  position:relative;background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
+  border-color:#b44141!important;color:#fff!important;
+}
+#page-personal-assets #personalAssetsSummary > .finance-outstanding-card .stat-label {color:#fff!important;}
+#page-personal-assets #personalAssetsSummary > .finance-outstanding-card .stat-val {color:#000!important;}
+#page-personal-assets #personalAssetsSummary > .personal-asset-equity-card {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#page-personal-assets #personalAssetsSummary > .personal-asset-equity-card :is(.stat-label,.stat-val,.stat-sub) {color:#fff!important;}
+#page-pension #topM > .stat-card:first-child {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#page-pension #topM > .stat-card:first-child :is(.stat-label,.stat-val,.stat-sub) {color:#fff!important;}
+.goal-funding-chip {min-width:132px;max-width:100%;box-sizing:border-box;}
+#page-salary > .page-header {padding-right:50px;}
+#page-personal-assets #personalAssetModal .modal-body {padding:4px 4px 8px;overflow:visible;}
+#page-personal-assets #personalAssetModal .form-grid,
+#page-personal-assets #personalAssetModal .form-grid > .ff {overflow:visible;min-width:0;}
+#page-personal-assets #personalAssetModal .form-grid input:focus,
+#page-personal-assets #personalAssetModal .form-grid select:focus {outline:2px solid rgba(39,137,67,.42);outline-offset:2px;}
+#page-premium-bonds .page-header > .flex-row-between {padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;}
+#page-accounts > .section-label {padding-top:0!important;margin-top:0!important;}
+#page-properties .rented-property-heading {padding-bottom:0!important;margin-bottom:0!important;}
+.investment-account-disclosure > summary::after {
+  content:'';display:inline-block;width:7px;height:7px;flex:0 0 7px;
+  border-right:1.7px solid var(--muted2);border-bottom:1.7px solid var(--muted2);
+  transform:rotate(45deg);transition:transform .16s ease;margin:0 3px 4px 8px;
+}
+.investment-account-disclosure[open] > summary::after {transform:rotate(225deg);margin-bottom:0;}
+.forecast-assumptions-disclosure {margin:0 0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);}
+.forecast-assumptions-disclosure > summary {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;cursor:pointer;list-style:none;font-size:11px;font-weight:650;color:var(--text);}
+.forecast-assumptions-disclosure > summary::-webkit-details-marker {display:none;}
+.forecast-assumptions-disclosure > summary::after {content:'＋';color:var(--muted2);font-size:16px;}
+.forecast-assumptions-disclosure[open] > summary::after {content:'−';}
+.forecast-assumptions-disclosure .forecast-caveat {margin:0;padding:0 12px 12px;line-height:1.55;}
+@media(max-width:620px){#page-salary > .page-header{padding-right:58px;}}

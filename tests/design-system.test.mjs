@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-networth-bills-freelance-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-bills-ui-2'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -1090,4 +1090,22 @@ test('Quality-pass CSS does not duplicate superseded global declarations', () =>
     const count = rules.filter(rule => rule[1].trim().replace(/\s+/g, ' ') === selector && new RegExp('(?:^|;)\\s*' + declaration + '(?=;|\\s*$)').test(rule[2])).length;
     assert.equal(count, 1, `Expected one owner for ${selector} ${declaration}, found ${count}`);
   }
+});
+
+
+test('Overview forecast assumptions are click-to-expand and pension pot uses the requested green gradient', () => {
+  assert.match(overviewSource, /<details class="forecast-assumptions-disclosure">/);
+  assert.match(overviewSource, /<summary>Forecast assumptions and exclusions<\/summary>/);
+  assert.match(qualityCss, /#page-pension #topM > \.stat-card:first-child/);
+  assert.match(qualityCss, /linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/);
+});
+
+test('requested layout refinements preserve the privacy-eye clearance and compact section spacing', () => {
+  assert.match(qualityCss, /#page-personal-assets > \.page-header > \.btn \{align-self:flex-start/);
+  assert.match(qualityCss, /#page-premium-bonds \.page-header > \.flex-row-between \{[^}]*padding-top:0/);
+  assert.match(qualityCss, /#page-accounts > \.section-label \{padding-top:0/);
+  assert.match(qualityCss, /#page-properties \.rented-property-heading \{padding-bottom:0/);
+  assert.match(qualityCss, /goal-funding-chip \{min-width:132px/);
+  assert.match(qualityCss, /investment-account-disclosure > summary::after \{\s*content:''/);
+  assert.match(qualityCss, /#page-salary > \.page-header \{padding-right:50px/);
 });

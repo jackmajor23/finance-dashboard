@@ -16,7 +16,11 @@ function renderPersonalAssets() {
   const value = assets.reduce((sum, a) => sum + Math.max(0, Number(a.currentValue || 0)), 0);
   const finance = assets.reduce((sum, a) => sum + Math.max(0, Number(a.financeBalance || 0)), 0);
   const equity = assets.reduce((sum, a) => sum + Number(a.currentValue || 0) - Number(a.financeBalance || 0), 0);
-  summary.innerHTML = [['Personal asset value', value], ['Finance outstanding', finance], ['Personal asset equity', equity]].map((item, index) => '<div class="stat-card' + (index === 0 ? ' personal-asset-value-card' : '') + '"><div class="stat-label">' + item[0] + '</div><div class="stat-val val">' + fmt(item[1]) + '</div></div>').join('');
+  summary.innerHTML = [
+    ['Personal asset value', value, 'personal-asset-value-card'],
+    ['Finance outstanding', finance, 'finance-outstanding-card'],
+    ['Personal asset equity', equity, 'personal-asset-equity-card']
+  ].map(item => '<div class="stat-card ' + item[2] + '"><div class="stat-label">' + item[0] + '</div><div class="stat-val val">' + fmt(item[1]) + '</div></div>').join('');
   if (!assets.length) { rows.innerHTML = '<tr><td colspan="7"><div class="empty-state">No personal assets yet. Add your car or another asset above.</div></td></tr>'; return; }
   rows.innerHTML = assets.map(a => {
     const net = Number(a.currentValue || 0) - Number(a.financeBalance || 0);
@@ -30,7 +34,12 @@ function savePersonalAsset() {
   if (!Array.isArray(S.personalAssets)) S.personalAssets = [];
   const name = (document.getElementById('paName')?.value || '').trim();
   const currentRaw = document.getElementById('paCurrentValue')?.value ?? '', financeRaw = document.getElementById('paFinanceBalance')?.value ?? '';
-  const currentValue = Number(currentRaw), financeBalance = financeRaw.trim() === '' ? 0 : Number(financeRaw);
+  const parseAssetMoney = raw => {
+    if (String(raw).trim() === '') return 0;
+    if (typeof parseMoney === 'function') return parseMoney(raw);
+    return Number(String(raw).replace(/[£,\s]/g, ''));
+  };
+  const currentValue = parseAssetMoney(currentRaw), financeBalance = parseAssetMoney(financeRaw);
   if (!name) { toast('Enter an asset name.'); document.getElementById('paName')?.focus(); return false; }
   if (currentRaw === '' || !Number.isFinite(currentValue) || currentValue < 0) { toast('Enter a valid current value of zero or more.'); return false; }
   if (!Number.isFinite(financeBalance) || financeBalance < 0) { toast('Enter a valid finance balance of zero or more.'); return false; }
