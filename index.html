@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1-card-accents-removed">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-user-requests-10-refinements-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-user-requests-10-refinements-2">
 </head>
 
 <body>
@@ -218,7 +218,7 @@
                   <option value="cash">Cash</option>
                 </optgroup>
                 <optgroup label="Other">
-                  <option value="other">Other</option>
+                  
                 </optgroup>
               </select>
             </div>
@@ -500,7 +500,7 @@
                 <button class="search-clear" onclick="clearSearch('cryptoSearch')" aria-label="Clear search">×</button>
               </div>
               <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+                onclick="openAddHoldingModal('other')">+ Add other holding</button>
             </div>
             <table class="inv-table">
               <thead>
@@ -1571,7 +1571,7 @@
   <script src="js/constants.js?v=20261230-student-loan-legacy-plan-1"></script>
   <script src="js/state.js?v=toast-3s-1"></script>
   <script src="js/overview.js?v=20261231-student-loan-networth-breakdown-1"></script>
-  <script src="js/investments.js?v=20261231-other-holdings-dynamic-1"></script>
+  <script src="js/investments.js?v=20261231-other-holdings-dynamic-2"></script>
   <script src="js/accounts.js?v=20261231-balance-pencil-cog-2"></script>
   <script src="js/properties.js?v=20261231-rental-edit-close-1"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
