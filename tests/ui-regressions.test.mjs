@@ -75,13 +75,13 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-2/);
+  assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-personal-assets-modal-4'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-modal-responsive-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-networth-bills-freelance-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
-  assert.match(html, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
+  assert.match(html, /js\/salary\.js\?v=20261231-freelance-modal-invoice-prefix-2/);
 });
 
 
@@ -122,8 +122,8 @@ test('rent due dates use correct ordinal suffixes in both rental card layouts', 
 });
 
 test('freelance client and purchase order are distinct form fields and invoice columns', () => {
-  assert.match(salary, /freelance-identity-field[\s\S]*?id="invClient"/);
-  assert.match(salary, /freelance-identity-field[\s\S]*?id="invPO"/);
+  assert.match(html, /<label for="invClient">Client<\/label>/);
+  assert.match(html, /<label for="invPO">PO number<\/label>/);
   assert.match(salary, /<th[^>]*>Client<\/th>[\s\S]*?<th[^>]*>PO number<\/th>/);
   assert.match(salary, /escHtml\(inv\.client \|\| '—'\)/);
   assert.match(salary, /escHtml\(inv\.poRef \|\| '—'\)/);
