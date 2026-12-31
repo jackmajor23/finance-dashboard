@@ -209,14 +209,20 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
           <div class="rented-home-landlord">${r.landlordName ? 'Landlord: '+escHtml(r.landlordName) : 'Rental property'}</div>
         </div>
         <span class="rented-home-rent">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>/mo</small></span>
+        <div class="rented-home-head-actions">
+          <button type="button" class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Edit">✎</button>
+          <details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete rental</button></div></details>
+        </div>
       </div>
       <div class="rented-home-dates">${r.tenancyStart ? 'From '+fmtDate(r.tenancyStart) : 'Start date not set'}${r.hasTenancyEnd&&r.tenancyEnd ? ' · Until '+fmtDate(r.tenancyEnd) : ''}</div>
+      <div class="rented-home-facts">
+        <div><span>Deposit</span><strong>${Number(r.deposit||0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
+        <div><span>Deposit protection</span><strong>${escHtml(r.depositScheme || 'Not recorded')}</strong></div>
+        <div><span>Rent due</span><strong>${Math.min(31,Math.max(1,Number(r.rentDueDay||1)))} each month</strong></div>
+        <div><span>Rent split</span><strong>${r.splitRent && Number(r.peopleCount)>1 ? fmt(Number(r.monthlyRent||0)/Number(r.peopleCount))+' each · '+Number(r.peopleCount)+' people' : 'Not split'}</strong></div>
+      </div>
       ${r.landlordContact?'<div class="rented-home-contact">'+escHtml(r.landlordContact)+'</div>':''}
       ${r.notes?'<p class="rented-home-notes">'+escHtml(r.notes)+'</p>':''}
-      <div class="rented-home-actions">
-        <button type="button" class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Update rental details">Edit details</button>
-        <button type="button" class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete</button>
-      </div>
     </article>`).join('') +
     '</div>';
   el.appendChild(panel);
