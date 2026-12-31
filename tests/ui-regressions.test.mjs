@@ -460,3 +460,11 @@ test('forecast adds employee and employer pension contributions to the asset pro
   assert.equal(result.monthlyPensionContributions, 400);
   assert.equal(result.predictedCashAssets, 10000 + (result.monthlySurplus + 400) * result.remainingMonths);
 });
+
+
+test('Overview events ticker validates debt balances without relying on a scoped forecast helper', () => {
+  const ticker = overview.slice(overview.indexOf('function _renderEventsTicker'));
+  assert.match(ticker, /Number\.isFinite\(remaining\) && remaining > 0/);
+  assert.match(ticker, /Number\.isFinite\(monthly\) && monthly > 0/);
+  assert.doesNotMatch(ticker, /positive\(/);
+});
