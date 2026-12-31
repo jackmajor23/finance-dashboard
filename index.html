@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1-card-accents-removed">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-personal-assets-modal-responsive-2">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-networth-bills-freelance-1">
 </head>
 
 <body>
@@ -1078,8 +1078,11 @@
       <div class="page" id="page-salary">
         <div class="page-header">
           <div class="flex-row-between"><div><h2>Salary &amp; Income</h2></div>
-            <div class="flex-row gap-8"><button class="btn btn-primary" id="salaryAddToggle" onclick="openFinanceFormModal('salaryAddForm','Add salary')">＋ Add salary</button>
-            <button class="icon-btn undo-btn" title="Undo last deletion" id="salaryUndoBtn" onclick="undoLastSalaryDelete()">↺</button></div>
+            <div class="salary-header-actions flex-row gap-8">
+              <button class="btn btn-primary" id="salaryAddToggle" onclick="openFinanceFormModal('salaryAddForm','Add salary')">＋ Add salary</button>
+              <button class="btn btn-primary hidden" type="button" id="freelanceAddToggle" onclick="openFreelanceInvoiceModal()">＋ Add invoice</button>
+              <button class="icon-btn undo-btn" title="Undo last deletion" id="salaryUndoBtn" onclick="undoLastSalaryDelete()">↺</button>
+            </div>
           </div>
         </div>
         <div class="person-tab" id="personTabs"></div>
@@ -1135,6 +1138,34 @@
             <button type="button" class="btn btn-secondary" onclick="addSalary(true)">Save &amp; add another role / salary change</button>
             <button type="button" class="btn btn-primary" onclick="addSalary()">Save salary</button>
           </div>
+          </div>
+        </div>
+        <div class="modal-overlay hidden" id="freelanceInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="freelanceInvoiceTitle" onclick="if(event.target===this) closeFreelanceInvoiceModal()">
+          <div class="modal freelance-invoice-modal">
+            <div class="modal-header">
+              <h3 id="freelanceInvoiceTitle">Log freelance invoice</h3>
+              <button type="button" class="icon-btn" onclick="closeFreelanceInvoiceModal()" aria-label="Close invoice form">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="form-grid">
+                <div class="ff"><label for="invNumber">Invoice number</label><input id="invNumber" placeholder="e.g. 1042" aria-label="Invoice number" /></div>
+                <div class="ff"><label for="invClient">Client</label><input id="invClient" placeholder="Client name" aria-label="Client" /></div>
+                <div class="ff"><label for="invPO">PO number</label><input id="invPO" placeholder="Purchase order number" aria-label="Purchase order number" /></div>
+                <div class="ff"><label for="invAmount">Invoice amount (£)</label><input id="invAmount" placeholder="£0.00" aria-label="Invoice amount" oninput="formatMoney(this)" /></div>
+                <div class="ff"><label for="invCosts">Allowable business costs (£)</label><input id="invCosts" placeholder="£0.00" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" /></div>
+                <div class="ff"><label for="invStatus">Invoice status</label><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></div>
+                <div class="ff"><label for="invIssueDate">Invoice issue date</label><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></div>
+                <div class="ff"><label for="invDueDate">Payment due date</label><input id="invDueDate" type="date" aria-label="Payment due date" /></div>
+                <div class="ff"><label for="invPaymentDate">Date paid</label><input id="invPaymentDate" type="date" aria-label="Date paid" /></div>
+                <div class="ff full-col"><label for="invNotes">Notes</label><input id="invNotes" placeholder="Optional notes" aria-label="Invoice notes" /></div>
+              </div>
+              <p class="freelance-cost-help">Allowable costs are business-only expenses incurred wholly and exclusively for your work. Ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-secondary" type="button" onclick="closeFreelanceInvoiceModal()">Cancel</button>
+              <button class="btn btn-secondary hidden" type="button" id="invCancelEditBtn" onclick="cancelEditInvoice();closeFreelanceInvoiceModal()">Cancel edit</button>
+              <button class="btn btn-primary" type="button" id="invSaveBtn" onclick="addInvoice()">Log invoice</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1605,15 +1636,15 @@
 
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
-  <script src="js/state.js?v=20261231-personal-assets-state-2"></script>
-  <script src="js/overview.js?v=20261231-personal-assets-networth-1"></script>
+  <script src="js/state.js?v=20261231-freelance-modal-1"></script>
+  <script src="js/overview.js?v=20261231-networth-personal-assets-breakdown-2"></script>
   <script src="js/investments.js?v=20261231-modal-open-other-tab-3"></script>
   <script src="js/accounts.js?v=20261231-account-card-escaping-3"></script>
   <script src="js/properties.js?v=20261231-rent-due-ordinal-1"></script>
   <script src="js/personal-assets.js?v=20261231-personal-assets-modal-4"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
-  <script src="js/salary.js?v=20261231-freelance-client-po-fields-1"></script>
-  <script src="js/bills.js?v=20261231-remove-debug-logs-3"></script>
+  <script src="js/salary.js?v=20261231-freelance-modal-invoice-prefix-2"></script>
+  <script src="js/bills.js?v=20261231-bill-split-monthly-calculation-2"></script>
   <script src="js/pension.js?v=20261231-balance-pencil-cog-2"></script>
   <script src="js/debts.js?v=20261231-student-loan-note-household-modal-1"></script>
   <script src="js/ux-enhancements.js?v=20261230-single-manual-payment-action-1"></script>

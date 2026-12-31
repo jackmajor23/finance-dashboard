@@ -332,6 +332,18 @@ function _openStatModal(type, totals) {
       const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
       if (value) rows.push({ label: `${p.name || p.address || 'Property'} <span style="opacity:.5;font-size:11px;">property equity</span>`, value: Math.max(0, value - mortgage), sub: `value ${fmt(value)}${mortgage ? ` · mortgage ${fmt(mortgage)}` : ''}`, color: 'pos' });
     });
+    // Personal assets contribute their net equity (current value less finance) to net worth.
+    (S.personalAssets || []).forEach(asset => {
+      const value = Math.max(0, Number(asset.currentValue || 0));
+      const finance = Math.max(0, Number(asset.financeBalance || 0));
+      const equity = value - finance;
+      rows.push({
+        label: `${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
+        value: equity,
+        sub: `value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}`,
+        color: equity >= 0 ? 'pos' : 'neg'
+      });
+    });
     // Conventional debts only: student loans are income-contingent and excluded from net worth.
     S.debts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
       const amt = d.remaining || d.total || 0;

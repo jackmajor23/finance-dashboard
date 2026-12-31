@@ -153,9 +153,23 @@ function getNextPaymentDate(bill) {
   return d;
 }
 
-function toMonthlyAmount(bill) {
+function billShareForPerson(bill, personIdx) {
+  const total = Number(bill.amount) || 0;
+  const count = Math.max(1, Number(bill.splitCount) || 1);
+  if (personIdx < 0 || count <= 1) return total;
+  const personName = String(S.settings?.personNames?.[personIdx] || '').trim().toLowerCase();
+  const names = Array.isArray(bill.splitParticipants) ? bill.splitParticipants : [];
+  const amounts = Array.isArray(bill.splitAmounts) ? bill.splitAmounts : [];
+  const splitIndex = personName ? names.findIndex(name => String(name || '').trim().toLowerCase() === personName) : -1;
+  if (splitIndex >= 0 && amounts[splitIndex] !== undefined && amounts[splitIndex] !== null && String(amounts[splitIndex]).trim() !== '' && Number.isFinite(Number(amounts[splitIndex]))) {
+    return Number(amounts[splitIndex]);
+  }
+  return total / count;
+}
+
+function toMonthlyAmount(bill, personIdx = -1) {
   const factor = MONTHLY_FACTOR[bill.occurrence || 'monthly'] ?? 1;
-  return bill.amount * factor;
+  return billShareForPerson(bill, personIdx) * factor;
 }
 
 function fmtOccurrence(bill) {
@@ -349,7 +363,8 @@ function _renderBillsStats(filteredBills) {
   const bills = filteredBills || S.bills;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const recurring = bills.filter(b => b.occurrence !== 'one-off' && (!b.endDate || new Date(b.endDate + 'T23:59:59') >= today));
-  const monthlyTotal = recurring.reduce((s, b) => s + toMonthlyAmount(b), 0);
+  const personIdx = _currentBillPersonIdx();
+  const monthlyTotal = recurring.reduce((s, b) => s + toMonthlyAmount(b, personIdx), 0);
   const annualTotal = monthlyTotal * 12;
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -357,7 +372,7 @@ function _renderBillsStats(filteredBills) {
   const activeBills = bills.filter(b => !b.endDate || new Date(b.endDate + 'T23:59:59') >= now);
   const dueThisMonth = activeBills.reduce((s, b) => {
     const next = getNextPaymentDate(b);
-    return (next >= start && next <= end) ? s + b.amount : s;
+    return (next >= start && next <= end) ? s + billShareForPerson(b, personIdx) : s;
   }, 0);
   const cutoff7 = new Date(now); cutoff7.setDate(cutoff7.getDate() + 7);
   const dueSoon = activeBills.filter(b => { const n = getNextPaymentDate(b); return n >= now && n <= cutoff7; });
@@ -366,7 +381,7 @@ function _renderBillsStats(filteredBills) {
     <div class="stat-card sc-accent"><div class="stat-label">Monthly total</div><div class="stat-val val">${fmtBillAmount(monthlyTotal)}</div><div class="stat-sub">${recurring.length} recurring</div></div>
     <div class="stat-card sc-amber"><div class="stat-label">Annual total</div><div class="stat-val val">${fmtBillAmount(annualTotal)}</div><div class="stat-sub">${fmtBillAmount(annualTotal / 365)}/day</div></div>
     <div class="stat-card sc-blue"><div class="stat-label">Due this month</div><div class="stat-val val">${fmtBillAmount(dueThisMonth)}</div><div class="stat-sub">${MONTH_NAMES[new Date().getMonth()]}</div></div>
-    <div class="stat-card ${dueSoon.length ? 'sc-red' : 'sc-green'}"><div class="stat-label">Due next 7 days</div><div class="stat-val val">${dueSoon.length ? fmtBillAmount(dueSoon.reduce((s, b) => s + b.amount, 0)) : '—'}</div><div class="stat-sub">${dueSoon.length ? dueSoon.length + ' payment' + (dueSoon.length !== 1 ? 's' : '') : 'Nothing due'}</div></div>`;
+    <div class="stat-card ${dueSoon.length ? 'sc-red' : 'sc-green'}"><div class="stat-label">Due next 7 days</div><div class="stat-val val">${dueSoon.length ? fmtBillAmount(dueSoon.reduce((s, b) => s + billShareForPerson(b, personIdx), 0)) : '—'}</div><div class="stat-sub">${dueSoon.length ? dueSoon.length + ' payment' + (dueSoon.length !== 1 ? 's' : '') : 'Nothing due'}</div></div>`;
 
   // Totals bar
   const bar = document.getElementById('billsTotalBar');

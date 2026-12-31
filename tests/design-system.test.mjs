@@ -237,9 +237,9 @@ test('Forecast deducts plan-based student loan repayments from salary and avoids
 test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
   const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
   const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
-  assert.match(salary, /Invoice issue date/);
-  assert.match(salary, /Payment due date/);
-  assert.match(salary, /Date paid/);
+  assert.match(htmlSource, /Invoice issue date/);
+  assert.match(htmlSource, /Payment due date/);
+  assert.match(htmlSource, /Date paid/);
   assert.match(goals, /aria-label="Close edit goal"/);
   assert.match(goals, /class="btn btn-secondary">Cancel/);
 });
@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-personal-assets-modal-responsive-2'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-networth-bills-freelance-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -630,11 +630,11 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261231-personal-assets-networth-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261231-networth-personal-assets-breakdown-2/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20261231-freelance-modal-invoice-prefix-2/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261231-recurring-payment-label-2/);
 });
 

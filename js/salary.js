@@ -242,6 +242,8 @@ function populatePayDayOptions() {
 }
 
 function renderSalary() {
+  document.getElementById('salaryAddToggle')?.classList.remove('hidden');
+  document.getElementById('freelanceAddToggle')?.classList.add('hidden');
   (S.salaries || []).forEach(normalizeSalaryRecord);
 
   // Populate person dropdown
@@ -291,6 +293,8 @@ function switchSalaryIncomeTab(tab, button) {
   if (employment) employment.classList.toggle('hidden', tab !== 'employment');
   if (freelance) freelance.classList.toggle('hidden', tab !== 'freelance');
   document.querySelectorAll('.salary-income-tab').forEach(el => el.classList.toggle('active', el === button));
+  document.getElementById('salaryAddToggle')?.classList.toggle('hidden', tab === 'freelance');
+  document.getElementById('freelanceAddToggle')?.classList.toggle('hidden', tab !== 'freelance');
   if (tab === 'freelance') renderInvoiceList();
 }
 
@@ -1001,25 +1005,12 @@ function renderFreelanceIncomePanel(personIdx) {
   return `<div class="card freelance-panel">
     <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Log business costs and keep an eye on what you may need to set aside.</p></div></div>
     <div class="freelance-kpi-grid">
-      <div class="sal-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
+      <div class="sal-card freelance-paid-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
-      <div class="sal-card"><div class="sal-label">Estimated profit</div><div class="sal-val pos val">${fmt(profit)}</div><div class="sal-sub">receipts less costs</div></div>
+      <div class="sal-card"><div class="sal-label">Estimated profit</div><div class="sal-val pos val">${fmt(profit)}</div><div class="sal-sub">receipts minus costs</div></div>
       <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
     </div>
-    <div class="freelance-form">
-      <input id="invNumber" placeholder="Invoice #" aria-label="Invoice number" />
-      <label class="ff freelance-identity-field"><span>Client</span><input id="invClient" placeholder="Client name" aria-label="Client" /></label>
-      <label class="ff freelance-identity-field"><span>PO number</span><input id="invPO" placeholder="Purchase order number" aria-label="Purchase order number" /></label>
-      <label class="ff"><span>Invoice amount (£)</span><input id="invAmount" placeholder="£0.00" aria-label="Invoice amount" oninput="formatMoney(this)" /></label>
-      <label class="ff"><span>Allowable business costs (£)</span><input id="invCosts" placeholder="£0.00" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" /></label>
-      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
-      <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
-      <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
-      <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
-      <input id="invNotes" placeholder="Notes" aria-label="Invoice notes" />
-      <div class="freelance-form-actions"><button class="btn btn-primary btn-sm" id="invSaveBtn" onclick="addInvoice()">Log invoice</button><button class="btn btn-secondary btn-sm hidden" type="button" id="invCancelEditBtn" onclick="cancelEditInvoice()">Cancel edit</button></div>
-    </div>
-    <p class="freelance-cost-help">Allowable costs are business-only expenses incurred wholly and exclusively for your work (for example, eligible software or materials). They reduce the profit estimate; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
+    <p class="freelance-cost-help">Log invoices using the button at the top of this page. Allowable costs are business-only expenses incurred wholly and exclusively for your work; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
     <details class="freelance-tax-details">
       <summary>View ${taxYearLabel} tax estimate <span>· income tax only</span></summary>
       <div class="freelance-tax-summary">
@@ -1148,6 +1139,7 @@ function addInvoice() {
   const saveBtn = document.getElementById('invSaveBtn');
   if (saveBtn) saveBtn.textContent = 'Log invoice';
   document.getElementById('invCancelEditBtn')?.classList.add('hidden');
+  closeModal('freelanceInvoiceModal');
   const panel = document.getElementById('salaryFreelanceContent');
   if (panel) panel.innerHTML = renderFreelanceIncomePanel(currentPersonIdx);
   renderInvoiceList();
@@ -1173,7 +1165,7 @@ function renderInvoiceList() {
 
     return `
       <tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:10px;font-variation-settings:'wght' 600;">${escHtml(inv.invoiceNum || '—')}</td>
+        <td style="padding:10px;font-variation-settings:'wght' 600;">${inv.invoiceNum ? '#' + escHtml(String(inv.invoiceNum).replace(/^#\s*/, '')) : '—'}</td>
         <td style="padding:10px;">${escHtml(inv.client || '—')}</td>
         <td style="padding:10px;">${escHtml(inv.poRef || '—')}</td>
         <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>
@@ -1229,6 +1221,7 @@ function editInvoice(idx) {
   const saveBtn = document.getElementById('invSaveBtn');
   if (saveBtn) saveBtn.textContent = 'Save changes';
   document.getElementById('invCancelEditBtn')?.classList.remove('hidden');
+  openModal('freelanceInvoiceModal');
   document.getElementById('invNumber')?.focus();
 }
 
@@ -1265,6 +1258,16 @@ function deleteInvoice(idx) {
     refreshFreelanceIncomePanel();
     toast('Invoice deleted');
   }
+}
+
+function openFreelanceInvoiceModal() {
+  cancelEditInvoice();
+  return openModal('freelanceInvoiceModal');
+}
+
+function closeFreelanceInvoiceModal() {
+  cancelEditInvoice();
+  closeModal('freelanceInvoiceModal');
 }
 
 function toggleSalaryAddForm(){ openFinanceFormModal('salaryAddForm','Add salary'); }

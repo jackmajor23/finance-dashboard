@@ -14,6 +14,7 @@ const nav = read('../js/nav.js');
 const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
+const bills = read('../js/bills.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -74,13 +75,13 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-2/);
+  assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-personal-assets-modal-4'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-modal-responsive-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-networth-bills-freelance-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
-  assert.match(html, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
+  assert.match(html, /js\/salary\.js\?v=20261231-freelance-modal-invoice-prefix-2/);
 });
 
 
@@ -121,8 +122,8 @@ test('rent due dates use correct ordinal suffixes in both rental card layouts', 
 });
 
 test('freelance client and purchase order are distinct form fields and invoice columns', () => {
-  assert.match(salary, /freelance-identity-field[\s\S]*?id="invClient"/);
-  assert.match(salary, /freelance-identity-field[\s\S]*?id="invPO"/);
+  assert.match(html, /<label for="invClient">Client<\/label>/);
+  assert.match(html, /<label for="invPO">PO number<\/label>/);
   assert.match(salary, /<th[^>]*>Client<\/th>[\s\S]*?<th[^>]*>PO number<\/th>/);
   assert.match(salary, /escHtml\(inv\.client \|\| '—'\)/);
   assert.match(salary, /escHtml\(inv\.poRef \|\| '—'\)/);
@@ -212,4 +213,54 @@ test('Personal Assets uses the standard modal and the requested green summary ca
   assert.match(qualityCss, /border-color:#1d6244!important/);
   assert.match(qualityCss, /\.premium-account-card \.account-card-title\s*\{[^}]*flex:1 1 auto/);
   assert.match(qualityCss, /\.premium-account-card \.account-card-actions\s*\{[^}]*flex:0 0 auto/);
+});
+
+
+test('net worth includes personal asset value less finance and shows the asset breakdown', () => {
+  const start = overview.indexOf('function computeOverviewFinancials()');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  const source = overview.slice(start, end);
+  const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
+    S: {
+      holdings: [], accounts: [], premiumBonds: { amount: 0 }, properties: [],
+      debts: [], personalAssets: [{ name: 'Car', currentValue: 6500, financeBalance: 2500 }]
+    }
+  });
+  assert.equal(totals.personalAssetEquity, 4000);
+  assert.equal(totals.netWorth, 4000);
+  assert.match(overview, /Personal assets contribute their net equity/);
+  assert.match(overview, /S\.personalAssets \|\| \[\]/);
+});
+
+test('bill monthly totals use full household amounts and split shares on individual tabs', () => {
+  const start = bills.indexOf('function billShareForPerson');
+  const end = bills.indexOf('function fmtOccurrence', start);
+  const source = bills.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\n({ billShareForPerson, toMonthlyAmount })', {
+    S: { settings: { personNames: ['Alex', 'Sam'] } },
+    MONTHLY_FACTOR: { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 4 / 12, annually: 1 / 12, yearly: 1 / 12, 'one-off': 0 }
+  });
+  const bill = { amount: 100, occurrence: 'monthly', splitCount: 2, splitParticipants: ['Alex', 'Sam'], splitAmounts: [60, 40] };
+  assert.equal(helpers.toMonthlyAmount(bill, -1), 100);
+  assert.equal(helpers.toMonthlyAmount(bill, 0), 60);
+  assert.equal(helpers.toMonthlyAmount(bill, 1), 40);
+  assert.equal(helpers.toMonthlyAmount({ amount: 100, occurrence: 'weekly', splitCount: 2 }, 0), 100 / 2 * 52 / 12);
+  assert.match(bills, /billShareForPerson\(b, personIdx\)/);
+});
+
+test('freelance invoices use a modal, labelled invoice number and hash-prefixed results', () => {
+  assert.match(html, /id="freelanceInvoiceModal"/);
+  assert.match(html, /id="freelanceAddToggle"[^>]*onclick="openFreelanceInvoiceModal\(\)"/);
+  assert.match(html, /<label for="invNumber">Invoice number<\/label>/);
+  assert.match(state, /id === 'freelanceInvoiceModal'/);
+  assert.match(salary, /String\(inv\.invoiceNum\)\.replace/);
+  assert.match(salary, /freelance-paid-card/);
+  assert.match(salary, /receipts minus costs/);
+  assert.doesNotMatch(salary, /receipts less costs/);
+  assert.doesNotMatch(salary, /class="freelance-form"/);
+});
+
+test('Personal Assets add action stays clear of the fixed privacy eye control', () => {
+  assert.match(html, /id="page-personal-assets"[\s\S]*?onclick="openPersonalAssetModal\(\)">＋ Add asset/);
+  assert.match(qualityCss, /#page-personal-assets > \.page-header \{ padding-right:64px/);
 });
