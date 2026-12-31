@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1-card-accents-removed">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-personal-assets-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-personal-assets-modal-responsive-2">
 </head>
 
 <body>
@@ -904,19 +904,32 @@
 
       <!-- ─── PAGE: PERSONAL ASSETS ─── -->
       <div class="page" id="page-personal-assets">
-        <div class="page-header"><div><h2>Personal Assets</h2><p class="text-muted">Track vehicles and other personal possessions separately from investments.</p></div></div>
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header"><span class="card-title" id="personalAssetFormTitle">Add a personal asset</span></div>
-          <div class="form-grid">
-            <div class="ff"><label for="paName">Asset name</label><input id="paName" type="text" placeholder="e.g. My car" /></div>
-            <div class="ff"><label for="paType">Type</label><select id="paType"><option value="Vehicle">Vehicle</option><option value="Electronics">Electronics</option><option value="Furniture">Furniture</option><option value="Collectible">Collectible</option><option value="Other">Other</option></select></div>
-            <div class="ff"><label for="paPurchaseDate">Purchase date</label><input id="paPurchaseDate" type="date" /></div>
-            <div class="ff"><label for="paCurrentValue">Estimated current value (£)</label><input id="paCurrentValue" type="number" min="0" step="0.01" placeholder="0.00" /></div>
-            <div class="ff"><label for="paFinanceBalance">Outstanding finance (£)</label><input id="paFinanceBalance" type="number" min="0" step="0.01" placeholder="0.00" /></div>
-            <div class="ff full-col"><label for="paNotes">Notes (optional)</label><input id="paNotes" type="text" placeholder="Optional details" /></div>
+        <div class="page-header flex-row-between">
+          <div><h2>Personal Assets</h2><p class="text-muted">Track vehicles and other personal possessions separately from investments.</p></div>
+          <button class="btn btn-primary" type="button" onclick="openPersonalAssetModal()">＋ Add asset</button>
+        </div>
+        <div class="modal-overlay hidden" id="personalAssetModal" role="dialog" aria-modal="true" aria-labelledby="personalAssetFormTitle" onclick="if(event.target===this) closePersonalAssetModal()">
+          <div class="modal personal-asset-modal">
+            <div class="modal-header flex-row-between">
+              <h3 id="personalAssetFormTitle">Add a personal asset</h3>
+              <button class="icon-btn" type="button" onclick="closePersonalAssetModal()" aria-label="Close personal asset form">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="form-grid">
+                <div class="ff"><label for="paName">Asset name</label><input id="paName" type="text" placeholder="e.g. My car" /></div>
+                <div class="ff"><label for="paType">Type</label><select id="paType"><option value="Vehicle">Vehicle</option><option value="Electronics">Electronics</option><option value="Furniture">Furniture</option><option value="Collectible">Collectible</option><option value="Other">Other</option></select></div>
+                <div class="ff"><label for="paPurchaseDate">Purchase date</label><input id="paPurchaseDate" type="date" /></div>
+                <div class="ff"><label for="paCurrentValue">Estimated current value (£)</label><input id="paCurrentValue" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+                <div class="ff"><label for="paFinanceBalance">Outstanding finance (£)</label><input id="paFinanceBalance" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+                <div class="ff full-col"><label for="paNotes">Notes (optional)</label><input id="paNotes" type="text" placeholder="Optional details" /></div>
+              </div>
+              <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" id="paCancelEdit" onclick="closePersonalAssetModal()" hidden>Cancel edit</button>
+                <button class="btn btn-primary" type="button" onclick="savePersonalAsset()">＋ Save personal asset</button>
+              </div>
+              <p class="text-muted personal-asset-modal-note">Net worth includes current value minus outstanding finance. Do not also enter the same finance balance in Debts, or it will be counted twice.</p>
+            </div>
           </div>
-          <div class="modal-actions" style="justify-content:flex-end;"><button class="btn btn-secondary" type="button" id="paCancelEdit" onclick="cancelPersonalAssetEdit()" hidden>Cancel edit</button><button class="btn btn-primary" type="button" onclick="savePersonalAsset()">＋ Save personal asset</button></div>
-          <p class="text-muted" style="margin-top:8px;">Net worth includes current value minus outstanding finance. Do not also enter the same finance balance in Debts, or it will be counted twice.</p>
         </div>
         <div id="personalAssetsSummary" class="summary-grid"></div>
         <div class="table-wrap"><table class="inv-table"><thead><tr><th>Asset</th><th>Type</th><th>Purchase date</th><th>Current value</th><th>Finance outstanding</th><th>Net equity</th><th>Actions</th></tr></thead><tbody id="personalAssetsBody"></tbody></table></div>
@@ -1592,12 +1605,12 @@
 
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
-  <script src="js/state.js?v=20261231-personal-assets-state-1"></script>
+  <script src="js/state.js?v=20261231-personal-assets-state-2"></script>
   <script src="js/overview.js?v=20261231-personal-assets-networth-1"></script>
   <script src="js/investments.js?v=20261231-modal-open-other-tab-3"></script>
   <script src="js/accounts.js?v=20261231-account-card-escaping-3"></script>
   <script src="js/properties.js?v=20261231-rent-due-ordinal-1"></script>
-  <script src="js/personal-assets.js?v=20261231-delegated-edit-actions-3"></script>
+  <script src="js/personal-assets.js?v=20261231-personal-assets-modal-4"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
   <script src="js/salary.js?v=20261231-freelance-client-po-fields-1"></script>
   <script src="js/bills.js?v=20261231-remove-debug-logs-3"></script>
