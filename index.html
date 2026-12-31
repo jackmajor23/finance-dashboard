@@ -133,7 +133,7 @@
           <div class="card">
             <div class="card-header flex-row-between">
               <span class="card-title">Net worth over time</span>
-              <select id="nwPeriod" onchange="renderOverview()"
+              <select id="nwPeriod" aria-label="Net worth chart time period" onchange="renderOverview()"
                 style="font-size:12.5px;padding:5px 10px;border:1px solid var(--border2);border-radius:6px;">
                 <option value="1w">1 Week</option>
                 <option value="1m">1 Month</option>
@@ -405,7 +405,7 @@
           <div class="table-wrap">
             <div class="table-toolbar">
               <div class="search-wrapper">
-                <input class="search-box" id="investmentsSearch" placeholder="Search by name or ticker…"
+                <input class="search-box" id="investmentsSearch" aria-label="Search investments by name or ticker" placeholder="Search by name or ticker…"
                   oninput="renderHoldings(); toggleSearchClear('investmentsSearch')" />
                 <button class="search-clear" onclick="clearSearch('investmentsSearch')"
                   aria-label="Clear search">×</button>
@@ -451,17 +451,17 @@
         <div class="tab-pane" id="invtab-stocks">
           <div id="stocksStats"></div>
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
-            <input id="stockInlineName" type="text" placeholder="Name" />
-            <input id="stockInlineTicker" type="text" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
-            <input id="stockInlineShares" type="number" placeholder="Shares" step="any" />
+            <input id="stockInlineName" type="text" aria-label="Stock name" placeholder="Name" />
+            <input id="stockInlineTicker" type="text" aria-label="Stock ticker" placeholder="Ticker" style="text-transform:uppercase;" />
+            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" aria-label="Stock current value" placeholder="Current value (£)" oninput="formatMoney(this)" />
+            <input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="Shares" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
           </div>
           <div class="table-wrap">
             <div class="table-toolbar">
               <div class="search-wrapper">
-                <input class="search-box" id="holdingsSearch" placeholder="Search stocks &amp; ETFs…"
+                <input class="search-box" id="holdingsSearch" aria-label="Search stock and ETF holdings" placeholder="Search stocks &amp; ETFs…"
                   oninput="renderStocksHoldings(); toggleSearchClear('holdingsSearch')" />
                 <button class="search-clear" onclick="clearSearch('holdingsSearch')"
                   aria-label="Clear search">×</button>
@@ -497,17 +497,17 @@
         <div class="tab-pane" id="invtab-crypto">
           <div id="cryptoStats"></div>
           <div class="inline-ingest-row" aria-label="Add crypto holding inline">
-            <input id="cryptoInlineName" type="text" placeholder="Token" />
-            <input id="cryptoInlineTicker" type="text" placeholder="Symbol" style="text-transform:uppercase;" />
-            <input id="cryptoInlineInvested" type="text" placeholder="Invested (£)" oninput="formatMoney(this)" />
-            <input id="cryptoInlineCurrent" type="text" placeholder="Current value (£)" oninput="formatMoney(this)" />
-            <input id="cryptoInlineShares" type="number" placeholder="Units" step="any" />
+            <input id="cryptoInlineName" type="text" aria-label="Crypto asset name" placeholder="Token" />
+            <input id="cryptoInlineTicker" type="text" aria-label="Crypto ticker symbol" placeholder="Symbol" style="text-transform:uppercase;" />
+            <input id="cryptoInlineInvested" type="text" aria-label="Crypto amount invested" placeholder="Invested (£)" oninput="formatMoney(this)" />
+            <input id="cryptoInlineCurrent" type="text" aria-label="Crypto current value" placeholder="Current value (£)" oninput="formatMoney(this)" />
+            <input id="cryptoInlineShares" type="number" aria-label="Crypto number of units" placeholder="Units" step="any" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('crypto')">Add crypto</button>
           </div>
           <div class="table-wrap">
             <div class="table-toolbar">
               <div class="search-wrapper">
-                <input class="search-box" id="cryptoSearch" placeholder="Search crypto…"
+                <input class="search-box" id="cryptoSearch" aria-label="Search crypto holdings" placeholder="Search crypto…"
                   oninput="renderCryptoHoldings(); toggleSearchClear('cryptoSearch')" />
                 <button class="search-clear" onclick="clearSearch('cryptoSearch')" aria-label="Clear search">×</button>
               </div>
@@ -1384,7 +1384,7 @@
         <!-- Search + type filters -->
         <div class="table-toolbar">
           <div class="search-wrapper">
-            <input class="search-box" id="txSearch" placeholder="Search…"
+            <input class="search-box" id="txSearch" aria-label="Search transactions" placeholder="Search…"
               oninput="renderTransactions(); toggleSearchClear('txSearch')" />
             <button class="search-clear" onclick="clearSearch('txSearch')" aria-label="Clear search">×</button>
           </div>
@@ -1411,9 +1411,9 @@
         <!-- Custom date range (hidden until "Custom…" is clicked) -->
         <div id="txCustomDateRow" class="tx-custom-date-row">
           <span class="tx-custom-date-label">From</span>
-          <input type="date" id="txDateFrom" class="tx-date-input" onchange="setTxCustomDate('from', this.value)">
+          <input type="date" id="txDateFrom" aria-label="Transaction start date" class="tx-date-input" onchange="setTxCustomDate('from', this.value)">
           <span class="tx-custom-date-sep">→</span>
-          <input type="date" id="txDateTo" class="tx-date-input" onchange="setTxCustomDate('to', this.value)">
+          <input type="date" id="txDateTo" aria-label="Transaction end date" class="tx-date-input" onchange="setTxCustomDate('to', this.value)">
         </div>
 
         <details class="tx-advanced-filter tx-amount-details">
@@ -1539,7 +1539,7 @@
       <div class="ff mb-8">
         <label>Search</label>
         <div class="search-wrapper">
-          <input type="text" class="search-box" id="emojiSearch" placeholder="Type to focus the grid…"
+          <input type="text" class="search-box" id="emojiSearch" aria-label="Search icons" placeholder="Type to focus the grid…"
             style="width:100%;" oninput="renderEmojiGrid(this.value); toggleSearchClear('emojiSearch')" />
           <button class="search-clear" onclick="clearSearch('emojiSearch')" aria-label="Clear search">×</button>
         </div>
