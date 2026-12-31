@@ -51,8 +51,8 @@ test('forecast includes net income estimates, recurring bills and debt payments'
   const result = compute({ netWorth: 100000, bankBal: 20000, pbBal: 1000 });
   assert.ok(result.monthlyIncome > 0);
   assert.equal(result.monthlyBills, 120);
-  assert.equal(result.monthlyDebtPayments, 300);
-  assert.equal(result.monthlySurplus, result.monthlyIncome - 420);
+  assert.equal(result.monthlyDebtPayments, 500, 'property and debt mortgage sources are deduplicated using the larger recorded total');
+  assert.equal(result.monthlySurplus, result.monthlyIncome - 620);
 });
 
 test('net worth includes owned rental property equity and avoids counting linked mortgage debt twice', () => {
@@ -231,7 +231,7 @@ test('Bills record paid and reopened events and render a payment history table',
 test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
   assert.match(overviewSource, /const studentLoanRepayments =/);
   assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
-  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
+  assert.match(overviewSource, /activeDebts\.filter\(debt =>\s*debt\.type !== 'Student'/);
 });
 
 test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
@@ -347,11 +347,11 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
 });
 
 test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
-  assert.match(overviewSource, /netWorth: totCur \+ bankBal \+ pbBal \+ isaBal \+ propertyEquity/);
+  assert.ok(overviewSource.includes('const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity'));
 });
 
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
-  assert.match(overviewSource, /const isaBal = accounts\.filter\(a => String\(a\.type \|\| ''\)\.includes\('isa'\)\)/);
+  assert.match(overviewSource, /const isaBal = accounts\.filter\(account => String\(account\.type \|\| ''\)\.includes\('isa'\)\)/);
   assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
   assert.match(overviewSource, /mortgageCoveredByProperty/);
   assert.match(overviewSource, /Debt counted in net worth.*totals\.netWorthDebtTot \?\? totals\.debtTot/s);
@@ -630,7 +630,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261231-housing-commitments-cashflow-months-1/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261231-assets-forecast-audit-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
@@ -774,7 +774,7 @@ test('Student loans appear in debt breakdown but are excluded from net-worth bre
   const forecastStart = overview.indexOf("else if (type === 'forecast')", debtStart);
   const netWorthBreakdown = overview.slice(netWorthStart, debtStart);
   const debtBreakdown = overview.slice(debtStart, forecastStart);
-  assert.match(netWorthBreakdown, /S\.debts\.filter\(d => !\/student\/i\.test/);
+  assert.ok(netWorthBreakdown.includes("(S.debts || []).filter(d => !/student/i.test"));
   assert.ok(debtBreakdown.includes('sorted.filter(d => includeStudentDebt || !/student/i.test'));
   assert.equal(debtBreakdown.includes('sorted.filter(d => !/student/i'), false);
   assert.match(debtBreakdown, /Debt counted in net worth/);
