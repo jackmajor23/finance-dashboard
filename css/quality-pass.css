@@ -1090,6 +1090,7 @@ body.form-modal-open { overflow:hidden; }
 
 /* Overview summary cards: deep-green bases with distinct gradient accents. */
 #summarycards > .stat-card.sc-red {
+  position:relative;
   background-color:#153c2b!important;
   background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
   border-color:#b44141!important;color:#fff!important;
