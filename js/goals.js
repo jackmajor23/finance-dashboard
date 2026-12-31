@@ -425,7 +425,7 @@ function openEditGoal(i) {
       &nbsp;·&nbsp; Expected by today: <strong style="color:var(--text);">${fmt(sched.expectedSaved)}</strong>
     </div>`;
   } else {
-    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin:0 0 16px;">
+    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin-bottom:10px;">
       Set a <strong>Start Date</strong> and <strong>Target Date</strong> to enable schedule tracking.
     </div>`;
   }
