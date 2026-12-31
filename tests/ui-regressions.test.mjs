@@ -688,7 +688,7 @@ test('CGT allowance counts only dated taxable investment disposals in the curren
   class FixedDate extends Date {
     constructor(...args) { super(...(args.length ? args : ['2026-12-31T12:00:00'])); }
   }
-  const calculate = vm.runInNewContext(tax + '\\ncalculateTaxYearRealisedPnl', { Date: FixedDate });
+  const calculate = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: FixedDate });
   const result = calculate([
     { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 1500, sellDate: '2026-04-05' },
     { type: 'stocks', wrapper: 'GIA', invested: 1000, soldFor: 3000, sellDate: '2026-04-06' },
@@ -715,8 +715,8 @@ test('UK CGT tax-year boundary changes on 6 April', () => {
   class NewTaxYearDate extends Date {
     constructor(...args) { super(...(args.length ? args : ['2027-04-06T12:00:00'])); }
   }
-  const before = vm.runInNewContext(tax + '\\ncalculateTaxYearRealisedPnl', { Date: BeforeTaxYearDate })([]);
-  const after = vm.runInNewContext(tax + '\\ncalculateTaxYearRealisedPnl', { Date: NewTaxYearDate })([]);
+  const before = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: BeforeTaxYearDate })([]);
+  const after = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateTaxYearRealisedPnl', { Date: NewTaxYearDate })([]);
   assert.equal(before.startYear, 2026);
   assert.equal(after.startYear, 2027);
 });
