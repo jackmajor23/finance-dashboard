@@ -69,7 +69,7 @@ function renderTaxYearChanges() {
   }
 
   // CGT allowance
-  const currentCGT = 3000;
+  const currentCGT = UK_TAX.cgtAllowance || 3000;
   const nextCGT = UK_TAX_NEXT.cgtAllowance || 3000;
   if (currentCGT !== nextCGT) {
     changes.push({
@@ -82,7 +82,7 @@ function renderTaxYearChanges() {
   }
 
   // ISA allowance
-  const currentISA = 20000;
+  const currentISA = UK_TAX.isaAllowance || 20000;
   const nextISA = UK_TAX_NEXT.isaAllowance || 20000;
   if (currentISA !== nextISA) {
     changes.push({
@@ -118,8 +118,8 @@ function renderTaxYearChanges() {
         <div style="display:flex;align-items:center;gap:12px;">
           <span style="font-size:24px;">📊</span>
           <div>
-            <div style="font-size:14px;font-variation-settings:'wght' 600;color:var(--text);">Tax Year 2026/27</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">No major changes expected. Tax thresholds and allowances remain frozen.</div>
+            <div style="font-size:14px;font-variation-settings:'wght' 600;color:var(--text);">Current Tax Year: ${UK_TAX_YEAR_LABEL}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">No major changes currently projected for ${UK_TAX_NEXT_YEAR_LABEL}. Tax thresholds and allowances are assumed to remain frozen.</div>
           </div>
         </div>
       </div>
@@ -136,8 +136,8 @@ function renderTaxYearChanges() {
         <div style="display:flex;align-items:center;gap:12px;">
           <span style="font-size:28px;">📅</span>
           <div>
-            <div style="font-size:15px;font-variation-settings:'wght' 700;color:var(--text);">Next Tax Year: 2026/27</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Starting 6 April 2026</div>
+            <div style="font-size:15px;font-variation-settings:'wght' 700;color:var(--text);">Next Tax Year: ${UK_TAX_NEXT_YEAR_LABEL}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Starting 6 April 2027</div>
           </div>
         </div>
         ${sal ? `
@@ -228,7 +228,7 @@ function renderTax() {
     <div class="stat-card"><div class="stat-label">ISA allowance left</div><div class="stat-val val" style="color:${isaLeft === 0 ? '#212433' : 'var(--green)'};">${fmt(isaLeft)}</div><div class="stat-sub">of <span class="val">${fmt(isaLimit)}</span> · <span class="val">${fmt(isaUsed)}</span> used</div></div>
     <div class="stat-card"><div class="stat-label">Premium bond wins</div><div class="stat-val pos val">${fmt(pbWins)}</div><div class="stat-sub">Tax-free ✓</div></div>
     <div class="stat-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-val ${cls(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))} val">${fmtS(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))}</div><div class="stat-sub">Not yet taxable</div></div>
-    <div class="stat-card"><div class="stat-label">Gross salary</div><div class="stat-val val">${sal ? fmt(sal.gross) : '—'}</div><div class="stat-sub">Personal allowance: ${fmt(UK_TAX.personalAllowance)}</div></div>`;
+    <div class="stat-card"><div class="stat-label">Gross salary</div><div class="stat-val val">${sal ? fmt(sal.gross) : '—'}</div><div class="stat-sub">Personal allowance (${UK_TAX_YEAR_LABEL}): ${fmt(UK_TAX.personalAllowance)}</div></div>`;
 
   // Update tax year display in header
   const taxYearDisplay = document.getElementById('taxYearDisplay');
