@@ -1028,7 +1028,8 @@ function openAddHoldingModal(initialType = 'other') {
   if (typeSelect) typeSelect.value = initialType;
   updateQuickHoldingFields();
   const options = document.getElementById('qhAccountOptions');
-  if (options) options.innerHTML = S.accounts.length ? S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  if (options) options.innerHTML = accounts.length ? accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
   openModal('addHoldingModal');
 }
 

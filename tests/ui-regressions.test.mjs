@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const html = read('../index.html');
+const state = read('../js/state.js');
+const investments = read('../js/investments.js');
+const qualityCss = read('../css/quality-pass.css');
+
+test('investment quick-add modal escapes transformed page stacking context', () => {
+  assert.match(state, /id === 'addHoldingModal'/);
+  assert.match(state, /modal\.parentElement !== document\.body\) document\.body\.appendChild\(modal\)/);
+  assert.match(html, /id="addHoldingModal"/);
+  assert.match(html, /type="button" onclick="openAddHoldingModal\(\)"/);
+});
+
+test('investment quick-add tolerates an absent or malformed accounts collection', () => {
+  assert.match(investments, /const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/);
+  assert.match(investments, /accounts\.length \? accounts\.map\(account =>/);
+});
+
+test('property header actions are ordered rent first, owned property second', () => {
+  const header = html.slice(html.indexOf('class="property-header-actions"'), html.indexOf('</div>', html.indexOf('class="property-header-actions"')));
+  assert.ok(header.indexOf('＋ Add rent') < header.indexOf('＋ Add property'));
+});
+
+test('rental cost cards distinguish full rent from the renter share', () => {
+  const properties = read('../js/properties.js');
+  assert.match(qualityCss, /\.rented-home-cost-breakdown/);
+  assert.match(properties, /Full monthly rent/);
+  assert.match(properties, /Your monthly share/);
+  assert.match(properties, /monthlyShare\.toLocaleString/);
+  assert.match(qualityCss, /\.rented-home-facts\{[^}]*margin-top:0!important/);
+  assert.doesNotMatch(qualityCss, /#page-properties \.rented-property-grid \.card > div:last-child\s*\{/);
+});
+
+test('non-Bills page headers share the Bills header spacing and responsive action alignment', () => {
+  assert.match(qualityCss, /\.page:not\(#page-bills\) > \.page-header\{display:flex/);
+  assert.match(qualityCss, /\.page:not\(#page-bills\) > \.page-header \.btn\{min-height:40px/);
+  assert.match(qualityCss, /@media\(max-width:720px\)\{\.page:not\(#page-bills\) > \.page-header/);
+});
+
+test('rental summary totals coerce legacy numeric strings and escape household names', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /const rent = Number\(r\.monthlyRent\) \|\| 0/);
+  assert.match(properties, /<option value="\$\{index\}"[\s\S]*?\$\{escHtml\(name\)\}<\/option>/);
+  assert.match(properties, /<td>\$\{escHtml\(ownerName\)\}<\/td>/);
+});
+
+test('rental overview totals the renter share rather than the full shared rent', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /totalRent \+= r\.splitRent && people > 1 \? rent \/ people : rent/);
+  assert.match(properties, /Your monthly rent/);
+});
+
+test('property views escape stored names and free-text timeline fields', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /escHtml\(p\)/);
+  assert.match(properties, /escHtml\(personName\)/);
+  assert.match(properties, /escHtml\(entry\.lender \|\| '—'\)/);
+  assert.match(properties, /escHtml\(row\.tenantNames \|\| 'Tenant'\)/);
+  assert.match(properties, /escHtml\(prop\.movingProcess\.perspective \|\| 'buying'\)/);
+  assert.match(properties, /escHtml\(n\)\}<\/option>/);
+});
+
+test('updated JavaScript and CSS assets receive fresh cache keys', () => {
+  assert.match(html, /js\/state\.js\?v=20261231-modal-stack-fix-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-investment-modal-guard-1/);
+  assert.match(html, /js\/properties\.js\?v=20261231-rental-cost-share-escaping-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-property-rental-cost-breakdown-1/);
+});

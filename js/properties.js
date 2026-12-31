@@ -177,7 +177,7 @@ function renderProperties() {
       tabsEl.innerHTML = allPeople.map((p, i) => {
         const isHH = i === allPeople.length - 1;
         return `<button class="person-btn ${currentPropPersonIdx === i ? 'active' : ''}"
-          onclick="switchPropPerson(${i})">${isHH ? '📊 ' + p : p}</button>`;
+          onclick="switchPropPerson(${i})">${isHH ? '📊 ' + escHtml(p) : escHtml(p)}</button>`;
       }).join('');
     } else {
       tabsEl.innerHTML = '';
@@ -202,13 +202,18 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   const panel = document.createElement('section');
   panel.className = 'rented-property-list';
   panel.innerHTML = '<div class="section-label rented-property-heading">Rented homes</div><div class="rented-property-grid">' +
-    rentals.map((r,i)=>`<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">
+    rentals.map((r,i)=>{
+      const monthlyRent = Number(r.monthlyRent) || 0;
+      const people = Number(r.peopleCount);
+      const isSplit = Boolean(r.splitRent && people > 1);
+      const monthlyShare = isSplit ? monthlyRent / people : monthlyRent;
+      return `<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">
       <div class="rented-home-top">
         <div class="rented-home-identity">
           <strong class="rented-home-name">${escHtml(r.nickname || 'Rented home')}</strong>
           <div class="rented-home-landlord">${r.landlordName ? 'Landlord: '+escHtml(r.landlordName) : 'Rental property'}</div>
         </div>
-        <span class="rented-home-rent">£${Number(r.monthlyRent||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>/mo</small></span>
+        <span class="rented-home-rent">£${monthlyShare.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}<small>${isSplit ? 'your share /mo' : '/mo'}</small></span>
         <div class="rented-home-head-actions">
           <button type="button" class="icon-btn edit" onclick="openEditRentedProperty(${r._globalIndex ?? i})" title="Edit">✎</button>
           <details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${r._globalIndex ?? i})" title="Delete rental">Delete rental</button></div></details>
@@ -219,11 +224,16 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
         <div><span>Deposit</span><strong>${Number(r.deposit||0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
         <div><span>Deposit protection</span><strong>${escHtml(r.depositScheme || 'Not recorded')}</strong></div>
         <div><span>Rent due</span><strong>${Math.min(31,Math.max(1,Number(r.rentDueDay||1)))} each month</strong></div>
-        <div><span>Rent split</span><strong>${r.splitRent && Number(r.peopleCount)>1 ? fmt(Number(r.monthlyRent||0)/Number(r.peopleCount))+' each · '+Number(r.peopleCount)+' people' : 'Not split'}</strong></div>
       </div>
+      ${isSplit ? `<div class="rented-home-cost-breakdown">
+        <div><span>Full monthly rent</span><strong>${fmt(monthlyRent)}</strong></div>
+        <div><span>Your monthly share</span><strong>${fmt(monthlyShare)}</strong></div>
+        <div><span>Split between</span><strong>${people} people</strong></div>
+      </div>` : ''}
       ${r.landlordContact?'<div class="rented-home-contact">'+escHtml(r.landlordContact)+'</div>':''}
       ${r.notes?'<p class="rented-home-notes">'+escHtml(r.notes)+'</p>':''}
-    </article>`).join('') +
+    </article>`;
+    }).join('') +
     '</div>';
   el.appendChild(panel);
 }
@@ -275,7 +285,7 @@ function renderPersonProperties(el, personIdx) {
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div class="section-label" style="margin:0;">Properties · ${personName}</div>
+        <div class="section-label" style="margin:0;">Properties · ${escHtml(personName)}</div>
         </div>
 
       ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
@@ -290,7 +300,7 @@ function renderPersonProperties(el, personIdx) {
 ${hasRentedHome
         ? ''
         : `<div class="empty"><div class="ei">🏠</div>
-            <p>No property details added for ${personName} yet.</p>
+            <p>No property details added for ${escHtml(personName)} yet.</p>
             <p>Use Add property or Add rent above to add the details you want to track.</p>
           </div>`}
       ${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
@@ -545,7 +555,7 @@ function renderMortgageLedger(prop) {
       ${ledger.slice().reverse().map(entry => `
         <div class="prop-ledger-row">
           <span>${fmtDate(entry.date)}</span>
-          <span>${entry.lender || '—'}</span>
+          <span>${escHtml(entry.lender || '—')}</span>
           <span class="val">${fmt(entry.balance || 0)}</span>
           <span>${Number(entry.rate || 0).toFixed(2)}%</span>
         </div>`).join('')}
@@ -566,7 +576,7 @@ function renderTenantTimeline(prop) {
       <div class="tenant-timeline-row">
         <span class="tenant-dot"></span>
         <div>
-          <div style="font-variation-settings:'wght' 650;">${row.tenantNames || 'Tenant'}</div>
+          <div style="font-variation-settings:'wght' 650;">${escHtml(row.tenantNames || 'Tenant')}</div>
           <div style="color:var(--muted);font-size:11px;">${row.start ? fmtDate(row.start) : 'Start unknown'}${row.end ? ` to ${fmtDate(row.end)}` : ' to present'} · ${fmt(row.rent || 0)}/mo</div>
         </div>
       </div>`).join('')}
@@ -584,7 +594,7 @@ function renderMovingProcessTracker(prop, globalIdx) {
     <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
       <div class="section-label" style="margin-top:0;margin-bottom:12px;">House moving process</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-transform:capitalize;">
-        Perspective: ${prop.movingProcess.perspective || 'buying'}
+        Perspective: ${escHtml(prop.movingProcess.perspective || 'buying')}
       </div>
       <div style="margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px;color:var(--muted);">
@@ -648,7 +658,11 @@ function renderRentedPropertiesSection(el) {
   }
 
   let totalRent = 0;
-  rentedProps.forEach(r => totalRent += r.monthlyRent);
+  rentedProps.forEach(r => {
+    const rent = Number(r.monthlyRent) || 0;
+    const people = Number(r.peopleCount);
+    totalRent += r.splitRent && people > 1 ? rent / people : rent;
+  });
 
   el.innerHTML = `
     <div style="display:flex;justify-content:flex-end;align-items:center;margin-bottom:16px;">
@@ -657,7 +671,7 @@ function renderRentedPropertiesSection(el) {
       </button>
     </div>
     <div class="sal-breakdown-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px;">
-      <div class="sal-card"><div class="sal-label">Monthly rent</div><div class="sal-val neg val">${fmt(totalRent)}/mo</div><div class="sal-sub">${fmt(totalRent * 12)}/yr</div></div>
+      <div class="sal-card"><div class="sal-label">Your monthly rent</div><div class="sal-val neg val">${fmt(totalRent)}/mo</div><div class="sal-sub">${fmt(totalRent * 12)}/yr</div></div>
       <div class="sal-card"><div class="sal-label">Properties</div><div class="sal-val val">${rentedProps.length}</div><div class="sal-sub">rental homes</div></div>
       <div class="sal-card"><div class="sal-label">Total deposits</div><div class="sal-val val">${fmt(rentedProps.reduce((s, r) => s + (r.deposit || 0), 0))}</div><div class="sal-sub">held by landlords</div></div>
     </div>
@@ -699,7 +713,7 @@ function renderRentedPropertyCard(r, idx) {
 }
 
 function renderAddRentedPropertyForm() {
-  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${name}</option>`).join('');
+  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${escHtml(name)}</option>`).join('');
   const showOwner = (S.settings.personNames || []).length > 1;
   return `
     <div class="card rented-home-form" id="addRentedPropertyCard">
@@ -1283,7 +1297,7 @@ function renderAddPropertyFormHTML(personIdx) {
   const tenureOptions = TENURE_TYPES.map(t =>
     `<option value="${t.value}">${t.label}</option>`).join('');
   const personOptions = (S.settings.personNames || []).map((n, i) =>
-    `<option value="${i}" ${i === personIdx ? 'selected' : ''}>${n}</option>`).join('');
+    `<option value="${i}" ${i === personIdx ? 'selected' : ''}>${escHtml(n)}</option>`).join('');
   const multiPerson = (S.settings.personNames || []).length > 1;
 
   return `
@@ -1738,7 +1752,7 @@ function renderHouseholdProperties(el) {
             <tr>
               <td>${escHtml(p.nickname || p.address || 'Property')}</td>
               <td>${PROPERTY_TYPES.find(t => t.value === p.type)?.label || '—'}</td>
-              <td>${ownerName}</td>
+              <td>${escHtml(ownerName)}</td>
               <td class="val">${fmt(m.estValue)}</td>
               <td class="neg val">${fmt(m.mortgageBalance)}</td>
               <td class="pos val">${fmt(m.equity)}</td>

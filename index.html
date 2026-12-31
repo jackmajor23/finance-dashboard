@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1-card-accents-removed">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-investment-responsive-rent-split-4">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-property-rental-cost-breakdown-1">
 </head>
 
 <body>
@@ -362,7 +362,7 @@
           <div class="investment-header-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="liveStatusBar" class="market-refresh-status" role="status" aria-live="polite">Prices refresh annually · manual refresh available</span>
             <button class="btn btn-secondary" type="button" id="marketRefreshBtn" onclick="refreshMarketPrices()">↻ Refresh prices</button>
-            <button class="btn btn-primary" onclick="openAddHoldingModal()">＋ Add holding</button>
+            <button class="btn btn-primary" type="button" onclick="openAddHoldingModal()">＋ Add holding</button>
           </div>
         </div>
 
@@ -913,8 +913,8 @@
             <div class="property-header-actions">
               <button class="icon-btn undo-btn" title="Undo last deletion" id="propertiesUndoBtn"
                 onclick="undoLastPropertyDelete()">↺</button>
-              <button class="btn btn-primary" type="button" onclick="toggleAddPropertyForm()">＋ Add property</button>
               <button class="btn btn-secondary" type="button" onclick="toggleAddRentedPropertyForm()">＋ Add rent</button>
+              <button class="btn btn-primary" type="button" onclick="toggleAddPropertyForm()">＋ Add property</button>
             </div>
           </div>
         </div>
@@ -1574,11 +1574,11 @@
 
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
-  <script src="js/state.js?v=toast-fade-3s-2"></script>
+  <script src="js/state.js?v=20261231-modal-stack-fix-1"></script>
   <script src="js/overview.js?v=20261231-current-tax-forecast-2"></script>
-  <script src="js/investments.js?v=20261231-type-aware-holding-forms-xss-7"></script>
+  <script src="js/investments.js?v=20261231-investment-modal-guard-1"></script>
   <script src="js/accounts.js?v=20261231-account-card-escaping-3"></script>
-  <script src="js/properties.js?v=20261231-property-escaping-4"></script>
+  <script src="js/properties.js?v=20261231-rental-cost-share-escaping-1"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
   <script src="js/salary.js?v=20261231-household-tax-calc-5"></script>
   <script src="js/bills.js?v=20261231-remove-debug-logs-3"></script>
