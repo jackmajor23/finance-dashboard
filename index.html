@@ -292,7 +292,7 @@
           <div class="form-box hidden" id="pbWinFormBox" style="margin-bottom:0;">
             <h3>Log a prize win</h3>
             <div class="form-grid">
-              <div class="ff"><label>Prize tier</label>
+              <div class="ff"><label for="pbWinTier">Prize tier</label>
                 <select id="pbWinTier">
                   <option value="25">£25</option>
                   <option value="50">£50</option>
@@ -306,7 +306,7 @@
                   <option value="1000000">£1,000,000</option>
                 </select>
               </div>
-              <div class="ff"><label>Prize month</label><input type="month" id="pbWinDate" onchange="updatePBPrizeDrawHint()" /><small id="pbPrizeDrawDateHint" class="field-hint">The draw takes place on the first working day of the month.</small></div>
+              <div class="ff"><label for="pbWinDate">Prize month</label><input type="month" id="pbWinDate" onchange="updatePBPrizeDrawHint()" /><small id="pbPrizeDrawDateHint" class="field-hint">The draw takes place on the first working day of the month.</small></div>
             </div>
             <div class="mb-8">
               <div class="toggle-wrap">
@@ -574,7 +574,7 @@
           <div class="form-box" style="margin-bottom:16px;">
             <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
               <div class="ff" style="flex:1;min-width:180px;">
-                <label>Add ticker to watchlist</label>
+                <label for="watchTicker">Add ticker to watchlist</label>
                 <input type="text" id="watchTicker" placeholder="e.g. NVDA, BTC-GBP, ^FTSE…"
                   onkeydown="if(event.key==='Enter')addWatchTicker()" />
               </div>
@@ -666,22 +666,22 @@
             <h3>Log dividend payment</h3>
             <div class="div-add-row">
               <div class="ff">
-                <label>Holding</label>
+                <label for="divHolding">Holding</label>
                 <select id="divHolding" class="alert-sym-select">
                   <option value="">Select holding…</option>
                 </select>
               </div>
               <div class="ff">
-                <label>Date</label>
+                <label for="divDate">Date</label>
                 <input type="date" id="divDate" />
               </div>
               <div class="ff money-field">
-                <label>Amount (£)</label>
+                <label for="divAmount">Amount (£)</label>
                 <input type="number" id="divAmount" placeholder="0.00" step="0.01" min="0" />
                 <span class="currency">£</span>
               </div>
               <div class="ff">
-                <label>Notes</label>
+                <label for="divNotes">Notes</label>
                 <input type="text" id="divNotes" placeholder="Q1 dividend…" />
               </div>
               <button class="btn btn-primary" style="align-self:flex-end;" onclick="addDividend()">Log</button>
@@ -704,18 +704,18 @@
             <div
               style="display:grid;grid-template-columns:1fr 120px 1fr auto;gap:10px;align-items:flex-end;flex-wrap:wrap;">
               <div class="ff">
-                <label>Symbol</label>
+                <label for="alertSym">Symbol</label>
                 <input type="text" id="alertSym" placeholder="AAPL, BTC-USD…" style="text-transform:uppercase;" />
               </div>
               <div class="ff">
-                <label>Direction</label>
+                <label for="alertDir">Direction</label>
                 <select id="alertDir" class="alert-sym-select">
                   <option value="above">Above ↑</option>
                   <option value="below">Below ↓</option>
                 </select>
               </div>
               <div class="ff">
-                <label>Target price</label>
+                <label for="alertPrice">Target price</label>
                 <input type="number" id="alertPrice" placeholder="e.g. 200.00" step="0.01" />
               </div>
               <button class="btn btn-primary" style="align-self:flex-end;" onclick="addPriceAlert()">Set alert</button>
@@ -736,15 +736,15 @@
             <h3>Add new holding</h3>
             <div class="form-grid wide">
               <div class="ff">
-                <label>Name</label>
+                <label for="hName">Name</label>
                 <input type="text" id="hName" placeholder="Apple Inc." />
               </div>
               <div class="ff" id="hTickerField">
-                <label>Ticker symbol</label>
+                <label for="hTicker">Ticker symbol</label>
                 <input type="text" id="hTicker" placeholder="AAPL" style="text-transform:uppercase;" />
               </div>
               <div class="ff">
-                <label>Type</label>
+                <label for="hType">Type</label>
                 <select id="hType" onchange="updateMainHoldingFields()">
                   <option value="stocks">Stocks</option>
                   <option value="isa">ISA / ETF</option>
@@ -757,7 +757,7 @@
                 </select>
               </div>
               <div class="ff" id="hWrapperField">
-                <label>Wrapper</label>
+                <label for="hWrapper">Wrapper</label>
                 <select id="hWrapper">
                   <option value="">None</option>
                   <option value="ISA">ISA</option>
@@ -767,44 +767,44 @@
                 </select>
               </div>
               <div class="ff money-field">
-                <label>Amount invested (£)</label>
+                <label for="hInvested">Amount invested (£)</label>
                 <input type="text" id="hInvested" placeholder="0" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
               <div class="ff money-field">
-                <label>Current value (£)</label>
+                <label for="hCurrent">Current value (£)</label>
                 <input type="text" id="hCurrent" placeholder="0" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
               <div class="ff money-field" id="hBuyPriceField">
-                <label>Buy price / unit (£)</label>
+                <label for="hBuyPrice">Buy price / unit (£)</label>
                 <input type="text" id="hBuyPrice" placeholder="0.00" oninput="formatMoney(this)" />
                 <span class="currency">£</span>
               </div>
               <div class="ff" id="hSharesField">
-                <label>Shares / units</label>
+                <label for="hShares">Shares / units</label>
                 <input type="number" id="hShares" placeholder="0" step="any" />
               </div>
               <div class="ff hidden" id="hCategoryField">
-                <label>Asset category</label>
+                <label for="hCategory">Asset category</label>
                 <select id="hCategory">
                   <option value="">Choose category</option><option value="Property">Property</option><option value="Vehicle">Vehicle</option><option value="Art">Art</option><option value="Collectible">Collectible</option><option value="Business">Business</option><option value="Other">Other</option>
                 </select>
               </div>
               <div class="ff hidden" id="hInterestField">
-                <label>Interest rate (%)</label>
+                <label for="hInterest">Interest rate (%)</label>
                 <input type="number" id="hInterest" min="0" step="0.01" placeholder="e.g. 4.5" />
               </div>
               <div class="ff">
-                <label>Buy date</label>
+                <label for="hBuyDate">Buy date</label>
                 <input type="date" id="hBuyDate" />
               </div>
               <div class="ff full-col">
-                <label>Short notes</label>
+                <label for="hNotes">Short notes</label>
                 <input type="text" id="hNotes" placeholder="Portfolio note…" />
               </div>
               <div class="ff full-col">
-                <label>Investment thesis</label>
+                <label for="hThesis">Investment thesis</label>
                 <textarea id="hThesis" placeholder="Why are you buying this? Target price, catalyst, time horizon…"
                   style="min-height:70px;"></textarea>
               </div>
@@ -1327,7 +1327,7 @@
             <div class="ff money-field"><label for="gMonthly">Monthly contribution</label><input type="text" id="gMonthly"
                 placeholder="500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff full-col"><label>Accounts funding this goal (optional)</label><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
-            <div class="ff"><label>Icon / emoji</label><select id="gEmoji">
+            <div class="ff"><label for="gEmoji">Icon / emoji</label><select id="gEmoji">
                 <option value="🎯" selected>🎯 Goal</option>
                 <option value="🏠">🏠 House</option>
                 <option value="🚗">🚗 Car</option>
@@ -1486,17 +1486,17 @@
         <div class="form-box">
           <h3>Personal details</h3>
           <div class="form-grid">
-            <div class="ff"><label>Your name</label><input type="text" id="setName" placeholder="e.g. Alex" /></div>
-            <div class="ff"><label>Dashboard title</label><input type="text" id="setTitle"
+            <div class="ff"><label for="setName">Your name</label><input type="text" id="setName" placeholder="e.g. Alex" /></div>
+            <div class="ff"><label for="setTitle">Dashboard title</label><input type="text" id="setTitle"
                 placeholder="Alex's Wealth" /></div>
-            <div class="ff"><label>Currency</label>
+            <div class="ff"><label for="setCurrency">Currency</label>
               <select id="setCurrency">
                 <option value="£">GBP £</option>
                 <option value="$">USD $</option>
                 <option value="€">EUR €</option>
               </select>
             </div>
-            <div class="ff"><label>Country / tax region</label>
+            <div class="ff"><label for="setCountry">Country / tax region</label>
               <select id="setCountry">
                 <option value="england">England</option>
                 <option value="scotland">Scotland</option>
