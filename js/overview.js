@@ -430,7 +430,7 @@ function _openStatModal(type, totals) {
       });
     });
     // Deduct conventional debts, but only the mortgage portion not already
-    // reflected in property equity. Personal-asset finance is deducted here too.
+    // reflected in property or personal-asset equity.
     let mortgageCoveredByProperty = Number(totals.propertyMortgageTotal || 0);
     (S.debts || []).filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
       let amt = Math.max(0, Number(d.remaining || d.total || 0));
