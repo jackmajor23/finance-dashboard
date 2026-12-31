@@ -59,5 +59,5 @@ test('privacy toggle reflects the saved privacy setting on initial load', () => 
     assert.equal(button.pressed, String(hidden));
     assert.equal(icon.textContent, hidden ? 'visibility_off' : 'visibility');
   }
-  assert.match(html, /js\/init\.js\?v=20261231-privacy-toggle-initial-state-1/);
+  assert.match(html, /js\/init\.js\?v=20261231-undo-editable-fields-1/);
 });
