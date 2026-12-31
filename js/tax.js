@@ -2,6 +2,33 @@
 // JS: TAX SUMMARY
 // ═══════════════════════════════════════════════════
 
+function calculateTaxYearRealisedPnl(closedHoldings = [], date = new Date()) {
+  const year = date.getFullYear();
+  const startYear = date >= new Date(year, 3, 6) ? year : year - 1;
+  const startDate = `${startYear}-04-06`;
+  const nextStartDate = `${startYear + 1}-04-06`;
+  let gains = 0;
+  let losses = 0;
+
+  (Array.isArray(closedHoldings) ? closedHoldings : []).forEach(holding => {
+    const sellDate = String(holding?.sellDate || '').slice(0, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sellDate) || sellDate < startDate || sellDate >= nextStartDate) return;
+
+    const wrapper = String(holding.wrapper || '').trim().toUpperCase();
+    const type = String(holding.type || '').trim().toLowerCase();
+    if (['ISA', 'SIPP', 'LISA'].includes(wrapper) || type === 'pension') return;
+
+    const invested = Number(holding.invested);
+    const proceeds = Number(holding.soldFor);
+    if (!Number.isFinite(invested) || !Number.isFinite(proceeds)) return;
+    const profit = proceeds - invested;
+    if (profit > 0) gains += profit;
+    else losses -= profit;
+  });
+
+  return { gains, losses, netGain: gains - losses, startYear, startDate, nextStartDate };
+}
+
 function calculateTaxImpact(salary) {
   if (!salary) return { current: 0, next: 0, difference: 0, details: [] };
 
@@ -193,38 +220,28 @@ function renderTaxYearChanges() {
 function renderTax() {
   const isaUsed = S.accounts.filter(a => ISA_INFO[a.type]).reduce((s, a) => s + (a.contrib || 0), 0);
   const isaLimit = 20000, isaLeft = Math.max(0, isaLimit - isaUsed);
+  const now = new Date();
+  const taxYearPnl = calculateTaxYearRealisedPnl(S.closedHoldings, now);
   const realisedGains = S.closedHoldings.filter(h => (h.soldFor || 0) > h.invested).reduce((s, h) => s + (h.soldFor - h.invested), 0);
   const realisedLosses = S.closedHoldings.filter(h => (h.soldFor || 0) < h.invested).reduce((s, h) => s + (h.invested - (h.soldFor || 0)), 0);
   const netGain = realisedGains - realisedLosses;
   const CGT_ALLOWANCE = 3000;
-  const cgtLiable = Math.max(0, netGain - CGT_ALLOWANCE);
-  const cgtUsed = Math.max(0, netGain);
+  const cgtLiable = Math.max(0, taxYearPnl.netGain - CGT_ALLOWANCE);
+  const cgtUsed = Math.max(0, taxYearPnl.netGain);
   const cgtRemaining = Math.max(0, CGT_ALLOWANCE - cgtUsed);
   const cgtUtil = Math.min(100, (cgtUsed / CGT_ALLOWANCE) * 100);
   const pbWins = S.premiumBonds.wins.reduce((s, w) => s + w.amount, 0);
   const sal = S.salaries.length ? S.salaries[S.salaries.length - 1] : null;
 
-  // Calculate current tax year and days left
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const taxYearStart = new Date(currentYear, 3, 6); // April 6th
-  const taxYearEnd = new Date(currentYear + 1, 3, 5); // April 5th next year
-
-  let taxYearStr, daysLeft;
-  if (now >= taxYearStart && now <= taxYearEnd) {
-    taxYearStr = `${currentYear}/${(currentYear + 1).toString().slice(-2)}`;
-    const diffTime = taxYearEnd - now;
-    daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  } else {
-    taxYearStr = `${currentYear - 1}/${currentYear.toString().slice(-2)}`;
-    const prevTaxYearEnd = new Date(currentYear, 3, 5);
-    const diffTime = prevTaxYearEnd - now;
-    daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  }
+  // The UK tax year runs from 6 April to 5 April.
+  const taxYearStartYear = taxYearPnl.startYear;
+  const taxYearEnd = new Date(taxYearStartYear + 1, 3, 5);
+  const taxYearStr = `${taxYearStartYear}/${String(taxYearStartYear + 1).slice(-2)}`;
+  const daysLeft = Math.ceil((taxYearEnd - now) / (1000 * 60 * 60 * 24));
 
   document.getElementById('taxGrid').innerHTML = `
     <div class="stat-card"><div class="stat-label">Realised P&amp;L (total)</div><div class="stat-val ${cls(netGain)} val">${fmtS(netGain)}</div><div class="stat-sub val">Gains: ${fmt(realisedGains)} · Losses: ${fmt(realisedLosses)}</div></div>
-    <div class="stat-card"><div class="stat-label">CGT allowance ${taxYearStr} <span class="info-icon" data-tooltip="Capital Gains Tax: tax on profit from selling assets such as investments or property.">i</span></div><div class="stat-val val">${fmt(CGT_ALLOWANCE)}</div><div class="stat-sub ${cgtLiable > 0 ? 'neg' : 'pos'}">${fmt(cgtRemaining)} remaining · ${cgtLiable > 0 ? fmt(cgtLiable) + ' liable' : 'Within allowance'}</div><div class="allowance-gauge"><span style="width:${cgtUtil.toFixed(1)}%;"></span></div></div>
+    <div class="stat-card"><div class="stat-label">CGT allowance ${taxYearStr} <span class="info-icon" data-tooltip="Estimate from dated investment disposals in this tax year. Excludes ISA, LISA and pension wrappers, property disposals and carried-forward losses.">i</span></div><div class="stat-val val">${fmt(CGT_ALLOWANCE)}</div><div class="stat-sub ${cgtLiable > 0 ? 'neg' : 'pos'}">${fmt(cgtRemaining)} remaining · ${cgtLiable > 0 ? fmt(cgtLiable) + ' liable' : 'Within allowance'}</div><div class="stat-sub">Investment gains: ${fmt(taxYearPnl.gains)} · losses: ${fmt(taxYearPnl.losses)}</div><div class="allowance-gauge"><span style="width:${cgtUtil.toFixed(1)}%;"></span></div></div>
     <div class="stat-card"><div class="stat-label">ISA allowance left</div><div class="stat-val val" style="color:${isaLeft === 0 ? '#212433' : 'var(--green)'};">${fmt(isaLeft)}</div><div class="stat-sub">of <span class="val">${fmt(isaLimit)}</span> · <span class="val">${fmt(isaUsed)}</span> used</div></div>
     <div class="stat-card"><div class="stat-label">Premium bond wins</div><div class="stat-val pos val">${fmt(pbWins)}</div><div class="stat-sub">Tax-free ✓</div></div>
     <div class="stat-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-val ${cls(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))} val">${fmtS(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))}</div><div class="stat-sub">Not yet taxable</div></div>
