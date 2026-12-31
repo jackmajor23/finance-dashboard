@@ -1611,3 +1611,5 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .investment-account-disclosure>summary::after{content:'⌄';font-size:17px;color:var(--muted2);}
 .investment-account-disclosure[open]>summary::after{transform:rotate(180deg);}
 .investment-account-disclosure>summary .field-hint{margin-left:auto;}
+
+#page-bills #billCostSummary{display:none!important;}
