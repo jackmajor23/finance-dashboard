@@ -342,3 +342,80 @@ test('investment history renders prior buys and sells separately from current ho
   assert.match(body.innerHTML, /Buy/);
   assert.match(body.innerHTML, /Sell/);
 });
+
+
+test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, property and personal assets', () => {
+  const start = overview.indexOf('function computeOverviewFinancials() {');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  assert.ok(start >= 0 && end > start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: {
+      holdings: [{ invested: 800, current: 1000 }],
+      accounts: [
+        { type: 'current', balance: 2000 },
+        { type: 'cash', balance: 500 },
+        { type: 'isa', balance: 3000 },
+        { type: 'pension', balance: 4000 },
+        { type: 'premium-bonds-acc', balance: 200 }
+      ],
+      premiumBonds: { amount: 500 },
+      properties: [{ estValue: 200000, mortgageBalance: 100000 }],
+      personalAssets: [{ name: 'Car', currentValue: 10000, financeBalance: 2000 }],
+      debts: [{ name: 'Personal loan', type: 'Loan', remaining: 5000 }]
+    }
+  };
+  const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', context);
+  assert.equal(totals.bankBal, 2700);
+  assert.equal(totals.pbBal, 300);
+  assert.equal(totals.pensionBal, 4000);
+  assert.equal(totals.propertyEquity, 100000);
+  assert.equal(totals.personalAssetEquity, 8000);
+  assert.equal(totals.totalAssets, 120000);
+  assert.equal(totals.netWorth, 113000);
+});
+
+test('forecast excludes ended and one-off bills and deduplicates rent and mortgage source records', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: {
+      salaries: [],
+      bills: [
+        { name: 'Ended utility', amount: 1000, occurrence: 'monthly', endDate: '2020-01-01' },
+        { name: 'Current utility', amount: 100, occurrence: 'monthly' },
+        { name: 'One-off repair', amount: 900, occurrence: 'one-off' },
+        { name: 'Rent', amount: 900, occurrence: 'monthly' },
+        { name: 'Mortgage', amount: 1200, occurrence: 'monthly' }
+      ],
+      rentedProperties: [{ monthlyRent: 900 }],
+      properties: [{ mortgageMonthly: 1000 }],
+      debts: [
+        { name: 'Mortgage', type: 'Mortgage', monthly: 1200 },
+        { name: 'Ended loan', type: 'Loan', monthly: 700, end: '2020-01-01' },
+        { name: 'Active loan', type: 'Loan', monthly: 50 }
+      ]
+    },
+    UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 50000, netWorth: 40000 })', context);
+  assert.equal(result.monthlyBills, 1000);
+  assert.equal(result.monthlyMortgagePayments, 1200);
+  assert.equal(result.monthlyDebtPayments, 1250);
+});
+
+test('forecasted cash/assets value starts from all recorded asset categories, not only liquid accounts', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: { salaries: [], bills: [], debts: [], properties: [], rentedProperties: [] },
+    UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 125000, totCur: 20000, bankBal: 5000, pbBal: 1000, isaBal: 3000, pensionBal: 4000, netWorth: 110000 })', context);
+  assert.equal(result.startingAssets, 125000);
+  assert.equal(result.predictedCashAssets, 125000 + result.monthlySurplus * result.remainingMonths);
+});
