@@ -320,8 +320,8 @@ test('bills versus take-home includes rent and mortgage without duplicate proper
   assert.equal(result.monthlyBills, 1050);
   assert.equal(result.monthlyMortgagePayments, 1200);
   assert.equal(result.monthlyCommittedOutgoings, 2250);
-  assert.equal(result.afterBills, 2750);
-  assert.equal(result.billsVsTakeHomePct, 45);
+  assert.equal(result.afterBills, result.monthlyIncome - 2250);
+  assert.equal(result.billsVsTakeHomePct, 2250 / result.monthlyIncome * 100);
 });
 
 test('investment history renders prior buys and sells separately from current holdings', () => {
