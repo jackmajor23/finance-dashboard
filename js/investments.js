@@ -1218,7 +1218,7 @@ function openEditHolding(id) {
     <div class="ff em-wrapper-field"><label>Wrapper</label>
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
     </div>
-    <div class="ff em-category-field"><label>Asset category</label><select id="em-category">${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="ff em-category-field"><label>Asset category</label><select id="em-category"><option value="">Choose category</option>${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option value="${v}"${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="ff em-interest-field"><label>Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}"/></div>
     <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${h.notes || ''}</textarea></div>
     <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></details>
