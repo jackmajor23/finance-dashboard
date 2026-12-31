@@ -183,7 +183,7 @@ function rAccounts() {
           </div>
           <div style="display:flex;align-items:center;gap:8px;"><button type="button" class="pen-balance-quick-edit val" onclick="quickUpdatePensionBalance(${JSON.stringify(a.id)})" title="Quick edit current balance" style="border:0;background:transparent;padding:0;cursor:pointer;font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)} <span aria-hidden="true" style="font-size:12px;color:var(--muted2);">✎</span></button><button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension details">✎</button></div>
         </div>
-        <div style="font-size:11px;color:var(--muted2);margin-top:5px;">Balance last updated: ${typeof formatLastUpdated === 'function' ? formatLastUpdated(a.lastUpdated) : (a.lastUpdated ? new Date(a.lastUpdated).toLocaleDateString('en-GB') : 'Not recorded')}</div>
+        <div style="font-size:11px;color:var(--muted2);margin-top:5px;">Balance last updated: ${a.lastUpdated ? new Date(a.lastUpdated).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Not recorded'}</div>
         ${penDivider()}
         ${a.salary ? `
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:12px;">
