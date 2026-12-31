@@ -27,7 +27,7 @@ function openEditAccount(index) {
   const remove = document.getElementById('editAccountRemove');
   if (remove) { remove.classList.toggle('hidden', !!isSyncedPremiumBonds); remove.dataset.accountIndex = String(index); }
   const saveButton = document.getElementById('editAccountSave');
-  if (saveButton) saveButton.classList.toggle('hidden', !!isSyncedPremiumBonds);
+  if (saveButton) { saveButton.classList.remove('hidden'); saveButton.textContent = isSyncedPremiumBonds ? 'Save colours' : 'Save changes'; }
   document.getElementById('editAccountModal')?.classList.remove('hidden');
 }
 function quickUpdateAccountBalance(index) {
@@ -53,7 +53,12 @@ function cancelQuickAccountBalance() { editingAccountBalanceIndex = -1; renderAc
 
 function saveEditAccount() {
   const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
-  if (a.type === 'premium-bonds-acc' && a.isSynced) { toast('Premium Bonds are managed from the Premium Bonds page.'); return; }
+  const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
+  if (isSyncedPremiumBonds) {
+    a.cardColor = document.getElementById('ea-colour')?.value || a.cardColor || '#153c2b';
+    a.cardColor2 = document.getElementById('ea-colour-2')?.value || a.cardColor2 || '#1b6041';
+    save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Premium Bonds card colours updated'); return;
+  }
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && (contrib > 2400 || lifetime + contrib > 12000))) { toast('Check Help to Buy ISA contribution limits.'); return; }
@@ -271,11 +276,11 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
     const exceedsOverdraft = isOverdrawn && Math.abs(Number(a.balance || 0)) > overdraft;
     const balanceClass = isCreditCard || isOverdrawn ? 'neg' : Number(a.balance || 0) > 0 ? 'pos' : '';
     const lastUpdatedText = formatLastUpdated(a.lastUpdated);
-    const colour1 = a.cardColor || '#dcebe2';
-    const colour2 = a.cardColor2 || '#b9d7c5';
+    const colour1 = a.cardColor || '#153c2b';
+    const colour2 = a.cardColor2 || '#1b6041';
     const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
     return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};background:linear-gradient(135deg,${colour1} 0%,${colour2} 100%);" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
-      <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button>${isSyncedPremiumBonds ? '' : `<button type="button" class="account-settings-trigger" onclick="openEditAccount(${i})" aria-label="Edit account settings" title="Edit account settings">⚙</button>`}</div></div>
+      <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button><button type="button" class="account-settings-trigger" onclick="openEditAccount(${i})" aria-label="Edit account settings" title="Edit account settings">⚙</button></div></div>
       ${editingAccountBalanceIndex === i ? `<div class="account-balance-inline"><input class="account-balance-inline-input" id="accountBalanceEdit-${i}" type="number" step="0.01" value="${Number(a.balance || 0)}" aria-label="Current balance in pounds" onblur="saveQuickAccountBalance(${i})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}if(event.key==='Escape'){event.preventDefault();cancelQuickAccountBalance();}"></div>` : `<div class="account-balance-inline"><div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div><button type="button" class="account-balance-edit-trigger" aria-label="Edit balance" title="Edit balance" onclick="quickUpdateAccountBalance(${i})">✎</button></div>`}
       <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
       ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
@@ -305,7 +310,8 @@ function dragOverAccount(e) {
   document.querySelectorAll('#page-accounts .acc-card').forEach(item => item.classList.remove('drop-target','drop-before','drop-after'));
   if (!card || Number(card.dataset.accIndex) === draggedAccountIndex) return;
   const rect = card.getBoundingClientRect();
-  const after = e.clientY > rect.top + rect.height / 2;
+  const withinRow = e.clientY >= rect.top && e.clientY <= rect.bottom;
+  const after = withinRow ? e.clientX > rect.left + rect.width / 2 : e.clientY > rect.top + rect.height / 2;
   card.classList.add('drop-target', after ? 'drop-after' : 'drop-before');
 }
 
