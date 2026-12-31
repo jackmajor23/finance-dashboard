@@ -289,7 +289,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .main { padding:66px 22px 38px; }
 
   .eye-fab { top:14px;right:62px; }
-  .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .charts-2col,.charts-equal { grid-template-columns:1fr; }
   .card { padding:19px; }
   .page-header h2 { font-size:27px; }
@@ -930,7 +929,6 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 #addHoldingModal .modal { width:min(620px,calc(100vw - 28px));max-height:88vh;overflow:auto; }
 #addHoldingModal .modal .form-grid { margin-top:8px; }
 #page-accounts #accountsFormBox { width:100%; }
-#page-accounts .account-add-btn { min-height:40px; }
 #page-investments .page-header .btn-primary { min-height:40px; }
 #page-premium-bonds .pb-wins-section .table-wrap { max-width:100%; }
 .page .summary-grid > .stat-card,
