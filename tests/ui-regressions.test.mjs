@@ -264,3 +264,81 @@ test('Personal Assets add action stays clear of the fixed privacy eye control', 
   assert.match(html, /id="page-personal-assets"[\s\S]*?onclick="openPersonalAssetModal\(\)">＋ Add asset/);
   assert.match(qualityCss, /#page-personal-assets > \.page-header \{ padding-right:64px/);
 });
+
+
+test('blank personal asset finance is saved as zero', () => {
+  const fields = {
+    paName: { value: 'Car' }, paCurrentValue: { value: '12000' },
+    paFinanceBalance: { value: '' }, paType: { value: 'Vehicle' },
+    paPurchaseDate: { value: '' }, paNotes: { value: '' },
+    personalAssetsBody: { innerHTML: '', onclick: null }, personalAssetsSummary: { innerHTML: '' }
+  };
+  const context = {
+    S: { personalAssets: [] }, document: { getElementById: id => fields[id] || null },
+    escHtml: value => String(value ?? ''), fmt: value => String(value), fmtDate: value => value,
+    toast() {}, save() {}, renderOverview() {}, renderOverviewCharts() {}, closeModal() {}, cancelPersonalAssetEdit() {}
+  };
+  vm.runInNewContext(personalAssets, context);
+  assert.equal(context.savePersonalAsset(), true);
+  assert.equal(context.S.personalAssets[0].financeBalance, 0);
+});
+
+test('cash-flow chart month buckets do not skip months at month-end', () => {
+  class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : [2026, 11, 31])); } }
+  let chartConfig;
+  const canvas = { style: {}, closest: () => ({ querySelector: () => ({ style: { display: 'none' } }) }) };
+  class Chart { constructor(_canvas, config) { chartConfig = config; } destroy() {} }
+  const context = {
+    Date: FixedDate, Chart, cashFlowChart: null, S: { transactions: [{ date: '2026-12-01', amount: 100 }] },
+    document: { getElementById: id => id === 'cashFlowChart' ? canvas : null }, fmt: value => String(value)
+  };
+  vm.runInNewContext(overview, context);
+  context._renderMonthlyCashFlow();
+  assert.deepEqual(Array.from(chartConfig.data.labels), ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+});
+
+test('bills versus take-home includes rent and mortgage without duplicate property entries', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('\\n}\\n\\n// ══════════════════════════════════════════════════\\n// STAT CARD MODAL', start);
+  assert.ok(start >= 0 && end > start);
+  const source = overview.slice(start, end + 2);
+  const context = {
+    S: {
+      salaries: [{ person: 0, gross: 60000, studentLoan: 'none' }],
+      bills: [
+        { name: 'Rent', amount: 900, occurrence: 'monthly' },
+        { name: 'Utilities', amount: 150, occurrence: 'monthly' },
+        { name: 'Mortgage', amount: 1200, occurrence: 'monthly' }
+      ],
+      rentedProperties: [{ monthlyRent: 900 }], properties: [],
+      debts: [{ name: 'Home mortgage', type: 'Mortgage', monthly: 1200, remaining: 200000 }]
+    },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ bankBal: 0, pbBal: 0, isaBal: 0, netWorth: 0 })', context);
+  assert.equal(result.monthlyBills, 1050);
+  assert.equal(result.monthlyMortgagePayments, 1200);
+  assert.equal(result.monthlyCommittedOutgoings, 2250);
+  assert.equal(result.afterBills, 2750);
+  assert.equal(result.billsVsTakeHomePct, 45);
+});
+
+test('investment history renders prior buys and sells separately from current holdings', () => {
+  const body = { innerHTML: '' };
+  const context = {
+    S: { transactions: [
+      { id: 1, txtype: 'buy', date: '2025-01-01', desc: 'Bought Fund', amount: 500, pnl: 0, notes: '' },
+      { id: 2, txtype: 'sell', date: '2025-02-01', desc: 'Sold Fund', amount: 650, pnl: 150, notes: 'Full sale' }
+    ] },
+    document: { getElementById: id => id === 'investmentHistoryBody' ? body : null },
+    fmt: value => '£' + value, fmtS: value => (value >= 0 ? '+' : '-') + '£' + Math.abs(value),
+    fmtDate: value => value, escHtml: value => String(value ?? ''), cls: value => value >= 0 ? 'pos' : 'neg'
+  };
+  vm.runInNewContext(investments, context);
+  context.renderInvestmentHistory();
+  assert.ok(body.innerHTML.indexOf('Sold Fund') < body.innerHTML.indexOf('Bought Fund'));
+  assert.match(body.innerHTML, /Full sale/);
+  assert.match(body.innerHTML, /Buy/);
+  assert.match(body.innerHTML, /Sell/);
+});

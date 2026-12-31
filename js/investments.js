@@ -690,7 +690,36 @@ function renderInvestments() {
   // Stats are supplementary: never let a summary-card error prevent the holdings list.
   try { renderInvestmentStats(); }
   catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
+  renderInvestmentHistory();
   maybeAnnualMarketRefresh();
+}
+
+
+function renderInvestmentHistory() {
+  const body = document.getElementById('investmentHistoryBody');
+  if (!body) return;
+  const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
+    .filter(tx => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
+    .slice()
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));
+  if (!transactions.length) {
+    body.innerHTML = '<tr><td colspan="6"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
+    return;
+  }
+  body.innerHTML = transactions.map(tx => {
+    const type = String(tx.txtype || 'transaction').toLowerCase();
+    const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type.charAt(0).toUpperCase() + type.slice(1);
+    const amount = Number(tx.amount || 0);
+    const pnl = tx.pnl == null ? null : Number(tx.pnl);
+    return `<tr>
+      <td>${tx.date ? fmtDate(tx.date) : '—'}</td>
+      <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
+      <td>${escHtml(tx.desc || 'Investment transaction')}</td>
+      <td class="val">${fmt(amount)}</td>
+      <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
+      <td>${escHtml(tx.notes || '—')}</td>
+    </tr>`;
+  }).join('');
 }
 
 function renderStockTrend(ticker) {
@@ -1087,6 +1116,7 @@ function refreshInvestmentViews() {
   renderCryptoStats();
   if (typeof renderOtherStats === 'function') renderOtherStats();
   renderPortfolioSnapshot();
+  renderInvestmentHistory();
   renderOverview();
   renderOverviewCharts();
   renderClosed();
@@ -1306,6 +1336,7 @@ function sellHolding() {
   S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
   _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}` });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
+  renderInvestmentHistory();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
 }
 

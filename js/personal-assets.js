@@ -30,10 +30,10 @@ function savePersonalAsset() {
   if (!Array.isArray(S.personalAssets)) S.personalAssets = [];
   const name = (document.getElementById('paName')?.value || '').trim();
   const currentRaw = document.getElementById('paCurrentValue')?.value ?? '', financeRaw = document.getElementById('paFinanceBalance')?.value ?? '';
-  const currentValue = Number(currentRaw), financeBalance = Number(financeRaw);
+  const currentValue = Number(currentRaw), financeBalance = financeRaw.trim() === '' ? 0 : Number(financeRaw);
   if (!name) { toast('Enter an asset name.'); document.getElementById('paName')?.focus(); return false; }
   if (currentRaw === '' || !Number.isFinite(currentValue) || currentValue < 0) { toast('Enter a valid current value of zero or more.'); return false; }
-  if (financeRaw === '' || !Number.isFinite(financeBalance) || financeBalance < 0) { toast('Enter a valid finance balance of zero or more.'); return false; }
+  if (!Number.isFinite(financeBalance) || financeBalance < 0) { toast('Enter a valid finance balance of zero or more.'); return false; }
   const wasEditing = editingPersonalAssetId != null;
   const asset = { id: wasEditing ? editingPersonalAssetId : 'personal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), name, type: document.getElementById('paType')?.value || 'Other', purchaseDate: document.getElementById('paPurchaseDate')?.value || '', currentValue, financeBalance, notes: (document.getElementById('paNotes')?.value || '').trim() };
   if (wasEditing) { const i = S.personalAssets.findIndex(a => String(a.id) === String(editingPersonalAssetId)); if (i < 0) { toast('This personal asset could not be found.'); return false; } S.personalAssets[i] = asset; } else S.personalAssets.push(asset);
