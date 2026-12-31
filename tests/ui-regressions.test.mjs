@@ -201,15 +201,15 @@ test('Personal Assets edit click fills the existing asset into the edit form', (
 });
 
 test('Personal Assets uses the standard modal and the requested green summary card', () => {
-  const page = html.slice(html.indexOf('id=\"page-personal-assets\"'), html.indexOf('id=\"page-properties\"'));
-  assert.match(page, /id=\"personalAssetModal\"/);
-  assert.match(page, /onclick=\"openPersonalAssetModal\\(\\)\"/);
-  assert.match(page, /onclick=\"closePersonalAssetModal\\(\\)\"/);
-  assert.doesNotMatch(page, /class=\"card\" style=\"margin-bottom:16px/);
+  const page = html.slice(html.indexOf('id="page-personal-assets"'), html.indexOf('id="page-properties"'));
+  assert.match(page, /id="personalAssetModal"/);
+  assert.match(page, /onclick="openPersonalAssetModal\(\)"/);
+  assert.match(page, /onclick="closePersonalAssetModal\(\)"/);
+  assert.doesNotMatch(page, /class="card" style="margin-bottom:16px/);
   assert.match(personalAssets, /personal-asset-value-card/);
   assert.match(qualityCss, /background-color:#153c2b!important/);
-  assert.match(qualityCss, /linear-gradient\\(135deg,#153c2b 0%,#1b6041 100%\\)!important/);
+  assert.match(qualityCss, /linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
   assert.match(qualityCss, /border-color:#1d6244!important/);
-  assert.match(qualityCss, /\\.premium-account-card \\.account-card-title\\s*\\{[^}]*flex:1 1 auto/);
-  assert.match(qualityCss, /\\.premium-account-card \\.account-card-actions\\s*\\{[^}]*flex:0 0 auto/);
+  assert.match(qualityCss, /\.premium-account-card \.account-card-title\s*\{[^}]*flex:1 1 auto/);
+  assert.match(qualityCss, /\.premium-account-card \.account-card-actions\s*\{[^}]*flex:0 0 auto/);
 });
