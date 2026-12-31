@@ -594,7 +594,7 @@ function renderInvestments() {
         try {
           const live = getLivePrice(h.ticker);
           const invested = h.invested;
-          const cur = live ? Number(live.price) * (parseFloat(h.shares) || 1) : h.current;
+          const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
           const pl = cur - invested;
           const ret = pct(cur, invested);
           const liveTag = live ? '<span class="live-tag">quote</span>' : '';
@@ -693,7 +693,8 @@ function renderCryptoHoldings() {
     const pl = cur - h.invested;
     const ret = pct(cur, h.invested);
     const liveTag = live ? `<span class="live-tag">quote</span>` : '';
-    const quoteSymbol = live?.currency === 'USD' ? '
+    const quoteSymbol = live?.currency === 'USD' ? '$' : live?.currency === 'EUR' ? '€' : '£';
+    const liveUnit = live ? '<span class="live-tag">' + quoteSymbol + Number(live.price).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '';
     return `<tr>
       <td><span class="fw6">${h.name}</span>${h.ticker ? tickerBadge(h.ticker) : ''}${holdingAccountLabel(h)}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
