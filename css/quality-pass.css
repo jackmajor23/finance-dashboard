@@ -1374,3 +1374,20 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 @media(max-width:600px) {
   #page-bills .bills-quick-add-body { width:calc(100vw - 28px)!important;max-height:75vh!important; }
 }
+
+
+/* Ensure every modal backdrop blurs the complete page behind the dialog. */
+.modal-overlay:not(.hidden),.form-modal-overlay {
+  background:rgba(10,25,16,.52)!important;
+  -webkit-backdrop-filter:blur(9px)!important;
+  backdrop-filter:blur(9px)!important;
+}
+#goalAddFormBox:not(.hidden),#_goalEditModal:not(.hidden) {
+  background:rgba(10,25,16,.52)!important;
+  -webkit-backdrop-filter:blur(9px)!important;
+  backdrop-filter:blur(9px)!important;
+}
+#goalAddFormBox .goal-form-modal .modal-header,
+#_goalEditModal .goal-edit-modal .modal-header {
+  position:relative;z-index:1;background:transparent!important;
+}
