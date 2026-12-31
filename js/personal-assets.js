@@ -15,7 +15,7 @@ function renderPersonalAssets() {
     return '<tr><td><strong>' + escHtml(a.name || 'Personal asset') + '</strong>' + (a.notes ? '<div class="text-muted">' + escHtml(a.notes) + '</div>' : '') + '</td>' +
       '<td>' + escHtml(a.type || 'Other') + '</td><td>' + (a.purchaseDate ? fmtDate(a.purchaseDate) : '—') + '</td>' +
       '<td class="val">' + fmt(Number(a.currentValue || 0)) + '</td><td class="val">' + fmt(Number(a.financeBalance || 0)) + '</td><td class="val">' + fmt(net) + '</td>' +
-      '<td><button class="icon-btn edit" type="button" onclick="editPersonalAsset(' + JSON.stringify(String(a.id)) + ')">✎</button> <button class="icon-btn del" type="button" onclick="deletePersonalAsset(' + JSON.stringify(String(a.id)) + ')">✕</button></td></tr>';
+      '<td><button class="icon-btn edit" type="button" onclick="editPersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✎</button> <button class="icon-btn del" type="button" onclick="deletePersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✕</button></td></tr>';
   }).join('');
 }
 function savePersonalAsset() {
