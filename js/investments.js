@@ -1330,7 +1330,12 @@ function sellHolding() {
   if (!h) return;
   const sellPrice = document.getElementById('editSellPrice').value;
   const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
-  const sellTotal = parseMoney(document.getElementById('editSellTotal').value) || h.current;
+  const sellTotalInput = document.getElementById('editSellTotal')?.value ?? '';
+  const sellTotal = String(sellTotalInput).trim() === '' ? Number(h.current) : parseMoney(sellTotalInput);
+  if (!Number.isFinite(sellTotal) || sellTotal < 0) {
+    toast('Enter a valid sale total of £0 or more.');
+    return;
+  }
   const pl = sellTotal - h.invested;
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
   S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
