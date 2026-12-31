@@ -347,7 +347,7 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
 });
 
 test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
-  assert.match(overviewSource, /totalAssets: totCur \+ bankBal \+ pbBal \+ isaBal \+ pensionBal \+ propertyEquity \+ personalAssetValue/);
+  assert.match(overviewSource, /const totalAssets = totCur \\+ bankBal \\+ pbBal \\+ isaBal \\+ pensionBal \\+ propertyEquity \\+ personalAssetValue/);
 });
 
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
