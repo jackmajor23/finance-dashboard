@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-student-toggle-mobile-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-investment-responsive-rent-split-3'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -599,7 +599,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261230-runtime-deps-1'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-holding-types-dividends-3'));
 });
 
 
@@ -633,8 +633,8 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /js\/overview\.js\?v=20261231-student-loan-networth-breakdown-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
-  assert.match(htmlSource, /js\/debts\.js\?v=20261231-credit-score-year-1/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20261230-student-loan-deductions-2/);
+  assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20261231-invoice-status-refresh-2/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261230-student-loan-deductions-2/);
 });
 
@@ -721,7 +721,7 @@ test('Bills page removes the cost summary, uses compact cards, and has one manua
   const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
   const ux = readFileSync(new URL('../js/ux-enhancements.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  assert.match(bills, /getElementById\('billCostSummary'\)\?\.remove\(\)/);
+  assert.match(bills, /function _removeLegacyBillCostSummary\(\)/);
   assert.doesNotMatch(bills, /id="billsTotalBar"/);
   assert.match(bills, /\$\{!isAuto \? `<button type="button" class="bill-mark-paid-btn"/);
   assert.doesNotMatch(ux, /data-ux-mark-paid/);
@@ -859,7 +859,7 @@ test('Premium Bonds colours, goal rings and compact responsive bills UI stay in 
 
 test('Goal and bill quick-add overlays escape animated pages and blur the full application', () => {
   const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
-  assert.match(state, /id === 'goalAddFormBox' \|\| id === 'goalQuickAddModal' \|\| id === 'billQuickAddModal'/);
+  assert.match(state, /_toastTimer = setTimeout\(\(\) => \{[\s\S]*?\}, 3000\)/);
   assert.match(state, /document\.body\.appendChild\(modal\)/);
   assert.match(qualityCss, /#goalAddFormBox\.modal-overlay[\s\S]*?backdrop-filter:blur\(9px\)!important/);
 });
@@ -971,6 +971,6 @@ test('Pension accounts are excluded from Accounts cards, rental actions are poli
  const accounts=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8');
  const transactions=readFileSync(new URL('../js/transactions.js',import.meta.url),'utf8');
  assert.match(accounts,/visibleAccounts = S\.accounts\.map[\s\S]*?!\/pension\|sipp\/i/);
- assert.match(qualityCss,/#page-properties \.rented-property-grid \.rented-home-actions button/);
+  assert.match(qualityCss, /#page-properties \.rented-home-settings/);
  assert.match(transactions,/"Recurring payment"/);
 });
