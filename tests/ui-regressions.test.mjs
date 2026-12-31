@@ -74,7 +74,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-legacy-holding-actions-2/);
+  assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
@@ -145,4 +145,24 @@ test('personal assets persist separately and contribute net equity to net worth'
   assert.match(overview, /propertyEquity \+ personalAssetValue/);
   assert.match(nav, /'personal-assets':\s*\(\) => renderPersonalAssets\(\)/);
   assert.match(investments, /function ensureInvestmentHoldingIds\(\)/);
+});
+
+
+test('Personal Assets edit and delete buttons use delegated data actions', () => {
+  assert.match(personalAssets, /rows\.onclick = event =>/);
+  assert.match(personalAssets, /data-pa-action="edit"/);
+  assert.match(personalAssets, /data-pa-action="delete"/);
+  assert.match(personalAssets, /button\.dataset\.paId/);
+  assert.doesNotMatch(personalAssets, /onclick="editPersonalAsset/);
+});
+
+test('investment add controls open the correct quick-add modal and obsolete buttons are removed', () => {
+  assert.match(html, /onclick="openAddHoldingModal\(\)"/);
+  assert.match(html, /onclick="openAddHoldingModal\('other'\)">\+ Add<\/button>/);
+  assert.equal(html.split('openAddHoldingModal(\'other\')').length - 1, 1);
+  assert.equal(html.split('+ Add other holding').length - 1, 0);
+  assert.equal(html.split('id="overviewDate"').length - 1, 0);
+  assert.equal(html.split("invTab('add'").length - 1, 0);
+  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 2);
+  assert.equal((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length, 2);
 });
