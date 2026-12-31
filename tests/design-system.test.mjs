@@ -373,7 +373,7 @@ test('Premium Bonds summary cards follow the Overview green, green and blue pale
 test('Premium Bonds winnings pagination is rendered below the table', () => { const pb=readFileSync(new URL('../js/premium-bonds.js',import.meta.url),'utf8'); assert.match(htmlSource,/id="pbWinsPagination"/); assert.match(pb,/getElementById\('pbWinsPagination'\)/); assert.doesNotMatch(pb,/filterBar\.insertAdjacentHTML\('beforeend',[\s\S]*?pb-pagination/); });
 
 test('Premium Bonds summary, history spacing and investment table corners use consistent styling', () => {
-  assert.match(qualityCss, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(145deg,#fff 0%,rgba\(185,132,60,\.16\) 100%\)/);
+  assert.match(qualityCss, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(135deg,#0a1711 0%,#b9843c 100%\)!important/);
   assert.match(qualityCss, /#page-premium-bonds #pbHistorySection \{ padding-top:0!important/);
   assert.match(qualityCss, /#page-premium-bonds \.page-header \.flex-row-between > \.flex-row \{ margin-right:0!important/);
   assert.match(qualityCss, /#page-investments \.table-toolbar/);
@@ -528,7 +528,7 @@ test('Account gradients update inline and drag reordering shows an insertion pos
 test('Premium Bonds amber card and forecast toggle use consistent requested styling', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
   const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(145deg,#fff 0%,rgba\(185,132,60,\.16\) 100%\)/);
+  assert.match(css, /#page-premium-bonds #pbSummary \.stat-card\.sc-amber[\s\S]*?linear-gradient\(135deg,#0a1711 0%,#b9843c 100%\)!important/);
   assert.match(css, /forecast-chart-toggle\[aria-expanded="true"\] \.forecast-chart-toggle-arrow/);
   assert.match(overview, /forecast-chart-toggle-arrow[\s\S]*?aria-hidden="true"/);
 });
@@ -845,4 +845,10 @@ test('Goal modal backdrop, template spacing and mobile page layouts are responsi
  assert.match(css, /#page-salary \.salary-income-tabs/);
  assert.match(css, /#page-properties \.property-header-actions/);
  assert.match(goals, /goal-template-icon/);
+});
+
+
+test('Premium Bonds colours, goal rings and compact responsive bills UI stay in sync', () => {
+ const css=readFileSync(new URL('../css/quality-pass.css',import.meta.url),'utf8'); const accounts=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8'); const overview=readFileSync(new URL('../js/overview.js',import.meta.url),'utf8'); const bills=readFileSync(new URL('../js/bills.js',import.meta.url),'utf8'); const tax=readFileSync(new URL('../js/tax.js',import.meta.url),'utf8');
+ assert.match(css,/linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/); assert.match(accounts,/Premium Bonds card colours updated/); assert.match(accounts,/class="account-settings-trigger" onclick="openEditAccount/); assert.match(overview,/const goalTotal = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ accountFundingTotal/); assert.match(bills,/top', '50%'/); assert.match(bills,/emoji: '🚌'/); assert.match(bills,/emoji: '📺'/); assert.match(tax,/flex-wrap:wrap;align-items:center;gap:8px 14px/); assert.match(css,/#page-bills \.bills-quick-add-body\{position:fixed!important/);
 });
