@@ -101,7 +101,7 @@
       <div class="page active" id="page-overview">
         <div class="page-header">
           <h2 id="overviewGreeting">Overview</h2>
-          <p id="overviewDate"></p>
+          
         </div>
 
         <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
@@ -454,8 +454,7 @@
                   aria-label="Clear search">×</button>
               </div>
               <button class="export-csv-btn btn-sm" onclick="exportHoldingsCSV()">↓ CSV</button>
-              <button class="btn btn-primary btn-sm"
-                onclick="openAddHoldingModal('other')">+ Add other holding</button>
+              
             </div>
             <table class="inv-table">
               <thead>
@@ -499,8 +498,7 @@
                   oninput="renderCryptoHoldings(); toggleSearchClear('cryptoSearch')" />
                 <button class="search-clear" onclick="clearSearch('cryptoSearch')" aria-label="Clear search">×</button>
               </div>
-              <button class="btn btn-primary btn-sm"
-                onclick="openAddHoldingModal('other')">+ Add other holding</button>
+              
             </div>
             <table class="inv-table">
               <thead>
@@ -534,8 +532,7 @@
                 <div class="card-title">Other investments</div>
                 <div class="card-sub">Cars, art, collectibles and non-market assets</div>
               </div>
-              <button class="btn btn-primary btn-sm"
-                onclick="invTab('add',document.querySelector('#page-investments .tab-btn:last-child'))">+ Add</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="openAddHoldingModal('other')">+ Add</button>
             </div>
             <table class="inv-table">
               <thead>
