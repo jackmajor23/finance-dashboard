@@ -13,6 +13,9 @@ function calculateTaxYearRealisedPnl(closedHoldings = [], date = new Date()) {
   (Array.isArray(closedHoldings) ? closedHoldings : []).forEach(holding => {
     const sellDate = String(holding?.sellDate || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(sellDate) || sellDate < startDate || sellDate >= nextStartDate) return;
+    const [saleYear, saleMonth, saleDay] = sellDate.split('-').map(Number);
+    const parsedSaleDate = new Date(saleYear, saleMonth - 1, saleDay);
+    if (parsedSaleDate.getFullYear() !== saleYear || parsedSaleDate.getMonth() !== saleMonth - 1 || parsedSaleDate.getDate() !== saleDay) return;
 
     const wrapper = String(holding.wrapper || '').trim().toUpperCase();
     const type = String(holding.type || '').trim().toLowerCase();
