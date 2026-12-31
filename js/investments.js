@@ -1046,7 +1046,7 @@ function quickAddHoldingFromModal() {
   const field = id => document.getElementById(id);
   const name = (field('qhName')?.value || '').trim();
   const ticker = (field('qhTicker')?.value || '').trim().toUpperCase();
-  const type = field('qhType')?.value || 'stocks';
+  const type = field('qhType')?.value || 'other';
   const investedRaw = field('qhInvested')?.value || '';
   const currentRaw = field('qhCurrent')?.value || '';
   const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
