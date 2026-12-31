@@ -870,7 +870,7 @@ test('Investments include free annual and manual price refresh with a chart-cont
   assert.match(investments, /function refreshMarketPrices\(options = \{\}\)/);
   assert.match(investments, /function maybeAnnualMarketRefresh\(\)/);
   assert.match(investments, /proxy\.cors\.dev/);
-  assert.match(overviewSource, /canvas\?\.closest\('\.bar-wrap'\)/);
+  assert.match(overviewSource, /chartCanvas\?\.closest\('\.bar-wrap'\)/);
   assert.match(overviewSource, /wrap\?\.querySelector\('\.investment-empty-skeleton'\)\?\.remove\(\)/);
 });
 
