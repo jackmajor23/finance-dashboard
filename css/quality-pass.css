@@ -1176,7 +1176,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .isa-linked-total{margin-top:3px;padding-top:5px;font-size:10px;}
 #page-bills .bills-quick-add-dropdown[open]{background:transparent!important;border-color:transparent!important;}
 #page-bills .bills-quick-add-dropdown[open]::before{content:'';position:fixed;inset:0;z-index:999;background:rgba(9,22,14,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
-#page-bills .bills-quick-add-body{position:fixed!important;z-index:1001!important;top:50%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(76vh,620px)!important;overflow:auto!important;padding:16px!important;border:1px solid var(--border2)!important;border-radius:16px!important;background:var(--surface)!important;box-shadow:0 24px 70px rgba(8,25,14,.28)!important;}
+#page-bills .bills-quick-add-body{max-width:calc(100vw - 28px)!important;overflow:auto!important;border:1px solid var(--border2)!important;background:var(--surface)!important;box-shadow:0 24px 70px rgba(8,25,14,.28)!important;}
 #page-bills .bills-quick-add-body #billTemplates{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;}
 #page-bills .bills-quick-add-body .bill-template-btn{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:8px 10px;white-space:normal;text-align:left;}
 #page-bills .bills-add-drawer .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
@@ -1556,7 +1556,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-debts #debtSummaryCards > .stat-card :is(.stat-label,.stat-val,.stat-sub) {color:#25372c!important;}
 #page-debts #debtSummaryCards > .stat-card .stat-val.neg {color:#b44141!important;}
 #page-debts #debtSummaryCards > .stat-card::before,#page-debts #debtSummaryCards > .stat-card::after {content:none!important;display:none!important;}
-@media(max-width:680px){#page-debts #debtSummaryCards.summary-grid{grid-template-columns:1fr!important;}}
+
 
 /* Today's move uses green only for a strictly positive daily result. */
 #page-investments #portfolioSnapshot .snap-card.snap-green {
