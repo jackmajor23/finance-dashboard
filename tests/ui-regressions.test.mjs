@@ -77,7 +77,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-investment-duplicate-cleanup-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-zero-sale-proceeds-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -773,7 +773,7 @@ test('selling a holding preserves zero proceeds and records the full loss', () =
       _findHoldingById: id => String(id) === holding.id ? holding : null,
       _holdingIdMatches: (item, id) => String(item.id) === String(id),
       parseMoney: value => {
-        const cleaned = String(value).replace(/[£$,\\s]/g, '').replace(/(?!^)-/g, '');
+        const cleaned = String(value).replace(/[£$,]/g, '');
         const parsed = parseFloat(cleaned);
         return Number.isFinite(parsed) ? parsed : NaN;
       },
@@ -786,7 +786,7 @@ test('selling a holding preserves zero proceeds and records the full loss', () =
       toast: value => { message = value; }
     };
     const start = investments.indexOf('function sellHolding() {');
-    const end = investments.indexOf('\\n}', start) + 2;
+    const end = investments.indexOf(String.fromCharCode(10) + '}', start) + 2;
     assert.ok(start >= 0 && end > start);
     const sell = vm.runInNewContext(investments.slice(start, end) + String.fromCharCode(10) + 'sellHolding', context);
     sell();
