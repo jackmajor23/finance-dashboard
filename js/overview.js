@@ -13,7 +13,7 @@ function renderOverview() {
   const dateEl = document.getElementById('overviewDate');
   if (dateEl) dateEl.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sidebarTitle = document.getElementById('sidebarTitle');
-  if (sidebarTitle) sidebarTitle.textContent = S.settings.title || 'Financial Tracker';
+  if (sidebarTitle) sidebarTitle.textContent = S.settings?.title || 'Financial Tracker';
 
   const H = Array.isArray(S.holdings) ? S.holdings : [];
   const A = Array.isArray(S.accounts) ? S.accounts : [];
@@ -127,17 +127,8 @@ function renderOverview() {
    ['_renderAllocationChart', _renderAllocationChart], ['_renderMonthlyCashFlow', _renderMonthlyCashFlow]]
     .forEach(([label, render]) => { try { render(); } catch (error) { console.warn(`Overview ${label} skipped:`, error); } });
   } catch (error) {
+    // Keep the original summary and chart components intact if a render error occurs.
     console.error('Overview rendering failed:', error);
-    const summary = document.getElementById('summarycards');
-    if (summary) {
-      try {
-        const totals = computeOverviewFinancials();
-        summary.innerHTML = `<div class="stat-card sc-accent"><div class="stat-label">Net worth</div><div class="stat-val val">${fmt(totals.netWorth)}</div><div class="stat-sub">Overview summary restored</div></div>`;
-        summary.setAttribute('aria-busy', 'false');
-      } catch (fallbackError) {
-        summary.innerHTML = '<div class="empty-state"><strong>Overview is temporarily unavailable</strong><p>Refresh the page. Your saved financial data has not been changed.</p></div>';
-      }
-    }
   }
 }
 
