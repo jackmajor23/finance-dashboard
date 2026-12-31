@@ -853,7 +853,7 @@ test('Goal modal backdrop, template spacing and mobile page layouts are responsi
 
 test('Premium Bonds colours, goal rings and compact responsive bills UI stay in sync', () => {
  const css=readFileSync(new URL('../css/quality-pass.css',import.meta.url),'utf8'); const accounts=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8'); const overview=readFileSync(new URL('../js/overview.js',import.meta.url),'utf8'); const bills=readFileSync(new URL('../js/bills.js',import.meta.url),'utf8'); const tax=readFileSync(new URL('../js/tax.js',import.meta.url),'utf8');
- assert.match(css,/linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/); assert.match(accounts,/Premium Bonds card colours updated/); assert.match(accounts,/class="account-settings-trigger" onclick="openEditAccount/); assert.match(overview,/const goalTotal = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ accountFundingTotal/); assert.match(bills,/top', '50%'/); assert.match(bills,/emoji: '🚌'/); assert.match(bills,/emoji: '📺'/); assert.match(tax,/flex-wrap:wrap;align-items:center;gap:8px 14px/); assert.match(css,/#page-bills \.bills-quick-add-body\{position:fixed!important/);
+ assert.match(css,/linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/); assert.match(accounts,/Premium Bonds card colours updated/); assert.match(accounts,/class="account-settings-trigger" onclick="openEditAccount/); assert.match(overview,/const goalTotal = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ accountFundingTotal/); assert.match(bills,/top', '50%'/); assert.match(bills,/emoji: '🚌'/); assert.match(bills,/emoji: '📺'/); assert.match(tax,/flex-wrap:wrap;align-items:center;gap:8px 14px/); assert.match(css, /#page-bills \.bills-quick-add-body\s*\{[\s\S]*?position:fixed!important/);
 });
 
 
@@ -1043,4 +1043,17 @@ test('Quality-pass CSS does not repeat superseded pension visibility or tooltip 
   const tooltipStacking = css.match(/\.global-data-tooltip\s*\{[^}]*z-index\s*:\s*2147483647\s*!important/gi) || [];
   assert.equal(pensionVisibility.length, 1, 'the pension content visibility override should have one owner');
   assert.equal(tooltipStacking.length, 1, 'the global tooltip stacking level should have one owner');
+});
+
+
+test('Final Bills chooser owns its positioning and debt mobile layout has one override', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const billsRules = [...css.matchAll(/#page-bills \.bills-quick-add-body\s*\{([^}]*)\}/g)].map(match => match[1]);
+  const finalBillsRule = billsRules.at(-1) || '';
+  assert.match(finalBillsRule, /position:\s*fixed\s*!important/);
+  assert.match(finalBillsRule, /top:\s*50%\s*!important/);
+  assert.match(finalBillsRule, /left:\s*50%\s*!important/);
+  assert.doesNotMatch(billsRules[3] || '', /position:\s*fixed\s*!important|top:\s*50%\s*!important|left:\s*50%\s*!important/);
+  const debtMobileRules = [...css.matchAll(/@media\(max-width:(?:760|680)px\)\s*\{[^}]*#page-debts #debtSummaryCards\.summary-grid\s*\{[^}]*grid-template-columns:\s*1fr\s*!important/gs)];
+  assert.equal(debtMobileRules.length, 1, 'the 760px rule already covers all narrower debt layouts');
 });
