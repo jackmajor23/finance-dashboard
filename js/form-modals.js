@@ -149,6 +149,44 @@
     if (wrap) { wrap.classList.remove('is-invalid'); wrap.querySelector('.field-error')?.remove(); }
   };
   ['input', 'change'].forEach(type => document.addEventListener(type, event => { if (event.target.matches('input,select,textarea')) window.clearFormFieldError(event.target); }));
+  // Validate required controls consistently before any modal action can save.
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest('button');
+    if (!button || button.type === 'button' && button.dataset.skipRequiredValidation === 'true') return;
+    const overlay = button.closest('.modal-overlay,.form-modal-overlay');
+    if (!overlay) return;
+    const dialog = button.closest('.modal') || button.closest('.form-modal-dialog');
+    if (!dialog) return;
+    const fields = Array.from(dialog.querySelectorAll('input[required],select[required],textarea[required]'))
+      .filter(field => !field.disabled && field.type !== 'hidden' && field.getClientRects().length);
+    const invalid = fields.find(field => !field.checkValidity());
+    if (invalid) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      fields.forEach(field => {
+        if (!field.checkValidity()) window.setFormFieldError(field.id, field.validationMessage || 'This field is required.');
+        else window.clearFormFieldError(field);
+      });
+      invalid.focus({ preventScroll: true });
+      invalid.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, true);
+
+  // Data tooltips are also operable by click/tap, not hover alone.
+  document.addEventListener('click', function (event) {
+    const tip = event.target.closest('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
+    document.querySelectorAll('.info-icon.tooltip-open,.info-tooltip.tooltip-open').forEach(el => {
+      if (el !== tip) el.classList.remove('tooltip-open');
+    });
+    if (tip) {
+      tip.classList.toggle('tooltip-open');
+      tip.setAttribute('tabindex', '0');
+      event.stopPropagation();
+    }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') document.querySelectorAll('.tooltip-open').forEach(el => el.classList.remove('tooltip-open'));
+  });
   window.togglePasswordVisibility = function (inputId, button) {
     const input = document.getElementById(inputId);
     if (!input || !button) return;
