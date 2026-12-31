@@ -172,19 +172,18 @@
     }
   }, true);
 
-  // Render click-to-open data tooltips in a top-level layer so nav/overflow
-  // stacking contexts cannot cover them.
+  // Render data tooltips in a body-level layer so animated cards and the
+  // sidebar cannot create a lower stacking context than the tooltip.
   let globalDataTooltip = null;
+  let globalDataTooltipOwner = null;
   function closeGlobalDataTooltip() {
     if (globalDataTooltip) globalDataTooltip.remove();
     globalDataTooltip = null;
+    globalDataTooltipOwner = null;
   }
-  document.addEventListener('click', function (event) {
-    const tip = event.target.closest('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
-    if (!tip) { closeGlobalDataTooltip(); return; }
-    event.preventDefault();
-    event.stopPropagation();
-    if (globalDataTooltip?._owner === tip) { closeGlobalDataTooltip(); return; }
+  function showGlobalDataTooltip(tip) {
+    if (!tip) return;
+    if (globalDataTooltip && globalDataTooltipOwner === tip) return;
     closeGlobalDataTooltip();
     const bubble = document.createElement('div');
     bubble.className = 'global-data-tooltip';
@@ -193,16 +192,36 @@
     bubble._owner = tip;
     document.body.appendChild(bubble);
     globalDataTooltip = bubble;
+    globalDataTooltipOwner = tip;
     tip.setAttribute('tabindex', '0');
     const rect = tip.getBoundingClientRect();
     const width = Math.min(320, window.innerWidth - 24);
     bubble.style.width = width + 'px';
     const measured = bubble.getBoundingClientRect();
-    let left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
     let top = rect.top - measured.height - 10;
     if (top < 12) top = Math.min(window.innerHeight - measured.height - 12, rect.bottom + 10);
     bubble.style.left = left + 'px';
     bubble.style.top = Math.max(12, top) + 'px';
+  }
+  document.addEventListener('pointerover', function (event) {
+    const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
+    if (tip) showGlobalDataTooltip(tip);
+  });
+  document.addEventListener('pointerout', function (event) {
+    const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
+    if (tip && !tip.contains(event.relatedTarget)) closeGlobalDataTooltip();
+  });
+  document.addEventListener('focusin', function (event) {
+    const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
+    if (tip) showGlobalDataTooltip(tip);
+  });
+  document.addEventListener('click', function (event) {
+    const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
+    if (!tip) { closeGlobalDataTooltip(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    showGlobalDataTooltip(tip);
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeGlobalDataTooltip(); });
   window.addEventListener('scroll', closeGlobalDataTooltip, true);
