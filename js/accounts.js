@@ -30,6 +30,17 @@ function openEditAccount(index) {
   if (saveButton) saveButton.classList.toggle('hidden', !!isSyncedPremiumBonds);
   document.getElementById('editAccountModal')?.classList.remove('hidden');
 }
+function quickUpdateAccountBalance(index) {
+  const account = S.accounts[index];
+  if (!account || (account.type === 'premium-bonds-acc' && account.isSynced)) return;
+  const entered = window.prompt('Update balance for ' + account.name + ' (£)', String(Number(account.balance || 0)));
+  if (entered === null) return;
+  const balance = Number(String(entered).replace(/,/g, '').trim());
+  if (!Number.isFinite(balance)) { toast('Enter a valid account balance.'); return; }
+  account.balance = balance; account.lastUpdated = new Date().toISOString();
+  save(); renderAccounts(); toast('Balance updated');
+}
+
 function saveEditAccount() {
   const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
   if (a.type === 'premium-bonds-acc' && a.isSynced) { toast('Premium Bonds are managed from the Premium Bonds page.'); return; }
@@ -255,7 +266,7 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
     const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
     return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};background:linear-gradient(135deg,${colour1} 0%,${colour2} 100%);" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
       <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button>${isSyncedPremiumBonds ? '' : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button>`}</div></div>
-      <div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div>
+      <button type="button" class="acc-bal val ${balanceClass} account-balance-quick-edit" onclick="quickUpdateAccountBalance(${i})" title="Quick edit balance" style="display:block;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))} <span aria-hidden="true" style="font-size:11px;color:var(--muted3);">✎</span></button>
       <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
       ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
       ${overdraft > 0 ? `<div class="text-xs" style="margin-top:4px;">Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</div>` : ''}
