@@ -4,6 +4,16 @@
 
 // ── Constants ──────────────────────────────────────
 
+function _escapeBillHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
 const BILL_CATEGORIES = ['Utilities', 'Subscriptions', 'Insurance', 'Transport', 'Other'];
 
 /** Monthly multiplier for each occurrence type */
@@ -789,18 +799,18 @@ function _billPersonOptions(selectedValue = '') {
   const names = Array.isArray(S.settings.personNames) ? S.settings.personNames : [];
   const selected = selectedValue === null || selectedValue === undefined ? '' : String(selectedValue);
   const household = names.length > 1 ? '<option value="">Household</option>' : '';
-  return household + names.map((name, index) => `<option value="${index}" ${selected === String(index) ? 'selected' : ''}>${name}</option>`).join('');
+  return household + names.map((name, index) => `<option value="${index}" ${selected === String(index) ? 'selected' : ''}>${_escapeBillHtml(name)}</option>`).join('');
 }
 
 function _billPropertyOptions(selectedType = '', selectedIndex = null) {
   const selected = selectedType === 'rented' ? `rented:${selectedIndex}` : selectedIndex === null || selectedIndex === undefined ? '' : `owned:${selectedIndex}`;
   const owned = (S.properties || []).map((property, index) => {
     const value = `owned:${index}`;
-    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${property.nickname || property.address || 'Property ' + (index + 1)} · owned</option>`;
+    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${_escapeBillHtml(property.nickname || property.address || 'Property ' + (index + 1))} · owned</option>`;
   }).join('');
   const rented = (S.rentedProperties || []).map((property, index) => {
     const value = `rented:${index}`;
-    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${property.nickname || property.address || 'Rented home ' + (index + 1)} · rented</option>`;
+    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${_escapeBillHtml(property.nickname || property.address || 'Rented home ' + (index + 1))} · rented</option>`;
   }).join('');
   return '<option value="">— none —</option>' + owned + rented;
 }
@@ -937,8 +947,8 @@ function _renderBillsGrid(bills) {
         <div id="cost-hist-${origIdx}" class="cost-history-list" style="display:none;">
           ${[...history].reverse().map(h => `
             <div class="cost-history-row">
-              <span style="color:var(--muted);">${h.date || ''}</span>
-              <span style="color:var(--muted2);">${h.reason || ''}</span>
+              <span style="color:var(--muted);">${_escapeBillHtml(h.date || '')}</span>
+              <span style="color:var(--muted2);">${_escapeBillHtml(h.reason || '')}</span>
               <span style="font-variation-settings:'wght' 600;">${fmtBillAmount(h.amount)}</span>
             </div>`).join('')}
         </div>
@@ -948,10 +958,10 @@ function _renderBillsGrid(bills) {
     return `<div class="bill-card-v2 ${overdue ? 'overdue' : dueSoon ? 'due-soon' : ''} ${isAuto ? 'auto-pay' : 'manual-pay'} ${isPaid ? 'is-paid' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
         <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-          <span style="font-size:22px;flex-shrink:0;">${emoji}</span>
+          <span style="font-size:22px;flex-shrink:0;">${_escapeBillHtml(emoji)}</span>
           <div style="min-width:0;">
-            <div style="font-size:14px;font-variation-settings:'wght' 700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.name}</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:1px;">${[b.category, b.company].filter(Boolean).join(' · ')}</div>
+            <div style="font-size:14px;font-variation-settings:'wght' 700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_escapeBillHtml(b.name || 'Bill')}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:1px;">${_escapeBillHtml([b.category, b.company].filter(Boolean).join(' · '))}</div>
           </div>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0;align-items:center;margin-left:8px;">
@@ -962,7 +972,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
         <span style="font-size:18px;font-variation-settings:'wght' 700;color:var(--red);" class="val">${fmtBillAmount(primaryAmount)}</span>
-        ${splitCount > 1 ? `<span style="font-size:10px;color:var(--muted2);">your share</span><span style="font-size:10px;color:var(--muted2);">Full bill: ${fmtBillAmount(b.amount)}</span><details class="bill-split-details"><summary>Split between ${splitCount} people</summary><div>${splitAmounts.length ? splitNames.map((name, i) => name + ': ' + fmtBillAmount(splitAmounts[i])).join(' · ') : fmtBillAmount(b.amount/splitCount) + ' each'}</div></details>` : ''}
+        ${splitCount > 1 ? `<span style="font-size:10px;color:var(--muted2);">your share</span><span style="font-size:10px;color:var(--muted2);">Full bill: ${fmtBillAmount(b.amount)}</span><details class="bill-split-details"><summary>Split between ${splitCount} people</summary><div>${splitAmounts.length ? splitNames.map((name, i) => _escapeBillHtml(name) + ': ' + fmtBillAmount(splitAmounts[i])).join(' · ') : fmtBillAmount(b.amount/splitCount) + ' each'}</div></details>` : ''}
         ${freqLabel ? `<span style="font-size:11px;color:var(--muted);">${freqLabel}</span>` : ''}
         ${b.firstPaymentAmount ? `<span style="font-size:10px;color:var(--muted2);">(first: ${fmtBillAmount(b.firstPaymentAmount)})</span>` : ''}
       </div>
@@ -970,14 +980,14 @@ function _renderBillsGrid(bills) {
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
         <span class="pay-mode-badge ${isAuto ? 'auto' : 'manual'}">${isAuto ? '🔄 Auto' : '✋ Manual'}</span>
         ${isEnded ? dueLabel : isPaid ? '<span class="due-callout ok">Paid</span>' : dueLabel}
-        ${propName ? `<span class="prop-pill">🏠 ${propName}</span>` : ''}
-        ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${personName}</span>` : ''}
+        ${propName ? `<span class="prop-pill">🏠 ${_escapeBillHtml(propName)}</span>` : ''}
+        ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${_escapeBillHtml(personName)}</span>` : ''}
       </div>
 
       <div style="font-size:11px;color:var(--muted2);">${fmtOccurrence(b)}</div>
       ${!isAuto ? `<button type="button" class="bill-mark-paid-btn" aria-pressed="${isPaid}" onclick="toggleBillPaid(${origIdx})">${isPaid ? '↶ Mark as unpaid' : '✓ Mark as paid'}</button>` : ''}
 
-      ${b.notes ? `<div style="font-size:10px;color:var(--muted2);margin-top:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;">📝 ${b.notes}</div>` : ''}
+      ${b.notes ? `<div style="font-size:10px;color:var(--muted2);margin-top:6px;padding:5px 8px;background:var(--surface2);border-radius:5px;">📝 ${_escapeBillHtml(b.notes)}</div>` : ''}
       ${histHTML}
     </div>`;
   }).join('');
@@ -1093,7 +1103,7 @@ function renderBillsHistory(bills = S.bills || []) {
   const rows = [];
   bills.forEach(bill => (bill.paymentHistory || []).forEach(entry => rows.push({ bill, entry })));
   rows.sort((a, b) => String(b.entry.date || '').localeCompare(String(a.entry.date || '')));
-  body.innerHTML = rows.length ? rows.map(({ bill, entry }) => `<tr><td>${entry.date ? fmtDate(entry.date) : '—'}</td><td>${bill.name || 'Bill'}</td><td><span class="pill ${entry.paid ? 'p-income' : 'p-payment'}">${entry.paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(entry.amount ?? bill.amount ?? 0)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
+  body.innerHTML = rows.length ? rows.map(({ bill, entry }) => `<tr><td>${entry.date ? fmtDate(entry.date) : '—'}</td><td>${_escapeBillHtml(bill.name || 'Bill')}</td><td><span class="pill ${entry.paid ? 'p-income' : 'p-payment'}">${entry.paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(entry.amount ?? bill.amount ?? 0)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
 }
 
 function toggleBillPaid(index) {
@@ -1300,7 +1310,7 @@ function _renderBillsTicker(bills) {
     const daysText = b.daysUntil === 0 ? 'Today' : b.daysUntil === 1 ? 'Tomorrow' : `In ${b.daysUntil} days`;
     return `<div class="bills-ticker-chip ${urgency}">
       <span class="bills-ticker-emoji">${emoji}</span>
-      <span class="bills-ticker-label">${b.name}</span>
+      <span class="bills-ticker-label">${_escapeBillHtml(b.name || 'Bill')}</span>
       <span class="bills-ticker-days">${daysText}</span>
     </div>`;
   }).join('') + '</div>';
