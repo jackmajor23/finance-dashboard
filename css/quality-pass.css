@@ -1277,3 +1277,100 @@ body.form-modal-open { overflow:hidden; }
   #goalAddFormBox .goal-form-modal{max-height:92vh;border-radius:15px;}
   #goalAddFormBox .modal-body{max-height:calc(92vh - 66px);}
 }
+
+
+/* Global overlay stacking and visible validation states. */
+#toast,.toast { z-index:2147483000!important;position:fixed!important; }
+.modal-overlay,.form-modal-overlay { z-index:200000!important; }
+.ff.is-invalid input,.ff.is-invalid select,.ff.is-invalid textarea,
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"] {
+  border-color:#c83d3d!important;box-shadow:0 0 0 3px rgba(200,61,61,.13)!important;
+}
+.ff.is-invalid label,.ff.is-invalid .field-label { color:#a52f2f!important; }
+.field-error { display:block;margin-top:5px;color:#b52f2f;font-size:11px;font-weight:650;line-height:1.4; }
+.info-icon[data-tooltip],.info-tooltip[data-tooltip] { z-index:200100!important;cursor:pointer; }
+.info-icon[data-tooltip]::after,.info-tooltip[data-tooltip]::after { z-index:200101!important; }
+.info-icon[data-tooltip]:focus::after,.info-icon[data-tooltip].tooltip-open::after,
+.info-tooltip[data-tooltip]:focus::after,.info-tooltip[data-tooltip].tooltip-open::after {
+  opacity:1!important;visibility:visible!important;transform:translate(-50%,-8px)!important;
+}
+@media(min-width:761px) {
+  .info-icon[data-tooltip],.info-tooltip[data-tooltip] { isolation:isolate; }
+}
+
+/* Investment snapshot palette. */
+#page-investments #portfolioSnapshot .snap-card.snap-accent {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#1b6041 100%)!important;
+  border-color:#1d6244!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-card.snap-blue {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;
+  border-color:#274489!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-card {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-card .snap-label,
+#page-investments #portfolioSnapshot .snap-card .snap-val,
+#page-investments #portfolioSnapshot .snap-card .snap-sub { color:#fff!important; }
+
+/* Debts summary card palette. */
+#page-debts #debtSummaryCards.summary-grid {
+  position:relative;background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
+  border-color:#b44141!important;color:#fff!important;
+}
+#page-debts #debtSummaryCards .stat-card.sc-red {
+  background-color:#0a1711!important;background-image:linear-gradient(135deg,#0a1711 0%,#b9843c 100%)!important;
+  border-color:#b9843c!important;color:#fff!important;
+}
+#page-debts #debtSummaryCards .stat-card.sc-amber {
+  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;
+  border-color:#274489!important;color:#fff!important;
+}
+#page-debts #debtSummaryCards .stat-card.sc-blue {
+  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#page-debts #debtSummaryCards .stat-card .stat-label,
+#page-debts #debtSummaryCards .stat-card .stat-val,
+#page-debts #debtSummaryCards .stat-card .stat-sub { color:#fff!important; }
+
+/* Salary timeline endpoints and tab treatment. */
+#page-salary .salary-timeline-marker { justify-content:space-between!important;align-items:center!important; }
+#page-salary .salary-timeline-marker .salary-timeline-marker-end { order:-1; }
+#page-salary .salary-timeline-marker > span:not(.salary-timeline-marker-end) { order:2; }
+#page-salary .salary-income-tabs {
+  display:flex;gap:6px;flex-wrap:wrap;margin:0 0 15px;padding:4px;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface2);
+}
+#page-salary .salary-income-tab {
+  flex:1 1 0;min-width:120px;padding:9px 14px;border:1px solid transparent;border-radius:9px;
+  background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+#page-salary .salary-income-tab.active {
+  background:var(--surface);border-color:var(--border);color:var(--text);
+  box-shadow:0 2px 7px rgba(20,42,29,.07);
+}
+
+/* Bills quick-add opens as a centred, modal-like chooser. */
+#page-bills .bills-quick-add-dropdown[open] { z-index:200010!important; }
+#page-bills .bills-quick-add-dropdown[open]::before {
+  content:'';position:fixed;inset:0;z-index:200009;background:rgba(10,25,16,.48);backdrop-filter:blur(7px);
+}
+#page-bills .bills-quick-add-body {
+  position:fixed!important;left:50%!important;top:50%!important;right:auto!important;
+  transform:translate(-50%,-50%)!important;z-index:200011!important;
+  width:min(460px,calc(100vw - 32px))!important;max-height:min(78vh,620px)!important;
+  border-radius:18px!important;padding:20px!important;
+}
+#editBillModalV2 .modal { position:relative; }
+#editBillModalV2 .modal-close-btn { position:absolute;top:12px;right:12px;z-index:5; }
+#editBillModalV2 .modal h3 { padding-right:42px; }
+@media(max-width:600px) {
+  #page-bills .bills-quick-add-body { width:calc(100vw - 28px)!important;max-height:75vh!important; }
+}
