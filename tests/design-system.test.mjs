@@ -42,7 +42,7 @@ test('forecast includes net income estimates, recurring bills and debt payments'
       debts: [{ name: 'Mortgage', type: 'mortgage', monthly: 300 }],
       properties: [{ mortgageMonthly: 500 }]
     },
-    UK_TAX_NEXT: {
+    UK_TAX: {
       personalAllowance: 12570,
       bands: [{ from: 0, to: 12570, rate: 0 }, { from: 12570, to: 50270, rate: 20 }, { from: 50270, to: 125140, rate: 40 }, { from: 125140, to: Infinity, rate: 45 }],
       ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
