@@ -227,7 +227,7 @@ function computeOverviewFinancials() {
 
   const mortgageDebts = debts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   const otherDebts = debts.filter(debt => !mortgageDebts.includes(debt));
-  const mortgageDebtTotal = mortgageDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
+  const mortgageDebtTotal = mortgageDebts.reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const studentDebts = otherDebts.filter(debt => /student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   const studentDebtTot = studentDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
@@ -437,7 +437,7 @@ function _openStatModal(type, totals) {
     // reflected in property or personal-asset equity.
     let mortgageCoveredByProperty = Number(totals.propertyMortgageTotal || 0);
     (S.debts || []).filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
-      let amt = Math.max(0, Number(d.remaining || d.total || 0));
+      let amt = Math.max(0, Number(d.remaining ?? d.total ?? 0));
       if (/mortgage/i.test(String(d.type || '') + ' ' + String(d.name || ''))) {
         const covered = Math.min(amt, mortgageCoveredByProperty);
         mortgageCoveredByProperty -= covered;
@@ -492,10 +492,10 @@ function _openStatModal(type, totals) {
   else if (type === 'debts') {
     title = 'Debt Breakdown';
     let mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || property.mortgage || property.outstandingMortgage || 0)), 0);
-    const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
+    const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining ?? b.total ?? 0) - Number(a.remaining ?? a.total ?? 0));
     const includeStudentDebt = !!S.settings?.includeStudentDebtInOverview;
     sorted.filter(d => includeStudentDebt || !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
-      let amt = Math.max(0, Number(d.remaining || d.total || 0));
+      let amt = Math.max(0, Number(d.remaining ?? d.total ?? 0));
       const rate = d.rate ? ` · ${d.rate}% APR` : '';
       const month = d.monthly ? ` · ${fmt(d.monthly)}/mo` : '';
       const isMortgage = /mortgage/i.test(String(d.type || '') + ' ' + String(d.name || ''));
