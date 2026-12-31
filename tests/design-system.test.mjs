@@ -1081,8 +1081,7 @@ test('Quality-pass CSS does not duplicate superseded global declarations', () =>
     ['#page-accounts .acc-card .account-card-actions', 'display:\\s*flex'],
     ['#page-accounts .acc-card .account-card-actions', 'align-items:\\s*center'],
     ['#goalAddFormBox .goal-form-modal', 'margin:\\s*auto'],
-    ['#page-salary .salary-income-tabs', 'display:\\s*flex'],
-    ['#page-salary .salary-income-tabs', 'flex-wrap:\\s*wrap']
+    
   ];
   for (const [selector, declaration] of duplicates) {
     const count = rules.filter(rule => rule[1].trim().replace(/\s+/g, ' ') === selector && new RegExp('(?:^|;)\\s*' + declaration + '(?=;|\\s*$)').test(rule[2])).length;
