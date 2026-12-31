@@ -609,7 +609,7 @@ test('initialisation uses the current Premium Bonds month input safely', () => {
   assert.match(initSource, /getElementById\('pbWinDate'\)/);
   assert.match(initSource, /if \(pbWinDateInput && !pbWinDateInput\.value\)/);
   assert.doesNotMatch(initSource, /getElementById\('pbWinMonth'\)|getElementById\('pbWinYear'\)/);
-  assert.match(pageSource, /js\/init\.js\?v=20261230-pb-month-input-1/);
+  assert.match(pageSource, /js\/init\.js\?v=20261231-remove-debug-logs-2/);
 });
 
 
@@ -629,12 +629,12 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /First repayment date/);
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
-  assert.match(htmlSource, /js\/constants\.js\?v=20261230-student-loan-legacy-plan-1/);
-  assert.match(htmlSource, /js\/overview\.js\?v=20261231-student-loan-networth-breakdown-1/);
+  assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
+  assert.match(htmlSource, /js\/overview\.js\?v=20261231-current-tax-forecast-2/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20261231-invoice-status-refresh-2/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20261231-household-tax-calc-4/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261231-recurring-payment-label-2/);
 });
 
