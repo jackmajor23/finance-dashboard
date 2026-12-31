@@ -1591,3 +1591,23 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 }
 #editBillModalV2 details[open] > summary::after,#page-bills details.form-disclosure[open] > summary::after {transform:rotate(180deg);}
 #editBillModalV2 .modal-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+
+
+/* Debts summary: requested blue and red gradient cards with white typography. */
+#page-debts #debtSummaryCards > .stat-card.sc-blue{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;border-color:#274489!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-red{position:relative;background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-blue :is(.stat-label,.stat-val,.stat-sub),#page-debts #debtSummaryCards > .stat-card.sc-red :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
+
+/* Rental property actions use balanced secondary and destructive buttons. */
+#page-properties .rented-property-grid .rented-home-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:auto;padding-top:12px;}
+#page-properties .rented-property-grid .rented-home-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:104px;padding:8px 13px;border:1px solid var(--border2);border-radius:10px;font-size:11px;font-weight:700;letter-spacing:.01em;line-height:1.2;transition:background .16s ease,border-color .16s ease,transform .16s ease;}
+#page-properties .rented-property-grid .rented-home-actions button:hover{transform:translateY(-1px);}
+#page-properties .rented-property-grid .rented-home-actions .edit{background:#edf5ef;color:#205d3d;border-color:#cfe0d2;}
+#page-properties .rented-property-grid .rented-home-actions .del{background:#fff1f0;color:#a83c3c;border-color:#edcfcc;}
+#page-properties .rented-property-grid .rented-home-actions .del:hover{background:#fbe4e2;border-color:#dfaaa5;}
+.investment-account-disclosure{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface2);}
+.investment-account-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:650;font-size:12px;}
+.investment-account-disclosure>summary::-webkit-details-marker{display:none;}
+.investment-account-disclosure>summary::after{content:'⌄';font-size:17px;color:var(--muted2);}
+.investment-account-disclosure[open]>summary::after{transform:rotate(180deg);}
+.investment-account-disclosure>summary .field-hint{margin-left:auto;}
