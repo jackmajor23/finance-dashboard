@@ -1192,3 +1192,25 @@ body.form-modal-open { overflow:hidden; }
 /* Account cards use the deep-green default palette with light foregrounds; custom colours remain editable. */
 #page-accounts .acc-card.premium-account-card .acc-name,#page-accounts .acc-card.premium-account-card .acc-bal,#page-accounts .acc-card.premium-account-card .acc-type-lbl,#page-accounts .acc-card.premium-account-card .text-xs,#page-accounts .acc-card.premium-account-card .text-sm,#page-accounts .acc-card.premium-account-card .val{color:rgba(255,255,255,.94)!important;}
 #page-accounts .rented-property-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:stretch;}
+
+
+/* Finance tracker refinement pass */
+.account-drag-handle,#page-accounts .account-balance-edit-trigger{color:#fff!important;}
+.account-drag-handle{font-size:0!important;touch-action:none;cursor:grab!important;user-select:none;-webkit-user-select:none;}
+.account-drag-handle::before{content:'⠿';font-size:22px;line-height:1;color:#fff;}
+.acc-bar-lbl,.acc-bar-lbl *{color:#fff!important;}
+#page-accounts .acc-bar{background:rgba(255,255,255,.2)!important;border:1px solid rgba(255,255,255,.34)!important;}
+#page-accounts .acc-bar .acc-bar-fill{background:linear-gradient(90deg,#72e0a0,#d6ffe4)!important;box-shadow:0 0 8px rgba(114,224,160,.35);}
+#page-accounts .accounts-grid,#page-properties .rented-property-grid{gap:10px!important;}
+#page-accounts .accounts-grid .acc-card,#page-properties .rented-property-grid .card{padding:13px!important;min-height:0!important;border:0!important;background:var(--surface)!important;box-shadow:0 3px 12px rgba(0,0,0,.055)!important;}
+#page-accounts .acc-card .acc-bal{margin-top:9px!important;font-size:24px!important;}
+#page-debts #debtSummaryCards .stat-card{position:relative;min-height:105px;padding:15px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)!important;box-shadow:0 4px 14px rgba(0,0,0,.045);}
+#page-debts #debtSummaryCards .stat-card.sc-red{border-left:3px solid #d85b5b;}
+#page-debts #debtSummaryCards .stat-card.sc-amber{border-left:3px solid #d69a35;}
+#page-debts #debtSummaryCards .stat-card.sc-blue{border-left:3px solid #4c8ecb;}
+#page-debts #debtSummaryCards .stat-sub{line-height:1.4;}
+#page-debts #debtSummaryCards .clickable-card{cursor:pointer;}
+#page-debts #debtSummaryCards .card-expand-hint{margin-top:8px;font-size:10px;color:var(--muted2);}
+#page-salary .salary-income-tabs{width:100%;max-width:100%;min-width:0;display:flex;flex-wrap:wrap;gap:5px;box-sizing:border-box;}
+#page-salary .salary-income-tab{flex:1 1 145px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:9px 8px;}
+@media(max-width:520px){#page-salary .salary-income-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}#page-salary .salary-income-tab{width:100%;font-size:11px;padding:9px 5px;}}
