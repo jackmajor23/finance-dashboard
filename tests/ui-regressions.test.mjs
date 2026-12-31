@@ -141,6 +141,8 @@ test('personal assets persist separately and contribute net equity to net worth'
   assert.match(personalAssets, /S\.personalAssets\.push/);
   assert.match(personalAssets, /function editPersonalAsset\(id\)/);
   assert.match(overview, /personalAssetEquity/);
-  assert.match(overview, /propertyEquity \+ personalAssetEquity/);
+  assert.match(overview, /personalAssetValue/);
+  assert.match(overview, /propertyEquity \+ personalAssetValue/);
   assert.match(nav, /'personal-assets':\s*\(\) => renderPersonalAssets\(\)/);
+  assert.match(investments, /function ensureInvestmentHoldingIds\(\)/);
 });
