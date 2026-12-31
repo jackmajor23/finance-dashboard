@@ -1830,3 +1830,21 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .forecast-assumptions-disclosure[open] > summary::after {content:'−';}
 .forecast-assumptions-disclosure .forecast-caveat {margin:0;padding:0 12px 12px;line-height:1.55;}
 @media(max-width:620px){#page-salary > .page-header{padding-right:58px;}}
+
+
+/* Overview refresh: strengthen the page introduction and financial outlook hierarchy. */
+#page-overview .page-header { margin-bottom:20px; }
+#page-overview .page-header h2 { margin-bottom:5px; }
+#page-overview .overview-intro { margin:0;color:#748278;font-size:13px;line-height:1.5;letter-spacing:.005em; }
+#page-overview .overview-forecast-panel { border-left:3px solid #2b8157; }
+#page-overview .forecast-heading h3 { font-size:19px;letter-spacing:-.45px; }
+#page-overview .forecast-total strong { font-size:clamp(24px,2.4vw,30px); }
+#page-overview .forecast-metrics > div { min-width:0;padding:8px 9px;border:1px solid #e7eee8;border-radius:10px;background:rgba(255,255,255,.72); }
+#page-overview .forecast-metrics strong { overflow-wrap:anywhere; }
+#page-overview .events-ticker-wrapper { border-color:#dfe9e1;background:linear-gradient(135deg,#fff 0%,#f8fbf8 100%); }
+#page-overview .charts-2col > .card,#page-overview .charts-equal > .card { min-width:0; }
+#page-overview .chart-section { border-color:#dfe9e1; }
+@media(max-width:620px) {
+  #page-overview .overview-intro { font-size:12px; }
+  #page-overview .forecast-metrics > div { padding:8px; }
+}
