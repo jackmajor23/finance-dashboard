@@ -6,6 +6,7 @@ const PAGE_RENDERS = {
   'investments':    () => { renderInvestments(); renderInvestmentStats(); },
   'accounts':       () => renderAccounts(),
   'properties':     () => renderProperties(),
+  'personal-assets':() => renderPersonalAssets(),
   'premium-bonds':  () => renderPremiumBonds(),
   'salary':         () => renderSalary(),
   'bills':          () => renderBills(),
