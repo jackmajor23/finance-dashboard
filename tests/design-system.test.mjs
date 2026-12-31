@@ -885,9 +885,8 @@ test('Account, property and debt cards use the selected colour palette without a
   assert.match(qualityCss, /#page-accounts \.accounts-grid \.acc-card[\s\S]*?var\(--account-card-color-2,var\(--gradient-end/);
   assert.match(qualityCss, /#page-properties \.rented-property-grid \.card[\s\S]*?var\(--gradient-end/);
   assert.match(qualityCss, /#page-debts #debtSummaryCards\.summary-grid[\s\S]*?background:transparent!important/);
-  assert.match(qualityCss, /#page-debts #debtSummaryCards > \.stat-card\.sc-red[\s\S]*?#fbefef!important/);
-  assert.match(qualityCss, /#page-debts #debtSummaryCards > \.stat-card\.sc-amber[\s\S]*?#fbf5e9!important/);
-  assert.match(qualityCss, /#page-debts #debtSummaryCards > \.stat-card\.sc-blue[\s\S]*?#edf4fb!important/);
+  assert.match(qualityCss, /#page-debts #debtSummaryCards > \.stat-card\.sc-red[\s\S]*?linear-gradient\(135deg,#153c2b 0%,#b44141 100%\)!important/);
+  assert.match(qualityCss, /#page-debts #debtSummaryCards > \.stat-card\.sc-blue[\s\S]*?linear-gradient\(135deg,#153c2b 0%,#274489 100%\)!important/);
 });
 
 test('Stock holdings show saved one-year Yahoo history as a trend graph', () => {
@@ -943,4 +942,35 @@ test('Investment snapshot zero and negative daily moves use the red treatment', 
 
 test('Bills monthly total uses the requested dark-green to red gradient and white text', () => {
  assert.match(qualityCss,/#page-bills \.bills-stats-grid > \.stat-card\.sc-accent[\s\S]*?linear-gradient\(135deg,#153c2b 0%,#b44141 100%\)!important/);
+});
+
+
+test('Student debt note follows its toggle and household choices are hidden for one person', () => {
+ const debts=readFileSync(new URL('../js/debts.js',import.meta.url),'utf8');
+ const bills=readFileSync(new URL('../js/bills.js',import.meta.url),'utf8');
+ assert.match(debts,/includeStudent \? '<div class="stat-sub">includes estimated salary-linked student loan deductions/);
+ assert.match(debts,/S\.settings\.personNames\.length > 1 \? '<option value="shared"/);
+ assert.match(bills,/names\.length > 1 \? '<option value="">Household/);
+ assert.match(bills,/new MutationObserver\(_removeLegacyBillCostSummary\)/);
+ assert.doesNotMatch(bills,/Optional\. Stops future scheduled transactions/);
+});
+
+test('Other holdings quick-add uses type-specific fields and collapsed linked accounts', () => {
+ const investments=readFileSync(new URL('../js/investments.js',import.meta.url),'utf8');
+ assert.match(htmlSource,/openAddHoldingModal\('other'\)/);
+ assert.match(htmlSource,/id="qhType" onchange="updateQuickHoldingFields\(\)"/);
+ assert.match(investments,/function updateQuickHoldingFields\(\)/);
+ assert.match(investments,/qhCategory/);
+ assert.match(investments,/qhWrapper/);
+ assert.match(investments,/qhInterest/);
+ assert.match(htmlSource,/details class="ff full-col investment-account-disclosure"/);
+ assert.match(investments,/details class="ff full-col investment-account-disclosure"/);
+});
+
+test('Pension accounts are excluded from Accounts cards, rental actions are polished, and auto payments have a readable label', () => {
+ const accounts=readFileSync(new URL('../js/accounts.js',import.meta.url),'utf8');
+ const transactions=readFileSync(new URL('../js/transactions.js',import.meta.url),'utf8');
+ assert.match(accounts,/visibleAccounts = S\.accounts\.map[\s\S]*?!\/pension\|sipp\/i/);
+ assert.match(qualityCss,/#page-properties \.rented-property-grid \.rented-home-actions button/);
+ assert.match(transactions,/"Recurring payment"/);
 });
