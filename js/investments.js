@@ -1082,9 +1082,9 @@ function quickAddHoldingFromModal() {
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const buyDate = field('qhBuyDate')?.value || new Date().toISOString().slice(0, 10);
   const units = field('qhUnits')?.value || '';
-  const wrapper = field('qhWrapper')?.value || '';
-  const category = field('qhCategory')?.value || '';
-  const interestRate = Number(field('qhInterest')?.value || 0);
+  const wrapper = ['isa', 'pension'].includes(type) ? (field('qhWrapper')?.value || '') : '';
+  const category = ['property', 'other'].includes(type) ? (field('qhCategory')?.value || '') : '';
+  const interestRate = type === 'cash' ? Number(field('qhInterest')?.value || 0) : 0;
   if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Enter a holding name.'); field('qhName')?.focus(); return false; }
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
