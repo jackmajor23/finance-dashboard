@@ -633,7 +633,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /js\/overview\.js\?v=20261231-student-loan-networth-breakdown-1/);
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
-  assert.match(htmlSource, /js\/debts\.js\?v=20261230-student-loan-model-2/);
+  assert.match(htmlSource, /js\/debts\.js\?v=20261231-credit-score-year-1/);
   assert.match(htmlSource, /js\/salary\.js\?v=20261230-student-loan-deductions-2/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261230-student-loan-deductions-2/);
 });
