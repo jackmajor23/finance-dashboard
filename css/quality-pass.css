@@ -1591,7 +1591,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 /* Debts summary: requested blue and red gradient cards with white typography. */
 #page-debts #debtSummaryCards > .stat-card.sc-blue{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;border-color:#274489!important;color:#fff!important;}
-#page-debts #debtSummaryCards > .stat-card.sc-red{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-red{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#ff0000 100%)!important;border-color:#ff0000!important;color:#fff!important;}
 #page-debts #debtSummaryCards > .stat-card.sc-amber{background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;border-color:#b44141!important;color:#fff!important;}
 #page-debts #debtSummaryCards > .stat-card.sc-amber :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
 #page-debts #debtSummaryCards > .stat-card.sc-blue :is(.stat-label,.stat-val,.stat-sub),#page-debts #debtSummaryCards > .stat-card.sc-red :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
