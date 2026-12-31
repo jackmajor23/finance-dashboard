@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=remaining-fixes-1-card-accents-removed">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-bills-debt-snap-refine-2">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-user-requests-10-refinements-1">
 </head>
 
 <body>
@@ -867,6 +867,10 @@
                 <option value="other">Other</option>
               </select>
             </div>
+            <div class="ff hidden" id="qhUnitsField"><label>Units / shares</label><input type="number" id="qhUnits" step="any" placeholder="Number of units"/></div>
+            <div class="ff hidden" id="qhWrapperField"><label>Wrapper</label><select id="qhWrapper"><option value="">Select wrapper</option><option>ISA</option><option>SIPP</option><option>GIA</option><option>LISA</option></select></div>
+            <div class="ff hidden" id="qhCategoryField"><label>Asset category</label><select id="qhCategory"><option value="">Choose category</option><option>Property</option><option>Vehicle</option><option>Art</option><option>Collectible</option><option>Business</option><option>Other</option></select></div>
+            <div class="ff hidden" id="qhInterestField"><label>Interest rate (%)</label><input type="number" id="qhInterest" min="0" step="0.01" placeholder="e.g. 4.5"/></div>
             <div class="ff money-field">
               <label>Invested (£)</label>
               <input type="text" id="qhInvested" placeholder="0" oninput="formatMoney(this)" />
@@ -881,7 +885,7 @@
               <label>Buy date</label>
               <input type="date" id="qhBuyDate" />
             </div>
-            <div class="ff full-col"><label>Linked account(s)</label><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Select one or more accounts or leave blank if this holding is not linked to an account.</p></div>
+            <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Select one or more accounts or leave blank if this holding is not linked to an account.</p></details>
           </div>
           <div class="modal-actions">
             <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>
@@ -1567,12 +1571,12 @@
   <script src="js/constants.js?v=20261230-student-loan-legacy-plan-1"></script>
   <script src="js/state.js?v=toast-3s-1"></script>
   <script src="js/overview.js?v=20261231-student-loan-networth-breakdown-1"></script>
-  <script src="js/investments.js?v=20261231-snap-move-colours-1"></script>
+  <script src="js/investments.js?v=20261231-other-holdings-dynamic-1"></script>
   <script src="js/accounts.js?v=20261231-balance-pencil-cog-2"></script>
   <script src="js/properties.js?v=20261231-rental-edit-close-1"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
   <script src="js/salary.js?v=freelance-edit-tax-summary-1"></script>
-  <script src="js/bills.js?v=20261231-ended-bills-edit-ui-1"></script>
+  <script src="js/bills.js?v=20261231-bill-summary-observer-household-1"></script>
   <script src="js/pension.js?v=20261231-balance-pencil-cog-2"></script>
   <script src="js/debts.js?v=20261231-credit-score-year-1"></script>
   <script src="js/ux-enhancements.js?v=20261230-single-manual-payment-action-1"></script>
