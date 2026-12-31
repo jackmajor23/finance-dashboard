@@ -232,9 +232,9 @@ function computeOverviewFinancials() {
   const otherDebtTotal = otherDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
   const debtTot = otherDebtTotal + unlinkedMortgageDebt + personalAssetFinance;
   const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
-    .reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0) + unlinkedMortgageDebt + personalAssetFinance;
+    .reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0) + unlinkedMortgageDebt;
 
-  const totalAssets = totCur + bankBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetValue;
+  const totalAssets = totCur + bankBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
   const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
   return {
     totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, pensionBal,
@@ -418,16 +418,15 @@ function _openStatModal(type, totals) {
         color: value >= mortgage ? 'pos' : 'neg'
       });
     });
-    // Personal assets are shown gross here; their finance is deducted below
-    // with other liabilities to reconcile to the net-worth total.
+    // Personal-asset equity is shown net of its associated finance balance.
     (S.personalAssets || []).forEach(asset => {
       const value = Math.max(0, Number(asset.currentValue || 0));
       const finance = Math.max(0, Number(asset.financeBalance || 0));
       rows.push({
         label: `${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
-        value,
-        sub: finance ? `finance outstanding ${fmt(finance)}` : '',
-        color: 'pos'
+        value: value - finance,
+        sub: `value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}`,
+        color: value >= finance ? 'pos' : 'neg'
       });
     });
     // Deduct conventional debts, but only the mortgage portion not already
@@ -441,10 +440,6 @@ function _openStatModal(type, totals) {
         amt -= covered;
       }
       if (amt > 0) rows.push({ label: `${escHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
-    });
-    (S.personalAssets || []).forEach(asset => {
-      const finance = Math.max(0, Number(asset.financeBalance || 0));
-      if (finance > 0) rows.push({ label: `${escHtml(asset.name || 'Personal asset')} finance`, value: -finance, color: 'neg' });
     });
     // Divider + total
     rows.push({ divider: true });
@@ -532,7 +527,7 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Premium Bonds', value: totals.pbBal + (S.accounts || []).filter(a => a.type === 'premium-bonds-acc').reduce((sum, a) => sum + Math.max(0, Number(a.balance || 0)), 0), color: 'neu' });
     rows.push({ label: 'Pension accounts', value: totals.pensionBal || 0, color: 'neu' });
     rows.push({ label: 'Property equity', value: totals.propertyEquity || 0, color: 'neu' });
-    rows.push({ label: 'Personal assets', value: totals.personalAssetValue || 0, color: 'neu', sub: 'Gross recorded value; outstanding finance is shown in net worth liabilities' });
+    rows.push({ label: 'Personal asset equity', value: totals.personalAssetEquity || 0, color: 'neu', sub: 'Recorded value less outstanding asset finance' });
     rows.push({ label: 'Projected surplus over remaining months', value: f.projectedSurplus, color: f.projectedSurplus >= 0 ? 'pos' : 'neg', signed: true });
     rows.push({ label: 'Projected pension contributions', value: f.projectedPensionContributions || 0, color: 'pos', sub: 'Employee and employer contributions from active salary records' });
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
