@@ -426,7 +426,7 @@ function _openStatModal(type, totals) {
     title = 'Net Worth Breakdown';
     // Holdings
     S.holdings.forEach(h => {
-      rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts. Premium Bonds are shown once as a separate total.
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
@@ -493,7 +493,7 @@ function _openStatModal(type, totals) {
     sorted.forEach(h => {
       const pl = h.current - h.invested;
       const pctVal = h.invested ? ((pl / h.invested) * 100).toFixed(1) : 0;
-      rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(h.current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(h.current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
     });
     rows.push({ divider: true });
     const totalPl = totals.totCur - totals.totInv;
@@ -503,10 +503,10 @@ function _openStatModal(type, totals) {
   else if (type === 'liquid') {
     title = 'Liquid Assets';
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type}</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type || '')}</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
     rows.push({ divider: true });
@@ -520,7 +520,7 @@ function _openStatModal(type, totals) {
       const info = (typeof ISA_INFO !== 'undefined' && ISA_INFO[a.type]) || {};
       const used = Math.min(a.contrib || 0, info.limit || 20000);
       const limit = info.limit || 20000;
-      rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">${a.type.replace('-', ' ').toUpperCase()}</span>`, value: a.balance, sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type.replace('-', ' ').toUpperCase())}</span>`, value: a.balance, sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
     });
     rows.push({ divider: true });
     rows.push({ label: '<strong>Total ISA Value</strong>', value: totals.isaTot, color: 'pos', bold: true });
@@ -540,13 +540,13 @@ function _openStatModal(type, totals) {
         const covered = Math.min(amt, mortgageCoveredByProperty);
         mortgageCoveredByProperty -= covered;
         amt -= covered;
-        if (covered > 0) rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">mortgage</span>`, value: 0, sub: `${fmt(covered)} already reflected in property equity — not counted twice`, color: 'neu' });
+        if (covered > 0) rows.push({ label: `${escHtml(d.name || 'Mortgage')} <span style="opacity:.5;font-size:11px;">mortgage</span>`, value: 0, sub: `${fmt(covered)} already reflected in property equity — not counted twice`, color: 'neu' });
       }
-      if (amt > 0) rows.push({ label: `${d.name} <span style="opacity:.5;font-size:11px;">${d.type || 'debt'}</span>`, value: -amt, sub: `${fmt(amt)} included in total${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
+      if (amt > 0) rows.push({ label: `${escHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">${escHtml(d.type || 'debt')}</span>`, value: -amt, sub: `${fmt(amt)} included in total${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
     });
     (S.accounts || []).filter(a => a.type === 'credit-card').forEach(a => {
       const amount = Math.abs(Number(a.balance || 0));
-      if (amount > 0) rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
+      if (amount > 0) rows.push({ label: `${escHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
     });
     (S.personalAssets || []).forEach(asset => {
       const finance = Math.max(0, Number(asset.financeBalance || 0));
@@ -808,8 +808,8 @@ function _renderEventsTicker(now = new Date()) {
     const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
     const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';
     return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}">
-      <span aria-hidden="true">${event.emoji}</span>
-      <span class="events-ticker-label">${event.label}</span>
+      <span aria-hidden="true">${escHtml(event.emoji || '')}</span>
+      <span class="events-ticker-label">${escHtml(event.label || '')}</span>
       ${amount}
       <strong>${when}</strong>
     </div>`;
