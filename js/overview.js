@@ -106,6 +106,7 @@ function renderOverview() {
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
       <div><span>Bills vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
+      <div><span>Property charges / month</span><strong class="val">${fmt(forecast.monthlyPropertyCosts)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
       <div><span>Months remaining</span><strong>${forecast.remainingMonths}</strong></div>
     </div>
@@ -341,15 +342,15 @@ function computeFinancialForecast(totals) {
   // Property details store these charges annually; matching bill entries may
   // also exist, so compare source totals rather than add likely duplicates.
   const monthlyPropertyCosts = Math.max(propertyAnnualCharges / 12, billTotals.propertyCosts);
-  const monthlyBills = billTotals.other + monthlyRentPaid + monthlyPropertyCosts;
+  const monthlyBills = billTotals.other + monthlyRentPaid;
   const nonMortgageDebtPayments = activeDebts.filter(debt =>
     debt.type !== 'Student' && !/mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || ''))
   ).reduce((sum, debt) => sum + positive(debt.monthly), 0);
   const monthlyDebtPayments = nonMortgageDebtPayments + monthlyMortgagePayments;
-  const monthlyCommittedOutgoings = monthlyBills + monthlyMortgagePayments;
+  const monthlyCommittedOutgoings = monthlyBills + monthlyPropertyCosts + monthlyMortgagePayments;
   const afterBills = monthlyIncome - monthlyCommittedOutgoings;
   const billsVsTakeHomePct = monthlyIncome > 0 ? monthlyCommittedOutgoings / monthlyIncome * 100 : 0;
-  const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyDebtPayments;
+  const monthlySurplus = monthlyIncome + monthlyRentalIncome - monthlyBills - monthlyPropertyCosts - monthlyDebtPayments;
 
   // This is an asset-value projection, not just a bank-cash projection. Include
   // investment holdings, cash/ISAs/Premium Bonds, pensions, property equity and
