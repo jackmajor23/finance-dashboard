@@ -185,10 +185,10 @@ function openEditCreditScore(i) {
   editingCreditScoreIdx = i;
   const cs = S.creditScores[i];
   document.getElementById('editCreditScoreGrid').innerHTML = `
-    <div class="ff"><label>Provider / Bureau</label><input type="text" id="ecs-provider" value="${cs.provider}"/></div>
-    <div class="ff"><label>Score</label><input type="number" id="ecs-score" value="${cs.score}" min="0" max="1250"/></div>
-    <div class="ff"><label>Date checked</label><input type="date" id="ecs-date" value="${cs.date || ''}"/></div>
-    <div class="ff full-col"><label>Notes</label><textarea id="ecs-notes">${cs.notes || ''}</textarea></div>`;
+    <div class="ff"><label for="ecs-provider">Provider / Bureau</label><input type="text" id="ecs-provider" value="${cs.provider}"/></div>
+    <div class="ff"><label for="ecs-score">Score</label><input type="number" id="ecs-score" value="${cs.score}" min="0" max="1250"/></div>
+    <div class="ff"><label for="ecs-date">Date checked</label><input type="date" id="ecs-date" value="${cs.date || ''}"/></div>
+    <div class="ff full-col"><label for="ecs-notes">Notes</label><textarea id="ecs-notes">${cs.notes || ''}</textarea></div>`;
   document.getElementById('editCreditScoreModal').classList.remove('hidden');
 }
 
@@ -860,20 +860,20 @@ function openEditDebt(i) {
   const isStudentLoan = d.type === 'Student';
   const studentPlanOptions = Object.keys(UK_STUDENT_LOAN_RULES).map(plan => `<option value="${plan}"${(getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1') === plan ? ' selected' : ''}>${plan === 'postgrad' ? 'Postgraduate' : plan.toUpperCase()}</option>`).join('');
   document.getElementById('editDebtGrid').innerHTML = `
-    <div class="ff"><label>Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
-    <div class="ff"><label>Type</label>
+    <div class="ff"><label for="ed-name">Name</label><input type="text" id="ed-name" value="${d.name}"/></div>
+    <div class="ff"><label for="ed-type">Type</label>
 ${isStudentLoan
         ? '<select id="ed-type" style="width:100%;" disabled><option value="Student" selected>Student loan</option></select>'
         : `<select id="ed-type" style="width:100%;">${['Loan', 'Mortgage', 'Credit-card', 'Car', 'Other'].map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`}
     </div>
     ${personSelectorHtml}
-    ${isStudentLoan ? `<div class="ff"><label>Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
-    <div class="ff money-field"><label>Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff money-field"><label>Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    ${isStudentLoan ? `<div class="ff"><label>Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label>Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label>Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label>Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
-    <div class="ff"><label>${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
-    ${isStudentLoan ? '' : `<div class="ff"><label>End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label>Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
-    <div class="ff full-col"><label>Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
+    ${isStudentLoan ? `<div class="ff"><label for="ed-studentPlan">Repayment plan</label><select id="ed-studentPlan">${studentPlanOptions}</select></div>` : paymentTypeSelectorHtml}
+    <div class="ff money-field"><label for="ed-total">Original balance</label><input type="text" id="ed-total" value="${d.total ? d.total.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+    <div class="ff money-field"><label for="ed-remaining">Current balance</label><input type="text" id="ed-remaining" value="${d.remaining ? d.remaining.toLocaleString('en-GB') : (d.total ? d.total.toLocaleString('en-GB') : '')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+    ${isStudentLoan ? `<div class="ff"><label for="ed-rate">Current annual interest rate (%)</label><input type="number" id="ed-rate" value="${d.studentLoanRateOverride ?? ''}" step=".1" min="0" max="15"/></div><div class="ff"><label for="ed-writeoff">Expected write-off date</label><input type="date" id="ed-writeoff" value="${d.writeoffDate || d.end || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start)}"/></div><p class="field-hint full-col">Repayments are income-linked through payroll. The interest rate can change by plan and circumstances; this is an editable current rate.</p>` : `<div class="ff money-field"><label for="ed-monthly">Monthly payment</label><input type="text" id="ed-monthly" value="${d.monthly ? d.monthly.toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div><div class="ff"><label for="ed-rate">Interest rate (%)</label><input type="number" id="ed-rate" value="${d.rate || ''}" step=".1"/></div>`}
+    <div class="ff"><label for="ed-start">${isStudentLoan ? 'First repayment date' : 'Start date'}</label><input type="date" id="ed-start" value="${d.start || ''}"/></div>
+    ${isStudentLoan ? '' : `<div class="ff"><label for="ed-end">End date</label><input type="date" id="ed-end" value="${d.end || ''}"/></div><div class="ff"><label for="ed-lender">Lender</label><input type="text" id="ed-lender" value="${d.lender || ''}"/></div>`}
+    <div class="ff full-col"><label for="ed-notes">Notes</label><textarea id="ed-notes">${d.notes || ''}</textarea></div>`;
   document.getElementById('editDebtModal').classList.remove('hidden');
 }
 
