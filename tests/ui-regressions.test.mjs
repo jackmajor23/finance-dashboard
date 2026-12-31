@@ -99,7 +99,7 @@ test('goal edits validate, replace funding allocations, and persist numeric cont
   const saveEnd = goals.indexOf('\n}', saveStart) + 2;
   const saveFunction = goals.slice(saveStart, saveEnd);
   assert.ok(saveStart >= 0 && saveEnd > saveStart);
-  assert.match(saveFunction, /Number\.isFinite\(target\) && target <= 0/);
+  assert.match(saveFunction, /!Number\.isFinite\(target\) \|\| target <= 0/);
   assert.match(saveFunction, /g\.fundingAllocations = fundingAllocations/);
   assert.match(saveFunction, /g\.saved = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ addAmt/);
   assert.match(saveFunction, /save\(\);[\s\S]*closeEditGoal\(\);[\s\S]*renderGoals\(\)/);
@@ -109,7 +109,7 @@ test('goal edits validate, replace funding allocations, and persist numeric cont
 test('rent due dates use correct ordinal suffixes in both rental card layouts', () => {
   assert.match(properties, /function _ordinalDayLabel\(value\)/);
   assert.match(properties, /lastTwo >= 11 && lastTwo <= 13 \? 'th'/);
-  assert.match(properties, /_ordinalDayLabel\(r\.rentDueDay\) of each month/);
+  assert.ok(properties.includes('${_ordinalDayLabel(r.rentDueDay)} of each month'));
   assert.match(properties, /const ordinal = _ordinalDayLabel\(r\.rentDueDay\)/);
 });
 
