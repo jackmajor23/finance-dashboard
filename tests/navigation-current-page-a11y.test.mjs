@@ -41,7 +41,7 @@ test('navigation updates aria-current together with the active page', () => {
     closeMobileNav() {},
     window: { scrollTo() {} }
   };
-  const start = source.indexOf('function nav(page,el){');
+  const start = source.indexOf('function nav(page, el){');
   const end = source.indexOf('function isMobileNavViewport()', start);
   assert.ok(start >= 0 && end > start);
   const nav = vm.runInNewContext(source.slice(start, end) + '; nav;', context);
