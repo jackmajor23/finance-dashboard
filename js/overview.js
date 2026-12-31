@@ -197,8 +197,10 @@ function computeOverviewFinancials() {
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
-  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'other', 'premium-bonds-acc'];
+  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
+    .reduce((sum, account) => sum + amount(account.balance), 0);
+  const otherAccountBal = accounts.filter(account => account.type === 'other')
     .reduce((sum, account) => sum + amount(account.balance), 0);
   const creditCardBal = accounts.filter(account => account.type === 'credit-card')
     .reduce((sum, account) => sum + Math.abs(amount(account.balance)), 0);
@@ -234,10 +236,10 @@ function computeOverviewFinancials() {
   const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
     .reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0) + unlinkedMortgageDebt;
 
-  const totalAssets = totCur + bankBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
+  const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
   const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
   return {
-    totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, pensionBal,
+    totInv, totCur, bankBal, otherAccountBal, creditCardBal, pbBal, isaBal, pensionBal,
     propertyValue, propertyMortgageTotal, propertyEquity,
     personalAssetValue, personalAssetFinance, personalAssetEquity,
     totalAssets, debtTot, studentDebtTot, netWorthDebtTot, netWorth
@@ -356,7 +358,7 @@ function computeFinancialForecast(totals) {
   // investment holdings, cash/ISAs/Premium Bonds, pensions, property equity and
   // personal-asset value. Monthly surplus is then added once for the remaining months.
   const startingAssets = Number(totals.totalAssets ??
-    (Number(totals.totCur || 0) + Number(totals.bankBal || 0) + Number(totals.pbBal || 0) +
+    (Number(totals.totCur || 0) + Number(totals.bankBal || 0) + Number(totals.otherAccountBal || 0) + Number(totals.pbBal || 0) +
       Number(totals.isaBal || 0) + Number(totals.pensionBal || 0)));
   const projectedSurplus = monthlySurplus * remainingMonths;
   const projectedPensionContributions = monthlyPensionContributions * remainingMonths;
@@ -368,7 +370,7 @@ function computeFinancialForecast(totals) {
     startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
-    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
+    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
   };
 }
 
@@ -390,8 +392,11 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts (including synced Premium Bonds cash wrappers).
-    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'other', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: Number(a.balance || 0), color: 'neu' });
+    });
+    (S.accounts || []).filter(a => a.type === 'other').forEach(a => {
+      rows.push({ label: `${escHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: Number(a.balance || 0), color: 'neu' });
     });
     // Credit cards are liabilities and are displayed as negative balances.
     S.accounts.filter(a => a.type === 'credit-card').forEach(a => {
@@ -523,6 +528,7 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Starting recorded assets', value: f.startingAssets, color: 'neu' });
     rows.push({ label: 'Investment holdings', value: totals.totCur, color: 'neu' });
     rows.push({ label: 'Bank and cash accounts', value: totals.bankBal, color: 'neu' });
+    rows.push({ label: 'Other financial accounts', value: totals.otherAccountBal || 0, color: 'neu' });
     rows.push({ label: 'ISAs', value: totals.isaBal, color: 'neu' });
     rows.push({ label: 'Premium Bonds', value: totals.pbBal + (S.accounts || []).filter(a => a.type === 'premium-bonds-acc').reduce((sum, a) => sum + Math.max(0, Number(a.balance || 0)), 0), color: 'neu' });
     rows.push({ label: 'Pension accounts', value: totals.pensionBal || 0, color: 'neu' });
