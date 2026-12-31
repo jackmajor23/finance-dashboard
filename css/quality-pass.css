@@ -1045,19 +1045,20 @@ body.form-modal-open { overflow:hidden; }
   #goalAddFormBox .goal-form-modal .full-col { grid-column:1; }
 }
 
-/* Visible, inline balance editors on the account and pension cards. */
+/* Pencil-only inline balance editing on account and pension cards. */
+#page-accounts .account-balance-inline,
+#page-pension .pen-row > div:last-child { display:inline-flex;align-items:center;gap:7px; }
 #page-accounts .account-balance-edit-trigger,
 #page-pension .pension-balance-edit-trigger {
-  display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:4px 0;
-  border:0;background:transparent;color:var(--accent);font:inherit;font-size:11px;
-  font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:22px;height:22px;padding:0;border:0;border-radius:5px;
+  background:transparent;color:var(--muted);font-size:14px;line-height:1;
+  cursor:pointer;text-decoration:none;
 }
-#page-accounts .account-balance-editor { display:grid;gap:7px;margin-top:12px;max-width:260px; }
-#page-accounts .account-balance-editor label { font-size:11px;font-weight:650;color:var(--muted); }
-#page-accounts .account-balance-editor input,
+#page-accounts .account-balance-edit-trigger:hover,
+#page-pension .pension-balance-edit-trigger:hover { color:var(--accent);background:var(--surface2); }
+#page-accounts .account-balance-inline-input,
 #page-pension .pension-balance-inline-input {
-  width:145px;min-height:36px;box-sizing:border-box;padding:7px 9px;
-  border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);
+  width:145px;min-height:34px;box-sizing:border-box;padding:5px 8px;
+  border:1px solid var(--border2);border-radius:7px;background:var(--surface);color:var(--text);
 }
-#page-accounts .account-balance-editor > div { display:flex;gap:7px;flex-wrap:wrap; }
-#page-pension .pension-balance-edit-trigger { white-space:nowrap; }
