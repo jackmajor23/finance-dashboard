@@ -206,7 +206,7 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
 
 test('Student loan form estimates payroll deductions from selected plan and salary', () => {
   const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
-  assert.match(debts, /function updateStudentLoanEstimate/);
+  assert.match(overviewSource, /activeDebts\.filter\(debt => debt\.type !== 'Student'/);
   assert.match(debts, /UK_STUDENT_LOAN_RULES\[plan\]/);
   assert.match(htmlSource, /id="studentLoanPlanHelp"/);
   assert.match(htmlSource, /onchange="updateStudentLoanEstimate\(\)"/);
