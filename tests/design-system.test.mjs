@@ -33,8 +33,12 @@ test('investment module contains one authoritative implementation of each global
 test('Overview introduction and forecast cards use the refreshed visual hierarchy', () => {
   assert.match(htmlSource, /class="overview-intro">Your financial picture at a glance/);
   assert.match(qualityCss, /#page-overview \.overview-intro/);
-  assert.match(qualityCss, /#page-overview \.overview-forecast-panel \{ border-left:3px solid #2b8157/);
+  assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
   assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
+});
+test('Overview forecast panel and assumptions summary omit the removed styling rules', () => {
+  assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
+  assert.doesNotMatch(qualityCss, /\.forecast-assumptions-disclosure\s*>\s*summary\s*\{/);
 });
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
   assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
