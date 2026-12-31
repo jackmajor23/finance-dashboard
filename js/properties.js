@@ -177,7 +177,7 @@ function renderProperties() {
       tabsEl.innerHTML = allPeople.map((p, i) => {
         const isHH = i === allPeople.length - 1;
         return `<button class="person-btn ${currentPropPersonIdx === i ? 'active' : ''}"
-          onclick="switchPropPerson(${i})">${isHH ? '📊 ' + p : p}</button>`;
+          onclick="switchPropPerson(${i})">${isHH ? '📊 ' + escHtml(p) : escHtml(p)}</button>`;
       }).join('');
     } else {
       tabsEl.innerHTML = '';
@@ -275,7 +275,7 @@ function renderPersonProperties(el, personIdx) {
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div class="section-label" style="margin:0;">Properties · ${personName}</div>
+        <div class="section-label" style="margin:0;">Properties · ${escHtml(personName)}</div>
         </div>
 
       ${addRentedPropertyFormOpen ? renderAddRentedPropertyForm() : ''}
@@ -290,7 +290,7 @@ function renderPersonProperties(el, personIdx) {
 ${hasRentedHome
         ? ''
         : `<div class="empty"><div class="ei">🏠</div>
-            <p>No property details added for ${personName} yet.</p>
+            <p>No property details added for ${escHtml(personName)} yet.</p>
             <p>Use Add property or Add rent above to add the details you want to track.</p>
           </div>`}
       ${addPropertyFormOpen ? renderAddPropertyFormHTML(personIdx) : ''}
@@ -545,7 +545,7 @@ function renderMortgageLedger(prop) {
       ${ledger.slice().reverse().map(entry => `
         <div class="prop-ledger-row">
           <span>${fmtDate(entry.date)}</span>
-          <span>${entry.lender || '—'}</span>
+          <span>${escHtml(entry.lender || '—')}</span>
           <span class="val">${fmt(entry.balance || 0)}</span>
           <span>${Number(entry.rate || 0).toFixed(2)}%</span>
         </div>`).join('')}
@@ -566,7 +566,7 @@ function renderTenantTimeline(prop) {
       <div class="tenant-timeline-row">
         <span class="tenant-dot"></span>
         <div>
-          <div style="font-variation-settings:'wght' 650;">${row.tenantNames || 'Tenant'}</div>
+          <div style="font-variation-settings:'wght' 650;">${escHtml(row.tenantNames || 'Tenant')}</div>
           <div style="color:var(--muted);font-size:11px;">${row.start ? fmtDate(row.start) : 'Start unknown'}${row.end ? ` to ${fmtDate(row.end)}` : ' to present'} · ${fmt(row.rent || 0)}/mo</div>
         </div>
       </div>`).join('')}
@@ -584,7 +584,7 @@ function renderMovingProcessTracker(prop, globalIdx) {
     <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
       <div class="section-label" style="margin-top:0;margin-bottom:12px;">House moving process</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-transform:capitalize;">
-        Perspective: ${prop.movingProcess.perspective || 'buying'}
+        Perspective: ${escHtml(prop.movingProcess.perspective || 'buying')}
       </div>
       <div style="margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px;color:var(--muted);">
@@ -1287,7 +1287,7 @@ function renderAddPropertyFormHTML(personIdx) {
   const tenureOptions = TENURE_TYPES.map(t =>
     `<option value="${t.value}">${t.label}</option>`).join('');
   const personOptions = (S.settings.personNames || []).map((n, i) =>
-    `<option value="${i}" ${i === personIdx ? 'selected' : ''}>${n}</option>`).join('');
+    `<option value="${i}" ${i === personIdx ? 'selected' : ''}>${escHtml(n)}</option>`).join('');
   const multiPerson = (S.settings.personNames || []).length > 1;
 
   return `
