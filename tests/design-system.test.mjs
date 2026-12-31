@@ -712,7 +712,7 @@ test('Overview upcoming ticker includes bill and salary events and caps display 
   assert.match(overviewSource, /\(S\.invoices \|\| \[\]\)\.filter\(invoice => invoice\.status !== 'paid'/);
   assert.match(overviewSource, /Debt payment:/);
   assert.match(overviewSource, /bonus\.date/);
-  assert.match(overviewSource, /const chips = events\.map\(event =>/);
+  assert.match(overviewSource, /const upcomingEvents = events\.slice\(0, 10\)/);\n  assert.match(overviewSource, /const chips = upcomingEvents\.map\(event =>/);
   assert.doesNotMatch(overviewSource, /events\.slice\(0,\s*6\)/);
   assert.match(qualityCss, /#eventsTicker \.events-ticker-chips[\s\S]*?flex-wrap:wrap/);
 });
