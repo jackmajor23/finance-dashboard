@@ -151,17 +151,10 @@ button,input,select,textarea { font:inherit; }
 #summarycards .stat-card:first-child .stat-val { color:#fff;font-size:clamp(28px,2.4vw,36px);letter-spacing:-1.4px; }
 #summarycards .stat-card:first-child .stat-sub { color:#c2ddca; }
 #summarycards .stat-card:first-child .card-expand-hint { color:#d7ecdd; }
-.stat-card::after { height:2px;opacity:.5; }
 .stat-label { color:#829087;font-size:9px;letter-spacing:.13em;font-weight:800;margin-bottom:12px; }
 .stat-val { color:#1b2c22;font-family:var(--font-display);font-size:27px;font-weight:800;letter-spacing:-1px;line-height:1.15; }
 .stat-sub { color:#829087;font-size:11px;margin-top:8px;line-height:1.45; }
 .card-expand-hint { color:#84948a;font-size:10px;margin-top:9px; }
-.sc-green::after { background:var(--green); }
-.sc-red::after { background:var(--red); }
-.sc-accent::after { background:var(--accent); }
-.sc-blue::after { background:var(--blue); }
-.sc-amber::after { background:var(--amber); }
-
 /* Cards, charts and section hierarchy */
 .card,.form-box,.tax-card,.sal-card,.acc-card,.debt-card,.bill-card-v2,.v2-card {
   background:var(--surface);border:1px solid var(--border);border-radius:16px;
