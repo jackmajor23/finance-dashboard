@@ -34,7 +34,7 @@ let _goalDragSrc = null;
 //   delta < −2%  → behind
 //   otherwise    → on track
 //
-function _goalSchedule(g) {
+function _goalSchedule(g, currentSaved = Number(g.saved) || 0) {
   if (!g.startDate || !g.date) return null;
   const start = new Date(g.startDate);
   const end = new Date(g.date);
@@ -44,7 +44,7 @@ function _goalSchedule(g) {
   const elapsed = clamp(now - start, 0, total);
   const pctTime = elapsed / total;                         // 0–1: how far through the timeline we are
   const expectedSaved = g.target * pctTime;
-  const delta = g.saved - expectedSaved;                    // +ve = ahead, -ve = behind
+  const delta = currentSaved - expectedSaved;                    // +ve = ahead, -ve = behind
   const threshold = g.target * 0.02;                        // 2% buffer avoids hair-trigger flipping
   const status = delta > threshold ? 'ahead' : delta < -threshold ? 'behind' : 'on-track';
   return { expectedSaved, delta, pctTime, status };
@@ -127,13 +127,15 @@ function renderGoals() {
   }
   renderGoalTemplates();
   grid.innerHTML = S.goals.map((g, i) => {
-    const p = clamp(g.saved / g.target, 0, 1);
+    const accountFundingTotal = (Array.isArray(g.fundingAllocations) ? g.fundingAllocations : []).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
+    const goalTotal = Math.max(0, Number(g.saved) || 0) + accountFundingTotal;
+    const p = clamp(goalTotal / g.target, 0, 1);
     const col = GOAL_COLS[i % GOAL_COLS.length];
-    const rem = Math.max(0, g.target - g.saved);
+    const rem = Math.max(0, g.target - goalTotal);
     const now = new Date(), end = g.date ? new Date(g.date) : null;
     const mo = end ? Math.max(0, Math.round((end - now) / (1000 * 60 * 60 * 24 * 30.5))) : null;
     const contribs = g.contributions || [];
-    const sched = _goalSchedule(g);
+    const sched = _goalSchedule(g, goalTotal);
 
     // ── Date label ────────────────────────────────────
     let dateLabel = 'No target date';
@@ -235,7 +237,7 @@ function renderGoals() {
 
       <!-- Big amount -->
       <div class="goal-saved val" style="color:${col};margin-top:10px;">
-        ${fmt(g.saved)}
+        ${fmt(goalTotal)}
         <span style="font-size:14px;color:var(--muted);font-variation-settings:'wght' 400;"> of ${fmt(g.target)}</span>
       </div>
 
@@ -422,7 +424,7 @@ function openEditGoal(i) {
       &nbsp;·&nbsp; Expected by today: <strong style="color:var(--text);">${fmt(sched.expectedSaved)}</strong>
     </div>`;
   } else {
-    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);">
+    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin-bottom:10px;">
       Set a <strong>Start Date</strong> and <strong>Target Date</strong> to enable schedule tracking.
     </div>`;
   }
