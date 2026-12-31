@@ -1017,6 +1017,18 @@ test('Property and account cards escape stored user text without changing the vi
   assert.doesNotMatch(tokens, /--bg:|--surface:|--text:|--accent:/);
 });
 
+test('Theme tokens have a single owner in the experience stylesheet', () => {
+  const main = readFileSync(new URL('../css/main.css', import.meta.url), 'utf8');
+  const experience = readFileSync(new URL('../css/experience.css', import.meta.url), 'utf8');
+  const mainRoot = main.match(/:root\\s*\\{([^}]*)\\}/)?.[1] || '';
+  const experienceRoot = experience.match(/:root\\s*\\{([^}]*)\\}/)?.[1] || '';
+  const mainTokens = [...mainRoot.matchAll(/(--[\\w-]+)\\s*:/g)].map(match => match[1]);
+  const experienceTokens = new Set([...experienceRoot.matchAll(/(--[\\w-]+)\\s*:/g)].map(match => match[1]));
+  assert.deepEqual(mainTokens.filter(token => !experienceTokens.has(token)), []);
+  assert.equal(mainTokens.length, 0);
+  assert.ok(experienceTokens.size > 0);
+});
+
 test('Production bill and startup code contain no debug console logging', () => {
   const bills = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
   const init = readFileSync(new URL('../js/init.js', import.meta.url), 'utf8');
