@@ -1004,10 +1004,23 @@ function _addTx({ txtype, date, desc, amount, pnl, notes }) {
   if (S.transactions.length > 200) S.transactions.length = 200;
 }
 
-function openAddHoldingModal() {
+function openAddHoldingModal(initialType = 'other') {
+  const typeSelect = document.getElementById('qhType');
+  if (typeSelect) typeSelect.value = initialType;
+  updateQuickHoldingFields();
   const options = document.getElementById('qhAccountOptions');
   if (options) options.innerHTML = S.accounts.length ? S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${account.id ? '' : 'disabled'}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('') : '<p class="field-hint">No accounts available yet. Add accounts on the Accounts & ISAs page.</p>';
   openModal('addHoldingModal');
+}
+
+function updateQuickHoldingFields() {
+  const type = document.getElementById('qhType')?.value || 'other';
+  const show = (id, visible) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !visible); };
+  show('qhTickerField', ['stocks','etf','crypto'].includes(type));
+  show('qhUnitsField', ['stocks','etf','crypto'].includes(type));
+  show('qhWrapperField', ['isa','pension'].includes(type));
+  show('qhCategoryField', type === 'other');
+  show('qhInterestField', type === 'cash');
 }
 
 function nextHoldingId() {
@@ -1039,6 +1052,10 @@ function quickAddHoldingFromModal() {
   const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const buyDate = field('qhBuyDate')?.value || new Date().toISOString().slice(0, 10);
+  const units = field('qhUnits')?.value || '';
+  const wrapper = field('qhWrapper')?.value || '';
+  const category = field('qhCategory')?.value || '';
+  const interestRate = Number(field('qhInterest')?.value || 0);
   if (!name) { window.setFormFieldError?.('qhName', 'Enter the holding name.'); toast('Enter a holding name.'); field('qhName')?.focus(); return false; }
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
@@ -1046,13 +1063,16 @@ function quickAddHoldingFromModal() {
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
-  const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '' };
+  const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
   _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountIds.length ? 'Linked account IDs: ' + linkedAccountIds.join(', ') : '' });
   save();
   closeModal('addHoldingModal');
-  ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate'].forEach(id => { const input = field(id); if (input) input.value = ''; });
+  ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
   document.querySelectorAll('#qhAccountOptions input[type="checkbox"]').forEach(input => { input.checked = false; });
+  const qhType = document.getElementById('qhType'); if (qhType) qhType.value = 'other';
+  ['qhWrapper','qhCategory','qhInterest'].forEach(id => { const input = field(id); if (input) input.value = ''; });
+  updateQuickHoldingFields();
   refreshInvestmentViews();
   toast('Added ' + name);
   return true;
@@ -1159,7 +1179,7 @@ function openEditHolding(id) {
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
     </div>
     <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${h.notes || ''}</textarea></div>
-    <div class="ff full-col"><label>Linked accounts</label><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></div>
+    <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></details>
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${h.thesis || ''}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
