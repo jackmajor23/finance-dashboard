@@ -910,7 +910,10 @@ test('Freelance invoices save and edit allowable costs and refresh the tax estim
 
 test('Toast notifications auto-dismiss after three seconds and investment All tab hides its summary row', () => {
   const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
-  assert.match(state, /_toastTimer = setTimeout\(\(\) => \{/);\n  assert.match(state, /el\.classList\.add\('is-fading'\)/);\n  assert.match(state, /_toastFadeTimer = setTimeout\(\(\) => \{/);\n  assert.match(state, /el\.classList\.remove\('show', 'is-fading'\)/);
+  assert.match(state, /_toastTimer = setTimeout\(\(\) => \{/);
+  assert.match(state, /el\.classList\.add\('is-fading'\)/);
+  assert.match(state, /_toastFadeTimer = setTimeout\(\(\) => \{/);
+  assert.match(state, /el\.classList\.remove\('show', 'is-fading'\)/);
   assert.match(qualityCss, /#page-investments\[data-inv-tab="all"\] #investmentStats \{ display:none!important; \}/);
   assert.match(qualityCss, /#page-premium-bonds \.page-header > \.flex-row-between[\s\S]*?padding-right:64px!important/);
   assert.match(qualityCss, /#page-salary \.sal-breakdown-grid > \.take-home-primary[\s\S]*?background-color:#153c2b!important/);
