@@ -384,12 +384,21 @@ function _renderBillsStats(filteredBills) {
 // RENDER BILLS
 // ══════════════════════════════════════════════════
 
+let _billCostSummaryObserver = null;
+function _removeLegacyBillCostSummary() {
+  document.querySelectorAll('#billCostSummary, section[id="billCostSummary"]').forEach(el => el.remove());
+}
+
 function renderBills() {
   console.log('renderBills called');
   _injectBillsCSS();
 
   const pageEl = document.getElementById('page-bills');
-  document.querySelectorAll('[id="billCostSummary"]').forEach(el => el.remove());
+  _removeLegacyBillCostSummary();
+  if (pageEl && !_billCostSummaryObserver && typeof MutationObserver !== 'undefined') {
+    _billCostSummaryObserver = new MutationObserver(_removeLegacyBillCostSummary);
+    _billCostSummaryObserver.observe(document.body, { childList: true, subtree: true });
+  }
   document.getElementById('billsTotalBar')?.remove();
   if (!pageEl) {
     console.log('page-bills element not found');
@@ -415,6 +424,7 @@ function renderBills() {
     bills = bills.filter(b => b.category === billsActiveTab);
   }
 
+  _removeLegacyBillCostSummary();
   _renderBillsStats(bills);
   _renderBillsGrid(bills);
   renderBillsHistory(bills);
@@ -691,7 +701,7 @@ function _buildBillsPageStructure(pageEl) {
             <div class="ff hidden" id="editBillMonthField"><label>Month</label><select id="eb-month">${MONTH_NAMES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></div>
             <div class="ff hidden" id="editBillWeekdayField"><label>Day of week</label><select id="eb-weekday">${WEEK_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
             <div class="ff hidden" id="editBillDateField"><label>Date</label><input type="date" id="eb-date"/></div>
-            <div class="ff"><label>Last payment / end date</label><input type="date" id="eb-end-date"/><span class="field-hint">Optional. Stops future scheduled transactions after this date while keeping earlier payments in transaction history.</span></div>
+            <div class="ff"><label>Last payment / end date</label><input type="date" id="eb-end-date"/></div>
           </div>
           <div class="form-section-label">Amount options</div>
           <div class="form-grid">
@@ -762,7 +772,7 @@ function _populateBillFormDropdowns() {
   const personSel = document.getElementById('billPerson');
   if (personSel) {
     const names = S.settings.personNames || [];
-    personSel.innerHTML = '<option value="">Household</option>' +
+    personSel.innerHTML = (names.length > 1 ? '<option value="">Household</option>' : `<option value="">${names[0] || 'Person 1'}</option>`) +
       names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
   }
   // Property dropdown
@@ -1118,8 +1128,9 @@ function openEditBillV2(i) {
   // Person & property dropdowns
   const personSel = document.getElementById('eb-person');
   if (personSel) {
-    personSel.innerHTML = '<option value="">Household</option>' +
-      (S.settings.personNames || []).map((n, idx) => `<option value="${idx}" ${b.person === idx ? 'selected' : ''}>${n}</option>`).join('');
+    const names = S.settings.personNames || [];
+    personSel.innerHTML = (names.length > 1 ? '<option value="">Household</option>' : `<option value="">${names[0] || 'Person 1'}</option>`) +
+      names.map((n, idx) => `<option value="${idx}" ${b.person === idx ? 'selected' : ''}>${n}</option>`).join('');
   }
   const propSel = document.getElementById('eb-property');
   if (propSel) {
