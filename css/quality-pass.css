@@ -980,3 +980,84 @@ body.form-modal-open { overflow:hidden; }
   #page-properties .rented-split-count .rented-form-field { width:100%; }
   #page-properties .rented-split-hint { padding:0; }
 }
+
+
+/* Consistent goal form layout for both the add modal and dynamically-built edit modal. */
+#goalAddFormBox .goal-form-modal,
+#_goalEditModal .goal-edit-modal {
+  width:min(620px,calc(100vw - 28px)); max-width:620px;
+  max-height:min(88vh,900px); overflow-y:auto; box-sizing:border-box; padding:0;
+}
+#goalAddFormBox .goal-form-modal .modal-header,
+#_goalEditModal .goal-edit-modal .modal-header {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:18px 22px;margin:0;border-bottom:1px solid var(--border);
+}
+#goalAddFormBox .goal-form-modal .modal-body { padding:18px 22px 22px; }
+#goalAddFormBox .goal-form-modal .form-box { width:100%;box-sizing:border-box; }
+#goalAddFormBox .goal-form-modal .form-grid,
+#_goalEditModal .goal-edit-modal .form-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;
+  align-items:start;width:100%;margin:0;
+}
+#_goalEditModal .goal-edit-modal { padding:0 22px 22px; }
+#_goalEditModal .goal-edit-modal > .modal-header { margin:0 -22px 16px; }
+#_goalEditModal .goal-edit-modal .ff,
+#goalAddFormBox .goal-form-modal .ff { display:flex;flex-direction:column;gap:6px;min-width:0; }
+#_goalEditModal .goal-edit-modal .ff label,
+#goalAddFormBox .goal-form-modal .ff label { display:block;margin:0;font-size:12px;font-weight:650;color:var(--text); }
+#_goalEditModal .goal-edit-modal input,
+#_goalEditModal .goal-edit-modal select,
+#goalAddFormBox .goal-form-modal input,
+#goalAddFormBox .goal-form-modal select {
+  width:100%;min-width:0;min-height:42px;box-sizing:border-box;
+  border:1px solid var(--border2);border-radius:9px;padding:9px 11px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:13px;
+}
+#_goalEditModal .goal-edit-modal .money-field,
+#goalAddFormBox .goal-form-modal .money-field { position:relative;display:block;width:100%; }
+#_goalEditModal .goal-edit-modal .money-field input,
+#goalAddFormBox .goal-form-modal .money-field input { padding-left:30px!important; }
+#_goalEditModal .goal-edit-modal .money-field .currency,
+#goalAddFormBox .goal-form-modal .money-field .currency {
+  position:absolute;left:12px;top:50%;bottom:auto;transform:translateY(-50%);
+  height:auto;line-height:1;color:var(--muted);pointer-events:none;z-index:1;
+}
+#_goalEditModal .goal-edit-modal .full-col,
+#goalAddFormBox .goal-form-modal .full-col { grid-column:1/-1; }
+#_goalEditModal .goal-edit-modal .goal-funding-allocations,
+#goalAddFormBox .goal-form-modal .goal-funding-allocations { display:grid;gap:9px;width:100%; }
+#_goalEditModal .goal-edit-modal .field-hint,
+#goalAddFormBox .goal-form-modal .field-hint { margin:5px 0 0;font-size:11px;line-height:1.5;color:var(--muted2); }
+#_goalEditModal .goal-edit-modal .modal-section { margin-top:20px;padding-top:16px;border-top:1px solid var(--border); }
+#_goalEditModal .goal-edit-modal .modal-actions,
+#goalAddFormBox .goal-form-modal .form-actions { display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:20px; }
+#_goalEditModal .goal-edit-modal .modal-section-title { margin-bottom:12px;font-size:13px;font-weight:700; }
+@media(max-width:560px) {
+  #goalAddFormBox .goal-form-modal .modal-header,
+  #_goalEditModal .goal-edit-modal .modal-header { padding:15px 16px; }
+  #goalAddFormBox .goal-form-modal .modal-body { padding:15px 16px 18px; }
+  #_goalEditModal .goal-edit-modal { padding:0 16px 18px; }
+  #_goalEditModal .goal-edit-modal > .modal-header { margin:0 -16px 15px; }
+  #goalAddFormBox .goal-form-modal .form-grid,
+  #_goalEditModal .goal-edit-modal .form-grid { grid-template-columns:minmax(0,1fr);gap:12px; }
+  #_goalEditModal .goal-edit-modal .full-col,
+  #goalAddFormBox .goal-form-modal .full-col { grid-column:1; }
+}
+
+/* Visible, inline balance editors on the account and pension cards. */
+#page-accounts .account-balance-edit-trigger,
+#page-pensions .pension-balance-edit-trigger {
+  display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:4px 0;
+  border:0;background:transparent;color:var(--accent);font:inherit;font-size:11px;
+  font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px;
+}
+#page-accounts .account-balance-editor { display:grid;gap:7px;margin-top:12px;max-width:260px; }
+#page-accounts .account-balance-editor label { font-size:11px;font-weight:650;color:var(--muted); }
+#page-accounts .account-balance-editor input,
+#page-pensions .pension-balance-inline-input {
+  width:145px;min-height:36px;box-sizing:border-box;padding:7px 9px;
+  border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);
+}
+#page-accounts .account-balance-editor > div { display:flex;gap:7px;flex-wrap:wrap; }
+#page-pensions .pension-balance-edit-trigger { white-space:nowrap; }
