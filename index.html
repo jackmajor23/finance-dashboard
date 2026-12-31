@@ -362,7 +362,7 @@
           <div class="investment-header-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="liveStatusBar" class="market-refresh-status" role="status" aria-live="polite">Prices refresh annually · manual refresh available</span>
             <button class="btn btn-secondary" type="button" id="marketRefreshBtn" onclick="refreshMarketPrices()">↻ Refresh prices</button>
-            <button class="btn btn-primary" onclick="openAddHoldingModal()">＋ Add holding</button>
+            <button class="btn btn-primary" type="button" onclick="openAddHoldingModal()">＋ Add holding</button>
           </div>
         </div>
 
@@ -913,8 +913,8 @@
             <div class="property-header-actions">
               <button class="icon-btn undo-btn" title="Undo last deletion" id="propertiesUndoBtn"
                 onclick="undoLastPropertyDelete()">↺</button>
-              <button class="btn btn-primary" type="button" onclick="toggleAddPropertyForm()">＋ Add property</button>
               <button class="btn btn-secondary" type="button" onclick="toggleAddRentedPropertyForm()">＋ Add rent</button>
+              <button class="btn btn-primary" type="button" onclick="toggleAddPropertyForm()">＋ Add property</button>
             </div>
           </div>
         </div>
