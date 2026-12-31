@@ -879,3 +879,40 @@ test('Global data tooltips render in the top-level body layer above navigation',
   assert.match(formModalSource, /document\.addEventListener\('pointerover'/);
   assert.match(qualityCss, /\.global-data-tooltip \{ z-index:2147483647!important; \}/);
 });
+
+
+test('Account, property and debt cards use the selected colour palette without accent strips', () => {
+  assert.match(qualityCss, /#page-accounts \.accounts-grid \.acc-card[\s\S]*?var\(--account-card-color-2,var\(--gradient-end/);
+  assert.match(qualityCss, /#page-properties \.rented-property-grid \.card[\s\S]*?var\(--gradient-end/);
+  assert.match(qualityCss, /#page-debts #debtSummaryCards \.stat-card\.sc-red[\s\S]*?#fff0ef!important/);
+  assert.match(qualityCss, /#page-debts #debtSummaryCards \.stat-card\.sc-amber[\s\S]*?#fff6e6!important/);
+  assert.match(qualityCss, /#page-debts #debtSummaryCards \.stat-card\.sc-blue[\s\S]*?#edf5ff!important/);
+});
+
+test('Stock holdings show saved one-year Yahoo history as a trend graph', () => {
+  const investments = readFileSync(new URL('../js/investments.js', import.meta.url), 'utf8');
+  assert.match(htmlSource, /<th>1Y trend<\/th>/);
+  assert.match(investments, /range=1y&interval=1wk/);
+  assert.match(investments, /S\.marketHistory\[result\.value\.sym\]/);
+  assert.match(investments, /function renderStockTrend\(ticker\)/);
+  assert.match(investments, /renderStockTrend\(h\.ticker\)/);
+});
+
+test('Freelance invoices save and edit allowable costs and refresh the tax estimate', () => {
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  assert.match(salary, /amount, allowableCosts/);
+  assert.match(salary, /function editInvoice\(idx\)/);
+  assert.match(salary, /function refreshFreelanceIncomePanel\(\)/);
+  assert.match(salary, /<details class="freelance-tax-details">/);
+  assert.match(salary, /class="freelance-kpi-grid"/);
+  assert.match(salary, /business-only expenses/);
+});
+
+test('Toast notifications auto-dismiss after three seconds and investment All tab hides its summary row', () => {
+  const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  assert.match(state, /setTimeout\(\(\) => el\.classList\.remove\('show'\), 3000\)/);
+  assert.match(qualityCss, /#page-investments\[data-inv-tab="all"\] #investmentStats \{ display:none!important; \}/);
+  assert.match(qualityCss, /#page-premium-bonds \.page-header > \.flex-row-between[\s\S]*?padding-right:64px!important/);
+  assert.match(qualityCss, /#page-salary \.sal-breakdown-grid > \.take-home-primary[\s\S]*?background-color:#153c2b!important/);
+  assert.doesNotMatch(htmlSource, /id="billCostSummary"/);
+});
