@@ -39,11 +39,15 @@ function quickUpdateAccountBalance(index) {
 }
 function saveQuickAccountBalance(index) {
   const account = S.accounts[index], input = document.getElementById('accountBalanceEdit-' + index);
-  const balance = Number(input?.value);
-  if (!account || !input || !Number.isFinite(balance)) { toast('Enter a valid account balance.'); return; }
+  if (!account || !input || !input.value.trim() || !Number.isFinite(Number(input.value))) {
+    if (input && account) input.value = Number(account.balance || 0);
+    editingAccountBalanceIndex = -1; renderAccounts(); toast('Enter a valid account balance.'); return;
+  }
+  const balance = Number(input.value);
+  if (balance === Number(account.balance || 0)) { editingAccountBalanceIndex = -1; renderAccounts(); return; }
   account.balance = balance; account.lastUpdated = new Date().toISOString();
   editingAccountBalanceIndex = -1;
-  save(); renderAccounts(); toast('Balance updated');
+  save(); renderAccounts();
 }
 function cancelQuickAccountBalance() { editingAccountBalanceIndex = -1; renderAccounts(); }
 
@@ -272,7 +276,7 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
     const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
     return `<div class="acc-card premium-account-card" style="--account-card-color-1:${colour1};--account-card-color-2:${colour2};background:linear-gradient(135deg,${colour1} 0%,${colour2} 100%);" data-acc-index="${i}" ondragover="dragOverAccount(event)" ondrop="dropAccount(event)">
       <div class="acc-top"><div class="account-card-title"><div class="acc-name">${a.name}</div><div class="acc-type-lbl">${a.provider || ''} · ${(a.type || '').replace(/-/g, ' ')}${isSyncedPremiumBonds ? ' · synced' : ''}</div></div><div class="account-card-actions"><button type="button" class="drag-handle account-drag-handle" draggable="true" aria-label="Drag to reorder account" title="Drag to reorder" ondragstart="dragStartAccount(event)" ondragend="dragEndAccount(event)">⠿</button>${isSyncedPremiumBonds ? '' : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditAccount(${i})">Edit account</button>`}</div></div>
-      ${editingAccountBalanceIndex === i ? `<div class="account-balance-editor"><label for="accountBalanceEdit-${i}">Current balance (£)</label><input id="accountBalanceEdit-${i}" type="number" step="0.01" value="${Number(a.balance || 0)}" onkeydown="if(event.key==='Enter')saveQuickAccountBalance(${i});if(event.key==='Escape')cancelQuickAccountBalance()"><div><button type="button" class="btn btn-primary btn-sm" onclick="saveQuickAccountBalance(${i})">Save balance</button><button type="button" class="btn btn-secondary btn-sm" onclick="cancelQuickAccountBalance()">Cancel</button></div></div>` : `<div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div><button type="button" class="account-balance-edit-trigger" onclick="quickUpdateAccountBalance(${i})">✎ Edit balance</button>`}
+      ${editingAccountBalanceIndex === i ? `<div class="account-balance-inline"><input class="account-balance-inline-input" id="accountBalanceEdit-${i}" type="number" step="0.01" value="${Number(a.balance || 0)}" aria-label="Current balance in pounds" onblur="saveQuickAccountBalance(${i})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}if(event.key==='Escape'){event.preventDefault();cancelQuickAccountBalance();}"></div>` : `<div class="account-balance-inline"><div class="acc-bal val ${balanceClass}">${isCreditCard && a.balance > 0 ? '-' : ''}${a.balance < 0 ? '-' : ''}${fmt(Math.abs(a.balance))}</div><button type="button" class="account-balance-edit-trigger" aria-label="Edit balance" title="Edit balance" onclick="quickUpdateAccountBalance(${i})">✎</button></div>`}
       <div class="text-xs" style="color:var(--muted3);margin-top:6px;">Last updated: <em>${lastUpdatedText}</em></div>
       ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
       ${overdraft > 0 ? `<div class="text-xs" style="margin-top:4px;">Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</div>` : ''}
