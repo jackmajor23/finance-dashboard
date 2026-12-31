@@ -1622,3 +1622,28 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 /* Toasts stay visible for three seconds, then fade and slide away. */
 #toast.toast{transition:opacity .25s ease,transform .25s ease;}
 #toast.toast.is-fading{opacity:0!important;transform:translateY(12px)!important;pointer-events:none;}
+
+/* Responsive refinements for holdings, dividends and narrow screens. */
+#page-investments .table-wrap{max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#page-investments .inv-table{min-width:760px;}
+#page-investments .div-add-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+#page-investments .div-add-row>.btn{min-height:40px;}
+#addHoldingModal .modal,#editModal .modal{width:min(720px,calc(100vw - 24px));max-height:min(88vh,calc(100dvh - 24px));overflow-y:auto;}
+#addHoldingModal .form-grid,#editModal .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}
+#page-investments .stock-trend-cell{min-width:126px;}
+@media(max-width:760px){
+  #page-investments .investment-header-actions{width:100%;align-items:stretch!important;}
+  #page-investments .investment-header-actions .market-refresh-status{flex:1 1 100%;}
+  #page-investments .investment-header-actions>.btn{flex:1 1 auto;}
+  #page-investments .div-add-row{grid-template-columns:1fr;}
+  #page-investments .div-add-row>.btn{width:100%;}
+  #page-investments .table-toolbar{align-items:stretch;flex-wrap:wrap;}
+  #page-investments .table-toolbar .search-wrapper{width:100%;max-width:none;}
+  #page-investments .portfolio-snapshot{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #page-properties .rented-home-rent-summary{grid-template-columns:1fr;gap:10px;}
+}
+@media(max-width:420px){
+  #page-investments .portfolio-snapshot{grid-template-columns:1fr;}
+  #addHoldingModal .modal,#editModal .modal{padding:16px;}
+  #page-properties .rented-home-head-actions{gap:4px;}
+}
