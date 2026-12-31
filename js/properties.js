@@ -680,7 +680,7 @@ function renderRentedPropertyCard(r, idx) {
         <div class="rented-home-head-actions"><button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit">✎</button><details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete rental">Delete rental</button></div></details></div>
       </div>
       <div class="rented-home-rent-summary">
-        <div><span class="sal-label">Monthly rent</span><strong class="rented-home-rent-value">${fmt(currentRent)}</strong><span class="sal-sub">${fmt(currentRent * 12)} per year</span>${r.splitRent && Number(r.peopleCount) > 1 ? `<span class="rented-home-split-pill">${fmt(currentRent / Number(r.peopleCount))} each · ${Number(r.peopleCount)} people</span>` : ''}</div>
+        <div><span class="sal-label">Monthly rent · your share</span><strong class="rented-home-rent-value">${fmt(r.splitRent && Number(r.peopleCount) > 1 ? currentRent / Number(r.peopleCount) : currentRent)}</strong><span class="sal-sub">${r.splitRent && Number(r.peopleCount) > 1 ? 'Full rent: ' + fmt(currentRent) + ' · ' : ''}${fmt((r.splitRent && Number(r.peopleCount) > 1 ? currentRent / Number(r.peopleCount) : currentRent) * 12)} per year</span>${r.splitRent && Number(r.peopleCount) > 1 ? `<span class="rented-home-split-pill">Your share of ${Number(r.peopleCount)} people · Full rent ${fmt(currentRent)}</span>` : ''}</div>
         <div class="rented-home-due"><span class="sal-label">Payment due</span><strong>${ordinal}</strong><span>of each month</span></div>
       </div>
       <div class="rented-home-facts">
