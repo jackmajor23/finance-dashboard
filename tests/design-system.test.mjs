@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\.css\?v=20261230-student-loans-bills-compact-2/);
+  assert.match(htmlSource, /quality-pass\.css\?v=20261231-goal-forms-balance-edit-3/);
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -758,7 +758,7 @@ test('Pension and account balances have quick-edit controls and record update ti
   assert.match(pension, /Balance last updated:/);
   assert.match(pension, /lastUpdated:!previous \|\| Number\(previous\.balance \|\| 0\) !== nextBalance/);
   assert.match(accounts, /quickUpdateAccountBalance/);
-  assert.match(accounts, /account-balance-quick-edit/);
+  assert.match(accounts, /account-balance-edit-trigger/);
 });
 
 test('Student loans appear in debt breakdown but are excluded from net-worth breakdown', () => {
