@@ -790,25 +790,6 @@ body.form-modal-open { overflow:hidden; }
 #eventsTicker .events-ticker-chip.is-urgent strong { color:#a56b1d; }
 
 
-/* Student loan balances are optional in the Overview debt headline. */
-#summarycards .debt-student-loan-toggle {
-  display:inline-flex;
-  align-items:center;
-  width:auto;
-  min-height:24px;
-  margin-top:4px;
-  padding:3px 8px;
-  border:1px solid var(--border2);
-  border-radius:7px;
-  background:rgba(255,255,255,.62);
-  color:var(--muted2);
-  font:inherit;
-  font-size:10px;
-  font-weight:650;
-  cursor:pointer;
-}
-#summarycards .debt-student-loan-toggle:hover { border-color:var(--accent);color:var(--accent); }
-
 /* Bills cards: denser grid and less vertical padding. */
 #page-bills #billsGridV2.bills-grid-v2 {
   grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));
