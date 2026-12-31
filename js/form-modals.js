@@ -172,20 +172,41 @@
     }
   }, true);
 
-  // Data tooltips are also operable by click/tap, not hover alone.
+  // Render click-to-open data tooltips in a top-level layer so nav/overflow
+  // stacking contexts cannot cover them.
+  let globalDataTooltip = null;
+  function closeGlobalDataTooltip() {
+    if (globalDataTooltip) globalDataTooltip.remove();
+    globalDataTooltip = null;
+  }
   document.addEventListener('click', function (event) {
     const tip = event.target.closest('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
-    const wasOpen = !!tip?.classList.contains('tooltip-open');
-    document.querySelectorAll('.info-icon.tooltip-open,.info-tooltip.tooltip-open').forEach(el => el.classList.remove('tooltip-open'));
-    if (tip && !wasOpen) {
-      tip.classList.add('tooltip-open');
-      tip.setAttribute('tabindex', '0');
-      event.stopPropagation();
-    }
+    if (!tip) { closeGlobalDataTooltip(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    if (globalDataTooltip?.dataset.owner === (tip.id || '')) { closeGlobalDataTooltip(); return; }
+    closeGlobalDataTooltip();
+    const bubble = document.createElement('div');
+    bubble.className = 'global-data-tooltip';
+    bubble.setAttribute('role', 'tooltip');
+    bubble.textContent = tip.getAttribute('data-tooltip') || '';
+    bubble.dataset.owner = tip.id || '';
+    document.body.appendChild(bubble);
+    globalDataTooltip = bubble;
+    tip.setAttribute('tabindex', '0');
+    const rect = tip.getBoundingClientRect();
+    const width = Math.min(320, window.innerWidth - 24);
+    bubble.style.width = width + 'px';
+    const measured = bubble.getBoundingClientRect();
+    let left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+    let top = rect.top - measured.height - 10;
+    if (top < 12) top = Math.min(window.innerHeight - measured.height - 12, rect.bottom + 10);
+    bubble.style.left = left + 'px';
+    bubble.style.top = Math.max(12, top) + 'px';
   });
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') document.querySelectorAll('.tooltip-open').forEach(el => el.classList.remove('tooltip-open'));
-  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeGlobalDataTooltip(); });
+  window.addEventListener('scroll', closeGlobalDataTooltip, true);
+  window.addEventListener('resize', closeGlobalDataTooltip);
   window.togglePasswordVisibility = function (inputId, button) {
     const input = document.getElementById(inputId);
     if (!input || !button) return;
