@@ -671,7 +671,7 @@ function renderRentedPropertyCard(r, idx) {
     <article class="card rented-home-card" id="rentedPropCard_${idx}">
       <div class="rented-home-card-head">
         <div class="rented-home-identity"><span class="rented-home-kicker">RENTAL HOME</span><strong>${r.nickname || r.address || 'Rental property'}</strong><span class="text-sm text-muted2">${r.landlordName || 'Landlord not recorded'}${r.landlordContact ? ' · ' + r.landlordContact : ''}</span></div>
-        <div class="rented-home-head-actions"><button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit all rental details">✎ Edit</button><button class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete rental">✕</button></div>
+        <div class="rented-home-head-actions"><button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit">✎</button><details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete rental">Delete rental</button></div></details></div>
       </div>
       <div class="rented-home-rent-summary">
         <div><span class="sal-label">Monthly rent</span><strong class="rented-home-rent-value">${fmt(currentRent)}</strong><span class="sal-sub">${fmt(currentRent * 12)} per year</span>${r.splitRent && Number(r.peopleCount) > 1 ? `<span class="rented-home-split-pill">${fmt(currentRent / Number(r.peopleCount))} each · ${Number(r.peopleCount)} people</span>` : ''}</div>
