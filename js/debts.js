@@ -83,7 +83,7 @@ function renderCreditScores() {
       <span class="card-title" style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700;">
         <span>📊</span> Credit Scores
       </span>
-      <button class="btn btn-secondary btn-sm" onclick="toggleAddCreditScoreForm()" style="font-size:11px; padding: 4px 10px;">
+      <button class="btn btn-secondary btn-sm" onclick="toggleAddCreditScoreForm()" style="font-size:10px; padding: 4px 8px; white-space:nowrap;">
         ＋ Add score
       </button>
     </div>
@@ -483,7 +483,7 @@ function renderDebts() {
   const conventionalDebtPayments = debts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Number(d.monthly || 0), 0);
   const estMonths = conventionalDebtPayments > 0 ? Math.ceil(conventionalDebtOwed / conventionalDebtPayments) : 0;
   document.getElementById('debtSummaryCards').innerHTML = `
-    <div class="stat-card sc-red"><div class="stat-label">Total owed</div><div class="stat-val neg val">${fmt(totOwed)}</div><div class="stat-sub">${debts.length} debt${debts.length !== 1 ? 's' : ''}</div></div>
+    <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0"><div class="stat-label">Total debt</div><div class="stat-val neg val">${fmt(totOwed)}</div><div class="stat-sub">${debts.length} debt${debts.length !== 1 ? 's' : ''}</div></div>
     <div class="stat-card sc-amber"><div class="stat-label">Monthly payments</div><div class="stat-val val">${fmt(totMonthly)}</div><div class="stat-sub">includes estimated salary-linked student loan deductions</div></div>
     <div class="stat-card sc-blue"><div class="stat-label">Est. payoff</div><div class="stat-val" style="font-size:20px;">${estMonths ? estMonths + ' months' : '—'}</div><div class="stat-sub">at current rate</div></div>`;
 
