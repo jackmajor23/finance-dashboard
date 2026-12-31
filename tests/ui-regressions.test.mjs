@@ -76,8 +76,8 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
-  assert.ok(html.includes('js/personal-assets.js?v=20261231-personal-assets-modal-4'));
+  assert.match(html, /js\/investments\.js\?v=20261231-investment-history-ledger-1/);
+  assert.ok(html.includes('js/personal-assets.js?v=20261231-optional-finance-zero-1'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-networth-bills-freelance-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
@@ -218,7 +218,7 @@ test('Personal Assets uses the standard modal and the requested green summary ca
 
 test('net worth includes personal asset value less finance and shows the asset breakdown', () => {
   const start = overview.indexOf('function computeOverviewFinancials()');
-  const end = overview.indexOf('function computeFinancialForecast', start);
+  const end = overview.indexOf('function _openStatModal', start);
   const source = overview.slice(start, end);
   const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
     S: {
@@ -294,7 +294,7 @@ test('cash-flow chart month buckets do not skip months at month-end', () => {
   };
   vm.runInNewContext(overview, context);
   context._renderMonthlyCashFlow();
-  assert.deepEqual(Array.from(chartConfig.data.labels), ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.deepEqual(Array.from(chartConfig.data.labels), ['Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']);
 });
 
 test('bills versus take-home includes rent and mortgage without duplicate property entries', () => {

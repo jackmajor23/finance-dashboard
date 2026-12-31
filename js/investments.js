@@ -1116,7 +1116,7 @@ function refreshInvestmentViews() {
   renderCryptoStats();
   if (typeof renderOtherStats === 'function') renderOtherStats();
   renderPortfolioSnapshot();
-  renderInvestmentHistory();
+  if (typeof renderInvestmentHistory === 'function') renderInvestmentHistory();
   renderOverview();
   renderOverviewCharts();
   renderClosed();
