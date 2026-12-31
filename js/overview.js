@@ -19,7 +19,9 @@ function renderOverview() {
   const A = Array.isArray(S.accounts) ? S.accounts : [];
   S.netWorthHistory = Array.isArray(S.netWorthHistory) ? S.netWorthHistory : [];
   const totals = computeOverviewFinancials();
-  const { totInv, totCur, bankBal, creditCardBal, pbBal, propertyEquity, debtTot, netWorth } = totals;
+  const { totInv, totCur, bankBal, creditCardBal, pbBal, propertyEquity, debtTot, studentDebtTot, netWorth } = totals;
+  const includeStudentDebt = !!S.settings?.includeStudentDebtInOverview;
+  const displayedDebtTotal = debtTot + creditCardBal - (includeStudentDebt ? 0 : studentDebtTot);
   const pl = totCur - totInv;
   const isaTot = totals.isaBal;
   const cashAvailable = bankBal + pbBal + isaTot;
@@ -80,8 +82,9 @@ function renderOverview() {
       <div class="stat-sub">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
     </div>
     <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
-      <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
-      <div class="stat-sub">Outstanding balances</div><div class="card-expand-hint">View breakdown ↗</div>
+      <button type="button" class="student-debt-toggle" onclick="toggleOverviewStudentDebt(event)" aria-pressed="${includeStudentDebt}" title="${includeStudentDebt ? 'Hide' : 'Include'} student debt">${includeStudentDebt ? '− Student debt' : '+ Student debt'}</button>
+      <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(displayedDebtTotal)}</div>
+      <div class="stat-sub">${includeStudentDebt ? 'Including' : 'Excluding'} student debt</div><div class="card-expand-hint">View breakdown ↗</div>
     </div>`;
   }
 
@@ -173,6 +176,14 @@ function _buildCashForecastChart(forecast, startingCash) {
     <p class="forecast-chart-note">The line assumes the current estimated monthly surplus stays unchanged. It is a projection, not a guaranteed balance.</p>`;
 }
 
+function toggleOverviewStudentDebt(event) {
+  event?.stopPropagation?.();
+  if (!S.settings) S.settings = {};
+  S.settings.includeStudentDebtInOverview = !S.settings.includeStudentDebtInOverview;
+  save();
+  renderOverview();
+}
+
 function computeOverviewFinancials() {
   const holdings = S.holdings || [];
   const accounts = S.accounts || [];
@@ -197,9 +208,11 @@ function computeOverviewFinancials() {
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   // Keep student loans in the overall debt figure, but exclude them from net worth:
   // repayments are income-contingent and do not behave like conventional debt.
+  const studentDebts = otherDebts.filter(d => /student/i.test(String(d.type || '') + ' ' + String(d.name || '')));
+  const studentDebtTot = studentDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - netWorthDebtTot };
+  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, studentDebtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - netWorthDebtTot };
 }
 
 function computeFinancialForecast(totals) {
@@ -372,7 +385,8 @@ function _openStatModal(type, totals) {
     title = 'Debt Breakdown';
     const mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
     const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
-    sorted.forEach(d => {
+    const includeStudentDebt = !!S.settings?.includeStudentDebtInOverview;
+    sorted.filter(d => includeStudentDebt || !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
       let amt = Math.max(0, Number(d.remaining || d.total || 0));
       const rate = d.rate ? ` · ${d.rate}% APR` : '';
       const month = d.monthly ? ` · ${fmt(d.monthly)}/mo` : '';
@@ -390,6 +404,7 @@ function _openStatModal(type, totals) {
       if (amount > 0) rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
     });
     rows.push({ divider: true });
+    rows.push({ label: '<strong>Total debt shown</strong>', value: -((totals.debtTot - (includeStudentDebt ? 0 : totals.studentDebtTot || 0)) + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
     rows.push({ label: '<strong>Debt counted in net worth</strong>', value: -((totals.netWorthDebtTot ?? totals.debtTot) + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
   }
 
