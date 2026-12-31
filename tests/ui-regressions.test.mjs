@@ -299,7 +299,7 @@ test('cash-flow chart month buckets do not skip months at month-end', () => {
 
 test('bills versus take-home includes rent and mortgage without duplicate property entries', () => {
   const start = overview.indexOf('function computeFinancialForecast(totals) {');
-  const end = overview.indexOf('\n}\n\n// ══════════════════════════════════════════════════\\n// STAT CARD MODAL', start);
+  const end = overview.indexOf('function _openStatModal', start);
   assert.ok(start >= 0 && end > start);
   const source = overview.slice(start, end + 2);
   const context = {
