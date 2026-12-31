@@ -601,7 +601,7 @@ test('rolling cash forecast always shows 12 months, including on 31 December', (
   assert.match(html, /Feb 27/);
   assert.match(html, /Dec 27/);
   assert.match(html, /next 12 months/);
-  assert.match(overview, /Estimated cash in 12 months/);
+  assert.match(overview, /Estimated total assets in 12 months/);
 });
 
 test('overview cash available includes other financial accounts as well as bank, ISA and Premium Bonds', () => {
@@ -638,4 +638,11 @@ test('personal asset currency inputs accept formatted pound values and render di
   context.renderPersonalAssets();
   assert.match(fields.personalAssetsSummary.innerHTML, /finance-outstanding-card/);
   assert.match(fields.personalAssetsSummary.innerHTML, /personal-asset-equity-card/);
+});
+
+
+test('Overview distinguishes the liquid cash graph from the total-asset projection', () => {
+  assert.match(overview, /Estimated total assets in 12 months/);
+  assert.match(overview, /Starting recorded assets plus estimated monthly surplus and pension contributions/);
+  assert.match(overview, /_buildCashForecastChart\(forecast, cashAvailable\)/);
 });
