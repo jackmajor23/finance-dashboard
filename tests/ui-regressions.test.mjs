@@ -879,3 +879,37 @@ test('adding transactions retains the full saved history beyond 200 entries', ()
     assert.equal(S.transactions[204].desc, 'transaction 0');
   }
 });
+
+
+test('transaction history escapes stored descriptions, notes and types before rendering', () => {
+  const extract = name => {
+    const start = transactions.indexOf('function ' + name + '(');
+    const end = transactions.indexOf(String.fromCharCode(10) + '}', start) + 2;
+    assert.ok(start >= 0 && end > start, name + ' should be present');
+    return transactions.slice(start, end);
+  };
+  const render = vm.runInNewContext(
+    extract('_escapeTransactionHtml') + String.fromCharCode(10) +
+    extract('_renderTransactionRow') + String.fromCharCode(10) + '_renderTransactionRow',
+    {
+      fmtDate: value => String(value),
+      fmt: value => String(value),
+      fmtS: value => String(value),
+      cls: () => ''
+    }
+  );
+  const html = render({
+    source: 'manual',
+    txtype: 'expense" onmouseover="alert(1)',
+    date: '2026-12-31',
+    desc: '<img src=x onerror=alert(1)>',
+    amount: 12,
+    pnl: 0,
+    notes: '<svg onload=alert(1)>'
+  }, 0);
+  assert.ok(!html.includes('<img'));
+  assert.ok(!html.includes('<svg'));
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(html.includes('&lt;svg onload=alert(1)&gt;'));
+  assert.ok(html.includes('expense&quot; onmouseover=&quot;alert(1)'));
+});
