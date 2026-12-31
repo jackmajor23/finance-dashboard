@@ -41,7 +41,7 @@ test('non-Bills page headers share the Bills header spacing and responsive actio
 
 test('rental summary totals coerce legacy numeric strings and escape household names', () => {
   const properties = read('../js/properties.js');
-  assert.match(properties, /totalRent \+= Number\(r\.monthlyRent\) \|\| 0/);
+  assert.match(properties, /const rent = Number\(r\.monthlyRent\) \|\| 0/);
   assert.match(properties, /<option value="\$\{index\}"[\s\S]*?\$\{escHtml\(name\)\}<\/option>/);
 });
 
