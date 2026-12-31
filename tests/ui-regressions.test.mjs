@@ -355,6 +355,7 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
       accounts: [
         { type: 'current', balance: 2000 },
         { type: 'cash', balance: 500 },
+        { type: 'other', balance: 700 },
         { type: 'isa', balance: 3000 },
         { type: 'pension', balance: 4000 },
         { type: 'premium-bonds-acc', balance: 200 }
@@ -362,17 +363,20 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
       premiumBonds: { amount: 500 },
       properties: [{ estValue: 200000, mortgageBalance: 100000 }],
       personalAssets: [{ name: 'Car', currentValue: 10000, financeBalance: 2000 }],
-      debts: [{ name: 'Personal loan', type: 'Loan', remaining: 5000 }]
+      debts: [{ name: 'Personal loan', type: 'Loan', remaining: 5000 },
+        { name: 'Settled loan', type: 'Loan', remaining: 0, total: 5000 }]
     }
   };
   const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', context);
   assert.equal(totals.bankBal, 2500);
   assert.equal(totals.pbBal, 500);
+  assert.equal(totals.otherAccountBal, 700);
   assert.equal(totals.pensionBal, 4000);
   assert.equal(totals.propertyEquity, 100000);
   assert.equal(totals.personalAssetEquity, 8000);
-  assert.equal(totals.totalAssets, 119000);
-  assert.equal(totals.netWorth, 114000);
+  assert.equal(totals.totalAssets, 119700);
+  assert.equal(totals.netWorth, 114700);
+  assert.equal(totals.debtTot, 7000, 'a zero remaining balance must not fall back to the original total');
 });
 
 test('forecast excludes ended and one-off bills and deduplicates rent and mortgage source records', () => {
