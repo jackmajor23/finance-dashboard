@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.match(htmlSource, /quality-pass\\.css\\?v=20261231-overview-student-toggle-mobile-1/);
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-student-toggle-mobile-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -772,8 +772,8 @@ test('Student loans appear in debt breakdown but are excluded from net-worth bre
   const netWorthBreakdown = overview.slice(netWorthStart, debtStart);
   const debtBreakdown = overview.slice(debtStart, forecastStart);
   assert.match(netWorthBreakdown, /S\.debts\.filter\(d => !\/student\/i\.test/);
-  assert.match(debtBreakdown, /sorted\\.filter\\(d => includeStudentDebt \\|\\| !\\/student\\/i\\.test/);
-  assert.doesNotMatch(debtBreakdown, /sorted\\.filter\\(d => !\\/student\\/i/);
+  assert.ok(debtBreakdown.includes('sorted.filter(d => includeStudentDebt || !/student/i.test'));
+  assert.equal(debtBreakdown.includes('sorted.filter(d => !/student/i'), false);
   assert.match(debtBreakdown, /Debt counted in net worth/);
   assert.match(debtBreakdown, /totals\.netWorthDebtTot \?\? totals\.debtTot/);
 });
