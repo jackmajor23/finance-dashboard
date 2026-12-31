@@ -556,6 +556,36 @@ function _inDateRange(t) {
   }
 }
 
+function _escapeTransactionHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function _renderTransactionRow(t, originalIndex) {
+  const isGenerated = t.source !== 'manual';
+  const typeLabel = isGenerated && t.txtype === 'income' ? 'Recurring income'
+    : isGenerated && t.txtype === 'payment' ? 'Recurring payment'
+      : (t.txtype || 'Transaction');
+  const safeType = _escapeTransactionHtml(String(t.txtype || 'transaction'));
+  return `
+    <tr class="${isGenerated ? 'tx-generated' : ''}">
+      <td>${fmtDate(t.date)}</td>
+      <td><span class="pill p-${safeType}">${_escapeTransactionHtml(String(typeLabel))}</span></td>
+      <td>${_escapeTransactionHtml(t.desc || '—')}</td>
+      <td class="${t.amount >= 0 ? 'pos' : 'neg'} val">${fmt(Math.abs(t.amount))}</td>
+      <td class="${t.pnl ? cls(t.pnl) : ''} val">${t.pnl ? fmtS(t.pnl) : '—'}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;">${_escapeTransactionHtml(t.notes || '—')}</td>
+      <td>
+        ${!isGenerated ? `<button class="icon-btn del" title="Delete" onclick="deleteTransaction(${originalIndex})">✕</button>` : '<span style="opacity:0.3;font-size:12px;">—</span>'}
+      </td>
+    </tr>`;
+}
+
 // ── Main render ───────────────────────────────────────
 function renderTransactions() {
   const q = (document.getElementById('txSearch') || {}).value || '';
@@ -629,23 +659,7 @@ function renderTransactions() {
 
   tb.innerHTML = T.map(t => {
     const originalIndex = S.transactions.findIndex(tx => tx.id === t.id);
-    const isGenerated = t.source !== 'manual';
-    const typeLabel = isGenerated && t.txtype === "income" ? "Recurring income" : isGenerated && t.txtype === "payment" ? "Recurring payment" : (t.txtype || "Transaction");
-    const rowDataJson = encodeURIComponent(JSON.stringify({
-      date: t.date, txtype: t.txtype, desc: t.desc, amount: t.amount, pnl: t.pnl, notes: t.notes
-    }));
-    return `
-    <tr class="${isGenerated ? 'tx-generated' : ''}">
-      <td>${fmtDate(t.date)}</td>
-      <td><span class="pill p-${t.txtype}">${typeLabel}</span></td>
-      <td>${t.desc || '—'}</td>
-      <td class="${t.amount >= 0 ? 'pos' : 'neg'} val">${fmt(Math.abs(t.amount))}</td>
-      <td class="${t.pnl ? cls(t.pnl) : ''} val">${t.pnl ? fmtS(t.pnl) : '—'}</td>
-      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;">${t.notes || '—'}</td>
-      <td>
-        ${!isGenerated ? `<button class="icon-btn del"  title="Delete"   onclick="deleteTransaction(${originalIndex})">✕</button>` : '<span style="opacity:0.3;font-size:12px;">—</span>'}
-      </td>
-    </tr>`;
+    return _renderTransactionRow(t, originalIndex);
   }).join('');
 
   updateTxUndoButton();
