@@ -1309,14 +1309,14 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;
   border-color:#274489!important;color:#fff!important;
 }
-#page-investments #portfolioSnapshot .snap-card {
+#page-investments .snap-card {
   background-color:#153c2b!important;
   background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
   border-color:#278943!important;color:#fff!important;
 }
-#page-investments #portfolioSnapshot .snap-card .snap-label,
-#page-investments #portfolioSnapshot .snap-card .snap-val,
-#page-investments #portfolioSnapshot .snap-card .snap-sub { color:#fff!important; }
+#page-investments .snap-card .snap-label,
+#page-investments .snap-card .snap-val,
+#page-investments .snap-card .snap-sub { color:#fff!important; }
 
 /* Debts summary card palette. */
 #page-debts #debtSummaryCards.summary-grid {
