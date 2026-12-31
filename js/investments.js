@@ -1226,7 +1226,6 @@ function updateEditHoldingFields() {
 }
 
 function openEditHolding(id) {
-  editingId = id;
   const h = _findHoldingById(id);
   if (!h) { toast('This holding could not be found. Refresh the page and try again.'); return; }
   editingId = h.id;
@@ -1264,8 +1263,8 @@ function saveEditHolding() {
   h.type = document.getElementById('em-type').value;
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
   h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
-  h.invested = parseMoney(document.getElementById('em-invested').value) || h.invested;
-  h.current = parseMoney(document.getElementById('em-current').value) || h.current;
+  h.invested = invested;
+  h.current = current;
   h.buyPrice = marketAsset ? document.getElementById('em-buyprice').value : '';
   h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
   h.buyDate = document.getElementById('em-buydate').value;
@@ -1279,7 +1278,7 @@ function saveEditHolding() {
 }
 
 function sellHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
+  const h = _findHoldingById(editingId);
   if (!h) return;
   const sellPrice = document.getElementById('editSellPrice').value;
   const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
@@ -1837,7 +1836,7 @@ function addInlineHolding(kind) {
 }
 
 function deleteHolding(id) {
-  const idx = S.holdings.findIndex(h => h.id === id);
+  const idx = (Array.isArray(S.holdings) ? S.holdings : []).findIndex(h => _holdingIdMatches(h, id));
   if (idx === -1) return;
   const deleted = S.holdings.splice(idx, 1)[0];
   window._lastDeletedHolding = { item: deleted, index: idx };
@@ -1863,9 +1862,9 @@ function moveHoldingDown(i) {
 }
 
 function openEditHolding(id) {
-  editingId = id;
-  const h = S.holdings.find(x => x.id === id);
-  if (!h) return;
+  const h = _findHoldingById(id);
+  if (!h) { toast('This holding could not be found. Refresh the page and try again.'); return; }
+  editingId = h.id;
   const typeLabels = { stocks: 'Stocks', isa: 'ISA / ETF', etf: 'ETF', crypto: 'Crypto', cash: 'Cash investment', pension: 'Pension', property: 'Property', other: 'Other' };
   const types = ['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'];
   document.getElementById('editFormGrid').innerHTML = `
@@ -1889,19 +1888,24 @@ function openEditHolding(id) {
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  document.getElementById('editModal').classList.remove('hidden');
+  openModal('editModal');
   updateEditHoldingFields();
 }
 
 function saveEditHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
-  if (!h) return;
-  h.name = document.getElementById('em-name').value.trim();
+  const h = _findHoldingById(editingId);
+  if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
+  const name = document.getElementById('em-name')?.value.trim();
+  const invested = parseMoney(document.getElementById('em-invested')?.value || '');
+  const current = parseMoney(document.getElementById('em-current')?.value || '');
+  if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
+  if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  h.name = name;
   h.type = document.getElementById('em-type').value;
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
   h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
-  h.invested = parseMoney(document.getElementById('em-invested').value) || h.invested;
-  h.current = parseMoney(document.getElementById('em-current').value) || h.current;
+  h.invested = invested;
+  h.current = current;
   h.buyPrice = marketAsset ? (document.getElementById('em-buyprice')?.value || '') : '';
   h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
   h.buyDate = document.getElementById('em-buydate').value;
@@ -1914,14 +1918,14 @@ function saveEditHolding() {
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); toast('Saved');
 }
 function sellHolding() {
-  const h = S.holdings.find(x => x.id === editingId);
+  const h = _findHoldingById(editingId);
   if (!h) return;
   const sellPrice = document.getElementById('editSellPrice').value;
   const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
   const sellTotal = parseMoney(document.getElementById('editSellTotal').value) || h.current;
   const pl = sellTotal - h.invested;
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
-  S.holdings = S.holdings.filter(x => x.id !== editingId);
+  S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
   _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}` });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
