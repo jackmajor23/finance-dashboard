@@ -648,7 +648,7 @@ function renderRentedPropertiesSection(el) {
   }
 
   let totalRent = 0;
-  rentedProps.forEach(r => totalRent += r.monthlyRent);
+  rentedProps.forEach(r => { totalRent += Number(r.monthlyRent) || 0; });
 
   el.innerHTML = `
     <div style="display:flex;justify-content:flex-end;align-items:center;margin-bottom:16px;">
@@ -699,7 +699,7 @@ function renderRentedPropertyCard(r, idx) {
 }
 
 function renderAddRentedPropertyForm() {
-  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${name}</option>`).join('');
+  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${escHtml(name)}</option>`).join('');
   const showOwner = (S.settings.personNames || []).length > 1;
   return `
     <div class="card rented-home-form" id="addRentedPropertyCard">
