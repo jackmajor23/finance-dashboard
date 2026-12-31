@@ -182,7 +182,7 @@ function rAccounts() {
             ${penTypePill(a.type)}
             <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${a.provider}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">${editingPensionBalanceId === String(a.id) ? `<input class="pension-balance-inline-input" id="pensionBalanceEdit-${a.id}" type="number" min="0" step="0.01" value="${Number(a.balance || 0)}" aria-label="Current balance in pounds" onkeydown="if(event.key==='Enter')saveQuickPensionBalance(${JSON.stringify(a.id)});if(event.key==='Escape')cancelQuickPensionBalance()"> <button type="button" class="btn btn-primary btn-sm" onclick="saveQuickPensionBalance(${JSON.stringify(a.id)})">Save</button><button type="button" class="btn btn-secondary btn-sm" onclick="cancelQuickPensionBalance()">Cancel</button>` : `<span class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</span><button type="button" class="pension-balance-edit-trigger" onclick="quickUpdatePensionBalance(${JSON.stringify(a.id)})">✎ Edit balance</button>`}<button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension details">✎</button></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">${editingPensionBalanceId === String(a.id) ? `<input class="pension-balance-inline-input" id="pensionBalanceEdit-${a.id}" type="number" min="0" step="0.01" value="${Number(a.balance || 0)}" aria-label="Current balance in pounds" onblur="saveQuickPensionBalance(${JSON.stringify(a.id)})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}if(event.key==='Escape'){event.preventDefault();cancelQuickPensionBalance();}">` : `<span class="val pension-balance-figure" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</span><button type="button" class="pension-balance-edit-trigger" aria-label="Edit balance" title="Edit balance" onclick="quickUpdatePensionBalance(${JSON.stringify(a.id)})">✎</button>`}<button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension details">✎</button></div>
         </div>
         <div style="font-size:11px;color:var(--muted2);margin-top:5px;">Balance last updated: ${a.lastUpdated ? new Date(a.lastUpdated).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Not recorded'}</div>
         ${penDivider()}
@@ -524,8 +524,12 @@ function quickUpdatePensionBalance(id) {
 }
 function saveQuickPensionBalance(id) {
   const account = accs.find(item => String(item.id) === String(id)), input = document.getElementById('pensionBalanceEdit-' + id);
-  const balance = Number(input?.value);
-  if (!account || !input || !Number.isFinite(balance) || balance < 0) { toast('Enter a valid balance of £0 or more.'); return; }
+  if (!account || !input || !input.value.trim() || !Number.isFinite(Number(input.value)) || Number(input.value) < 0) {
+    if (input && account) input.value = Number(account.balance || 0);
+    editingPensionBalanceId = null; rAccounts(); toast('Enter a valid balance of £0 or more.'); return;
+  }
+  const balance = Number(input.value);
+  if (balance === Number(account.balance || 0)) { editingPensionBalanceId = null; rAccounts(); return; }
   const now = new Date().toISOString(); account.balance = balance; account.lastUpdated = now;
   const linked = (S.accounts || []).find(item => item.type === 'pension' && String(item.id) === String(id));
   if (linked) { linked.balance = balance; linked.lastUpdated = now; }
