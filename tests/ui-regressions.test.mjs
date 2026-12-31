@@ -51,3 +51,13 @@ test('rental overview totals the renter share rather than the full shared rent',
   assert.match(properties, /totalRent \+= r\.splitRent && people > 1 \? rent \/ people : rent/);
   assert.match(properties, /Your monthly rent/);
 });
+
+test('property views escape stored names and free-text timeline fields', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /escHtml\(p\)/);
+  assert.match(properties, /escHtml\(personName\)/);
+  assert.match(properties, /escHtml\(entry\.lender \|\| '—'\)/);
+  assert.match(properties, /escHtml\(row\.tenantNames \|\| 'Tenant'\)/);
+  assert.match(properties, /escHtml\(prop\.movingProcess\.perspective \|\| 'buying'\)/);
+  assert.match(properties, /escHtml\(n\)<\/option>/);
+});
