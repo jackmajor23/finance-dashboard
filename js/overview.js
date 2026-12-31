@@ -1037,7 +1037,9 @@ function _renderGoalRings() {
   const COLS = ['#034694', '#0a8f5c', '#1d6fca', '#b87309', '#b03070', '#0b7a6e'];
   const R = 36, C = 2 * Math.PI * R, SZ = 90;
   el.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:18px;padding:4px 0;">' + S.goals.map((g, i) => {
-    const p = clamp(g.saved / g.target, 0, 1), col = COLS[i % COLS.length];
+    const accountFundingTotal = (Array.isArray(g.fundingAllocations) ? g.fundingAllocations : []).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
+    const goalTotal = Math.max(0, Number(g.saved) || 0) + accountFundingTotal;
+    const p = clamp(goalTotal / Math.max(1, Number(g.target) || 0), 0, 1), col = COLS[i % COLS.length];
     const dash = p * C, gap = C - dash;
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
       <svg width="${SZ}" height="${SZ}" viewBox="0 0 ${SZ} ${SZ}" style="transform:rotate(-90deg)">
