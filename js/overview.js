@@ -196,7 +196,7 @@ function computeOverviewFinancials() {
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
-  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'];
+  const liquidTypes = ['current', 'savings', 'joint', 'cash', 'other', 'premium-bonds-acc'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
     .reduce((sum, account) => sum + amount(account.balance), 0);
   const creditCardBal = accounts.filter(account => account.type === 'credit-card')
@@ -292,6 +292,12 @@ function computeFinancialForecast(totals) {
     }, 0);
   }, 0);
   const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
+  // Employee pension contributions are deducted from take-home above; employer
+  // contributions are not income, but both increase the projected pension asset.
+  const monthlyPensionContributions = [...activeByPerson.values()].reduce((sum, sal) => {
+    const gross = positive(sal.gross) + positive(sal.bonus);
+    return sum + gross * (Math.max(0, Number(sal.pensionPct || 0)) + Math.max(0, Number(sal.employerPension || 0))) / 100 / 12;
+  }, 0);
 
   const activeRentedHomes = (S.rentedProperties || []).filter(rent =>
     isActiveOnDate(rent.tenancyStart, rent.tenancyEnd, !!rent.hasTenancyEnd)
@@ -346,15 +352,16 @@ function computeFinancialForecast(totals) {
     (Number(totals.totCur || 0) + Number(totals.bankBal || 0) + Number(totals.pbBal || 0) +
       Number(totals.isaBal || 0) + Number(totals.pensionBal || 0)));
   const projectedSurplus = monthlySurplus * remainingMonths;
-  const predictedCashAssets = startingAssets + projectedSurplus;
+  const projectedPensionContributions = monthlyPensionContributions * remainingMonths;
+  const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
   return {
     annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome,
     monthlyRentPaid, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
     monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
-    startingAssets, projectedSurplus, predictedCashAssets,
+    startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
-    projectedNetWorth: Math.round(totals.netWorth + projectedSurplus),
-    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded costs, property running costs and changes in rates or income.'
+    projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
+    assumptions: 'Household estimate using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset value. The projection adds estimated employee and employer pension contributions from active salary records. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded costs, property running costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
   };
 }
 
@@ -376,7 +383,7 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${h.ticker || h.name} <span style="opacity:.5;font-size:11px;">${h.type}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts (including synced Premium Bonds cash wrappers).
-    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
+    S.accounts.filter(a => ['current', 'savings', 'joint', 'cash', 'other', 'premium-bonds-acc'].includes(a.type)).forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: Number(a.balance || 0), color: 'neu' });
     });
     // Credit cards are liabilities and are displayed as negative balances.
@@ -516,6 +523,7 @@ function _openStatModal(type, totals) {
     rows.push({ label: 'Property equity', value: totals.propertyEquity || 0, color: 'neu' });
     rows.push({ label: 'Personal assets', value: totals.personalAssetValue || 0, color: 'neu', sub: 'Gross recorded value; outstanding finance is shown in net worth liabilities' });
     rows.push({ label: 'Projected surplus over remaining months', value: f.projectedSurplus, color: f.projectedSurplus >= 0 ? 'pos' : 'neg', signed: true });
+    rows.push({ label: 'Projected pension contributions', value: f.projectedPensionContributions || 0, color: 'pos', sub: 'Employee and employer contributions from active salary records' });
     rows.push({ label: 'Projected end-of-year net worth', value: f.projectedNetWorth, color: f.projectedNetWorth >= 0 ? 'pos' : 'neg' });
     rows.push({ divider: true });
     rows.push({ label: 'Estimated monthly surplus', value: f.monthlySurplus, color: f.monthlySurplus >= 0 ? 'pos' : 'neg', signed: true });
