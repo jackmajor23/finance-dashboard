@@ -1057,3 +1057,35 @@ test('Final Bills chooser owns its positioning and debt mobile layout has one ov
   const debtMobileRules = [...css.matchAll(/@media\(max-width:(?:760|680)px\)\s*\{[^}]*#page-debts #debtSummaryCards\.summary-grid\s*\{[^}]*grid-template-columns:\s*1fr\s*!important/gs)];
   assert.equal(debtMobileRules.length, 1, 'the 760px rule already covers all narrower debt layouts');
 });
+
+
+test('Quality-pass CSS does not duplicate superseded global declarations', () => {
+  const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/([^{}]+)\\{([^{}]*)\\}/g)];
+  const duplicates = [
+    ['#page-bills .bills-header-actions', 'align-items:\\s*center'],
+    ['#page-bills .bills-quick-add-dropdown > summary', 'min-height:\\s*40px'],
+    ['#page-bills .bills-quick-add-dropdown > summary', 'line-height:\\s*1(?:;|$)'],
+    ['#page-bills .bills-quick-add-body', 'position:\\s*fixed'],
+    ['#page-bills .bills-quick-add-body', 'z-index:\\s*1001'],
+    ['#page-bills .bills-quick-add-body', 'width:\\s*min\\(360px,calc\\(100vw - 24px\\)\\)'],
+    ['#page-bills .bills-quick-add-body #billTemplates', 'gap:\\s*8px'],
+    ['#page-properties .page-header > .flex-row-between > div:first-child', 'text-align:\\s*left'],
+    ['#page-accounts .acc-card-color-control input[type=color]', 'cursor:\\s*pointer'],
+    ['#page-properties .rented-home-identity', 'min-width:\\s*0'],
+    ['#page-properties .rented-form-field', 'font-size:\\s*11px'],
+    ['#page-properties .rented-home-notes', 'background:\\s*var\\(--surface2\\)'],
+    ['#page-properties .rented-home-notes', 'font-size:\\s*11px'],
+    ['#page-properties .rented-home-notes', 'color:\\s*var\\(--muted2\\)'],
+    ['#page-properties .rented-home-notes', 'white-space:\\s*pre-wrap'],
+    ['#page-accounts .acc-card .account-card-actions', 'display:\\s*flex'],
+    ['#page-accounts .acc-card .account-card-actions', 'align-items:\\s*center'],
+    ['#goalAddFormBox .goal-form-modal', 'margin:\\s*auto'],
+    ['#page-salary .salary-income-tabs', 'display:\\s*flex'],
+    ['#page-salary .salary-income-tabs', 'flex-wrap:\\s*wrap']
+  ];
+  for (const [selector, declaration] of duplicates) {
+    const count = rules.filter(rule => rule[1].trim().replace(/\\s+/g, ' ') === selector && new RegExp('(?:^|;)\\\\s*' + declaration + '(?=;|$)').test(rule[2])).length;
+    assert.equal(count, 1, `Expected one owner for ${selector} ${declaration}, found ${count}`);
+  }
+});
