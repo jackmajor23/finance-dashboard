@@ -76,10 +76,10 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-investment-history-ledger-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-investment-duplicate-cleanup-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-overview-bills-ui-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-overview-visual-refresh-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
   assert.match(html, /js\/salary\.js\?v=20261231-freelance-modal-invoice-prefix-2/);
 });
@@ -166,7 +166,7 @@ test('investment add controls open the correct quick-add modal and obsolete butt
   assert.equal(html.split('+ Add other holding').length - 1, 0);
   assert.equal(html.split('id="overviewDate"').length - 1, 0);
   assert.equal(html.split("invTab('add'").length - 1, 0);
-  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 2);
+  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 1, 'the active investment module must not contain a shadowing duplicate');
   assert.ok((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length >= 2);
 });
 

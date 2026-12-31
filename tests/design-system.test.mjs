@@ -24,6 +24,18 @@ test('stale duplicate holding modal IDs and sidebar save-time label are removed'
   assert.doesNotMatch(htmlSource, /id="lastUpdated"/);
 });
 
+test('investment module contains one authoritative implementation of each global function', () => {
+  const declarations = [...investmentsSource().matchAll(/^function\s+([\w$]+)\s*\(/gm)].map(match => match[1]);
+  assert.equal(new Set(declarations).size, declarations.length, 'duplicate function declarations can silently override newer implementations');
+  assert.match(investmentsSource(), /function renderOtherHoldings\(\) \{[\s\S]*?ensureInvestmentHoldingIds\(\)/);
+});
+
+test('Overview introduction and forecast cards use the refreshed visual hierarchy', () => {
+  assert.match(htmlSource, /class="overview-intro">Your financial picture at a glance/);
+  assert.match(qualityCss, /#page-overview \.overview-intro/);
+  assert.match(qualityCss, /#page-overview \.overview-forecast-panel \{ border-left:3px solid #2b8157/);
+  assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
+});
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
   assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
   assert.match(qualityCss, /background-position:right 13px center/);
@@ -385,7 +397,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-bills-ui-2'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-overview-visual-refresh-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -599,7 +611,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-investment-history-ledger-1'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-investment-duplicate-cleanup-1'));
 });
 
 
