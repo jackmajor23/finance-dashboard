@@ -1167,7 +1167,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-card.premium-account-card .account-settings-trigger{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,.24);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;}
 #page-accounts .acc-card.premium-account-card .acc-type-lbl,#page-accounts .acc-card.premium-account-card .text-xs,#page-accounts .acc-card.premium-account-card .text-sm,#page-accounts .acc-card.premium-account-card .acc-bal{color:rgba(255,255,255,.88)!important;}
 #page-accounts .account-drag-handle{display:inline-flex;align-items:center;justify-content:center;min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;border:1px solid rgba(70,100,80,.22)!important;border-radius:9px!important;background:rgba(255,255,255,.7)!important;color:#365c43!important;cursor:grab!important;touch-action:pan-y!important;user-select:none;}
-#page-accounts .account-drag-handle::after{content:'Move';font-size:9px;font-weight:750;margin-left:3px;}
+
 #page-accounts .isa-detail-disclosure{margin-top:8px;padding:0 9px;border:1px solid var(--border);border-radius:9px;background:transparent;}
 #page-accounts .isa-detail-disclosure>summary{min-height:34px;padding:5px 0;font-size:11px;font-weight:650;color:var(--muted2);}
 #page-accounts .isa-detail-disclosure>.isa-allowance-note{margin:0 0 7px;padding:7px 8px;font-size:10px;line-height:1.4;}
@@ -1202,7 +1202,8 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-bar{background:rgba(255,255,255,.2)!important;border:1px solid rgba(255,255,255,.34)!important;}
 #page-accounts .acc-bar .acc-bar-fill{background:linear-gradient(90deg,#72e0a0,#d6ffe4)!important;box-shadow:0 0 8px rgba(114,224,160,.35);}
 #page-accounts .accounts-grid,#page-properties .rented-property-grid{gap:10px!important;}
-#page-accounts .accounts-grid .acc-card,#page-properties .rented-property-grid .card{padding:13px!important;min-height:0!important;border:0!important;background:var(--surface)!important;box-shadow:0 3px 12px rgba(0,0,0,.055)!important;}
+#page-accounts .accounts-grid .acc-card{padding:13px!important;padding-top:48px!important;min-height:0!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 3px 12px rgba(0,0,0,.12)!important;}
+#page-properties .rented-property-grid .card{padding:13px!important;min-height:0!important;border:0!important;background:var(--surface)!important;box-shadow:0 3px 12px rgba(0,0,0,.055)!important;}
 #page-accounts .acc-card .acc-bal{margin-top:9px!important;font-size:24px!important;}
 #page-debts #debtSummaryCards .stat-card{position:relative;min-height:105px;padding:15px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)!important;box-shadow:0 4px 14px rgba(0,0,0,.045);}
 #page-debts #debtSummaryCards .stat-card.sc-red{border-left:3px solid #d85b5b;}
