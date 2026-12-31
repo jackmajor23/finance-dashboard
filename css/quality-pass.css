@@ -192,7 +192,7 @@ body.form-modal-open { overflow:hidden; }
 #page-debts #creditScoreCard .card-header { margin-bottom:8px; }
 /* Properties page title and subtitle stay left aligned on wide screens. */
 #page-properties .page-header > .flex-row-between { justify-content:flex-start; }
-#page-properties .page-header > .flex-row-between > div:first-child { }
+
 
 
 
