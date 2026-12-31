@@ -205,3 +205,31 @@ test('clears a stale session when its deleted Auth user violates the vault forei
   assert.deepEqual(engine.readLocal(), local);
   assert.ok(statuses.includes('Session expired — sign in again; local data kept'));
 });
+
+
+test('does not replace another account local data when its backup cannot be written', async () => {
+  const storage = makeStorage();
+  const local = { transactions: [{ id: 'user-a-data' }] };
+  const cloud = { transactions: [{ id: 'user-b-data' }] };
+  storage.setItem(STORAGE_KEY, JSON.stringify(local));
+  storage.setItem(`${STORAGE_KEY}:owner`, 'user-a');
+  const originalSetItem = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (key === `${STORAGE_KEY}:pending-backup`) throw new Error('quota exceeded');
+    originalSetItem(key, value);
+  };
+  globalThis.localStorage = storage;
+  const { client, calls } = makeClient('user-b', {
+    data: cloud,
+    updated_at: '2026-12-30T00:00:00.000Z',
+    version: 1
+  });
+  const statuses = [];
+  const engine = createSyncEngine({ getClient: async () => client, onStatus: value => statuses.push(value) });
+  await assert.rejects(engine.pullCloud(), /Could not preserve the existing device data/);
+  assert.deepEqual(engine.readLocal(), local);
+  assert.equal(localStorage.getItem(`${STORAGE_KEY}:owner`), 'user-a');
+  assert.equal(engine.readPendingBackup(), null);
+  assert.equal(calls.length, 0);
+  assert.ok(statuses.includes('Device backup failed — local data kept'));
+});
