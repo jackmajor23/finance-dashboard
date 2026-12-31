@@ -419,3 +419,39 @@ test('forecasted cash/assets value starts from all recorded asset categories, no
   assert.equal(result.startingAssets, 125000);
   assert.equal(result.predictedCashAssets, 125000 + result.monthlySurplus * result.remainingMonths);
 });
+
+
+test('forecast includes recorded annual service charges and ground rent as monthly commitments', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: {
+      salaries: [], debts: [], rentedProperties: [],
+      properties: [{ serviceCharge: 2400, groundRent: 600 }],
+      bills: [
+        { name: 'Service charge', amount: 250, occurrence: 'monthly' },
+        { name: 'Utilities', amount: 100, occurrence: 'monthly' }
+      ]
+    },
+    UK_TAX: { personalAllowance: 12570, bands: [], ni: {} },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 0, netWorth: 0 })', context);
+  assert.equal(result.monthlyPropertyCosts, 250);
+  assert.equal(result.monthlyBills, 350);
+});
+
+test('forecast adds employee and employer pension contributions to the asset projection', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: { salaries: [{ person: 0, gross: 60000, pensionPct: 5, employerPension: 3, startDate: '2020-01-01', ongoing: true }], bills: [], debts: [], properties: [], rentedProperties: [] },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  assert.equal(result.monthlyPensionContributions, 400);
+  assert.equal(result.predictedCashAssets, 10000 + (result.monthlySurplus + 400) * result.remainingMonths);
+});
