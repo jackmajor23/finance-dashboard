@@ -60,7 +60,7 @@ function renderGoalTemplates() {
     .map(t => {
       const safe = t.name.replace(/'/g, "\\'");
       return `<button class="btn btn-secondary btn-sm" onclick="applyGoalTemplate('${safe}', ${t.target}, ${t.monthly}, '${t.emoji}')">
-        ${t.emoji} ${t.name}
+        <span class="goal-template-icon">${t.emoji}</span><span>${t.name}</span>
       </button>`;
     }).join('');
 
