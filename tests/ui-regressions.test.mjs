@@ -313,7 +313,7 @@ test('bills versus take-home includes rent and mortgage without duplicate proper
       rentedProperties: [{ monthlyRent: 900 }], properties: [],
       debts: [{ name: 'Home mortgage', type: 'Mortgage', monthly: 1200, remaining: 200000 }]
     },
-    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 999999, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
   const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ bankBal: 0, pbBal: 0, isaBal: 0, netWorth: 0 })', context);
@@ -453,7 +453,7 @@ test('forecast adds employee and employer pension contributions to the asset pro
   const source = overview.slice(start, end);
   const context = {
     S: { salaries: [{ person: 0, gross: 60000, pensionPct: 5, employerPension: 3, startDate: '2020-01-01', ongoing: true }], bills: [], debts: [], properties: [], rentedProperties: [] },
-    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 999999, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
   const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
@@ -500,7 +500,7 @@ test('single-person forecast uses that person’s income, split bills, rent shar
         { person: 1, name: 'Sam loan', type: 'Loan', monthly: 300, remaining: 10000 }
       ]
     },
-    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 999999, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
   const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
@@ -521,7 +521,7 @@ test('forecast pension contributions align with the Salary page gross-salary bas
   const source = overview.slice(start, end);
   const context = {
     S: { settings: { personNames: ['Alex'] }, salaries: [{ person: 0, gross: 60000, bonus: 12000, pensionPct: 5, employerPension: 3 }], bills: [], debts: [], properties: [], rentedProperties: [] },
-    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 999999, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
   const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
