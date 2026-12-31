@@ -728,3 +728,24 @@ test('Bills page removes the cost summary, uses compact cards, and has one manua
   assert.match(css, /#page-bills #billsGridV2 \.bill-card-v2[\s\S]*?padding:12px!important/);
   assert.match(css, /position:fixed!important/);
 });
+
+
+test('student loans remain in total debt but are excluded from net worth', () => {
+  const start = overviewSource.indexOf('function computeOverviewFinancials() {');
+  const end = overviewSource.indexOf('\\n}\\n\\nfunction computeFinancialForecast', start);
+  assert.ok(start >= 0 && end > start);
+  const fn = overviewSource.slice(start, end + 2);
+  const compute = vm.runInNewContext(fn + '; computeOverviewFinancials;', {
+    S: {
+      holdings: [], accounts: [], premiumBonds: { amount: 0 }, properties: [],
+      debts: [
+        { name: 'Student loan', type: 'Student', remaining: 25000 },
+        { name: 'Car loan', type: 'car', remaining: 5000 }
+      ]
+    }
+  });
+  const totals = compute();
+  assert.equal(totals.debtTot, 30000);
+  assert.equal(totals.netWorthDebtTot, 5000);
+  assert.equal(totals.netWorth, -5000);
+});
