@@ -709,9 +709,9 @@ function _buildBillsPageStructure(pageEl) {
           </div>
 
           <div class="modal-actions">
-            <button class="btn btn-secondary" onclick="closeModal('editBillModalV2')">Cancel</button>
-            <button class="btn btn-danger" onclick="_deleteCurrentEditBill()">Delete</button>
-            <button class="btn btn-primary" onclick="saveEditBillV2()">Save changes</button>
+            <button type="button" class="btn btn-secondary" onclick="closeModal('editBillModalV2')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="saveEditBillV2()">Save changes</button>
+            <button type="button" class="btn btn-danger" onclick="_deleteCurrentEditBill()">Delete</button>
           </div>
         </div>
       </div>`;
