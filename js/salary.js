@@ -7,12 +7,14 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
   const taxable = Math.max(0, gross - pensionAmt); // simplified: ignoring salary sacrifice nuance
   const totalIncome = taxable + (bonus || 0);
 
-  // Income tax
+  // Income tax. The personal allowance tapers by £1 for every £2 above £100,000.
   let incomeTax = 0;
   UK_TAX.bands.forEach(band => {
     const from = band.from, to = Math.min(band.to, totalIncome);
     if (to > from && totalIncome > from) incomeTax += Math.max(0, to - from) * band.rate / 100;
   });
+  const allowanceTaper = Math.min(UK_TAX.personalAllowance, Math.max(0, totalIncome - 100000) / 2);
+  incomeTax += allowanceTaper * 0.40;
 
   // NI (simplified annual)
   const ptAnnual = UK_TAX.ni.ptWeekly * 52; // ~12,570
@@ -55,6 +57,14 @@ function getSalaryBonuses(sal) {
 
 function getSalaryBonusTotal(sal) {
   return getSalaryBonuses(sal).reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+}
+
+function getSalaryStudentLoanPlans(sal) {
+  if (!sal) return 'none';
+  const linked = (S.debts || []).filter(debt => debt.type === 'Student'
+    && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
+    .map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean);
+  return linked.length ? [...new Set(linked)] : (sal.studentLoan || 'none');
 }
 
 function formatSalaryPayDayLabel(sal) {
@@ -289,20 +299,10 @@ function switchPerson(idx) {
   renderSalary();
 }
 function getTaxCodeCard() {
-  const taxCode = S.settings.taxCode || '1257L'; // Default UK tax code
-  const sal = S.salaries.length ? S.salaries[S.salaries.length - 1] : null;
-
-  // Calculate estimated tax code based on salary
-  let estimatedCode = taxCode;
-  if (sal && sal.gross) {
-    // Simple estimation based on income
-    if (sal.gross <= 12570) estimatedCode = '1257L';
-    else if (sal.gross <= 50270) estimatedCode = '1257L';
-    else if (sal.gross <= 125140) estimatedCode = 'D0';
-    else estimatedCode = 'D1';
-  }
-
-  return `<div class="sal-card"><div class="sal-label">Tax Code</div><div class="sal-val val" style="color:var(--accent);">${estimatedCode}</div><div class="sal-sub">HMRC · 2026/27</div></div>`;
+  const taxCode = String(S.settings.taxCode || '').trim();
+  const displayCode = taxCode || 'Not set';
+  const note = taxCode ? 'Entered from your HMRC notice' : 'Add your HMRC tax code in Settings';
+  return `<div class="sal-card"><div class="sal-label">HMRC tax code</div><div class="sal-val val" style="color:var(--accent);">${escSalaryText(displayCode)}</div><div class="sal-sub">${note} · ${UK_TAX_YEAR_LABEL}</div></div>`;
 }
 
 function renderPersonSalary(el, personIdx) {
@@ -322,11 +322,7 @@ function renderPersonSalary(el, personIdx) {
   const hasActiveSalary = !!activeSal;
   const sal = activeSal || orderedSals[orderedSals.length-1];
   const bonusTotal = getSalaryBonusTotal(sal);
-  const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
-    && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
-    .map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean);
-  const studentLoanPlans = linkedStudentPlans.length ? linkedStudentPlans : (sal.studentLoan || 'none');
-  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, studentLoanPlans);
+  const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, getSalaryStudentLoanPlans(sal));
   const taxBand = getTaxBand(calc.totalIncome);
   const bonusBreakdown = getSalaryBonuses(sal).length > 1
     ? getSalaryBonuses(sal).map(b =>
@@ -341,11 +337,11 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
       <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
-      <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE 2026/27</div></div>
+      <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE ${UK_TAX_YEAR_LABEL}</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(calc.ni)}</div><div class="sal-sub">employee NI</div></div>
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>
       <div class="sal-card"><div class="sal-label">Employer pension</div><div class="sal-val pos val">${fmt((sal.gross||0)*(sal.employerPension||0)/100)}</div><div class="sal-sub">${sal.employerPension||0}% · annual contribution</div></div>
-      <div class="sal-card border-green"><div class="sal-label">Take-home (annual)</div><div class="sal-val pos val">${fmt(calc.takeHome)}</div><div class="sal-sub">after tax & NI</div></div>
+      <div class="sal-card border-green"><div class="sal-label">Take-home (annual)</div><div class="sal-val pos val">${fmt(calc.takeHome)}</div><div class="sal-sub">after tax, NI & student loan</div></div>
       
     </div>
 
@@ -388,7 +384,7 @@ function renderPersonSalary(el, personIdx) {
         <thead><tr><th>Employer</th><th>Gross</th><th>Bonus</th><th>Take-home/mo</th><th>Pay day</th><th>Perks</th><th>Started</th><th>Status</th><th></th></tr></thead>
         <tbody>
           ${[...personSals].sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||'')).map((s, i) => {
-    const c = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
+    const c = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s), getSalaryStudentLoanPlans(s));
     const payDayLabel = formatSalaryPayDayLabel(s);
     const perksDisplay = s.perks && s.perks.length > 0
       ? s.perks.slice(0, 3).map(p => SALARY_PERKS.find(perk => perk.value === p)?.icon || '').join(' ') + (s.perks.length > 3 ? ` +${s.perks.length - 3}` : '')
@@ -462,7 +458,7 @@ function renderHouseholdSalary(el) {
       const personSals = S.salaries.filter(s => (s.person || 0) === i);
       if (!personSals.length) return;
       const sal = personSals.filter(s=>s.ongoing!==false&&(!s.startDate||s.startDate<=new Date().toISOString().slice(0,10))).pop() || personSals[personSals.length-1];
-      const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, getSalaryBonusTotal(sal));
+      const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, getSalaryBonusTotal(sal), getSalaryStudentLoanPlans(sal));
       totals.gross += calc.gross;
       totals.bonus += calc.bonus;
       totals.incomeTax += calc.incomeTax;
@@ -784,7 +780,7 @@ function renderSalaryTimeline(el, personIdx) {
       const endYear = employerEnd ? new Date(employerEnd + 'T12:00:00').getFullYear() : (employerOngoing ? 'Now' : '');
       const delta = Number(latest.gross || 0) - Number(first.gross || 0);
       const deltaPct = first.gross ? (delta / Number(first.gross)) * 100 : 0;
-      const latestCalc = calcUKTax(latest.gross || 0, latest.pensionPct || 0, getSalaryBonusTotal(latest));
+      const latestCalc = calcUKTax(latest.gross || 0, latest.pensionPct || 0, getSalaryBonusTotal(latest), getSalaryStudentLoanPlans(latest));
       const roleNames = [...new Set(events.map(s => (s.jobTitle || 'Role not specified').trim()))];
       return `
         <article class="salary-timeline-group salary-employer-group ${employerIdx === employers.length - 1 ? 'is-last' : ''}">
@@ -804,7 +800,7 @@ function renderSalaryTimeline(el, personIdx) {
             </div>
             <div class="salary-event-list">
               ${[...events].reverse().map(s => {
-                const calc = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s));
+                const calc = calcUKTax(s.gross || 0, s.pensionPct || 0, getSalaryBonusTotal(s), getSalaryStudentLoanPlans(s));
                 const width = Math.max(8, (Number(s.gross || 0) / maxSalary) * 100);
                 return `<div class="salary-event-row">
                   <div class="salary-event-date">${fmtDate(s.startDate)}</div>
@@ -888,7 +884,7 @@ function renderNextYearPreview(calc) {
 
   if (!showPreview) return '';
 
-  const nextYearCalc = calcUKTax(calc.gross, 0, calc.bonus);
+  const nextYearCalc = calcUKTax(calc.gross, 0, calc.bonus, getSalaryStudentLoanPlans(sal));
   const difference = calc.takeHome - nextYearCalc.takeHome;
   const pctChange = ((difference / calc.takeHome) * 100).toFixed(1);
 
@@ -983,7 +979,7 @@ function renderFreelanceIncomePanel(personIdx) {
   const unpaid = invoices.filter(inv => inv.status !== 'paid').reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
   const salaryRecord = (S.salaries || []).filter(s => Number(s.person || 0) === Number(personIdx) && s.ongoing !== false)
     .sort((a,b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0];
-  const salaryTax = salaryRecord ? calcUKTax(Number(salaryRecord.gross || 0), Number(salaryRecord.pensionPct || 0), getSalaryBonusTotal(salaryRecord)) : calcUKTax(0, 0, 0);
+  const salaryTax = salaryRecord ? calcUKTax(Number(salaryRecord.gross || 0), Number(salaryRecord.pensionPct || 0), getSalaryBonusTotal(salaryRecord), getSalaryStudentLoanPlans(salaryRecord)) : calcUKTax(0, 0, 0);
   const combinedIncome = salaryTax.totalIncome + profit;
   const combinedIncomeTax = UK_TAX.bands.reduce((sum, band) =>
     sum + Math.max(0, Math.min(band.to, combinedIncome) - band.from) * band.rate / 100, 0);
