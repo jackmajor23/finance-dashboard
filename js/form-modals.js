@@ -208,10 +208,8 @@
     const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
     if (tip) showGlobalDataTooltip(tip);
   });
-  document.addEventListener('pointerout', function (event) {
-    const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
-    if (tip && !tip.contains(event.relatedTarget)) closeGlobalDataTooltip();
-  });
+  // Keep the bubble open long enough to read; a click elsewhere, Escape,
+  // scroll or resize dismisses it.
   document.addEventListener('focusin', function (event) {
     const tip = event.target.closest?.('.info-icon[data-tooltip],.info-tooltip[data-tooltip]');
     if (tip) showGlobalDataTooltip(tip);
