@@ -13,7 +13,7 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
     const from = band.from, to = Math.min(band.to, totalIncome);
     if (to > from && totalIncome > from) incomeTax += Math.max(0, to - from) * band.rate / 100;
   });
-  const allowanceTaper = Math.min(UK_TAX.personalAllowance, Math.max(0, totalIncome - 100000) / 2);
+  const allowanceTaper = Math.min(Number(UK_TAX.personalAllowance || 12570), Math.max(0, totalIncome - 100000) / 2);
   incomeTax += allowanceTaper * 0.40;
 
   // NI (simplified annual)
