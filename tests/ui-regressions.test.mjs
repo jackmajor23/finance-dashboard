@@ -471,7 +471,7 @@ test('Overview events ticker validates debt balances without relying on a scoped
 
 
 test('Overview upcoming events ticker renders no more than the next ten events', () => {
-  assert.match(overview, /events\.sort\(\(a, b\) => a\.days - b\.days \|\| a\.label\.localeCompare\(b\.label\)\);[\\s\\S]*?const upcomingEvents = events\.slice\(0, 10\)/);
+  assert.match(overview, /events\.sort\(\(a, b\) => a\.days - b\.days \|\| a\.label\.localeCompare\(b\.label\)\);[\s\S]*?const upcomingEvents = events\.slice\(0, 10\)/);
   assert.match(overview, /const chips = upcomingEvents\.map\(event =>/);
 });
 
@@ -503,7 +503,7 @@ test('single-person forecast uses that person’s income, split bills, rent shar
     UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   assert.equal(result.annualGrossIncome, 72000);
   assert.equal(result.monthlyBills, 60 + 500);
   assert.equal(result.monthlyMortgagePayments, 800);
@@ -524,7 +524,7 @@ test('forecast pension contributions align with the Salary page gross-salary bas
     UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   assert.equal(result.monthlyPensionContributions, 400);
   assert.equal(result.monthlyIncome, 5750, 'annual bonus is not included in the pension deduction base');
 });
