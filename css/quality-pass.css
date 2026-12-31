@@ -1119,7 +1119,7 @@ body.form-modal-open { overflow:hidden; }
 }
 #goalAddFormBox:not(.hidden) > .goal-form-modal { width:min(620px,calc(100vw - 32px));max-height:88vh;overflow:auto; }
 #goalAddFormBox.hidden { display:none!important; }
-#goalAddFormBox .goal-form-modal { }
+
 #goalTemplates .btn { display:inline-flex;align-items:center;gap:7px; }
 
 @media(max-width:620px) {
