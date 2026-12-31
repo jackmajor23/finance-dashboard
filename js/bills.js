@@ -347,7 +347,8 @@ function _renderBillsStats(filteredBills) {
   const el = document.getElementById('billsStatsGrid');
   if (!el) return;
   const bills = filteredBills || S.bills;
-  const recurring = bills.filter(b => b.occurrence !== 'one-off');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const recurring = bills.filter(b => b.occurrence !== 'one-off' && (!b.endDate || new Date(b.endDate + 'T23:59:59') >= today));
   const monthlyTotal = recurring.reduce((s, b) => s + toMonthlyAmount(b), 0);
   const annualTotal = monthlyTotal * 12;
   const now = new Date(); now.setHours(0, 0, 0, 0);
@@ -387,7 +388,7 @@ function renderBills() {
   _injectBillsCSS();
 
   const pageEl = document.getElementById('page-bills');
-  document.getElementById('billCostSummary')?.remove();
+  document.querySelectorAll('[id="billCostSummary"]').forEach(el => el.remove());
   document.getElementById('billsTotalBar')?.remove();
   if (!pageEl) {
     console.log('page-bills element not found');
@@ -502,11 +503,11 @@ function _buildBillsPageStructure(pageEl) {
         <div class="ff money-field"><label>Amount</label><input type="text" id="billAmount" required aria-required="true" placeholder="120.00" oninput="formatMoney(this)"/><span class="currency">£</span></div>
         <div class="ff"><label>Assigned to</label><select id="billPerson"><option value="">Household</option></select></div>
         <details class="form-disclosure full-col">
-          <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
+          <summary class="bill-split-summary">Split payment between people <span class="disclosure-hint">Optional</span></summary>
           <div class="form-grid">
             <div class="ff"><label>Split between (people)</label><input type="number" id="billSplitCount" min="1" max="20" value="1" step="1"><span class="field-hint">Enter 2 or more to show each person's share.</span></div>
             <div class="ff"><label>Split participants (optional)</label><input type="text" id="billSplitNames" placeholder="Alex, Sam"></div>
-            <div class="ff"><label>Individual shares (optional)</label><input type="text" id="billSplitAmounts" placeholder="60, 40"><span class="field-hint">Comma-separated amounts; must total the bill.</span></div>
+            <div class="ff"><label>Amounts per person (optional)</label><input type="text" id="billSplitAmounts" placeholder="£60, £40"><span class="field-hint">Enter one amount per person, separated by commas. The amounts must add up to the full bill.</span></div>
           </div>
         </details>
         <div class="ff"><label>Link to property</label>
@@ -662,7 +663,7 @@ function _buildBillsPageStructure(pageEl) {
               <div class="form-grid">
                 <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
                 <div class="ff"><label>Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
-                <div class="ff"><label>Individual shares</label><input type="text" id="eb-split-amounts" placeholder="60, 40"></div>
+                <div class="ff"><label>Amounts per person</label><input type="text" id="eb-split-amounts" placeholder="£60, £40"><span class="field-hint">One amount per person, separated by commas; must total the bill.</span></div>
               </div>
             </details>
             <div class="ff"><label>Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
@@ -689,6 +690,7 @@ function _buildBillsPageStructure(pageEl) {
             <div class="ff hidden" id="editBillMonthField"><label>Month</label><select id="eb-month">${MONTH_NAMES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></div>
             <div class="ff hidden" id="editBillWeekdayField"><label>Day of week</label><select id="eb-weekday">${WEEK_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
             <div class="ff hidden" id="editBillDateField"><label>Date</label><input type="date" id="eb-date"/></div>
+            <div class="ff"><label>Last payment / end date</label><input type="date" id="eb-end-date"/><span class="field-hint">Optional. Stops future scheduled transactions after this date while keeping earlier payments in transaction history.</span></div>
           </div>
           <div class="form-section-label">Amount options</div>
           <div class="form-grid">
@@ -727,8 +729,8 @@ function _buildBillsPageStructure(pageEl) {
 
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" onclick="closeModal('editBillModalV2')">Cancel</button>
-            <button type="button" class="btn btn-primary" onclick="saveEditBillV2()">Save changes</button>
             <button type="button" class="btn btn-danger" onclick="_deleteCurrentEditBill()">Delete</button>
+            <button type="button" class="btn btn-primary" onclick="saveEditBillV2()">Save changes</button>
           </div>
         </div>
       </div>`;
@@ -847,6 +849,7 @@ function _renderBillsGrid(bills) {
     const nextDate = getNextPaymentDate(b);
     const daysLeft = Math.floor((nextDate - now) / 86400000);
     const isOneOff = b.occurrence === 'one-off';
+    const isEnded = !!b.endDate && new Date(b.endDate + 'T23:59:59') < now;
     const overdue = !isOneOff && daysLeft < 0;
     const dueSoon = !overdue && daysLeft <= 7;
     const emoji = b.emoji || autoEmoji(b.name, b.category);
@@ -860,7 +863,8 @@ function _renderBillsGrid(bills) {
       : '';
 
     let dueLabel = '';
-    if (overdue) dueLabel = `<span class="due-callout overdue">Overdue</span>`;
+    if (isEnded) dueLabel = `<span class="due-callout">Ended ${fmtDate(b.endDate)}</span>`;
+    else if (overdue) dueLabel = `<span class="due-callout overdue">Overdue</span>`;
     else if (daysLeft === 0) dueLabel = `<span class="due-callout today">Due today</span>`;
     else if (dueSoon) dueLabel = `<span class="due-callout soon">Due in ${daysLeft}d</span>`;
     else dueLabel = `<span class="due-callout ok">Due ${fmtDate(nextDate.toISOString().split('T')[0])}</span>`;
@@ -908,7 +912,7 @@ function _renderBillsGrid(bills) {
 
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
         <span class="pay-mode-badge ${isAuto ? 'auto' : 'manual'}">${isAuto ? '🔄 Auto' : '✋ Manual'}</span>
-        ${isPaid ? '<span class="due-callout ok">Paid</span>' : dueLabel}
+        ${isEnded ? dueLabel : isPaid ? '<span class="due-callout ok">Paid</span>' : dueLabel}
         ${propName ? `<span class="prop-pill">🏠 ${propName}</span>` : ''}
         ${personName ? `<span class="pill" style="font-size:10px;background:var(--accent-dim);color:var(--accent);">${personName}</span>` : ''}
       </div>
@@ -1102,6 +1106,7 @@ function openEditBillV2(i) {
   setVal('eb-day', b.paymentDay || 1);
   setVal('eb-month', b.paymentMonth || 0);
   setVal('eb-date', b.paymentDate || '');
+  setVal('eb-end-date', b.endDate || '');
   setVal('eb-weekday', b.paymentDayOfWeek || 0);
   setVal('eb-paymode', b.payMode || 'auto');
   setVal('eb-notes', b.notes || '');
@@ -1168,6 +1173,7 @@ function saveEditBillV2() {
     paymentDay: parseInt(document.getElementById('eb-day')?.value, 10) || 1,
     paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
     paymentDate: document.getElementById('eb-date')?.value || '',
+    endDate: document.getElementById('eb-end-date')?.value || '',
     paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0,
     payMode: document.getElementById('eb-paymode')?.value || 'auto',
     notes: document.getElementById('eb-notes')?.value || '',
@@ -1217,7 +1223,7 @@ function _renderBillsTicker(bills) {
   now.setHours(0, 0, 0, 0);
 
   const upcoming = bills
-    .filter(b => b.occurrence !== 'one-off')
+    .filter(b => b.occurrence !== 'one-off' && (!b.endDate || new Date(b.endDate + 'T23:59:59') >= now))
     .map(b => {
       const next = getNextPaymentDate(b);
       const daysUntil = Math.ceil((next - now) / (1000 * 60 * 60 * 24));
