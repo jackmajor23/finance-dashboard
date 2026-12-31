@@ -1061,8 +1061,10 @@ function toggleThesis(id) {
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
 function _addTx({ txtype, date, desc, amount, pnl, notes }) {
-  if (!S.transactions) S.transactions = [];
-  S.transactions.unshift({ id: Date.now(), txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' });
+  if (!Array.isArray(S.transactions)) S.transactions = [];
+  let id = Date.now();
+  while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
+  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' });
 }
 
 function openAddHoldingModal(initialType = 'other') {
