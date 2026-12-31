@@ -385,7 +385,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-property-rental-cost-breakdown-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-goals-rent-freelance-fix-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -634,7 +634,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-student-loan-note-household-modal-1/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20261231-household-tax-calc-5/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261231-recurring-payment-label-2/);
 });
 

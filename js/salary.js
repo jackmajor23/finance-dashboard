@@ -1008,8 +1008,8 @@ function renderFreelanceIncomePanel(personIdx) {
     </div>
     <div class="freelance-form">
       <input id="invNumber" placeholder="Invoice #" aria-label="Invoice number" />
-      <input id="invPO" placeholder="PO number" aria-label="Purchase order number" />
-      <input id="invClient" placeholder="Client" aria-label="Client" />
+      <label class="ff freelance-identity-field"><span>Client</span><input id="invClient" placeholder="Client name" aria-label="Client" /></label>
+      <label class="ff freelance-identity-field"><span>PO number</span><input id="invPO" placeholder="Purchase order number" aria-label="Purchase order number" /></label>
       <label class="ff"><span>Invoice amount (£)</span><input id="invAmount" placeholder="£0.00" aria-label="Invoice amount" oninput="formatMoney(this)" /></label>
       <label class="ff"><span>Allowable business costs (£)</span><input id="invCosts" placeholder="£0.00" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" /></label>
       <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
@@ -1173,8 +1173,9 @@ function renderInvoiceList() {
 
     return `
       <tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:10px;font-variation-settings:'wght' 600;">${inv.invoiceNum}</td>
-        <td style="padding:10px;">${inv.client || inv.poRef || '—'}</td>
+        <td style="padding:10px;font-variation-settings:'wght' 600;">${escHtml(inv.invoiceNum || '—')}</td>
+        <td style="padding:10px;">${escHtml(inv.client || '—')}</td>
+        <td style="padding:10px;">${escHtml(inv.poRef || '—')}</td>
         <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>
         <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
@@ -1190,10 +1191,11 @@ function renderInvoiceList() {
 
   const html = `
     <div class="table-wrap">
-      <table style="width:100%;border-collapse:collapse;">
+      <table class="freelance-invoice-table" style="width:100%;border-collapse:collapse;">
         <thead><tr style="border-bottom:2px solid var(--border);">
           <th style="padding:10px;text-align:left;">Invoice</th>
-          <th style="padding:10px;text-align:left;">Client / PO</th>
+          <th style="padding:10px;text-align:left;">Client</th>
+          <th style="padding:10px;text-align:left;">PO number</th>
           <th style="padding:10px;text-align:right;">Amount</th>
           <th style="padding:10px;text-align:right;">Costs</th>
           <th style="padding:10px;text-align:left;">Cash date</th>

@@ -197,6 +197,16 @@ function renderProperties() {
   _renderRentedPropertiesPanel(el, visibleRentals);
 }
 
+function _ordinalDayLabel(value) {
+  const day = Math.min(31, Math.max(1, Number(value) || 1));
+  const lastTwo = day % 100;
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th'
+    : day % 10 === 1 ? 'st'
+    : day % 10 === 2 ? 'nd'
+    : day % 10 === 3 ? 'rd' : 'th';
+  return day + suffix;
+}
+
 function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   if (!el || !rentals.length) return;
   const panel = document.createElement('section');
@@ -223,7 +233,7 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
       <div class="rented-home-facts">
         <div><span>Deposit</span><strong>${Number(r.deposit||0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
         <div><span>Deposit protection</span><strong>${escHtml(r.depositScheme || 'Not recorded')}</strong></div>
-        <div><span>Rent due</span><strong>${Math.min(31,Math.max(1,Number(r.rentDueDay||1)))} each month</strong></div>
+        <div><span>Rent due</span><strong>${_ordinalDayLabel(r.rentDueDay)} of each month</strong></div>
       </div>
       ${isSplit ? `<div class="rented-home-cost-breakdown">
         <div><span>Full monthly rent</span><strong>${fmt(monthlyRent)}</strong></div>
@@ -685,8 +695,7 @@ function renderRentedPropertiesSection(el) {
 function renderRentedPropertyCard(r, idx) {
   const history = (Array.isArray(r.rentHistory) ? r.rentHistory : []).slice().sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
   const currentRent = Number(r.monthlyRent || (history[0] && history[0].amount) || 0);
-  const dueDay = Math.min(31, Math.max(1, Number(r.rentDueDay || 1)));
-  const ordinal = dueDay + (dueDay % 10 === 1 && dueDay !== 11 ? 'st' : dueDay % 10 === 2 && dueDay !== 12 ? 'nd' : dueDay % 10 === 3 && dueDay !== 13 ? 'rd' : 'th');
+  const ordinal = _ordinalDayLabel(r.rentDueDay);
   return `
     <article class="card rented-home-card" id="rentedPropCard_${idx}">
       <div class="rented-home-card-head">

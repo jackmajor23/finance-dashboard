@@ -503,36 +503,61 @@ function closeEditGoal() {
 }
 
 function saveEditGoal(i) {
-  const g = S.goals[i];
-  const name = (document.getElementById('_eg-name').value || '').trim();
-  const target = parseMoney(document.getElementById('_eg-target').value);
-  const addAmt = parseMoney(document.getElementById('_eg-add').value) || 0;
-  const note = (document.getElementById('_eg-note').value || '').trim();
-  const monthly = parseMoney(document.getElementById('_eg-monthly').value) || 0;
-  const date = document.getElementById('_eg-date').value || '';
-  const startDate = document.getElementById('_eg-start').value || '';
-  const fundingAllocations = readGoalFundingAllocations('_egFundingAllocations');
-  const linkedAccountId = fundingAllocations[0]?.accountId ?? (g.linkedAccountId ?? null);
+  const g = Array.isArray(S.goals) ? S.goals[i] : null;
+  if (!g) { toast('This goal could not be found. Refresh the page and try again.'); return; }
 
-  if (!validateRequiredFields([
-    '_eg-name',
-    { id: '_eg-target', type: 'money' },
-  ], 'Name and a valid target are required.')) return;
-
-  g.name = name; g.target = target; g.monthly = monthly; g.date = date; g.startDate = startDate;
-  g.linkedAccountId = linkedAccountId;
-  g.fundingAllocations = fundingAllocations.length ? fundingAllocations : (g.fundingAllocations || []);
-
-  if (addAmt > 0) {
-    g.saved = (g.saved || 0) + addAmt;
-    if (!g.contributions) g.contributions = [];
-    g.contributions.push({ date: new Date().toLocaleDateString(), amount: addAmt, note });
-    toast(`+${fmt(addAmt)} added to "${name}"`);
-  } else {
-    toast('Goal updated');
+  const field = id => document.getElementById(id);
+  const nameEl = field('_eg-name');
+  const targetEl = field('_eg-target');
+  const monthlyEl = field('_eg-monthly');
+  const addEl = field('_eg-add');
+  const noteEl = field('_eg-note');
+  const dateEl = field('_eg-date');
+  const startEl = field('_eg-start');
+  const fundingWrap = field('_egFundingAllocations');
+  if (![nameEl,targetEl,monthlyEl,addEl,noteEl,dateEl,startEl,fundingWrap].every(Boolean)) {
+    toast('The goal editor did not load correctly. Close it and try again.');
+    return;
   }
 
-  save(); closeEditGoal(); renderGoals();
+  const name = (nameEl.value || '').trim();
+  const target = parseMoney(targetEl.value);
+  const monthly = monthlyEl.value.trim() === '' ? 0 : parseMoney(monthlyEl.value);
+  const addAmt = addEl.value.trim() === '' ? 0 : parseMoney(addEl.value);
+  const note = (noteEl.value || '').trim();
+  const date = dateEl.value || '';
+  const startDate = startEl.value || '';
+  if (!name) { toast('Enter a goal name.'); nameEl.focus(); return; }
+  if (!Number.isFinite(target) || target <= 0) { toast('Enter a target amount greater than £0.'); targetEl.focus(); return; }
+  if (!Number.isFinite(monthly) || monthly < 0) { toast('Enter a valid monthly savings amount.'); monthlyEl.focus(); return; }
+  if (!Number.isFinite(addAmt) || addAmt < 0) { toast('Enter a valid contribution amount.'); addEl.focus(); return; }
+  if (startDate && date && date < startDate) { toast('The target date must be on or after the start date.'); dateEl.focus(); return; }
+
+  const fundingAllocations = readGoalFundingAllocations('_egFundingAllocations');
+  const linkedAccountId = fundingAllocations[0]?.accountId ?? null;
+
+  // Replace the saved fields as one update. Coerce legacy string amounts before
+  // adding a contribution so values such as "100" + 20 cannot become "10020".
+  g.name = name;
+  g.target = target;
+  g.monthly = monthly;
+  g.date = date;
+  g.startDate = startDate;
+  g.linkedAccountId = linkedAccountId;
+  g.fundingAllocations = fundingAllocations;
+  if (addAmt > 0) {
+    g.saved = Math.max(0, Number(g.saved) || 0) + addAmt;
+    if (!Array.isArray(g.contributions)) g.contributions = [];
+    g.contributions.push({ date: new Date().toLocaleDateString(), amount: addAmt, note });
+  } else {
+    g.saved = Math.max(0, Number(g.saved) || 0);
+    if (!Array.isArray(g.contributions)) g.contributions = [];
+  }
+
+  save();
+  closeEditGoal();
+  renderGoals();
   renderGoalTemplates();
-  renderAccounts(); // Refresh accounts to update any linked goal displays
+  renderAccounts();
+  toast(addAmt > 0 ? 'Goal updated and contribution saved' : 'Goal updated');
 }

@@ -6,6 +6,9 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
 const state = read('../js/state.js');
 const investments = read('../js/investments.js');
+const goals = read('../js/goals.js');
+const properties = read('../js/properties.js');
+const salary = read('../js/salary.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -67,8 +70,10 @@ test('property views escape stored names and free-text timeline fields', () => {
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-holdings-editor-modal-fix-1/);
   assert.match(html, /js\/investments\.js\?v=20261231-holdings-actions-id-fix-1/);
-  assert.match(html, /js\/properties\.js\?v=20261231-rental-cost-share-escaping-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-property-rental-cost-breakdown-1/);
+  assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-goals-rent-freelance-fix-1/);
+  assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
+  assert.match(html, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
 });
 
 
@@ -86,4 +91,34 @@ test('holding editor uses the shared modal layer and allows zero-value edits', (
   assert.match(investments, /openModal\('editModal'\)/);
   assert.match(investments, /h\.invested = invested/);
   assert.match(investments, /h\.current = current/);
+});
+
+
+test('goal edits validate, replace funding allocations, and persist numeric contributions safely', () => {
+  const saveStart = goals.indexOf('function saveEditGoal(i)');
+  const saveEnd = goals.indexOf('\n}', saveStart) + 2;
+  const saveFunction = goals.slice(saveStart, saveEnd);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  assert.match(saveFunction, /!Number\.isFinite\(target\) \|\| target <= 0/);
+  assert.match(saveFunction, /g\.fundingAllocations = fundingAllocations/);
+  assert.match(saveFunction, /g\.saved = Math\.max\(0, Number\(g\.saved\) \|\| 0\) \+ addAmt/);
+  assert.match(saveFunction, /save\(\);[\s\S]*closeEditGoal\(\);[\s\S]*renderGoals\(\)/);
+  assert.doesNotMatch(saveFunction, /\(g\.saved \|\| 0\) \+ addAmt/);
+});
+
+test('rent due dates use correct ordinal suffixes in both rental card layouts', () => {
+  assert.match(properties, /function _ordinalDayLabel\(value\)/);
+  assert.match(properties, /lastTwo >= 11 && lastTwo <= 13 \? 'th'/);
+  assert.ok(properties.includes('${_ordinalDayLabel(r.rentDueDay)} of each month'));
+  assert.match(properties, /const ordinal = _ordinalDayLabel\(r\.rentDueDay\)/);
+});
+
+test('freelance client and purchase order are distinct form fields and invoice columns', () => {
+  assert.match(salary, /freelance-identity-field[\s\S]*?id="invClient"/);
+  assert.match(salary, /freelance-identity-field[\s\S]*?id="invPO"/);
+  assert.match(salary, /<th[^>]*>Client<\/th>[\s\S]*?<th[^>]*>PO number<\/th>/);
+  assert.match(salary, /escHtml\(inv\.client \|\| '—'\)/);
+  assert.match(salary, /escHtml\(inv\.poRef \|\| '—'\)/);
+  assert.match(qualityCss, /freelance-identity-field/);
+  assert.match(qualityCss, /freelance-invoice-table \{ min-width:820px/);
 });

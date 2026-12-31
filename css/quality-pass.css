@@ -1662,3 +1662,20 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #addHoldingModal .modal,#editModal .modal{padding:16px;}
   #page-properties .rented-home-head-actions{gap:4px;}
 }
+
+
+/* Freelance identity fields remain distinct in both the form and invoice history. */
+#page-salary #salaryFreelanceContent .freelance-form .freelance-identity-field {
+  display:flex;flex-direction:column;gap:5px;min-width:0;
+  padding:10px 11px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);
+}
+#page-salary #salaryFreelanceContent .freelance-identity-field>span {
+  font-size:11px;font-weight:650;color:var(--muted2);
+}
+#page-salary #salaryFreelanceContent .freelance-identity-field input {
+  width:100%;min-width:0;min-height:38px;box-sizing:border-box;
+}
+#page-salary #salaryFreelanceContent .freelance-invoice-table { min-width:820px; }
+#page-salary #salaryFreelanceContent .freelance-invoice-table th,
+#page-salary #salaryFreelanceContent .freelance-invoice-table td { vertical-align:middle; }
