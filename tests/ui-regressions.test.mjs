@@ -754,7 +754,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20261231-tax-year-cgt-scope-1/);
+  assert.match(html, /js\/tax\.js\?v=20261231-tax-impact-taper-1/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
@@ -809,4 +809,21 @@ test('selling a holding preserves zero proceeds and records the full loss', () =
   assert.equal(invalidSale.S.holdings.length, 1);
   assert.equal(invalidSale.saved, false);
   assert.match(invalidSale.message, /£0 or more/);
+});
+
+
+test('tax impact preview applies the UK personal allowance taper above £100,000', () => {
+  const calculate = vm.runInNewContext(tax + String.fromCharCode(10) + 'calculateIncomeTax', {});
+  const config = {
+    personalAllowance: 12570,
+    bands: [
+      { from: 0, to: 12570, rate: 0 },
+      { from: 12570, to: 50270, rate: 20 },
+      { from: 50270, to: 125140, rate: 40 },
+      { from: 125140, to: Infinity, rate: 45 }
+    ]
+  };
+  assert.equal(calculate(100000, config), 27432, 'no taper applies at the threshold');
+  assert.equal(calculate(110000, config), 33432, '£5,000 allowance reduction adds £2,000 tax');
+  assert.equal(calculate(125140, config), 40086, 'the allowance is fully tapered at £125,140');
 });
