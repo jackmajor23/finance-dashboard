@@ -1117,3 +1117,19 @@ test('credit score cards and debt forms escape stored provider, person and debt 
   assert.match(debts, /<textarea id="ed-notes">\$\{_escapeDebtHtml\(d\.notes/);
   assert.match(debts, /\$\{_escapeDebtHtml\(assignedTo\)\}/);
 });
+
+
+test('salary cards and edit fields escape stored employer, bonus, notes and person labels', () => {
+  const start = salary.indexOf('function escSalaryText(');
+  const end = salary.indexOf(String.fromCharCode(10) + '}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const escapeText = vm.runInNewContext(salary.slice(start, end) + String.fromCharCode(10) + 'escSalaryText');
+  const hostile = '<img src=x onerror=alert(1)>';
+  assert.equal(escapeText(hostile), '&lt;img src=x onerror=alert(1)&gt;');
+  assert.match(salary, /escSalaryText\(b\.label \|\| 'Bonus'\)/);
+  assert.match(salary, /escSalaryText\(sal\.employer \|\| '—'\)/);
+  assert.match(salary, /escSalaryText\(s\.employer \|\| '—'\)/);
+  assert.match(salary, /escSalaryText\(sal\.notes\)/);
+  assert.match(salary, /escSalaryText\(S\.settings\.personNames/);
+  assert.match(salary, /<textarea id="es-notes">\$\{escSalaryText\(sal\.notes/);
+});
