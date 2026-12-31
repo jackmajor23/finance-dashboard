@@ -1004,13 +1004,13 @@ function renderFreelanceIncomePanel(personIdx) {
       <input id="invNumber" placeholder="Invoice #" aria-label="Invoice number" />
       <input id="invPO" placeholder="PO number" aria-label="Purchase order number" />
       <input id="invClient" placeholder="Client" aria-label="Client" />
-      <input id="invAmount" placeholder="Amount (£)" aria-label="Invoice amount" oninput="formatMoney(this)" />
-      <input id="invCosts" placeholder="Allowable business costs (£)" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" />
+      <label class="ff"><span>Invoice amount (£)</span><input id="invAmount" placeholder="£0.00" aria-label="Invoice amount" oninput="formatMoney(this)" /></label>
+      <label class="ff"><span>Allowable business costs (£)</span><input id="invCosts" placeholder="£0.00" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" /></label>
       <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
       <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
       <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
-      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
       <input id="invNotes" placeholder="Notes" aria-label="Invoice notes" />
+      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
       <div class="freelance-form-actions"><button class="btn btn-primary btn-sm" id="invSaveBtn" onclick="addInvoice()">Log invoice</button><button class="btn btn-secondary btn-sm hidden" type="button" id="invCancelEditBtn" onclick="cancelEditInvoice()">Cancel edit</button></div>
     </div>
     <p class="freelance-cost-help">Allowable costs are business-only expenses incurred wholly and exclusively for your work (for example, eligible software or materials). They reduce the profit estimate; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
@@ -1158,11 +1158,7 @@ function renderInvoiceList() {
     return;
   }
 
-  let cumulativeTotal = 0;
-  let paidTotal = 0;
-  const rows = personInvoices.map((inv, idx) => {
-    cumulativeTotal += inv.amount;
-    if (inv.status === 'paid') paidTotal += inv.amount;
+  const rows = personInvoices.map((inv) => {
 
     const isOverdue = inv.dueDate && new Date(inv.dueDate) < new Date() && inv.status === 'unpaid';
     const isPaid = inv.status === 'paid';
@@ -1175,17 +1171,15 @@ function renderInvoiceList() {
         <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
         <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${inv.status}${isOverdue ? ' (overdue)' : ''}</span></td>
-        <td style="padding:10px;text-align:right;font-variation-settings:'wght' 600;">${fmt(cumulativeTotal)}</td>
         <td style="padding:10px;white-space:nowrap;">
           <button class="icon-btn" onclick="editInvoice(${inv.originalIndex})" title="Edit invoice" aria-label="Edit invoice">✎</button>
-          <button class="icon-btn" onclick="toggleInvoiceStatus(${inv.originalIndex})" title="Toggle paid/unpaid">${isPaid ? '✓' : '✕'}</button>
+          <button class="icon-btn invoice-status-btn ${isPaid ? 'is-paid' : 'is-unpaid'}" onclick="toggleInvoiceStatus(${inv.originalIndex})" title="${isPaid ? 'Mark as unpaid' : 'Mark as paid'}" aria-label="${isPaid ? 'Mark invoice as unpaid' : 'Mark invoice as paid'}">${isPaid ? '↶' : '✓'}</button>
           <button class="icon-btn del" onclick="deleteInvoice(${inv.originalIndex})" title="Delete invoice" aria-label="Delete invoice">×</button>
         </td>
       </tr>
     `;
   }).join('');
 
-  const pendingTotal = cumulativeTotal - paidTotal;
   const html = `
     <div class="table-wrap">
       <table style="width:100%;border-collapse:collapse;">
@@ -1196,7 +1190,6 @@ function renderInvoiceList() {
           <th style="padding:10px;text-align:right;">Costs</th>
           <th style="padding:10px;text-align:left;">Cash date</th>
           <th style="padding:10px;text-align:left;">Status</th>
-          <th style="padding:10px;text-align:right;">Cumulative</th>
           <th style="padding:10px;"></th>
         </tr></thead>
         <tbody>${rows}</tbody>
