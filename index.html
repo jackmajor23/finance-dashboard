@@ -1317,14 +1317,14 @@
             <div class="form-box">
           
           <div class="form-grid">
-            <div class="ff"><label>Goal name</label><input type="text" id="gName" placeholder="e.g. House deposit" />
+            <div class="ff"><label for="gName">Goal name</label><input type="text" id="gName" placeholder="e.g. House deposit" />
             </div>
-            <div class="ff money-field"><label>Target</label><input type="text" id="gTarget" placeholder="40,000"
+            <div class="ff money-field"><label for="gTarget">Target</label><input type="text" id="gTarget" placeholder="40,000"
                 oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff money-field"><label>Currently saved</label><input type="text" id="gSaved"
+            <div class="ff money-field"><label for="gSaved">Currently saved</label><input type="text" id="gSaved"
                 placeholder="12,000" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff"><label>Target date (optional)</label><input type="date" id="gDate" /></div>
-            <div class="ff money-field"><label>Monthly contribution</label><input type="text" id="gMonthly"
+            <div class="ff"><label for="gDate">Target date (optional)</label><input type="date" id="gDate" /></div>
+            <div class="ff money-field"><label for="gMonthly">Monthly contribution</label><input type="text" id="gMonthly"
                 placeholder="500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
             <div class="ff full-col"><label>Accounts funding this goal (optional)</label><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
             <div class="ff"><label>Icon / emoji</label><select id="gEmoji">
