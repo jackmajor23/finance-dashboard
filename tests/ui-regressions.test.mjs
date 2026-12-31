@@ -166,7 +166,7 @@ test('investment add controls open the correct quick-add modal and obsolete butt
   assert.equal(html.split('+ Add other holding').length - 1, 0);
   assert.equal(html.split('id="overviewDate"').length - 1, 0);
   assert.equal(html.split("invTab('add'").length - 1, 0);
-  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 2);
+  assert.equal((investments.match(/function openAddHoldingModal\(initialType = 'other'\)/g) || []).length, 1, 'the active investment module must not contain a shadowing duplicate');
   assert.ok((investments.match(/const accounts = Array\.isArray\(S\.accounts\) \? S\.accounts : \[\]/g) || []).length >= 2);
 });
 
