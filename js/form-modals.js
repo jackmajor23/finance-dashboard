@@ -184,13 +184,13 @@
     if (!tip) { closeGlobalDataTooltip(); return; }
     event.preventDefault();
     event.stopPropagation();
-    if (globalDataTooltip?.dataset.owner === (tip.id || '')) { closeGlobalDataTooltip(); return; }
+    if (globalDataTooltip?._owner === tip) { closeGlobalDataTooltip(); return; }
     closeGlobalDataTooltip();
     const bubble = document.createElement('div');
     bubble.className = 'global-data-tooltip';
     bubble.setAttribute('role', 'tooltip');
     bubble.textContent = tip.getAttribute('data-tooltip') || '';
-    bubble.dataset.owner = tip.id || '';
+    bubble._owner = tip;
     document.body.appendChild(bubble);
     globalDataTooltip = bubble;
     tip.setAttribute('tabindex', '0');
