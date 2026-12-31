@@ -700,13 +700,13 @@ function exportTxCSV() {
 
   const headers = ['Date', 'Type', 'Description', 'Amount', 'P&L', 'Notes', 'Source'];
   const rows = T.map(t => [
-    t.date,
-    t.txtype,
+    _csvEsc(t.date || ''),
+    _csvEsc(t.txtype || ''),
     _csvEsc(t.desc || ''),
-    t.amount,
-    t.pnl != null ? t.pnl : '',
+    _csvNumber(t.amount),
+    t.pnl != null ? _csvNumber(t.pnl) : '',
     _csvEsc(t.notes || ''),
-    t.source || 'manual'
+    _csvEsc(t.source || 'manual')
   ]);
 
   const csv = [headers, ...rows].map(r => r.join(',')).join('\r\n');
@@ -756,9 +756,19 @@ function exportTxExcel() {
 }
 
 // ── Export helpers ────────────────────────────────────
-function _csvEsc(s) {
-  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+function _csvEsc(value) {
+  const text = String(value ?? '');
+  // Spreadsheet applications may execute cells beginning with formula
+  // operators, including when preceded by whitespace or control characters.
+  const safe = /^[\s\u0000]*[=+\-@]/.test(text) ? "'" + text : text;
+  if (/[",\r\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  return safe;
+}
+
+function _csvNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return '';
+  const number = Number(value);
+  return Number.isFinite(number) ? number : _csvEsc(value);
 }
 
 function _isoDate() {
