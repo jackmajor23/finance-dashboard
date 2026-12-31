@@ -1,0 +1,54 @@
+// Personal assets — separate from investment holdings.
+let editingPersonalAssetId = null;
+function renderPersonalAssets() {
+  if (!Array.isArray(S.personalAssets)) S.personalAssets = [];
+  const rows = document.getElementById('personalAssetsBody'), summary = document.getElementById('personalAssetsSummary');
+  if (!rows || !summary) return;
+  const assets = S.personalAssets;
+  const value = assets.reduce((sum, a) => sum + Math.max(0, Number(a.currentValue || 0)), 0);
+  const finance = assets.reduce((sum, a) => sum + Math.max(0, Number(a.financeBalance || 0)), 0);
+  const equity = assets.reduce((sum, a) => sum + Number(a.currentValue || 0) - Number(a.financeBalance || 0), 0);
+  summary.innerHTML = [['Personal asset value', value], ['Finance outstanding', finance], ['Personal asset equity', equity]].map(item => '<div class="stat-card"><div class="stat-label">' + item[0] + '</div><div class="stat-val val">' + fmt(item[1]) + '</div></div>').join('');
+  if (!assets.length) { rows.innerHTML = '<tr><td colspan="7"><div class="empty-state">No personal assets yet. Add your car or another asset above.</div></td></tr>'; return; }
+  rows.innerHTML = assets.map(a => {
+    const net = Number(a.currentValue || 0) - Number(a.financeBalance || 0);
+    return '<tr><td><strong>' + escHtml(a.name || 'Personal asset') + '</strong>' + (a.notes ? '<div class="text-muted">' + escHtml(a.notes) + '</div>' : '') + '</td>' +
+      '<td>' + escHtml(a.type || 'Other') + '</td><td>' + (a.purchaseDate ? fmtDate(a.purchaseDate) : '—') + '</td>' +
+      '<td class="val">' + fmt(Number(a.currentValue || 0)) + '</td><td class="val">' + fmt(Number(a.financeBalance || 0)) + '</td><td class="val">' + fmt(net) + '</td>' +
+      '<td><button class="icon-btn edit" type="button" onclick="editPersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✎</button> <button class="icon-btn del" type="button" onclick="deletePersonalAsset(' + escHtml(JSON.stringify(String(a.id))) + ')">✕</button></td></tr>';
+  }).join('');
+}
+function savePersonalAsset() {
+  if (!Array.isArray(S.personalAssets)) S.personalAssets = [];
+  const name = (document.getElementById('paName')?.value || '').trim();
+  const currentRaw = document.getElementById('paCurrentValue')?.value ?? '', financeRaw = document.getElementById('paFinanceBalance')?.value ?? '';
+  const currentValue = Number(currentRaw), financeBalance = Number(financeRaw);
+  if (!name) { toast('Enter an asset name.'); document.getElementById('paName')?.focus(); return false; }
+  if (currentRaw === '' || !Number.isFinite(currentValue) || currentValue < 0) { toast('Enter a valid current value of zero or more.'); return false; }
+  if (financeRaw === '' || !Number.isFinite(financeBalance) || financeBalance < 0) { toast('Enter a valid finance balance of zero or more.'); return false; }
+  const wasEditing = editingPersonalAssetId != null;
+  const asset = { id: wasEditing ? editingPersonalAssetId : 'personal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), name, type: document.getElementById('paType')?.value || 'Other', purchaseDate: document.getElementById('paPurchaseDate')?.value || '', currentValue, financeBalance, notes: (document.getElementById('paNotes')?.value || '').trim() };
+  if (wasEditing) { const i = S.personalAssets.findIndex(a => String(a.id) === String(editingPersonalAssetId)); if (i < 0) { toast('This personal asset could not be found.'); return false; } S.personalAssets[i] = asset; } else S.personalAssets.push(asset);
+  save(); cancelPersonalAssetEdit(); renderPersonalAssets(); renderOverview(); renderOverviewCharts(); toast(wasEditing ? 'Personal asset updated' : 'Personal asset added'); return true;
+}
+function editPersonalAsset(id) {
+  const a = (S.personalAssets || []).find(item => String(item.id) === String(id));
+  if (!a) { toast('This personal asset could not be found.'); return; }
+  editingPersonalAssetId = a.id;
+  document.getElementById('paName').value = a.name || ''; document.getElementById('paType').value = a.type || 'Other';
+  document.getElementById('paPurchaseDate').value = a.purchaseDate || ''; document.getElementById('paCurrentValue').value = Number(a.currentValue || 0);
+  document.getElementById('paFinanceBalance').value = Number(a.financeBalance || 0); document.getElementById('paNotes').value = a.notes || '';
+  document.getElementById('personalAssetFormTitle').textContent = 'Edit personal asset'; document.getElementById('paCancelEdit').hidden = false;
+}
+function cancelPersonalAssetEdit() {
+  editingPersonalAssetId = null;
+  ['paName','paPurchaseDate','paCurrentValue','paFinanceBalance','paNotes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const type = document.getElementById('paType'); if (type) type.value = 'Vehicle';
+  const title = document.getElementById('personalAssetFormTitle'); if (title) title.textContent = 'Add a personal asset';
+  const cancel = document.getElementById('paCancelEdit'); if (cancel) cancel.hidden = true;
+}
+function deletePersonalAsset(id) {
+  const i = (S.personalAssets || []).findIndex(a => String(a.id) === String(id));
+  if (i < 0) { toast('This personal asset could not be found.'); return; }
+  S.personalAssets.splice(i, 1); save(); renderPersonalAssets(); renderOverview(); renderOverviewCharts(); toast('Personal asset deleted');
+}

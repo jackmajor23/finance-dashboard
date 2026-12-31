@@ -79,7 +79,7 @@ function renderOverview() {
     </div>
     <div class="stat-card sc-blue clickable-card" data-modal="networth" role="button" tabindex="0">
       <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
-      <div class="stat-sub">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
+      <div class="stat-sub">${H.length + A.length + (S.properties || []).length + (S.personalAssets || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
     </div>
     <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
       <button type="button" class="student-debt-toggle" onclick="toggleOverviewStudentDebt(event)" aria-pressed="${includeStudentDebt}" title="${includeStudentDebt ? 'Hide' : 'Include'} student debt">${includeStudentDebt ? '− Student debt' : '+ Student debt'}</button>
@@ -195,6 +195,9 @@ function computeOverviewFinancials() {
   const pbAccountBal = accounts.filter(a => a.type === 'premium-bonds-acc').reduce((s, a) => s + Number(a.balance || 0), 0);
   const pbBal = Math.max(0, Number(S.premiumBonds?.amount || 0) - pbAccountBal);
   const isaBal = accounts.filter(a => String(a.type || '').includes('isa')).reduce((sum, a) => sum + Number(a.balance || 0), 0);
+  const personalAssetValue = (S.personalAssets || []).reduce((sum, asset) => sum + Math.max(0, Number(asset.currentValue || 0)), 0);
+  const personalAssetFinance = (S.personalAssets || []).reduce((sum, asset) => sum + Math.max(0, Number(asset.financeBalance || 0)), 0);
+  const personalAssetEquity = personalAssetValue - personalAssetFinance;
   const propertyEquity = (S.properties || []).reduce((sum, p) => {
     const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
     const mortgage = Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0);
@@ -210,9 +213,9 @@ function computeOverviewFinancials() {
   // repayments are income-contingent and do not behave like conventional debt.
   const studentDebts = otherDebts.filter(d => /student/i.test(String(d.type || '') + ' ' + String(d.name || '')));
   const studentDebtTot = studentDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
-  const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, studentDebtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - netWorthDebtTot };
+  const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt + personalAssetFinance;
+  const netWorthDebtTot = otherDebts.filter(d => !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt + personalAssetFinance;
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, personalAssetEquity, debtTot, studentDebtTot, netWorthDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity + personalAssetValue - creditCardBal - netWorthDebtTot };
 }
 
 function computeFinancialForecast(totals) {

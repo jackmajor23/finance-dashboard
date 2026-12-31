@@ -604,7 +604,17 @@ function holdingAccountLabel(holding) {
   return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
 }
 
+function ensureInvestmentHoldingIds() {
+  if (!Array.isArray(S.holdings)) S.holdings = [];
+  S.holdings.forEach((holding, index) => {
+    if (holding && typeof holding === 'object' && (holding.id == null || holding.id === '')) {
+      holding.id = 'legacy-holding-migrated-' + index;
+    }
+  });
+}
+
 function renderInvestments() {
+  ensureInvestmentHoldingIds();
   const page = document.getElementById('page-investments');
   if (page) page.setAttribute('data-inv-tab', 'all');
   const tb = document.getElementById('holdingsBody');
@@ -707,6 +717,7 @@ function renderStockTrend(ticker) {
 
 // ─── Holdings rendering — Stocks tab ─────────────────────────────
 function renderStocksHoldings() {
+  ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
   const q = (document.getElementById('holdingsSearch') || {}).value || '';
   let H = S.holdings.filter(h => h.type === 'stocks' || h.type === 'isa' || h.type === 'etf');
@@ -749,6 +760,7 @@ function renderStocksHoldings() {
 
 // ─── Holdings rendering — Crypto tab ─────────────────────────────
 function renderCryptoHoldings() {
+  ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'crypto');
   const q = (document.getElementById('cryptoSearch') || {}).value || '';
   let H = S.holdings.filter(h => h.type === 'crypto');
@@ -789,6 +801,7 @@ function renderCryptoHoldings() {
 }
 
 function renderOtherHoldings() {
+  ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
   let H = S.holdings.filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
   H = sortHoldingsByCols(H, 'other');

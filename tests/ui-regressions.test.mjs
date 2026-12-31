@@ -6,12 +6,17 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
 const state = read('../js/state.js');
 const investments = read('../js/investments.js');
+const domHelpers = read('../js/dom-helpers.js');
+const personalAssets = read('../js/personal-assets.js');
+const overview = read('../js/overview.js');
+const nav = read('../js/nav.js');
 const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
+  assert.match(state, /'personalAssets'/);
   assert.match(state, /id === 'addHoldingModal'/);
   assert.match(state, /modal\.parentElement !== document\.body\) document\.body\.appendChild\(modal\)/);
   assert.match(html, /id="addHoldingModal"/);
@@ -68,10 +73,10 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-holdings-editor-modal-fix-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-holdings-actions-id-fix-1/);
+  assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-legacy-holding-actions-2/);
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-goals-rent-freelance-fix-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
   assert.match(html, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
 });
@@ -121,4 +126,23 @@ test('freelance client and purchase order are distinct form fields and invoice c
   assert.match(salary, /escHtml\(inv\.poRef \|\| '—'\)/);
   assert.match(qualityCss, /freelance-identity-field/);
   assert.match(qualityCss, /freelance-invoice-table \{ min-width:820px/);
+});
+
+
+test('shared investment table renderer passes holding IDs as safe string arguments', () => {
+  assert.match(domHelpers, /openEditHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+  assert.match(domHelpers, /deleteHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+});
+
+test('personal assets persist separately and contribute net equity to net worth', () => {
+  assert.match(html, /data-page="personal-assets"/);
+  assert.match(html, /id="page-personal-assets"/);
+  assert.match(personalAssets, /function savePersonalAsset\(\)/);
+  assert.match(personalAssets, /S\.personalAssets\.push/);
+  assert.match(personalAssets, /function editPersonalAsset\(id\)/);
+  assert.match(overview, /personalAssetEquity/);
+  assert.match(overview, /personalAssetValue/);
+  assert.match(overview, /propertyEquity \+ personalAssetValue/);
+  assert.match(nav, /'personal-assets':\s*\(\) => renderPersonalAssets\(\)/);
+  assert.match(investments, /function ensureInvestmentHoldingIds\(\)/);
 });
