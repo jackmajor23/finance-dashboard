@@ -390,7 +390,6 @@ function _removeLegacyBillCostSummary() {
 }
 
 function renderBills() {
-  console.log('renderBills called');
   _injectBillsCSS();
 
   const pageEl = document.getElementById('page-bills');
@@ -401,13 +400,11 @@ function renderBills() {
   }
   document.getElementById('billsTotalBar')?.remove();
   if (!pageEl) {
-    console.log('page-bills element not found');
     return;
   }
 
   // Check if page already has our structure; if not, build it
   if (!document.getElementById('billsPageStructure')) {
-    console.log('Building bills page structure');
     _buildBillsPageStructure(pageEl);
   }
 
@@ -417,7 +414,6 @@ function renderBills() {
   // Get current person filter
   const personIdx = _currentBillPersonIdx();
   let bills = _getFilteredBills(personIdx);
-  console.log('Bills after filtering:', bills);
 
   // Category tab filter
   if (billsActiveTab !== 'All') {
