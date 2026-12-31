@@ -468,3 +468,61 @@ test('Overview events ticker validates debt balances without relying on a scoped
   assert.match(ticker, /Number\.isFinite\(monthly\) && monthly > 0/);
   assert.doesNotMatch(ticker, /positive\(debt\.remaining/);
 });
+
+
+test('Overview upcoming events ticker renders no more than the next ten events', () => {
+  assert.match(overview, /events\.sort\(\(a, b\) => a\.days - b\.days \|\| a\.label\.localeCompare\(b\.label\)\);[\\s\\S]*?const upcomingEvents = events\.slice\(0, 10\)/);
+  assert.match(overview, /const chips = upcomingEvents\.map\(event =>/);
+});
+
+test('single-person forecast uses that person’s income, split bills, rent share and mortgage only', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: {
+      settings: { personNames: ['Alex'] },
+      salaries: [
+        { person: 0, gross: 60000, bonus: 12000, pensionPct: 5, employerPension: 3, studentLoan: 'none' },
+        { person: 1, gross: 90000, pensionPct: 10, employerPension: 5, studentLoan: 'none' }
+      ],
+      bills: [
+        { person: 0, name: 'Shared utilities', amount: 100, occurrence: 'monthly', splitCount: 2, splitParticipants: ['Alex', 'Sam'], splitAmounts: [60, 40] },
+        { person: 1, name: 'Sam subscription', amount: 200, occurrence: 'monthly' }
+      ],
+      rentedProperties: [{ monthlyRent: 1000, splitRent: true, peopleCount: 2 }],
+      properties: [
+        { person: 0, mortgageMonthly: 800, mortgageEndDate: null, serviceCharge: 1200, groundRent: 0, isRented: false },
+        { person: 1, mortgageMonthly: 1500, serviceCharge: 2400, groundRent: 0, isRented: false }
+      ],
+      debts: [
+        { person: 0, name: 'Alex mortgage', type: 'Mortgage', monthly: 800, remaining: 100000 },
+        { person: 1, name: 'Sam loan', type: 'Loan', monthly: 300, remaining: 10000 }
+      ]
+    },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  assert.equal(result.annualGrossIncome, 72000);
+  assert.equal(result.monthlyBills, 60 + 500);
+  assert.equal(result.monthlyMortgagePayments, 800);
+  assert.equal(result.monthlyPropertyCosts, 100);
+  assert.equal(result.monthlyDebtPayments, 800);
+  assert.equal(result.monthlyPensionContributions, 400, 'employee and employer pension percentages apply to base salary, not bonus');
+  assert.equal(result.isPersonalForecast, true);
+  assert.match(result.assumptions, /Personal estimate for Alex/);
+});
+
+test('forecast pension contributions align with the Salary page gross-salary basis', () => {
+  const start = overview.indexOf('function computeFinancialForecast(totals) {');
+  const end = overview.indexOf('function _openStatModal', start);
+  const source = overview.slice(start, end);
+  const context = {
+    S: { settings: { personNames: ['Alex'] }, salaries: [{ person: 0, gross: 60000, bonus: 12000, pensionPct: 5, employerPension: 3 }], bills: [], debts: [], properties: [], rentedProperties: [] },
+    UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
+    UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
+  };
+  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
+  assert.equal(result.monthlyPensionContributions, 400);
+});
