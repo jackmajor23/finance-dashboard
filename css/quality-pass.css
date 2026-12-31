@@ -1086,3 +1086,73 @@ body.form-modal-open { overflow:hidden; }
 }
 #page-accounts .account-balance-edit-trigger:focus,
 #page-pension .pension-balance-edit-trigger:focus { outline:2px solid var(--accent);outline-offset:2px; }
+
+
+/* Overview summary cards: deep-green bases with distinct gradient accents. */
+#summarycards > .stat-card.sc-red {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
+  border-color:#b44141!important;color:#fff!important;
+}
+#summarycards > .stat-card.sc-green {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#summarycards > .stat-card.sc-blue {
+  background-color:#153c2b!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;
+  border-color:#274489!important;color:#fff!important;
+}
+#summarycards > .stat-card.sc-red :is(.stat-label,.stat-val,.stat-sub,.card-expand-hint),
+#summarycards > .stat-card.sc-green :is(.stat-label,.stat-val,.stat-sub,.card-expand-hint),
+#summarycards > .stat-card.sc-blue :is(.stat-label,.stat-val,.stat-sub,.card-expand-hint) { color:#fff!important; }
+#summarycards > .stat-card.sc-red .student-debt-toggle {
+ position:absolute;top:9px;right:10px;z-index:3;padding:4px 7px;
+ border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(8,25,17,.18);
+ color:rgba(255,255,255,.82);font:600 10px/1.2 var(--font);cursor:pointer;opacity:.78;
+}
+#summarycards > .stat-card.sc-red .student-debt-toggle:hover,
+#summarycards > .stat-card.sc-red .student-debt-toggle:focus-visible { opacity:1;background:rgba(8,25,17,.3);outline:2px solid rgba(255,255,255,.55);outline-offset:2px; }
+
+#goalAddFormBox:not(.hidden) {
+ position:fixed;inset:0;z-index:10020;display:flex!important;align-items:center;justify-content:center;
+ padding:16px;background:rgba(12,28,19,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+#goalAddFormBox:not(.hidden) > .goal-form-modal { width:min(620px,calc(100vw - 32px));max-height:88vh;overflow:auto; }
+#goalAddFormBox.hidden { display:none!important; }
+#goalAddFormBox .goal-form-modal { margin:auto; }
+#goalTemplates .btn { display:inline-flex;align-items:center;gap:7px; }
+
+@media(max-width:620px) {
+ #page-transactions > .table-toolbar { align-items:center;align-content:flex-start;row-gap:8px;min-height:0;height:auto;padding:10px 12px; }
+ #page-transactions > .table-toolbar .search-wrapper { flex:1 1 100%;width:100%;min-width:0;height:36px;min-height:36px;max-height:36px; }
+ #page-transactions > .table-toolbar .search-wrapper .search-box { height:36px;box-sizing:border-box; }
+}
+@media(max-width:600px) {
+ #page-salary .salary-income-tabs { display:flex;width:100%;max-width:100%;min-width:0;gap:4px;overflow:hidden; }
+ #page-salary .salary-income-tab { flex:1 1 0;min-width:0;max-width:50%;padding:9px 5px;font-size:clamp(10px,3.1vw,12px);white-space:normal;overflow-wrap:anywhere;text-align:center; }
+}
+@media(max-width:760px) {
+ #page-salary .page-header .flex-row-between,#page-debts .page-header .flex-row-between,
+ #page-goals .page-header .flex-row-between,#page-accounts .page-header .flex-row-between,
+ #page-premium-bonds .page-header .flex-row-between,#page-properties .page-header .flex-row-between {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-right:0;
+ }
+ #page-salary .page-header h2,#page-debts .page-header h2,#page-goals .page-header h2,
+ #page-accounts .page-header h2,#page-premium-bonds .page-header h2,#page-properties .page-header h2 {
+  margin:0;font-size:clamp(18px,5vw,22px);line-height:1.2;
+ }
+ #page-salary .page-header .flex-row-between > .flex-row,#page-debts .page-header .flex-row-between > .flex-row,
+ #page-goals .goals-header-actions,#page-accounts .page-header .flex-row-between > .flex-row,
+ #page-premium-bonds .page-header .flex-row-between > .flex-row,#page-properties .property-header-actions {
+  display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 1 auto;min-width:0;margin:0;max-width:100%;
+ }
+ #page-salary .page-header .btn,#page-debts .page-header .btn,#page-goals .page-header .btn,
+ #page-accounts .page-header .btn,#page-premium-bonds .page-header .btn,#page-properties .page-header .btn {
+  min-height:36px;padding:8px 10px;font-size:11px;white-space:nowrap;
+ }
+ #page-properties .page-header,#page-premium-bonds .page-header { padding-right:48px; }
+ #page-goals .goals-header-actions { gap:5px; }
+ #page-goals .goals-header-actions .btn { padding-inline:8px; }
+}
