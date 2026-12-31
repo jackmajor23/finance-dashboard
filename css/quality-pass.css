@@ -1157,3 +1157,34 @@ body.form-modal-open { overflow:hidden; }
  #page-goals .goals-header-actions { gap:5px; }
  #page-goals .goals-header-actions .btn { padding-inline:8px; }
 }
+
+
+/* Premium Bonds summary gradients and readable card text. */
+#page-premium-bonds #pbSummary .stat-card.sc-amber{background-color:#0a1711!important;background-image:linear-gradient(135deg,#0a1711 0%,#b9843c 100%)!important;border-color:#b9843c!important;color:#fff!important;}
+#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-label,#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-val,#page-premium-bonds #pbSummary .stat-card.sc-amber .stat-sub{color:#fff!important;}
+#page-premium-bonds #pbSummary > .stat-card:nth-child(2){background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;border-color:#278943!important;color:#fff!important;}
+#page-premium-bonds #pbSummary > .stat-card:nth-child(2) .stat-label,#page-premium-bonds #pbSummary > .stat-card:nth-child(2) .stat-val,#page-premium-bonds #pbSummary > .stat-card:nth-child(2) .stat-sub{color:#fff!important;}
+#page-accounts .acc-card.premium-account-card .account-settings-trigger{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,.24);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;}
+#page-accounts .acc-card.premium-account-card .acc-type-lbl,#page-accounts .acc-card.premium-account-card .text-xs,#page-accounts .acc-card.premium-account-card .text-sm,#page-accounts .acc-card.premium-account-card .acc-bal{color:rgba(255,255,255,.88)!important;}
+#page-accounts .account-drag-handle{display:inline-flex;align-items:center;justify-content:center;min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;border:1px solid rgba(70,100,80,.22)!important;border-radius:9px!important;background:rgba(255,255,255,.7)!important;color:#365c43!important;cursor:grab!important;touch-action:pan-y!important;user-select:none;}
+#page-accounts .account-drag-handle::after{content:'Move';font-size:9px;font-weight:750;margin-left:3px;}
+#page-accounts .isa-detail-disclosure{margin-top:8px;padding:0 9px;border:1px solid var(--border);border-radius:9px;background:transparent;}
+#page-accounts .isa-detail-disclosure>summary{min-height:34px;padding:5px 0;font-size:11px;font-weight:650;color:var(--muted2);}
+#page-accounts .isa-detail-disclosure>.isa-allowance-note{margin:0 0 7px;padding:7px 8px;font-size:10px;line-height:1.4;}
+#page-accounts .isa-linked-accounts{margin:5px 0 7px;padding:7px 9px;border:0;border-radius:7px;background:rgba(90,120,100,.055);}
+#page-accounts .isa-linked-heading{margin-bottom:3px;font-size:9px;letter-spacing:.045em;}
+#page-accounts .isa-linked-account{padding:2px 0;font-size:11px;}
+#page-accounts .isa-linked-total{margin-top:3px;padding-top:5px;font-size:10px;}
+#page-bills .bills-quick-add-dropdown[open]{background:transparent!important;border-color:transparent!important;}
+#page-bills .bills-quick-add-dropdown[open]::before{content:'';position:fixed;inset:0;z-index:999;background:rgba(9,22,14,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+#page-bills .bills-quick-add-body{position:fixed!important;z-index:1001!important;top:50%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(76vh,620px)!important;overflow:auto!important;padding:16px!important;border:1px solid var(--border2)!important;border-radius:16px!important;background:var(--surface)!important;box-shadow:0 24px 70px rgba(8,25,14,.28)!important;}
+#page-bills .bills-quick-add-body #billTemplates{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;}
+#page-bills .bills-quick-add-body .bill-template-btn{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:8px 10px;white-space:normal;text-align:left;}
+#page-bills .bills-add-drawer .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+#page-bills .bills-add-drawer .form-grid>.full-col{grid-column:1/-1;}
+#page-bills .bills-add-drawer{padding:16px;}
+@media(max-width:560px){#page-bills .bills-quick-add-body #billTemplates{grid-template-columns:repeat(2,minmax(0,1fr));}#page-bills .bills-add-drawer .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}#page-bills .bills-add-drawer .form-grid>.ff{min-width:0;}}
+@media(max-width:380px){#page-bills .bills-add-drawer .form-grid{grid-template-columns:1fr;}}
+@media(max-width:620px){#page-transactions .table-toolbar,#page-transactions .tx-filter-row,#page-transactions .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}#page-transactions .table-toolbar .btn,#page-transactions .table-toolbar .v2-btn,#page-transactions .table-toolbar .icon-btn,#page-transactions .table-toolbar .filter-btn,#page-transactions .table-toolbar .tab-btn{flex:0 1 auto;width:auto;min-width:0;max-width:100%;white-space:normal;}#page-transactions .table-toolbar .search-wrapper{flex:1 1 100%;}}
+#page-tax .tax-grid .prog-outer{flex:1 1 100%;width:100%;min-width:0;order:2;}
+#page-tax .tax-grid .prog-fill{display:block;min-width:0;}
