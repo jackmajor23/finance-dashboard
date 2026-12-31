@@ -53,7 +53,7 @@ function renderCreditScores() {
       <div style="display:flex; flex-direction:column; gap:8px; padding: 12px 16px;">
         ${S.creditScores.map((cs, i) => {
           const rating = getCreditScoreRating(cs.score, cs.provider);
-          const lastUpdatedText = formatLastUpdated(cs.date);
+          const checkedDate = cs.date ? new Date(cs.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'date not recorded';
           return `
             <div class="score-row" draggable="true" data-cs-index="${i}" 
                  ondragstart="dragStartCreditScore(event)" ondragover="dragOverCreditScore(event)" 
@@ -63,7 +63,7 @@ function renderCreditScores() {
                 <div style="font-size: 20px; font-weight:700; color:${rating.color}; min-width: 48px;">${cs.score}</div>
                 <div>
                   <div style="font-size:13px; font-weight:600;">${cs.provider}</div>
-                  <div style="font-size:11px; color:var(--muted);">${rating.label} · checked ${lastUpdatedText}</div>
+                  <div style="font-size:11px; color:var(--muted);">${rating.label} · checked ${checkedDate}</div>
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
