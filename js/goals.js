@@ -413,7 +413,8 @@ function openEditGoal(i) {
   }
 
   // Current schedule status shown at the top of the modal
-  const sched = _goalSchedule(g);
+  const editFundingTotal = (Array.isArray(g.fundingAllocations) ? g.fundingAllocations : []).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
+  const sched = _goalSchedule(g, (Number(g.saved) || 0) + editFundingTotal);
   let schedNote = '';
   if (sched) {
     const sign = sched.delta >= 0 ? '+' : '';
@@ -424,7 +425,7 @@ function openEditGoal(i) {
       &nbsp;·&nbsp; Expected by today: <strong style="color:var(--text);">${fmt(sched.expectedSaved)}</strong>
     </div>`;
   } else {
-    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin-bottom:10px;">
+    schedNote = `<div style="background:rgba(0,0,0,.04);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);margin:0 0 16px;">
       Set a <strong>Start Date</strong> and <strong>Target Date</strong> to enable schedule tracking.
     </div>`;
   }
