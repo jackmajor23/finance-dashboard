@@ -59,5 +59,5 @@ test('property views escape stored names and free-text timeline fields', () => {
   assert.match(properties, /escHtml\(entry\.lender \|\| '—'\)/);
   assert.match(properties, /escHtml\(row\.tenantNames \|\| 'Tenant'\)/);
   assert.match(properties, /escHtml\(prop\.movingProcess\.perspective \|\| 'buying'\)/);
-  assert.match(properties, /escHtml\(n\)<\/option>/);
+  assert.match(properties, /escHtml\(n\)\}<\/option>/);
 });
