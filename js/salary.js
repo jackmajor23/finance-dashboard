@@ -973,47 +973,57 @@ function renderBenefitsMatrix(personIdx, grossSalary) {
 
 function renderFreelanceIncomePanel(personIdx) {
   initInvoiceSystem();
-  const invoices = (S.invoices || []).filter(inv => inv.person === personIdx);
-  const paid = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const invoices = (S.invoices || []).filter(inv => Number(inv.person) === Number(personIdx));
   const now = new Date();
   const taxYearStart = new Date(now.getFullYear() - (now.getMonth() < 3 ? 1 : 0), 3, 6).toISOString().slice(0,10);
   const paidThisTaxYear = invoices.filter(inv => inv.status === 'paid' && (inv.paymentDate || inv.dueDate || inv.issueDate || inv.createdDate || '') >= taxYearStart);
-  const freelanceReceipts = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
-  const freelanceCosts = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.allowableCosts || 0), 0);
-  const freelanceProfit = Math.max(0, freelanceReceipts - freelanceCosts);
-  const salaryRecord = (S.salaries || []).filter(s => Number(s.person || 0) === Number(personIdx) && s.ongoing !== false).sort((a,b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0];
+  const receipts = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const costs = paidThisTaxYear.reduce((sum, inv) => sum + Number(inv.allowableCosts || 0), 0);
+  const profit = Math.max(0, receipts - costs);
+  const unpaid = invoices.filter(inv => inv.status !== 'paid').reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const salaryRecord = (S.salaries || []).filter(s => Number(s.person || 0) === Number(personIdx) && s.ongoing !== false)
+    .sort((a,b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0];
   const salaryTax = salaryRecord ? calcUKTax(Number(salaryRecord.gross || 0), Number(salaryRecord.pensionPct || 0), getSalaryBonusTotal(salaryRecord)) : calcUKTax(0, 0, 0);
-  const combinedIncomeTax = UK_TAX.bands.reduce((sum, band) => sum + Math.max(0, Math.min(band.to, salaryTax.totalIncome + freelanceProfit) - band.from) * band.rate / 100, 0);
+  const combinedIncome = salaryTax.totalIncome + profit;
+  const combinedIncomeTax = UK_TAX.bands.reduce((sum, band) =>
+    sum + Math.max(0, Math.min(band.to, combinedIncome) - band.from) * band.rate / 100, 0);
   const extraIncomeTax = Math.max(0, combinedIncomeTax - salaryTax.incomeTax);
-  const threshold = UK_TAX.bands.find(b => b.rate === 40)?.from || 50270;
-  const paidByDate = invoices
-    .filter(inv => inv.status === 'paid')
-    .sort((a, b) => new Date(a.paymentDate || a.dueDate || a.issueDate || a.createdDate) - new Date(b.paymentDate || b.dueDate || b.issueDate || b.createdDate));
-  let running = 0;
-  const crossing = paidByDate.find(inv => {
-    running += Number(inv.amount || 0);
-    return running >= threshold;
-  });
+  const reservePct = profit > 0 ? extraIncomeTax / profit * 100 : 0;
+  const taxYearLabel = now.getMonth() < 3
+    ? (now.getFullYear() - 1) + '/' + String(now.getFullYear()).slice(-2)
+    : now.getFullYear() + '/' + String(now.getFullYear() + 1).slice(-2);
   return `<div class="card freelance-panel">
-    <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Use the dates below to distinguish issue, due and payment dates.</p></div></div>
+    <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Log invoices, track business costs and keep an eye on what you may need to set aside.</p></div></div>
+    <div class="freelance-kpi-grid">
+      <div class="sal-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
+      <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
+      <div class="sal-card"><div class="sal-label">Estimated profit</div><div class="sal-val pos val">${fmt(profit)}</div><div class="sal-sub">receipts less costs</div></div>
+      <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
+    </div>
     <div class="freelance-form">
-      <input id="invNumber" placeholder="Invoice #" />
-      <input id="invPO" placeholder="PO number" />
-      <input id="invClient" placeholder="Client" />
-      <input id="invAmount" placeholder="Amount" oninput="formatMoney(this)" />
-      <input id="invCosts" placeholder="Allowable costs" oninput="formatMoney(this)" aria-label="Allowable costs" />
+      <input id="invNumber" placeholder="Invoice #" aria-label="Invoice number" />
+      <input id="invPO" placeholder="PO number" aria-label="Purchase order number" />
+      <input id="invClient" placeholder="Client" aria-label="Client" />
+      <input id="invAmount" placeholder="Amount (£)" aria-label="Invoice amount" oninput="formatMoney(this)" />
+      <input id="invCosts" placeholder="Allowable business costs (£)" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" />
       <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
       <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
       <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
       <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
-      <input id="invNotes" placeholder="Notes" />
-      <button class="btn btn-primary btn-sm" onclick="addInvoice()">Log</button>
+      <input id="invNotes" placeholder="Notes" aria-label="Invoice notes" />
+      <div class="freelance-form-actions"><button class="btn btn-primary btn-sm" id="invSaveBtn" onclick="addInvoice()">Log invoice</button><button class="btn btn-secondary btn-sm hidden" type="button" id="invCancelEditBtn" onclick="cancelEditInvoice()">Cancel edit</button></div>
     </div>
-    <div class="freelance-summary">
-      <span>Total paid <strong class="val">${fmt(paid)}</strong></span>
-      <span>${crossing ? `Higher-rate threshold crossed by ${fmtDate(crossing.paymentDate || crossing.dueDate || crossing.issueDate)}` : `${fmt(Math.max(0, threshold - paid))} to higher-rate threshold`}</span>
-    </div>
-    <div class="freelance-tax-summary"><strong>2026/27 combined income estimate</strong><div>Employment taxable income + freelance profit: <b class="val">${fmt(salaryTax.totalIncome + freelanceProfit)}</b></div><div>Freelance profit after recorded costs: <b class="val">${fmt(freelanceProfit)}</b></div><div>Estimated additional income tax from freelance profit: <b class="val">${fmt(extraIncomeTax)}</b></div><small>Uses paid invoices in the current tax year and recorded allowable costs. Indicative income-tax estimate only; Class 4 NI, payments on account, VAT and other income/reliefs are not included.</small></div>
+    <p class="freelance-cost-help">Allowable costs are business-only expenses incurred wholly and exclusively for your work (for example, eligible software or materials). They reduce the profit estimate; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
+    <details class="freelance-tax-details">
+      <summary>View ${taxYearLabel} tax estimate <span>· income tax only</span></summary>
+      <div class="freelance-tax-summary">
+        <div><span>Employment taxable income + freelance profit</span><b class="val">${fmt(combinedIncome)}</b></div>
+        <div><span>Freelance profit after recorded costs</span><b class="val">${fmt(profit)}</b></div>
+        <div><span>Estimated additional income tax</span><b class="val">${fmt(extraIncomeTax)}</b></div>
+        <div><span>Suggested income-tax reserve</span><b class="val">${fmt(extraIncomeTax)} <small>(${reservePct.toFixed(1)}% of profit)</small></b></div>
+        <small>Indicative estimate using paid invoices dated from ${taxYearStart} and the current salary record. It is not a complete tax calculation: National Insurance, payments on account, VAT, other income, pension reliefs and individual allowances are not included.</small>
+      </div>
+    </details>
     <div id="invoiceList"></div>
   </div>`;
 }
@@ -1078,6 +1088,8 @@ function initInvoiceSystem() {
   if (!S.invoices) S.invoices = [];
 }
 
+let editingInvoiceIndex = null;
+
 function addInvoice() {
   initInvoiceSystem();
   const personIdx = currentPersonIdx;
@@ -1094,22 +1106,21 @@ function addInvoice() {
 
   if (!invoiceNum || !amount) { toast('Invoice number and amount required'); return; }
 
-  S.invoices.push({
-    person: personIdx,
-    invoiceNum,
-    poRef,
-    client,
-    amount,
-    issueDate,
-    dueDate,
-    paymentDate,
-    status,
-    notes,
+  const invoiceData = {
+    person: personIdx, invoiceNum, poRef, client, amount, allowableCosts,
+    issueDate, dueDate, paymentDate, status, notes,
     createdDate: new Date().toISOString().split('T')[0]
-  });
+  };
+  if (editingInvoiceIndex !== null && S.invoices[editingInvoiceIndex]) {
+    S.invoices[editingInvoiceIndex] = { ...S.invoices[editingInvoiceIndex], ...invoiceData };
+    editingInvoiceIndex = null;
+    toast('Invoice updated');
+  } else {
+    S.invoices.push(invoiceData);
+    toast('Invoice recorded');
+  }
 
   save();
-  toast('Invoice recorded');
   document.getElementById('invNumber').value = '';
   document.getElementById('invPO').value = '';
   document.getElementById('invClient').value = '';
@@ -1120,6 +1131,11 @@ function addInvoice() {
   document.getElementById('invPaymentDate').value = '';
   document.getElementById('invNotes').value = '';
   document.getElementById('invStatus').value = 'unpaid';
+  const saveBtn = document.getElementById('invSaveBtn');
+  if (saveBtn) saveBtn.textContent = 'Log invoice';
+  document.getElementById('invCancelEditBtn')?.classList.add('hidden');
+  const panel = document.getElementById('salaryFreelanceContent');
+  if (panel) panel.innerHTML = renderFreelanceIncomePanel(currentPersonIdx);
   renderInvoiceList();
 }
 
@@ -1154,30 +1170,17 @@ function renderInvoiceList() {
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
         <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${inv.status}${isOverdue ? ' (overdue)' : ''}</span></td>
         <td style="padding:10px;text-align:right;font-variation-settings:'wght' 600;">${fmt(cumulativeTotal)}</td>
-        <td style="padding:10px;"><button class="icon-btn" onclick="toggleInvoiceStatus(${inv.originalIndex})" title="Toggle paid/unpaid">${isPaid ? '✓' : '✕'}</button></td>
+        <td style="padding:10px;white-space:nowrap;">
+          <button class="icon-btn" onclick="editInvoice(${inv.originalIndex})" title="Edit invoice" aria-label="Edit invoice">✎</button>
+          <button class="icon-btn" onclick="toggleInvoiceStatus(${inv.originalIndex})" title="Toggle paid/unpaid">${isPaid ? '✓' : '✕'}</button>
+          <button class="icon-btn del" onclick="deleteInvoice(${inv.originalIndex})" title="Delete invoice" aria-label="Delete invoice">×</button>
+        </td>
       </tr>
     `;
   }).join('');
 
   const pendingTotal = cumulativeTotal - paidTotal;
   const html = `
-    <div style="margin-bottom:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
-      <div class="sal-card">
-        <div class="sal-label">Total invoiced</div>
-        <div class="sal-val val">${fmt(cumulativeTotal)}</div>
-        <div class="sal-sub">all time</div>
-      </div>
-      <div class="sal-card" style="border-color:var(--green);">
-        <div class="sal-label">Paid</div>
-        <div class="sal-val pos val">${fmt(paidTotal)}</div>
-        <div class="sal-sub">${personInvoices.filter(i => i.status === 'paid').length} invoices</div>
-      </div>
-      <div class="sal-card" style="border-color:var(--orange);">
-        <div class="sal-label">Pending</div>
-        <div class="sal-val val">${fmt(pendingTotal)}</div>
-        <div class="sal-sub">${personInvoices.filter(i => i.status !== 'paid').length} unpaid</div>
-      </div>
-    </div>
     <div class="table-wrap">
       <table style="width:100%;border-collapse:collapse;">
         <thead><tr style="border-bottom:2px solid var(--border);">
@@ -1196,6 +1199,41 @@ function renderInvoiceList() {
   `;
 
   document.getElementById('invoiceList').innerHTML = html;
+}
+
+function editInvoice(idx) {
+  initInvoiceSystem();
+  const invoice = S.invoices[idx];
+  if (!invoice || Number(invoice.person) !== Number(currentPersonIdx)) return;
+  editingInvoiceIndex = idx;
+  const fields = {
+    invNumber: invoice.invoiceNum || '', invPO: invoice.poRef || '', invClient: invoice.client || '',
+    invAmount: invoice.amount ?? '', invCosts: invoice.allowableCosts ?? '',
+    invIssueDate: invoice.issueDate || '', invDueDate: invoice.dueDate || '',
+    invPaymentDate: invoice.paymentDate || '', invStatus: invoice.status || 'unpaid',
+    invNotes: invoice.notes || ''
+  };
+  Object.entries(fields).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value;
+  });
+  const saveBtn = document.getElementById('invSaveBtn');
+  if (saveBtn) saveBtn.textContent = 'Save changes';
+  document.getElementById('invCancelEditBtn')?.classList.remove('hidden');
+  document.getElementById('invNumber')?.focus();
+}
+
+function cancelEditInvoice() {
+  editingInvoiceIndex = null;
+  ['invNumber','invPO','invClient','invAmount','invCosts','invIssueDate','invDueDate','invPaymentDate','invNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const status = document.getElementById('invStatus');
+  if (status) status.value = 'unpaid';
+  const saveBtn = document.getElementById('invSaveBtn');
+  if (saveBtn) saveBtn.textContent = 'Log invoice';
+  document.getElementById('invCancelEditBtn')?.classList.add('hidden');
 }
 
 function toggleInvoiceStatus(idx) {
