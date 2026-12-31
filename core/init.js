@@ -1,5 +1,5 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase-client.js';
-import { createSyncEngine } from './sync.js?v=sync-review-1';
+import { createSyncEngine } from './sync.js?v=20261231-backup-failure-protection-1';
 import { registerModule } from './registry.js';
 import { store } from './store.js';
 import customTrackers from '../features/custom-trackers/index.js';
