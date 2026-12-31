@@ -178,7 +178,7 @@ function renderAccounts() {
   // Populate owner dropdown
   const ownerSelect = document.getElementById('accOwner');
   if (ownerSelect) {
-    ownerSelect.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+    ownerSelect.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${escHtml(p)}</option>`).join('');
     ownerSelect.value = currentAccountsPersonIdx;
   }
 
