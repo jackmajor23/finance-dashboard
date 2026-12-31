@@ -38,3 +38,9 @@ test('non-Bills page headers share the Bills header spacing and responsive actio
   assert.match(qualityCss, /\.page:not\(#page-bills\) > \.page-header \.btn\{min-height:40px/);
   assert.match(qualityCss, /@media\(max-width:720px\)\{\.page:not\(#page-bills\) > \.page-header/);
 });
+
+test('rental summary totals coerce legacy numeric strings and escape household names', () => {
+  const properties = read('../js/properties.js');
+  assert.match(properties, /totalRent \+= Number\(r\.monthlyRent\) \|\| 0/);
+  assert.match(properties, /<option value="\$\{index\}"[\s\S]*?\$\{escHtml\(name\)\}<\/option>/);
+});
