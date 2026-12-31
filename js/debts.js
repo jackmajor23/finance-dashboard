@@ -838,7 +838,7 @@ function openEditDebt(i) {
       <div class="ff">
         <label>Assigned to</label>
         <select id="ed-person" style="width:100%;">
-          <option value="shared" ${d.shared ? 'selected' : ''}>Shared (household)</option>
+          ${S.settings.personNames.length > 1 ? '<option value="shared" ' + (d.shared ? 'selected' : '') + '>Shared (household)</option>' : ''}
           ${S.settings.personNames.map((p, idx) => `
             <option value="${idx}" ${!d.shared && (d.person || 0) === idx ? 'selected' : ''}>${p}</option>
           `).join('')}
