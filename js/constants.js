@@ -3,11 +3,13 @@
 // This file must load FIRST in index.html before all other JS files
 // ═══════════════════════════════════════════════════
 
-// UK TAX CONFIGURATION - Used in salary.js and tax.js
-// HMRC tax bands and National Insurance rates for 2025/26 tax year
-// Source: https://www.gov.uk/government/tax-income-tax
+// UK TAX CONFIGURATION - Current UK tax year (2026/27)
+// Shared by salary calculations and the tax summary. Thresholds remain frozen.
+// Source: https://www.gov.uk/income-tax-rates
 const UK_TAX = {
   personalAllowance: 12570,
+  cgtAllowance: 3000,
+  isaAllowance: 20000,
   bands: [
     { name: 'Personal allowance', from: 0, to: 12570, rate: 0, color: '#0a8f5c' },
     { name: 'Basic rate (20%)', from: 12570, to: 50270, rate: 20, color: '#1d6fca' },
@@ -15,16 +17,16 @@ const UK_TAX = {
     { name: 'Additional (45%)', from: 125140, to: Infinity, rate: 45, color: '#cc3333' },
   ],
   ni: {
-    ptWeekly: 242, // Primary threshold 2025/26 (weekly) - annual = 12,570
-    uelWeekly: 967, // Upper earnings limit (weekly) - annual = 50,270
+    ptWeekly: 242, // Primary threshold (weekly)
+    uelWeekly: 967, // Upper earnings limit (weekly)
     mainRate: 8,    // Main NI rate (between PT and UEL)
     upperRate: 2,   // Upper NI rate (above UEL)
   },
 };
 
-// UK TAX CONFIGURATION 2026/27 (Next Tax Year)
-// Used for projections and future planning
-// Values frozen by UK government until 2028
+// UK TAX CONFIGURATION 2027/28 (next tax year projection)
+// Thresholds/allowances below are projected as frozen; refresh when official
+// 2027/28 rates and thresholds are published.
 const UK_TAX_NEXT = {
   personalAllowance: 12570, // Frozen until 2028
   bands: [
@@ -43,11 +45,14 @@ const UK_TAX_NEXT = {
   isaAllowance: 20000, // ISA allowance (frozen at £20,000 until 2030)
 };
 
+const UK_TAX_YEAR_LABEL = '2026/27';
+const UK_TAX_NEXT_YEAR_LABEL = '2027/28';
+
 // STUDENT LOAN RULES - Used in debts.js for student loan repayment calculations
 // Thresholds are annual income before repayments start
 // Rates apply to income above the threshold
 const UK_STUDENT_LOAN_RULES = {
-  // PAYE thresholds for 2026/27. These are reviewed each tax year.
+  // PAYE thresholds for 2026/27. Update when the next tax-year thresholds are confirmed.
   plan1: { threshold: 26900, rate: 9, interestRate: 4.1, writeoffYears: 25 },
   plan2: { threshold: 29385, rate: 9, interestRate: 4.1, interestRateMax: 6, interestUpperThreshold: 52885, writeoffYears: 30 },
   plan4: { threshold: 33795, rate: 9, interestRate: 4.1, writeoffYears: 30 },
