@@ -1318,28 +1318,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-investments .snap-card .snap-val,
 #page-investments .snap-card .snap-sub { color:#fff!important; }
 
-/* Debts summary card palette. */
-#page-debts #debtSummaryCards.summary-grid {
-  position:relative;background-color:#153c2b!important;
-  background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
-  border-color:#b44141!important;color:#fff!important;
-}
-#page-debts #debtSummaryCards .stat-card.sc-red {
-  background-color:#0a1711!important;background-image:linear-gradient(135deg,#0a1711 0%,#b9843c 100%)!important;
-  border-color:#b9843c!important;color:#fff!important;
-}
-#page-debts #debtSummaryCards .stat-card.sc-amber {
-  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#274489 100%)!important;
-  border-color:#274489!important;color:#fff!important;
-}
-#page-debts #debtSummaryCards .stat-card.sc-blue {
-  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
-  border-color:#278943!important;color:#fff!important;
-}
-#page-debts #debtSummaryCards .stat-card .stat-label,
-#page-debts #debtSummaryCards .stat-card .stat-val,
-#page-debts #debtSummaryCards .stat-card .stat-sub { color:#fff!important; }
-
 /* Salary timeline endpoints and tab treatment. */
 #page-salary .salary-timeline-marker { justify-content:space-between!important;align-items:center!important; }
 #page-salary .salary-timeline-marker .salary-timeline-marker-end { order:-1; }
@@ -1564,3 +1542,52 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   .freelance-kpi-grid .sal-card { padding:10px; }
   .freelance-kpi-grid .sal-val { font-size:16px; }
 }
+
+
+/* Final targeted refinements: keep the debt summary as three independent cards. */
+#page-debts #debtSummaryCards.summary-grid {
+  display:grid!important;position:static!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;margin:0 0 18px!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;background-image:none!important;box-shadow:none!important;color:inherit!important;
+}
+#page-debts #debtSummaryCards > .stat-card {
+  position:relative!important;min-width:0!important;min-height:112px!important;padding:17px 18px!important;
+  border:1px solid #e2e9e3!important;border-radius:14px!important;box-shadow:0 4px 14px rgba(20,42,29,.045)!important;
+  background:#f8faf8!important;background-image:none!important;color:#25372c!important;
+}
+#page-debts #debtSummaryCards > .stat-card.sc-red {background:#fbefef!important;border-color:#efd1d1!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-amber {background:#fbf5e9!important;border-color:#efdfbd!important;}
+#page-debts #debtSummaryCards > .stat-card.sc-blue {background:#edf4fb!important;border-color:#d4e3f2!important;}
+#page-debts #debtSummaryCards > .stat-card :is(.stat-label,.stat-val,.stat-sub) {color:#25372c!important;}
+#page-debts #debtSummaryCards > .stat-card .stat-val.neg {color:#b44141!important;}
+#page-debts #debtSummaryCards > .stat-card::before,#page-debts #debtSummaryCards > .stat-card::after {content:none!important;display:none!important;}
+@media(max-width:680px){#page-debts #debtSummaryCards.summary-grid{grid-template-columns:1fr!important;}}
+
+/* Today's move uses green only for a strictly positive daily result. */
+#page-investments #portfolioSnapshot .snap-card.snap-green {
+  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
+  border-color:#278943!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-card.snap-red {
+  background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
+  border-color:#b44141!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-card :is(.snap-label,.snap-val,.snap-sub){color:#fff!important;}
+
+/* Bills monthly total: deep green-to-red tile with white copy. */
+#page-bills .bills-stats-grid > .stat-card.sc-accent {
+  position:relative;background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#b44141 100%)!important;
+  border-color:#b44141!important;color:#fff!important;
+}
+#page-bills .bills-stats-grid > .stat-card.sc-accent :is(.stat-label,.stat-val,.stat-sub){color:#fff!important;}
+
+/* Replace native disclosure triangles with a consistent chevron. */
+#editBillModalV2 details > summary,#page-bills details.form-disclosure > summary {
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+}
+#editBillModalV2 details > summary::-webkit-details-marker,#page-bills details.form-disclosure > summary::-webkit-details-marker {display:none;}
+#editBillModalV2 details > summary::after,#page-bills details.form-disclosure > summary::after {
+  content:"⌄";font-size:18px;line-height:1;color:var(--muted2);transition:transform .16s ease;
+}
+#editBillModalV2 details[open] > summary::after,#page-bills details.form-disclosure[open] > summary::after {transform:rotate(180deg);}
+#editBillModalV2 .modal-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
