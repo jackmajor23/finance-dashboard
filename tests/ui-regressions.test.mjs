@@ -1143,3 +1143,10 @@ test('overview modal and upcoming event ticker escape stored financial labels', 
   assert.match(overview, /escHtml\(event\.label \|\| ''\)/);
   assert.match(overview, /escHtml\(event\.emoji \|\| ''\)/);
 });
+
+
+test('overview goal rings and ISA mini cards escape stored labels', () => {
+  assert.match(overview, /escHtml\(g\.emoji \|\| ''\)/);
+  assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
+  assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
+});
