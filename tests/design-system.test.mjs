@@ -761,7 +761,7 @@ test('Pension and account balances have quick-edit controls and record update ti
   assert.match(accounts, /account-balance-edit-trigger/);
   assert.match(accounts, /class="account-settings-trigger"/);
   assert.equal(accounts.includes('>Edit account</button>'), false);
-  assert.ok(accounts.includes("onkeydown=\\\"if(event.key==='Enter'){event.preventDefault();this.blur();}"));
+  assert.ok(accounts.includes('onblur="saveQuickAccountBalance('));
 });
 
 test('Student loans appear in debt breakdown but are excluded from net-worth breakdown', () => {
