@@ -70,3 +70,20 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/properties\.js\?v=20261231-rental-cost-share-escaping-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-property-rental-cost-breakdown-1/);
 });
+
+
+test('investment holding actions resolve numeric and string IDs consistently', () => {
+  assert.match(investments, /function _holdingIdMatches\(holding, id\)[\s\S]*?String\(holding\.id\) === String\(id\)/);
+  assert.match(investments, /function _findHoldingById\(id\)/);
+  assert.match(investments, /const h = _findHoldingById\(editingId\)/);
+  assert.doesNotMatch(investments, /S\.holdings\.find\(x => x\.id === editingId\)/);
+  assert.match(investments, /openEditHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+  assert.match(investments, /deleteHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+});
+
+test('holding editor uses the shared modal layer and allows zero-value edits', () => {
+  assert.match(state, /id === 'editModal'/);
+  assert.match(investments, /openModal\('editModal'\)/);
+  assert.match(investments, /h\.invested = invested/);
+  assert.match(investments, /h\.current = current/);
+});
