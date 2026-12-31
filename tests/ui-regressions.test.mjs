@@ -1133,3 +1133,20 @@ test('salary cards and edit fields escape stored employer, bonus, notes and pers
   assert.match(salary, /escSalaryText\(S\.settings\.personNames/);
   assert.match(salary, /<textarea id="es-notes">\$\{escSalaryText\(sal\.notes/);
 });
+
+
+test('overview modal and upcoming event ticker escape stored financial labels', () => {
+  assert.match(overview, /escHtml\(h\.ticker \|\| h\.name \|\| 'Holding'\)/);
+  assert.match(overview, /escHtml\(h\.type \|\| 'investment'\)/);
+  assert.match(overview, /escHtml\(d\.name \|\| 'Debt'\)/);
+  assert.match(overview, /escHtml\(d\.type \|\| 'debt'\)/);
+  assert.match(overview, /escHtml\(event\.label \|\| ''\)/);
+  assert.match(overview, /escHtml\(event\.emoji \|\| ''\)/);
+});
+
+
+test('overview goal rings and ISA mini cards escape stored labels', () => {
+  assert.match(overview, /escHtml\(g\.emoji \|\| ''\)/);
+  assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
+  assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
+});
