@@ -1063,7 +1063,6 @@ function toggleThesis(id) {
 function _addTx({ txtype, date, desc, amount, pnl, notes }) {
   if (!S.transactions) S.transactions = [];
   S.transactions.unshift({ id: Date.now(), txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' });
-  if (S.transactions.length > 200) S.transactions.length = 200;
 }
 
 function openAddHoldingModal(initialType = 'other') {
