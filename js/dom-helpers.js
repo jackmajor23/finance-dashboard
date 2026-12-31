@@ -24,8 +24,8 @@ function renderHoldingRow(h, originalIndex) {
     <td style="white-space:nowrap;">
       <button class="icon-btn" onclick="moveHoldingUp(${originalIndex})" title="Move up">▲</button>
       <button class="icon-btn" onclick="moveHoldingDown(${originalIndex})" title="Move down">▼</button>
-      <button class="icon-btn edit" onclick="openEditHolding(${h.id})">✎</button>
-      <button class="icon-btn del" onclick="deleteHolding(${h.id})">✕</button>
+      <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})" aria-label="Edit ${escHtml(h.name)}" title="Edit holding">✎</button>
+      <button class="icon-btn del" onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})" aria-label="Delete ${escHtml(h.name)}" title="Delete holding">✕</button>
     </td>
   </tr>`;
 }
