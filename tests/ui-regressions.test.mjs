@@ -145,7 +145,7 @@ test('personal assets persist separately and contribute net equity to net worth'
   assert.match(personalAssets, /function editPersonalAsset\(id\)/);
   assert.match(overview, /personalAssetEquity/);
   assert.match(overview, /personalAssetValue/);
-  assert.match(overview, /propertyEquity \+ personalAssetValue/);
+  assert.match(overview, /propertyEquity \+ personalAssetEquity/);
   assert.match(nav, /'personal-assets':\s*\(\) => renderPersonalAssets\(\)/);
   assert.match(investments, /function ensureInvestmentHoldingIds\(\)/);
 });
@@ -371,7 +371,7 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
   assert.equal(totals.pensionBal, 4000);
   assert.equal(totals.propertyEquity, 100000);
   assert.equal(totals.personalAssetEquity, 8000);
-  assert.equal(totals.totalAssets, 121000);
+  assert.equal(totals.totalAssets, 119000);
   assert.equal(totals.netWorth, 114000);
 });
 
