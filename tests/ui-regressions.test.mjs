@@ -74,11 +74,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-1/);
+  assert.match(html, /js\/state\.js\?v=20261231-personal-assets-state-2/);
   assert.match(html, /js\/investments\.js\?v=20261231-modal-open-other-tab-3/);
-  assert.ok(html.includes('js/personal-assets.js?v=20261231-delegated-edit-actions-3'));
+  assert.ok(html.includes('js/personal-assets.js?v=20261231-personal-assets-modal-4'));
   assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-personal-assets-modal-responsive-2/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
   assert.match(html, /js\/salary\.js\?v=20261231-freelance-client-po-fields-1/);
 });
@@ -171,7 +171,7 @@ test('investment add controls open the correct quick-add modal and obsolete butt
 
 
 test('Personal Assets edit click fills the existing asset into the edit form', () => {
-  const ids = ['personalAssetsBody','personalAssetsSummary','paName','paType','paPurchaseDate','paCurrentValue','paFinanceBalance','paNotes','personalAssetFormTitle','paCancelEdit'];
+  const ids = ['personalAssetsBody','personalAssetsSummary','paName','paType','paPurchaseDate','paCurrentValue','paFinanceBalance','paNotes','personalAssetFormTitle','paCancelEdit','personalAssetModal'];
   const elements = Object.fromEntries(ids.map(id => [id, { value: '', textContent: '', hidden: true, innerHTML: '', focus() {}, contains() { return true; } }]));
   const context = {
     S: { personalAssets: [{ id: 'car-1', name: 'My car', type: 'Vehicle', purchaseDate: '2024-05-01', currentValue: 12000, financeBalance: 4500, notes: 'Daily car' }] },
@@ -182,7 +182,9 @@ test('Personal Assets edit click fills the existing asset into the edit form', (
     toast() {},
     save() {},
     renderOverview() {},
-    renderOverviewCharts() {}
+    renderOverviewCharts() {},
+    openModal(id) { elements[id].opened = true; return true; },
+    closeModal(id) { elements[id].hidden = true; }
   };
   vm.runInNewContext(personalAssets, context);
   context.renderPersonalAssets();
@@ -195,4 +197,19 @@ test('Personal Assets edit click fills the existing asset into the edit form', (
   assert.equal(elements.paNotes.value, 'Daily car');
   assert.equal(elements.personalAssetFormTitle.textContent, 'Edit personal asset');
   assert.equal(elements.paCancelEdit.hidden, false);
+  assert.equal(elements.personalAssetModal.opened, true);
+});
+
+test('Personal Assets uses the standard modal and the requested green summary card', () => {
+  const page = html.slice(html.indexOf('id=\"page-personal-assets\"'), html.indexOf('id=\"page-properties\"'));
+  assert.match(page, /id=\"personalAssetModal\"/);
+  assert.match(page, /onclick=\"openPersonalAssetModal\\(\\)\"/);
+  assert.match(page, /onclick=\"closePersonalAssetModal\\(\\)\"/);
+  assert.doesNotMatch(page, /class=\"card\" style=\"margin-bottom:16px/);
+  assert.match(personalAssets, /personal-asset-value-card/);
+  assert.match(qualityCss, /background-color:#153c2b!important/);
+  assert.match(qualityCss, /linear-gradient\\(135deg,#153c2b 0%,#1b6041 100%\\)!important/);
+  assert.match(qualityCss, /border-color:#1d6244!important/);
+  assert.match(qualityCss, /\\.premium-account-card \\.account-card-title\\s*\\{[^}]*flex:1 1 auto/);
+  assert.match(qualityCss, /\\.premium-account-card \\.account-card-actions\\s*\\{[^}]*flex:0 0 auto/);
 });
