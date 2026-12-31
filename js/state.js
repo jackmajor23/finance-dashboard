@@ -346,13 +346,22 @@ function formatMoney(input) {
  * @param {string} msg - Message to display
  */
 let _toastTimer = null;
+let _toastFadeTimer = null;
 function toast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  clearTimeout(_toastFadeTimer);
+  el.textContent = msg;
+  el.classList.remove('is-fading');
+  el.classList.add('show');
+  _toastTimer = setTimeout(() => {
+    el.classList.add('is-fading');
+    _toastFadeTimer = setTimeout(() => {
+      el.classList.remove('show', 'is-fading');
+      el.textContent = '';
+    }, 250);
+  }, 3000);
 }
 
 /**
