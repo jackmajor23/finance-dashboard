@@ -767,21 +767,41 @@ function toggleAddBillForm() {
   }
 }
 
+function _billPersonOptions(selectedValue = '') {
+  const names = Array.isArray(S.settings.personNames) ? S.settings.personNames : [];
+  const selected = selectedValue === null || selectedValue === undefined ? '' : String(selectedValue);
+  const household = names.length > 1 ? '<option value="">Household</option>' : '';
+  return household + names.map((name, index) => `<option value="${index}" ${selected === String(index) ? 'selected' : ''}>${name}</option>`).join('');
+}
+
+function _billPropertyOptions(selectedType = '', selectedIndex = null) {
+  const selected = selectedType === 'rented' ? `rented:${selectedIndex}` : selectedIndex === null || selectedIndex === undefined ? '' : `owned:${selectedIndex}`;
+  const owned = (S.properties || []).map((property, index) => {
+    const value = `owned:${index}`;
+    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${property.nickname || property.address || 'Property ' + (index + 1)} · owned</option>`;
+  }).join('');
+  const rented = (S.rentedProperties || []).map((property, index) => {
+    const value = `rented:${index}`;
+    return `<option value="${value}" ${selected === value ? 'selected' : ''}>${property.nickname || property.address || 'Rented home ' + (index + 1)} · rented</option>`;
+  }).join('');
+  return '<option value="">— none —</option>' + owned + rented;
+}
+
+function _parseBillPropertyLink(value) {
+  if (!value) return { propertyIdx: null, propertyLinkType: null };
+  const [type, rawIndex] = String(value).split(':');
+  const index = Number.parseInt(rawIndex, 10);
+  if (!['owned', 'rented'].includes(type) || !Number.isInteger(index) || index < 0) return { propertyIdx: null, propertyLinkType: null };
+  return { propertyIdx: index, propertyLinkType: type };
+}
+
 function _populateBillFormDropdowns() {
   // Person dropdown
   const personSel = document.getElementById('billPerson');
-  if (personSel) {
-    const names = S.settings.personNames || [];
-    personSel.innerHTML = (names.length > 1 ? '<option value="">Household</option>' : `<option value="">${names[0] || 'Person 1'}</option>`) +
-      names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
-  }
+  if (personSel) personSel.innerHTML = _billPersonOptions(0);
   // Property dropdown
   const propSel = document.getElementById('billProperty');
-  if (propSel) {
-    const props = S.properties || [];
-    propSel.innerHTML = '<option value="">— none —</option>' +
-      props.map((p, i) => `<option value="${i}">${p.nickname || p.address || 'Property ' + (i + 1)}</option>`).join('');
-  }
+  if (propSel) propSel.innerHTML = _billPropertyOptions();
 }
 
 // ── Occurrence field toggling ─────────────────────────
@@ -866,9 +886,10 @@ function _renderBillsGrid(bills) {
     const emoji = b.emoji || autoEmoji(b.name, b.category);
     const freqLabel = FREQ_LABEL[b.occurrence || 'monthly'] || '';
     const isAuto = b.payMode === 'auto' || b.payMode === undefined;
-    const propName = (b.propertyIdx !== undefined && b.propertyIdx !== null && b.propertyIdx !== '')
-      ? (S.properties?.[b.propertyIdx]?.nickname || S.properties?.[b.propertyIdx]?.address || '')
-      : '';
+    const linkedProperty = b.propertyIdx !== undefined && b.propertyIdx !== null
+      ? (b.propertyLinkType === 'rented' ? S.rentedProperties?.[b.propertyIdx] : S.properties?.[b.propertyIdx])
+      : null;
+    const propName = linkedProperty?.nickname || linkedProperty?.address || '';
     const personName = (b.person !== undefined && b.person !== null && b.person !== '' && S.settings.personNames)
       ? S.settings.personNames[parseInt(b.person)] || ''
       : '';
@@ -997,8 +1018,9 @@ function addBill() {
   const payMode = document.getElementById('billPayMode')?.value || 'auto';
   const personVal = document.getElementById('billPerson')?.value;
   const propVal = document.getElementById('billProperty')?.value;
-  const person = personVal !== '' ? parseInt(personVal) : null;
-  const propertyIdx = propVal !== '' ? parseInt(propVal) : null;
+  const person = personVal !== '' ? parseInt(personVal, 10) : null;
+  const propertyLink = _parseBillPropertyLink(propVal);
+  const { propertyIdx, propertyLinkType } = propertyLink;
   const splitInputCount = document.getElementById('billSplitCount')?.value;
   let split;
   if (!name || !Number.isFinite(amount) || amount <= 0) {
@@ -1026,7 +1048,7 @@ function addBill() {
     id: Date.now(),
     name, category, emoji, company, amount, occurrence,
     paymentDay, paymentMonth, paymentDate, paymentDayOfWeek,
-    firstPaymentAmount, notes, payMode, person, propertyIdx, splitCount, splitParticipants, splitAmounts,
+    firstPaymentAmount, notes, payMode, person, propertyIdx, propertyLinkType, splitCount, splitParticipants, splitAmounts,
     costHistory: [],
     createdDate: new Date().toISOString().split('T')[0],
   });
@@ -1132,16 +1154,11 @@ function openEditBillV2(i) {
 
   // Person & property dropdowns
   const personSel = document.getElementById('eb-person');
-  if (personSel) {
-    const names = S.settings.personNames || [];
-    personSel.innerHTML = (names.length > 1 ? '<option value="">Household</option>' : `<option value="">${names[0] || 'Person 1'}</option>`) +
-      names.map((n, idx) => `<option value="${idx}" ${b.person === idx ? 'selected' : ''}>${n}</option>`).join('');
-  }
+  if (personSel) personSel.innerHTML = _billPersonOptions(b.person);
   const propSel = document.getElementById('eb-property');
   if (propSel) {
-    propSel.innerHTML = '<option value="">— none —</option>' +
-      (S.properties || []).map((p, idx) => `<option value="${idx}" ${b.propertyIdx === idx ? 'selected' : ''}>${p.nickname || p.address || 'Property ' + (idx + 1)}</option>`).join('');
-    if (b.propertyIdx !== null && b.propertyIdx !== undefined) propSel.value = b.propertyIdx;
+    propSel.innerHTML = _billPropertyOptions(b.propertyLinkType || 'owned', b.propertyIdx);
+    if (b.propertyIdx === null || b.propertyIdx === undefined) propSel.value = '';
   }
 
   // First payment
@@ -1177,6 +1194,7 @@ function saveEditBillV2() {
   const hasDiff = document.getElementById('eb-diff-first')?.checked;
   const personVal = document.getElementById('eb-person')?.value;
   const propVal = document.getElementById('eb-property')?.value;
+  const propertyLink = _parseBillPropertyLink(propVal);
   const firstPayment = hasDiff ? parseMoney(document.getElementById('eb-first-amount')?.value || '') : null;
   if (hasDiff && !(firstPayment > 0)) { window.setFormFieldError?.('eb-first-amount', 'Enter a valid first payment amount.'); return; }
 
@@ -1195,7 +1213,8 @@ function saveEditBillV2() {
     payMode: document.getElementById('eb-paymode')?.value || 'auto',
     notes: document.getElementById('eb-notes')?.value || '',
     person: personVal !== '' ? parseInt(personVal, 10) : null,
-    propertyIdx: propVal !== '' ? parseInt(propVal, 10) : null,
+    propertyIdx: propertyLink.propertyIdx,
+    propertyLinkType: propertyLink.propertyLinkType,
     splitCount: split.splitCount,
     splitParticipants: split.splitParticipants,
     splitAmounts: split.splitAmounts,
