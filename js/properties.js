@@ -1742,7 +1742,7 @@ function renderHouseholdProperties(el) {
             <tr>
               <td>${escHtml(p.nickname || p.address || 'Property')}</td>
               <td>${PROPERTY_TYPES.find(t => t.value === p.type)?.label || '—'}</td>
-              <td>${ownerName}</td>
+              <td>${escHtml(ownerName)}</td>
               <td class="val">${fmt(m.estValue)}</td>
               <td class="neg val">${fmt(m.mortgageBalance)}</td>
               <td class="pos val">${fmt(m.equity)}</td>
