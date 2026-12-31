@@ -1539,9 +1539,9 @@ function addProperty() {
   save();
   addPropertyFormOpen = false;
   toast('Property saved ✓');
+  window.closeFinanceFormModal?.();
   switchPropPerson(prop.person);
   renderProperties();
-  window.closeFinanceFormModal?.();
 }
 
 // ─── Add-form field toggle helpers ───────────────────────────────
