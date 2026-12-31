@@ -354,12 +354,13 @@ function _renderBillsStats(filteredBills) {
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 0); end.setHours(23, 59, 59);
-  const dueThisMonth = bills.reduce((s, b) => {
+  const activeBills = bills.filter(b => !b.endDate || new Date(b.endDate + 'T23:59:59') >= now);
+  const dueThisMonth = activeBills.reduce((s, b) => {
     const next = getNextPaymentDate(b);
     return (next >= start && next <= end) ? s + b.amount : s;
   }, 0);
   const cutoff7 = new Date(now); cutoff7.setDate(cutoff7.getDate() + 7);
-  const dueSoon = bills.filter(b => { const n = getNextPaymentDate(b); return n >= now && n <= cutoff7; });
+  const dueSoon = activeBills.filter(b => { const n = getNextPaymentDate(b); return n >= now && n <= cutoff7; });
 
   el.innerHTML = `
     <div class="stat-card sc-accent"><div class="stat-label">Monthly total</div><div class="stat-val val">${fmtBillAmount(monthlyTotal)}</div><div class="stat-sub">${recurring.length} recurring</div></div>
@@ -850,8 +851,8 @@ function _renderBillsGrid(bills) {
     const daysLeft = Math.floor((nextDate - now) / 86400000);
     const isOneOff = b.occurrence === 'one-off';
     const isEnded = !!b.endDate && new Date(b.endDate + 'T23:59:59') < now;
-    const overdue = !isOneOff && daysLeft < 0;
-    const dueSoon = !overdue && daysLeft <= 7;
+    const overdue = !isEnded && !isOneOff && daysLeft < 0;
+    const dueSoon = !isEnded && !overdue && daysLeft <= 7;
     const emoji = b.emoji || autoEmoji(b.name, b.category);
     const freqLabel = FREQ_LABEL[b.occurrence || 'monthly'] || '';
     const isAuto = b.payMode === 'auto' || b.payMode === undefined;
