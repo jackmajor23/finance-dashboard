@@ -1185,5 +1185,5 @@ test('account edit and card colors accept only valid hex values and escape owner
   assert.ok(!wrap.innerHTML.includes('<img'));
   assert.ok(wrap.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(wrap.innerHTML.includes('value="#000000"'));
-  assert.match(accounts, /<option value="\$\{i\}">\$\{escHtml\(p\)\}<\\/option>/);
+  assert.match(accounts, /<option value="\$\{i\}">\$\{escHtml\(p\)\}<\/option>/);
 });
