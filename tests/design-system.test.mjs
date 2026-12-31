@@ -599,7 +599,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-holding-types-dividends-4'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20261231-holding-types-dividends-5'));
 });
 
 
