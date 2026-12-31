@@ -63,3 +63,10 @@ test('property views escape stored names and free-text timeline fields', () => {
   assert.match(properties, /escHtml\(prop\.movingProcess\.perspective \|\| 'buying'\)/);
   assert.match(properties, /escHtml\(n\)\}<\/option>/);
 });
+
+test('updated JavaScript and CSS assets receive fresh cache keys', () => {
+  assert.match(html, /js\/state\.js\?v=20261231-modal-stack-fix-1/);
+  assert.match(html, /js\/investments\.js\?v=20261231-investment-modal-guard-1/);
+  assert.match(html, /js\/properties\.js\?v=20261231-rental-cost-share-escaping-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20261231-property-rental-cost-breakdown-1/);
+});
