@@ -1027,6 +1027,8 @@ test('Theme tokens have a single owner in the experience stylesheet', () => {
   assert.deepEqual(mainTokens.filter(token => !experienceTokens.has(token)), []);
   assert.equal(mainTokens.length, 0);
   assert.ok(experienceTokens.size > 0);
+  assert.match(experience, /\.nav-item\.active\{box-shadow:inset 0 0 0 1px rgba\(167,215,180,\.09\)\}/);
+  assert.doesNotMatch(experience, /\.nav-item\.active\{box-shadow:inset 0 0 0 1px rgba\(167,215,180,\.09\)!important\}/);
 });
 
 test('Production bill and startup code contain no debug console logging', () => {
