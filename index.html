@@ -362,7 +362,9 @@
           <div>
             <h2>Investments</h2>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="investment-header-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="liveStatusBar" class="market-refresh-status" role="status" aria-live="polite">Prices refresh annually · manual refresh available</span>
+            <button class="btn btn-secondary" type="button" id="marketRefreshBtn" onclick="refreshMarketPrices()">↻ Refresh prices</button>
             <button class="btn btn-primary" onclick="openAddHoldingModal()">＋ Add holding</button>
           </div>
         </div>
