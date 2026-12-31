@@ -648,60 +648,60 @@ function renderRentedPropertiesSection(el) {
 }
 
 function renderRentedPropertyCard(r, idx) {
-  const rentHistory = r.rentHistory || [];
-  const currentRent = rentHistory.length > 0 ? rentHistory[rentHistory.length - 1].amount : r.monthlyRent;
-  const isRolling = !r.hasTenancyEnd;
-
+  const history = (Array.isArray(r.rentHistory) ? r.rentHistory : []).slice().sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const currentRent = Number(r.monthlyRent || (history[0] && history[0].amount) || 0);
+  const dueDay = Math.min(31, Math.max(1, Number(r.rentDueDay || 1)));
+  const ordinal = dueDay + (dueDay % 10 === 1 && dueDay !== 11 ? 'st' : dueDay % 10 === 2 && dueDay !== 12 ? 'nd' : dueDay % 10 === 3 && dueDay !== 13 ? 'rd' : 'th');
   return `
-    <div class="card" id="rentedPropCard_${idx}">
-      <div class="card-header" style="justify-content:space-between;">
-        <span class="card-title">${r.nickname || r.address || 'Rental Property'}</span>
-        <div style="display:flex;gap:8px;">
-          <button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit">✎</button>
-          <button class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete">✕</button>
-        </div>
+    <article class="card rented-home-card" id="rentedPropCard_${idx}">
+      <div class="rented-home-card-head">
+        <div class="rented-home-identity"><span class="rented-home-kicker">RENTAL HOME</span><strong>${r.nickname || r.address || 'Rental property'}</strong><span class="text-sm text-muted2">${r.landlordName || 'Landlord not recorded'}${r.landlordContact ? ' · ' + r.landlordContact : ''}</span></div>
+        <div class="rented-home-head-actions"><button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit all rental details">✎ Edit</button><button class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete rental">✕</button></div>
       </div>
-
-      <div style="padding:14px;">
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;">
-          <div class="sal-card" style="padding:10px;">
-            <div class="sal-label">Monthly rent</div>
-            <div class="sal-val neg val" style="font-size:15px;">${fmt(currentRent)}</div>
-            <div class="sal-sub">current</div>
-          </div>
-          <div class="sal-card" style="padding:10px;">
-            <div class="sal-label">Landlord</div>
-            <div class="sal-val val" style="font-size:15px;">${r.landlordName || '—'}</div>
-            <div class="sal-sub">${r.landlordContact || ''}</div>
-          </div>
-        </div>
-
-        <div class="section-label" style="margin-top:0;margin-bottom:8px;">Tenancy details</div>
-        <table class="tax-band-table">
-          <tr><td>Started</td><td>${fmtDate(r.tenancyStart)}</td></tr>
-          ${r.hasTenancyEnd && r.tenancyEnd ? `<tr><td>Ends</td><td>${fmtDate(r.tenancyEnd)}</td></tr>` : ''}
-          ${isRolling ? `<tr><td>Type</td><td><span style="font-size:18px;">⟳</span> Rolling contract</td></tr>` : ''}
-          ${r.deposit ? `<tr><td>Deposit</td><td class="neg val">${fmt(r.deposit)}</td></tr>` : ''}
-        </table>
-
-        ${rentHistory.length > 1 ? `
-          <div class="section-label" style="margin-top:12px;margin-bottom:8px;">Rent history</div>
-          <div style="max-height:120px;overflow-y:auto;">
-            ${rentHistory.slice().reverse().map(h => `
-              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border2);font-size:11px;">
-                <span>${fmtDate(h.date)}</span>
-                <span class="val">${fmt(h.amount)}</span>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-
-        ${r.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);margin-top:14px;">📝 ${r.notes}</div>` : ''}
+      <div class="rented-home-rent-summary">
+        <div><span class="sal-label">Monthly rent</span><strong class="rented-home-rent-value">${fmt(currentRent)}</strong><span class="sal-sub">${fmt(currentRent * 12)} per year</span></div>
+        <div class="rented-home-due"><span class="sal-label">Payment due</span><strong>${ordinal}</strong><span>of each month</span></div>
       </div>
-    </div>
+      <div class="rented-home-facts">
+        <div><span>Deposit</span><strong>${Number(r.deposit || 0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
+        <div><span>Tenancy started</span><strong>${r.tenancyStart ? fmtDate(r.tenancyStart) : 'Not set'}</strong></div>
+        <div><span>Tenancy</span><strong>${r.hasTenancyEnd && r.tenancyEnd ? 'Fixed term · ends ' + fmtDate(r.tenancyEnd) : 'Rolling / no end date'}</strong></div>
+        <div><span>Deposit protection</span><strong>${r.depositScheme || 'Not recorded'}</strong></div>
+      </div>
+      <div class="rented-home-history">
+        <div class="rented-home-history-title"><strong>Rent history</strong><span>${history.length} recorded ${history.length === 1 ? 'rate' : 'rates'}</span></div>
+        ${history.length ? history.map(h => `<div class="rented-home-history-row"><span>From ${fmtDate(h.date)}</span><strong>${fmt(Number(h.amount || 0))} / month</strong></div>`).join('') : '<p class="text-sm text-muted2">No rent changes recorded yet.</p>'}
+      </div>
+      ${r.notes ? `<p class="rented-home-notes">${r.notes}</p>` : ''}
+    </article>
   `;
 }
 
+function renderAddRentedPropertyForm() {
+  const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${name}</option>`).join('');
+  const showOwner = (S.settings.personNames || []).length > 1;
+  return `
+    <div class="card rented-home-form" id="addRentedPropertyCard">
+      <div class="rented-home-form-head"><div><span class="rented-home-kicker">TENANCY DETAILS</span><strong>Add a rented home</strong></div></div>
+      <div class="rented-home-form-grid">
+        ${showOwner ? `<label class="rented-form-field">Who is renting?<select class="form-input" id="rentedPropPerson">${ownerOptions}</select></label>` : `<input type="hidden" id="rentedPropPerson" value="${currentPropPersonIdx || 0}">`}
+        <label class="rented-form-field">Property name / address<input class="form-input" id="rentedPropNickname" placeholder="e.g. Flat 4, 123 Oak Street"></label>
+        <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="rentedPropRent" type="number" min="0" step="0.01" placeholder="1,200"></label>
+        <label class="rented-form-field">Rent due day<input class="form-input" id="rentedPropDueDay" type="number" min="1" max="31" value="1"></label>
+        <label class="rented-form-field">Landlord name<input class="form-input" id="rentedPropLandlord" placeholder="Landlord name"></label>
+        <label class="rented-form-field">Landlord contact<input class="form-input" id="rentedPropLandlordContact" placeholder="Phone or email"></label>
+        <label class="rented-form-field">Tenancy start date<input class="form-input" id="rentedPropStart" type="date"></label>
+        <label class="rented-form-field rented-form-check"><input type="checkbox" id="rentedPropHasEnd" onchange="toggleRentedPropEnd()"> Has an end date</label>
+        <label class="rented-form-field" id="rentedPropEndWrapper" style="display:none;">Tenancy end date<input class="form-input" id="rentedPropEnd" type="date"></label>
+        <label class="rented-form-field">Deposit amount (£)<input class="form-input" id="rentedPropDeposit" type="number" min="0" step="0.01" placeholder="2,400"></label>
+        <label class="rented-form-field">Deposit protection scheme / reference<input class="form-input" id="rentedPropDepositScheme" placeholder="DPS, TDS, MyDeposits…"></label>
+        <label class="rented-form-field rented-form-wide">Notes<textarea class="form-input" id="rentedPropNotes" rows="3" placeholder="Payment reference, notice period or other notes…"></textarea></label>
+      </div>
+      <p class="text-sm text-muted2 rented-home-form-note">Rent is included in the property's cash-flow tracking. Do not add it again as a Bill if you use this tracker.</p>
+      <div class="rented-home-form-actions"><button class="icon-btn" onclick="toggleAddRentedPropertyForm()">Cancel</button><button class="icon-btn edit" onclick="addRentedProperty()">＋ Add rented home</button></div>
+    </div>
+  `;
+}
 function renderAddRentedPropertyForm() {
   const ownerOptions = (S.settings.personNames || []).map((name, index) => `<option value="${index}" ${Number(currentPropPersonIdx) === index ? 'selected' : ''}>${name}</option>`).join('');
   const showOwner = (S.settings.personNames || []).length > 1;
@@ -789,7 +789,9 @@ function addRentedProperty() {
   const gC = id => document.getElementById(id)?.checked || false;
 
   const monthlyRent = gM('rentedPropRent');
-  if (!monthlyRent) { toast('Please enter monthly rent.'); return; }
+  const rentDueDay = Number(gV('rentedPropDueDay') || 1);
+  if (!(monthlyRent > 0)) { toast('Please enter a valid monthly rent.'); return; }
+  if (!Number.isInteger(rentDueDay) || rentDueDay < 1 || rentDueDay > 31) { toast('Rent due day must be between 1 and 31.'); return; }
 
   const rentedProp = {
     id: `rented-property-${Date.now()}`,
@@ -802,10 +804,14 @@ function addRentedProperty() {
     tenancyEnd: gV('rentedPropEnd'),
     hasTenancyEnd: gC('rentedPropHasEnd'),
     deposit: gM('rentedPropDeposit'),
+    depositScheme: gV('rentedPropDepositScheme'),
+    rentDueDay: Math.min(31, Math.max(1, Number(gV('rentedPropDueDay') || 1))),
     notes: gV('rentedPropNotes'),
-    rentHistory: [{ date: new Date().toISOString(), amount: monthlyRent }]
+    rentHistory: [{ date: gV('rentedPropStart') || new Date().toISOString().slice(0,10), amount: monthlyRent }]
   };
 
+  rentedProp.rentDueDay = rentDueDay;
+  rentedProp.depositScheme = gV('rentedPropDepositScheme');
   S.rentedProperties.push(rentedProp);
   save();
   addRentedPropertyFormOpen = false;
@@ -823,15 +829,57 @@ function deleteRentedProperty(i) {
 
 function openEditRentedProperty(idx) {
   const rental = (S.rentedProperties || [])[idx];
+  const card = document.getElementById(`rentedPropCard_${idx}`);
+  if (!rental || !card) return;
+  const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  card.innerHTML = `
+    <div class="rented-home-edit-head"><div><span class="rented-home-kicker">EDIT TENANCY</span><strong>${esc(rental.nickname || rental.address || 'Rental property')}</strong></div></div>
+    <div class="rented-home-form-grid">
+      <label class="rented-form-field">Property name / address<input class="form-input" id="editRentNickname" value="${esc(rental.nickname || rental.address)}"></label>
+      <label class="rented-form-field">Monthly rent (£)<input class="form-input" id="editRentAmount" type="number" min="0" step="0.01" value="${Number(rental.monthlyRent || 0)}"></label>
+      <label class="rented-form-field">Effective date of current rent<input class="form-input" id="editRentEffectiveDate" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+      <label class="rented-form-field">Rent due day<input class="form-input" id="editRentDueDay" type="number" min="1" max="31" value="${Math.min(31,Math.max(1,Number(rental.rentDueDay || 1)))}"></label>
+      <label class="rented-form-field">Landlord name<input class="form-input" id="editRentLandlord" value="${esc(rental.landlordName)}"></label>
+      <label class="rented-form-field">Landlord contact<input class="form-input" id="editRentContact" value="${esc(rental.landlordContact)}"></label>
+      <label class="rented-form-field">Tenancy start date<input class="form-input" id="editRentStart" type="date" value="${esc(rental.tenancyStart)}"></label>
+      <label class="rented-form-field rented-form-check"><input type="checkbox" id="editRentHasEnd" ${rental.hasTenancyEnd ? 'checked' : ''}> Has an end date</label>
+      <label class="rented-form-field">Tenancy end date<input class="form-input" id="editRentEnd" type="date" value="${esc(rental.tenancyEnd)}"></label>
+      <label class="rented-form-field">Deposit amount (£)<input class="form-input" id="editRentDeposit" type="number" min="0" step="0.01" value="${Number(rental.deposit || 0)}"></label>
+      <label class="rented-form-field">Deposit protection scheme / reference<input class="form-input" id="editRentDepositScheme" value="${esc(rental.depositScheme)}"></label>
+      <label class="rented-form-field rented-form-wide">Notes<textarea class="form-input" id="editRentNotes" rows="3">${esc(rental.notes)}</textarea></label>
+    </div>
+    <div class="rented-home-edit-actions"><button class="icon-btn edit" onclick="saveRentedPropertyEdit(${idx})">Save changes</button><button class="icon-btn" onclick="renderProperties()">Cancel</button></div>
+  `;
+}
+
+function saveRentedPropertyEdit(idx) {
+  const rental = (S.rentedProperties || [])[idx];
   if (!rental) return;
-  const nextRent = prompt('Monthly rent (£)', String(rental.monthlyRent || ''));
-  if (nextRent === null) return;
-  const amount = parseMoney(nextRent);
+  const get = id => (document.getElementById(id)?.value || '').trim();
+  const amount = parseMoney(get('editRentAmount'));
+  const dueDay = Number(get('editRentDueDay'));
   if (!(amount > 0)) { toast('Enter a valid monthly rent.'); return; }
-  rental.monthlyRent = amount;
+  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) { toast('Rent due day must be between 1 and 31.'); return; }
+  const effectiveDate = get('editRentEffectiveDate') || new Date().toISOString().slice(0,10);
   rental.rentHistory = Array.isArray(rental.rentHistory) ? rental.rentHistory : [];
-  rental.rentHistory.push({ date: new Date().toISOString(), amount });
-  save(); renderProperties(); toast('Rent updated ✓');
+  const previousRent = Number(rental.monthlyRent || 0);
+  if (previousRent !== amount) rental.rentHistory.push({ date: effectiveDate, amount });
+  else if (!rental.rentHistory.length) rental.rentHistory.push({ date: effectiveDate, amount });
+  rental.monthlyRent = amount;
+  rental.nickname = get('editRentNickname');
+  rental.landlordName = get('editRentLandlord');
+  rental.landlordContact = get('editRentContact');
+  rental.tenancyStart = get('editRentStart');
+  rental.hasTenancyEnd = !!document.getElementById('editRentHasEnd')?.checked;
+  rental.tenancyEnd = get('editRentEnd');
+  rental.rentDueDay = dueDay;
+  rental.deposit = parseMoney(get('editRentDeposit')) || 0;
+  rental.depositScheme = get('editRentDepositScheme');
+  rental.notes = get('editRentNotes');
+  rental.rentHistory.sort((a,b) => String(a.date || '').localeCompare(String(b.date || '')));
+  save();
+  renderProperties();
+  toast('Rental details updated ✓');
 }
 
 // ─── Inline edit form ─────────────────────────────────────────────
