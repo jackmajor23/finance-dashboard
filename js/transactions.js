@@ -115,7 +115,7 @@ function generateAllTransactions() {
   // 2. Bill payments
   if (S.bills && S.bills.length > 0) {
     S.bills.forEach(bill => {
-      const occurrence = billOccurrenceOf(bill);
+      const occurrence = bill.occurrence || 'monthly';
       if (occurrence === 'one-off') {
         // One-time bill
         const date = bill.paymentDate || bill.nextPaymentDate;
@@ -276,7 +276,10 @@ function generateAllTransactions() {
  */
 function generateRecurringPayments(item, occurrence, amount, startDate) {
   const payments = [];
-  const { from, to } = _transactionWindow();
+  const { from, to: windowTo } = _transactionWindow();
+  const billEndDate = _parseLocalDate(item.endDate);
+  const to = billEndDate && billEndDate < windowTo ? billEndDate : windowTo;
+  if (from > to) return payments;
   const explicitAnchor = _parseLocalDate(startDate || item.paymentDate || item.nextPaymentDate || item.startDate);
   const anchor = explicitAnchor || _parseLocalDate(item.createdDate);
   const day = Math.min(Math.max(1, parseInt(item.paymentDay, 10) || (anchor ? anchor.getDate() : 1)), 31);
