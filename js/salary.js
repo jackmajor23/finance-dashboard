@@ -1006,11 +1006,11 @@ function renderFreelanceIncomePanel(personIdx) {
       <input id="invClient" placeholder="Client" aria-label="Client" />
       <label class="ff"><span>Invoice amount (£)</span><input id="invAmount" placeholder="£0.00" aria-label="Invoice amount" oninput="formatMoney(this)" /></label>
       <label class="ff"><span>Allowable business costs (£)</span><input id="invCosts" placeholder="£0.00" title="Direct business expenses for this invoice. These reduce estimated taxable profit; do not include personal costs." aria-label="Allowable business costs" oninput="formatMoney(this)" /></label>
+      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
       <label class="ff"><span>Invoice issue date</span><input id="invIssueDate" type="date" aria-label="Invoice issue date" /></label>
       <label class="ff"><span>Payment due date</span><input id="invDueDate" type="date" aria-label="Payment due date" /></label>
       <label class="ff"><span>Date paid</span><input id="invPaymentDate" type="date" aria-label="Date paid" /></label>
       <input id="invNotes" placeholder="Notes" aria-label="Invoice notes" />
-      <label class="ff"><span>Invoice status</span><select id="invStatus"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
       <div class="freelance-form-actions"><button class="btn btn-primary btn-sm" id="invSaveBtn" onclick="addInvoice()">Log invoice</button><button class="btn btn-secondary btn-sm hidden" type="button" id="invCancelEditBtn" onclick="cancelEditInvoice()">Cancel edit</button></div>
     </div>
     <p class="freelance-cost-help">Allowable costs are business-only expenses incurred wholly and exclusively for your work (for example, eligible software or materials). They reduce the profit estimate; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
