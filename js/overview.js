@@ -491,7 +491,7 @@ function _openStatModal(type, totals) {
 
   else if (type === 'debts') {
     title = 'Debt Breakdown';
-    const mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || 0)), 0);
+    let mortgageCoveredByProperty = (S.properties || []).reduce((sum, property) => sum + Math.max(0, Number(property.mortgageBalance || property.mortgage || property.outstandingMortgage || 0)), 0);
     const sorted = [...(S.debts || [])].sort((a, b) => Number(b.remaining || b.total || 0) - Number(a.remaining || a.total || 0));
     const includeStudentDebt = !!S.settings?.includeStudentDebtInOverview;
     sorted.filter(d => includeStudentDebt || !/student/i.test(String(d.type || '') + ' ' + String(d.name || ''))).forEach(d => {
@@ -510,6 +510,10 @@ function _openStatModal(type, totals) {
     (S.accounts || []).filter(a => a.type === 'credit-card').forEach(a => {
       const amount = Math.abs(Number(a.balance || 0));
       if (amount > 0) rows.push({ label: `${a.name} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
+    });
+    (S.personalAssets || []).forEach(asset => {
+      const finance = Math.max(0, Number(asset.financeBalance || 0));
+      if (finance > 0) rows.push({ label: `${escHtml(asset.name || 'Personal asset')} finance`, value: -finance, sub: 'Outstanding finance on a personal asset', color: 'neg', signed: false, absDisplay: true });
     });
     rows.push({ divider: true });
     rows.push({ label: '<strong>Total debt shown</strong>', value: -((totals.debtTot - (includeStudentDebt ? 0 : totals.studentDebtTot || 0)) + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
