@@ -1224,13 +1224,13 @@ function _renderBillTemplates() {
     { name: 'Sky', category: 'Subscriptions', emoji: '🎬', amount: 45, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Netflix', category: 'Subscriptions', emoji: '🎬', amount: 10.99, occurrence: 'monthly', paymentDay: 15 },
     { name: 'Disney+', category: 'Subscriptions', emoji: '🎬', amount: 7.99, occurrence: 'monthly', paymentDay: 15 },
-    { name: 'Apple TV+', category: 'Subscriptions', emoji: '�', amount: 8.99, occurrence: 'monthly', paymentDay: 15 },
+    { name: 'Apple TV+', category: 'Subscriptions', emoji: '📺', amount: 8.99, occurrence: 'monthly', paymentDay: 15 },
     { name: 'Amazon Prime', category: 'Subscriptions', emoji: '📦', amount: 8.99, occurrence: 'monthly', paymentDay: 1 },
     { name: 'YouTube Premium', category: 'Subscriptions', emoji: '▶️', amount: 11.99, occurrence: 'monthly', paymentDay: 1 },
     { name: 'iCloud', category: 'Subscriptions', emoji: '☁️', amount: 0.99, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Google One', category: 'Subscriptions', emoji: '☁️', amount: 1.99, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Adobe Creative Cloud', category: 'Subscriptions', emoji: '🎨', amount: 54.99, occurrence: 'monthly', paymentDay: 1 },
-    { name: 'Gym Membership', category: 'Subscriptions', emoji: '�', amount: 40, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Gym Membership', category: 'Subscriptions', emoji: '🏋️', amount: 40, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Life Insurance', category: 'Insurance', emoji: '❤️', amount: 25, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Pet Insurance', category: 'Insurance', emoji: '🐾', amount: 20, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Health Insurance', category: 'Insurance', emoji: '🏥', amount: 50, occurrence: 'monthly', paymentDay: 1 },
@@ -1238,7 +1238,7 @@ function _renderBillTemplates() {
     { name: 'Road Tax', category: 'Transport', emoji: '🚗', amount: 180, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
     { name: 'Car Insurance', category: 'Insurance', emoji: '🚗', amount: 600, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
     { name: 'Train Season Ticket', category: 'Transport', emoji: '🚆', amount: 300, occurrence: 'monthly', paymentDay: 1 },
-    { name: 'Bus Pass', category: 'Transport', emoji: '�', amount: 60, occurrence: 'monthly', paymentDay: 1 },
+    { name: 'Bus Pass', category: 'Transport', emoji: '🚌', amount: 60, occurrence: 'monthly', paymentDay: 1 },
     { name: 'Parking Permit', category: 'Transport', emoji: '🅿️', amount: 100, occurrence: 'annually', paymentMonth: 0, paymentDay: 1 },
     { name: 'Childcare', category: 'Other', emoji: '👶', amount: 800, occurrence: 'monthly', paymentDay: 1 },
     { name: 'School Fees', category: 'Other', emoji: '🎓', amount: 1200, occurrence: 'monthly', paymentDay: 1 },
@@ -1283,37 +1283,13 @@ function saveEditBill() { saveEditBillV2(); }
 function positionBillsQuickAdd(details) {
   if (!details) return;
   const menu = details.querySelector('.bills-quick-add-body');
-  const summary = details.querySelector('summary');
-  if (!menu || !summary) return;
-  const removeListeners = () => {
-    if (!details._quickAddRepositionHandler) return;
-    window.removeEventListener('resize', details._quickAddRepositionHandler);
-    window.removeEventListener('scroll', details._quickAddRepositionHandler, true);
-    details._quickAddRepositionHandler = null;
-  };
-  if (!details.open) { removeListeners(); return; }
-  const placeMenu = () => {
-    if (!details.open || !menu.isConnected) { removeListeners(); return; }
-    const rect = summary.getBoundingClientRect();
-    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const width = Math.min(360, viewportWidth - 24);
-    const left = Math.max(12, Math.min(rect.right - width, viewportWidth - width - 12));
-    menu.style.setProperty('position', 'fixed', 'important');
-    menu.style.setProperty('width', width + 'px', 'important');
-    menu.style.setProperty('max-width', 'calc(100vw - 24px)', 'important');
-    menu.style.setProperty('max-height', Math.min(520, viewportHeight - 24) + 'px', 'important');
-    menu.style.setProperty('overflow-y', 'auto', 'important');
-    const menuHeight = Math.min(menu.scrollHeight || 260, viewportHeight - 24);
-    const below = rect.bottom + 8;
-    const top = below + menuHeight <= viewportHeight - 12 ? below : Math.max(12, rect.top - menuHeight - 8);
-    menu.style.setProperty('top', Math.max(12, Math.min(top, viewportHeight - menuHeight - 12)) + 'px', 'important');
-    menu.style.setProperty('left', left + 'px', 'important');
-    menu.style.setProperty('right', 'auto', 'important');
-  };
-  removeListeners();
-  details._quickAddRepositionHandler = placeMenu;
-  window.addEventListener('resize', placeMenu);
-  window.addEventListener('scroll', placeMenu, true);
-  placeMenu();
+  if (!menu || !details.open) return;
+  menu.style.setProperty('position', 'fixed', 'important');
+  menu.style.setProperty('top', '50%', 'important');
+  menu.style.setProperty('left', '50%', 'important');
+  menu.style.setProperty('right', 'auto', 'important');
+  menu.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+  menu.style.setProperty('width', 'min(560px, calc(100vw - 28px))', 'important');
+  menu.style.setProperty('max-height', '76vh', 'important');
+  menu.style.setProperty('overflow-y', 'auto', 'important');
 }
