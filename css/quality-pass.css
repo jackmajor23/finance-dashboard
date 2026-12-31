@@ -271,7 +271,6 @@ body.form-modal-open { overflow:hidden; }
 
 /* Pension add action lives in the page header beside the global eye control. */
 #page-pension .pension-page-header { padding-right:58px; }
-#page-pension #pensionContent > .flex-row-between:first-child { display:none!important; }
 @media(max-width:620px) { #page-pension .pension-page-header { padding-right:50px; } }
 
 
@@ -1365,7 +1364,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 
 .global-data-tooltip {
-  position:fixed!important;z-index:2147482500!important;max-width:calc(100vw - 24px);
+  position:fixed!important;max-width:calc(100vw - 24px);
   padding:9px 12px;border:1px solid var(--border2,#d9e3db);border-radius:10px;
   background:var(--surface,#fff);color:var(--text,#24372b);
   box-shadow:0 14px 38px rgba(5,20,11,.24);font-size:12px;line-height:1.5;
