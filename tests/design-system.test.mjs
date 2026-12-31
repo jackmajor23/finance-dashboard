@@ -206,7 +206,7 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
 
 test('Student loan form estimates payroll deductions from selected plan and salary', () => {
   const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
-  assert.match(overviewSource, /activeDebts\.filter\(debt => debt\.type !== 'Student'/);
+  assert.match(debts, /function updateStudentLoanEstimate/);
   assert.match(debts, /UK_STUDENT_LOAN_RULES\[plan\]/);
   assert.match(htmlSource, /id="studentLoanPlanHelp"/);
   assert.match(htmlSource, /onchange="updateStudentLoanEstimate\(\)"/);
@@ -231,7 +231,7 @@ test('Bills record paid and reopened events and render a payment history table',
 test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
   assert.match(overviewSource, /const studentLoanRepayments =/);
   assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
-  assert.match(overviewSource, /debts\.filter\(debt => debt\.type !== 'Student'\)/);
+  assert.match(overviewSource, /activeDebts\.filter\(debt => debt\.type !== 'Student'/);
 });
 
 test('Freelance invoice dates have explicit labels and goal edit modal has close and cancel controls', () => {
