@@ -814,7 +814,6 @@ function openEditRentedProperty(idx) {
         <label class="rented-split-toggle"><input type="checkbox" id="editRentSplit" ${rental.splitRent ? 'checked' : ''} onchange="toggleRentedPropSplit('editRent')"><span><strong>Split rent between people</strong><small>Show an equal share per person</small></span></label>
         <div class="rented-split-count" id="editRentSplitCountWrap" ${rental.splitRent ? '' : 'hidden'}><label class="rented-form-field">Number of people<input class="form-input" id="editRentPeopleCount" type="number" min="2" max="20" step="1" value="${Math.max(2,Number(rental.peopleCount || 2))}" oninput="updateRentedPropSplitPreview('editRent')"></label><span class="rented-split-hint" id="editRentSplitPreview">${fmt(Number(rental.monthlyRent || 0) / Math.max(2,Number(rental.peopleCount || 2)))} per person each month</span></div>
       </div>
-      <label class="rented-form-field">Effective date of current rent<input class="form-input" id="editRentEffectiveDate" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
       <label class="rented-form-field">Rent due day<input class="form-input" id="editRentDueDay" type="number" required aria-required="true" min="1" max="31" value="${Math.min(31,Math.max(1,Number(rental.rentDueDay || 1)))}"></label>
       <label class="rented-form-field">Landlord name<input class="form-input" id="editRentLandlord" value="${esc(rental.landlordName)}"></label>
       <label class="rented-form-field">Landlord contact<input class="form-input" id="editRentContact" value="${esc(rental.landlordContact)}"></label>
@@ -840,7 +839,7 @@ function saveRentedPropertyEdit(idx) {
   const splitRent = !!document.getElementById('editRentSplit')?.checked;
   const peopleCount = splitRent ? Number(get('editRentPeopleCount') || 2) : 1;
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
-  const effectiveDate = get('editRentEffectiveDate') || new Date().toISOString().slice(0,10);
+  const effectiveDate = new Date().toISOString().slice(0,10);
   rental.rentHistory = Array.isArray(rental.rentHistory) ? rental.rentHistory : [];
   const previousRent = Number(rental.monthlyRent || 0);
   if (previousRent !== amount) rental.rentHistory.push({ date: effectiveDate, amount });
