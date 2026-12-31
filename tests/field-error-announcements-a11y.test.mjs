@@ -69,5 +69,5 @@ test('clearing the only field error removes the now-empty aria-describedby attri
 });
 
 test('form validation script cache key matches the updated accessibility implementation', () => {
-  assert.match(html, /js\/form-modals\.js\?v=20261231-standard-modal-focus-trap-1/);
+  assert.match(html, /js\/form-modals\.js\?v=20261231-modal-title-naming-1/);
 });
