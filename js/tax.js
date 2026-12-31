@@ -65,6 +65,12 @@ function calculateIncomeTax(gross, taxConfig) {
     }
   }
 
+  // The personal allowance tapers by £1 for every £2 of adjusted net
+  // income above £100,000. The salary preview uses gross as a proxy here.
+  const personalAllowance = Number(taxConfig.personalAllowance) || 0;
+  const allowanceTaper = Math.min(personalAllowance, Math.max(0, gross - 100000) / 2);
+  tax += allowanceTaper * 0.40;
+
   return Math.round(tax);
 }
 
