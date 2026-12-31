@@ -627,7 +627,7 @@ test('initialisation uses the current Premium Bonds month input safely', () => {
   assert.match(initSource, /getElementById\('pbWinDate'\)/);
   assert.match(initSource, /if \(pbWinDateInput && !pbWinDateInput\.value\)/);
   assert.doesNotMatch(initSource, /getElementById\('pbWinMonth'\)|getElementById\('pbWinYear'\)/);
-  assert.match(pageSource, /js\/init\.js\?v=20261231-privacy-toggle-initial-state-1/);
+  assert.match(pageSource, /js\/init\.js\?v=20261231-undo-editable-fields-1/);
 });
 
 

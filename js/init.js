@@ -22,6 +22,9 @@ if (pbWinDateInput && !pbWinDateInput.value) {
 
 // ── Global keyboard shortcut for undo ─────────────────
 document.addEventListener('keydown', (e) => {
+    // Leave native text editing undo to the focused form control.
+    const target = e.target;
+    if (target && (target.isContentEditable || target.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]'))) return;
     // Ctrl+Z or Cmd+Z for undo
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         // Check for any available undo operation
