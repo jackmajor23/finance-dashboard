@@ -101,7 +101,7 @@ function loadState() {
     }
   } catch (e) { }
   // Guard all arrays - ensure they exist and are arrays
-  ['holdings', 'closedHoldings', 'accounts', 'debts', 'goals', 'salaries', 'bills', 'properties', 'rentedProperties', 'creditScores', 'watchlist', 'netWorthHistory', 'transactions', 'invoices', 'dividends']
+  ['holdings', 'closedHoldings', 'accounts', 'debts', 'goals', 'salaries', 'bills', 'properties', 'rentedProperties', 'creditScores', 'watchlist', 'netWorthHistory', 'transactions', 'invoices', 'dividends', 'personalAssets']
     .forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
   // Guard premiumBonds object structure
   if (!S.premiumBonds || typeof S.premiumBonds !== 'object') S.premiumBonds = { amount: 0, date: '', wins: [] };
