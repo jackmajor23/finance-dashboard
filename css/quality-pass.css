@@ -1732,3 +1732,15 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #page-personal-assets > .page-header { flex-direction:column; }
   #page-personal-assets > .page-header > .btn { width:100%; }
 }
+
+
+/* Shared responsive safety net: prevent grids, flex children and tables from widening the viewport. */
+.main,.page { min-width:0;max-width:100%; }
+.page > * { min-width:0; }
+.page :is(.summary-grid,.charts-2col,.charts-equal,.grid-2col,.grid-2col-sm,.form-grid) > * { min-width:0; }
+.page .table-wrap { max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch; }
+.page img,.page canvas,.page svg { max-width:100%; }
+@media(max-width:620px) {
+  .page .flex-row-between { flex-wrap:wrap;gap:10px; }
+  .page .page-header > * { min-width:0; }
+}
