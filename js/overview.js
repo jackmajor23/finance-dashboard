@@ -278,7 +278,7 @@ function computeFinancialForecast(totals) {
     const factors = { weekly: 52/12, fortnightly: 26/12, monthly: 1, quarterly: 1/3, annually: 1/12, yearly: 1/12, 'one-off': 0 };
     const monthly = amount * (factors[bill.occurrence || 'monthly'] ?? 1);
     const label = String(bill.name || '') + ' ' + String(bill.category || '');
-    if (/\\brent\\b/i.test(label)) totals.rent += monthly;
+    if (/\brent\b/i.test(label)) totals.rent += monthly;
     else if (/mortgage/i.test(label)) totals.mortgage += monthly;
     else totals.other += monthly;
     return totals;

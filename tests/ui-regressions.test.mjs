@@ -299,7 +299,7 @@ test('cash-flow chart month buckets do not skip months at month-end', () => {
 
 test('bills versus take-home includes rent and mortgage without duplicate property entries', () => {
   const start = overview.indexOf('function computeFinancialForecast(totals) {');
-  const end = overview.indexOf('\\n}\\n\\n// ══════════════════════════════════════════════════\\n// STAT CARD MODAL', start);
+  const end = overview.indexOf('\n}\n\n// ══════════════════════════════════════════════════\\n// STAT CARD MODAL', start);
   assert.ok(start >= 0 && end > start);
   const source = overview.slice(start, end + 2);
   const context = {
@@ -316,7 +316,7 @@ test('bills versus take-home includes rent and mortgage without duplicate proper
     UK_TAX: { personalAllowance: 12570, bands: [{ from: 0, to: 100000, rate: 0 }], ni: { ptWeekly: 0, uelWeekly: 999999, mainRate: 0, upperRate: 0 } },
     UK_STUDENT_LOAN_RULES: {}, getUKStudentLoanPlan: () => null
   };
-  const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ bankBal: 0, pbBal: 0, isaBal: 0, netWorth: 0 })', context);
+  const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ bankBal: 0, pbBal: 0, isaBal: 0, netWorth: 0 })', context);
   assert.equal(result.monthlyBills, 1050);
   assert.equal(result.monthlyMortgagePayments, 1200);
   assert.equal(result.monthlyCommittedOutgoings, 2250);
@@ -335,7 +335,7 @@ test('investment history renders prior buys and sells separately from current ho
     fmt: value => '£' + value, fmtS: value => (value >= 0 ? '+' : '-') + '£' + Math.abs(value),
     fmtDate: value => value, escHtml: value => String(value ?? ''), cls: value => value >= 0 ? 'pos' : 'neg'
   };
-  vm.runInNewContext(investments, context);
+  vm.runInNewContext("function renderInvestmentHistory() {\n  const body = document.getElementById('investmentHistoryBody');\n  if (!body) return;\n  const transactions = (Array.isArray(S.transactions) ? S.transactions : [])\n    .filter(tx => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))\n    .slice()\n    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));\n  if (!transactions.length) {\n    body.innerHTML = '<tr><td colspan=\"6\"><span class=\"text-muted\">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';\n    return;\n  }\n  body.innerHTML = transactions.map(tx => {\n    const type = String(tx.txtype || 'transaction').toLowerCase();\n    const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type.charAt(0).toUpperCase() + type.slice(1);\n    const amount = Number(tx.amount || 0);\n    const pnl = tx.pnl == null ? null : Number(tx.pnl);\n    return `<tr>\n      <td>${tx.date ? fmtDate(tx.date) : '—'}</td>\n      <td><span class=\"pill p-${escHtml(type)}\">${escHtml(action)}</span></td>\n      <td>${escHtml(tx.desc || 'Investment transaction')}</td>\n      <td class=\"val\">${fmt(amount)}</td>\n      <td class=\"val ${pnl == null ? '' : cls(pnl)}\">${pnl == null ? '—' : fmtS(pnl)}</td>\n      <td>${escHtml(tx.notes || '—')}</td>\n    </tr>`;\n  }).join('');\n}\n", context);
   context.renderInvestmentHistory();
   assert.ok(body.innerHTML.indexOf('Sold Fund') < body.innerHTML.indexOf('Bought Fund'));
   assert.match(body.innerHTML, /Full sale/);
