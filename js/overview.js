@@ -230,11 +230,11 @@ function computeOverviewFinancials() {
   const mortgageDebtTotal = mortgageDebts.reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const studentDebts = otherDebts.filter(debt => /student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const studentDebtTot = studentDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
-  const otherDebtTotal = otherDebts.reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0);
+  const studentDebtTot = studentDebts.reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0);
+  const otherDebtTotal = otherDebts.reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0);
   const debtTot = otherDebtTotal + unlinkedMortgageDebt + personalAssetFinance;
   const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
-    .reduce((sum, debt) => sum + positive(debt.remaining || debt.total), 0) + unlinkedMortgageDebt;
+    .reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0) + unlinkedMortgageDebt;
 
   const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
   const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
@@ -306,7 +306,7 @@ function computeFinancialForecast(totals) {
     isActiveOnDate(rent.tenancyStart, rent.tenancyEnd, !!rent.hasTenancyEnd)
   );
   const debts = S.debts || [];
-  const activeDebts = debts.filter(debt => isActiveOnDate(debt.start, debt.end));
+  const activeDebts = debts.filter(debt => isActiveOnDate(debt.start, debt.end) && positive(debt.remaining ?? debt.total) > 0);
   const mortgageDebts = activeDebts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   const propertyMortgagePayments = (S.properties || []).filter(property =>
     isActiveOnDate('', property.mortgageEndDate)
@@ -736,8 +736,8 @@ function _renderEventsTicker(now = new Date()) {
   });
 
   // Estimated debt payoff dates.
-  (S.debts || []).filter(debt => debt.monthly && (debt.remaining || debt.total)).forEach(debt => {
-    const months = Math.ceil((debt.remaining || debt.total) / debt.monthly);
+  (S.debts || []).filter(debt => debt.monthly && positive(debt.remaining ?? debt.total) > 0).forEach(debt => {
+    const months = Math.ceil((debt.remaining ?? debt.total) / debt.monthly);
     const payoffDate = new Date(today);
     payoffDate.setMonth(payoffDate.getMonth() + months);
     addEvent('💳', `${debt.name} paid off`, payoffDate);
@@ -910,7 +910,7 @@ function _renderDebtTimeline() {
   if (!el) return;
   if (typeof debtTimelineChart !== 'undefined' && debtTimelineChart && typeof debtTimelineChart.destroy === 'function') debtTimelineChart.destroy();
 
-  const debts = (S.debts || []).filter(d => (d.remaining || d.total) && d.monthly);
+  const debts = (S.debts || []).filter(d => positive(d.remaining ?? d.total) > 0 && d.monthly);
   if (!debts.length) {
     const wrap = el.closest?.('.chart-section');
     if (wrap) { wrap.querySelector?.('.chart-empty') && (wrap.querySelector('.chart-empty').style.display = 'block'); }
@@ -923,7 +923,7 @@ function _renderDebtTimeline() {
   const COLORS = ['#cc3333', '#b87309', '#034694', '#0a8f5c', '#1d6fca'];
 
   const datasets = debts.map((d, i) => {
-    let bal = d.remaining || d.total || 0;
+    let bal = d.remaining ?? d.total ?? 0;
     const rate = (d.rate || 0) / 100 / 12;
     const data = [{ x: 0, y: Math.round(bal) }];
     for (let m = 1; m <= MONTHS; m++) {
@@ -981,7 +981,7 @@ function _renderDebtTimeline() {
       // Recalculate with extra payment
       let origTotal = 0, newTotal = 0;
       debts.forEach(d => {
-        let bal = d.remaining || d.total || 0, bal2 = bal;
+        let bal = d.remaining ?? d.total ?? 0, bal2 = bal;
         const rate = (d.rate || 0) / 100 / 12;
         let m1 = 0, m2 = 0;
         while (bal > 0 && m1 < MONTHS) { bal = Math.max(0, rate ? bal * (1 + rate) - d.monthly : bal - d.monthly); origTotal += d.monthly; m1++; }
