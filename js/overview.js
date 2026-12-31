@@ -737,8 +737,12 @@ function _renderEventsTicker(now = new Date()) {
   });
 
   // Estimated debt payoff dates.
-  (S.debts || []).filter(debt => debt.monthly && positive(debt.remaining ?? debt.total) > 0).forEach(debt => {
-    const months = Math.ceil((debt.remaining ?? debt.total) / debt.monthly);
+  (S.debts || []).filter(debt => {
+    const remaining = Number(debt.remaining ?? debt.total);
+    const monthly = Number(debt.monthly);
+    return Number.isFinite(remaining) && remaining > 0 && Number.isFinite(monthly) && monthly > 0;
+  }).forEach(debt => {
+    const months = Math.ceil(Number(debt.remaining ?? debt.total) / Number(debt.monthly));
     const payoffDate = new Date(today);
     payoffDate.setMonth(payoffDate.getMonth() + months);
     addEvent('💳', `${debt.name} paid off`, payoffDate);
