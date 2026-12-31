@@ -225,8 +225,8 @@ function renderAccounts() {
           const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
           const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.lifetimeContrib || 0)), 0) : 0;
           const recordedHelpToBuyContributions = helpToBuyPriorLifetime + used;
-          const helpToBuyLifetimeUsed = recordedHelpToBuyContributions || helpToBuyBalance;
           const helpToBuyBalance = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0) : 0;
+          const helpToBuyLifetimeUsed = recordedHelpToBuyContributions || helpToBuyBalance;
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
           const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
             : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyPriorLifetime))
