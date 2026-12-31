@@ -439,7 +439,8 @@ test('forecast includes recorded annual service charges and ground rent as month
   };
   const result = vm.runInNewContext(source + '\\ncomputeFinancialForecast({ totalAssets: 0, netWorth: 0 })', context);
   assert.equal(result.monthlyPropertyCosts, 250);
-  assert.equal(result.monthlyBills, 350);
+  assert.equal(result.monthlyBills, 100);
+  assert.equal(result.monthlyCommittedOutgoings, 350);
 });
 
 test('forecast adds employee and employer pension contributions to the asset projection', () => {
