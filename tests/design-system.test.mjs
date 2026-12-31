@@ -749,3 +749,37 @@ test('student loans remain in total debt but are excluded from net worth', () =>
   assert.equal(totals.netWorthDebtTot, 5000);
   assert.equal(totals.netWorth, -5000);
 });
+
+
+test('Pension and account balances have quick-edit controls and record update timestamps', () => {
+  const pension = readFileSync(new URL('../js/pension.js', import.meta.url), 'utf8');
+  const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
+  assert.match(pension, /quickUpdatePensionBalance/);
+  assert.match(pension, /Balance last updated:/);
+  assert.match(pension, /lastUpdated:!previous \|\| Number\(previous\.balance \|\| 0\) !== nextBalance/);
+  assert.match(accounts, /quickUpdateAccountBalance/);
+  assert.match(accounts, /account-balance-quick-edit/);
+});
+
+test('Student loans are omitted from the net-worth debt breakdown total', () => {
+  const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+  assert.match(overview, /sorted\.filter\(d => !\/student\/i\.test/);
+  assert.match(overview, /Debt counted in net worth/);
+  assert.match(overview, /totals\.netWorthDebtTot \?\? totals\.debtTot/);
+});
+
+test('Goal progress includes allocated account funding and schedule status uses the combined total', () => {
+  const goals = readFileSync(new URL('../js/goals.js', import.meta.url), 'utf8');
+  assert.match(goals, /const accountFundingTotal = .*g\.fundingAllocations/);
+  assert.match(goals, /const goalTotal = .*accountFundingTotal/);
+  assert.match(goals, /clamp\(goalTotal \/ g\.target, 0, 1\)/);
+  assert.match(goals, /_goalSchedule\(g, goalTotal\)/);
+  assert.match(goals, /fmt\(goalTotal\)/);
+  assert.match(goals, /Set a <strong>Start Date<\/strong>[\s\S]*?margin-bottom:10px/);
+});
+
+test('Credit score checked dates include the calendar year', () => {
+  const debts = readFileSync(new URL('../js/debts.js', import.meta.url), 'utf8');
+  assert.match(debts, /const checkedDate = cs\.date[\s\S]*?year: 'numeric'/);
+  assert.match(debts, /checked \$\{checkedDate\}/);
+});
