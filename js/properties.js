@@ -409,7 +409,7 @@ function renderPropertyCard(prop, globalIdx) {
 
   const addressLine = prop.address
     ? `<div style="display:flex;align-items:center;font-size:11px;color:var(--muted);margin-top:3px;">
-        ${pinIcon}${prop.address}${mapsLink}
+        ${pinIcon}${escHtml(prop.address)}${mapsLink}
       </div>`
     : '';
 
@@ -419,7 +419,7 @@ function renderPropertyCard(prop, globalIdx) {
       <div class="card-header" style="align-items:flex-start;">
         <div style="flex:1;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="card-title" style="font-size:15px;">${prop.nickname || prop.address || 'Property'}</span>
+            <span class="card-title" style="font-size:15px;">${escHtml(prop.nickname || prop.address || 'Property')}</span>
             <span class="pill p-income" style="font-size:10px;">${typeLabel}</span>
             ${tenureLabel ? `<span class="pill" style="font-size:10px;background:var(--surface2);color:var(--muted);">${tenureLabel}</span>` : ''}
             ${prop.isRented ? `<span class="pill p-payment" style="font-size:10px;">Rented out</span>` : ''}
@@ -496,7 +496,7 @@ function renderPropertyCard(prop, globalIdx) {
           <div class="section-label" style="margin-top:0;margin-bottom:8px;">Mortgage</div>
           ${hasMortgage ? `
           <table class="tax-band-table">
-            <tr><td>Lender</td><td style="font-variation-settings:'wght' 600;">${prop.mortgageLender || '—'}</td></tr>
+            <tr><td>Lender</td><td style="font-variation-settings:'wght' 600;">${escHtml(prop.mortgageLender || '—')}</td></tr>
             <tr><td>Type</td><td>${MORTGAGE_TYPES.find(t => t.value === prop.mortgageType)?.label || '—'}</td></tr>
             <tr><td>Balance</td><td class="neg val">${fmt(m.mortgageBalance)}</td></tr>
             <tr><td>Monthly payment</td><td class="neg val">${fmt(m.mortgageMonthly)}/mo</td></tr>
@@ -504,7 +504,7 @@ function renderPropertyCard(prop, globalIdx) {
             <tr><td>LTV</td><td style="color:${ltvColor};font-variation-settings:'wght' 700;">${m.ltv.toFixed(1)}%</td></tr>
             ${prop.mortgageEndDate ? `<tr><td>Deal ends</td><td>${fmtDate(prop.mortgageEndDate)}</td></tr>` : ''}
             ${m.remainingYears !== null ? `<tr><td>Years remaining</td><td>${m.remainingYears.toFixed(1)} yrs</td></tr>` : ''}
-            ${prop.mortgageAccountNo ? `<tr><td>Account no.</td><td style="font-size:11px;">${prop.mortgageAccountNo}</td></tr>` : ''}
+            ${prop.mortgageAccountNo ? `<tr><td>Account no.</td><td style="font-size:11px;">${escHtml(prop.mortgageAccountNo)}</td></tr>` : ''}
           </table>` : `<div style="font-size:12px;color:var(--muted);padding:8px 0;">No mortgage — owned outright.</div>`}
           ${renderMortgageLedger(prop)}
         </div>
@@ -520,7 +520,7 @@ function renderPropertyCard(prop, globalIdx) {
             ${prop.hasTenancyEnd && prop.tenancyEnd ? `<tr><td>Tenancy to</td><td>${fmtDate(prop.tenancyEnd)}</td></tr>` : ''}
             ${!prop.hasTenancyEnd ? `<tr><td>Tenancy</td><td><span style="font-size:18px;">⟳</span> Rolling contract</td></tr>` : ''}
             ${prop.agentFeesPct ? `<tr><td>Agent fees</td><td class="neg val">${prop.agentFeesType === 'percent' ? prop.agentFeesPct + '%' : fmt(prop.agentFeesPct)}</td></tr>` : ''}
-            ${prop.tenantNames ? `<tr><td>Tenants</td><td>${prop.tenantNames}</td></tr>` : ''}
+            ${prop.tenantNames ? `<tr><td>Tenants</td><td>${escHtml(prop.tenantNames)}</td></tr>` : ''}
             ${prop.tenantSince ? `<tr><td>Tenant since</td><td>${fmtDate(prop.tenantSince)}</td></tr>` : ''}
           </table>` : `
           <div class="section-label" style="margin-top:0;margin-bottom:8px;">Equity split</div>
@@ -528,7 +528,7 @@ function renderPropertyCard(prop, globalIdx) {
         </div>
       </div>
 
-      ${prop.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);margin-top:14px;">📝 ${prop.notes}</div>` : ''}
+      ${prop.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);margin-top:14px;">📝 ${escHtml(prop.notes)}</div>` : ''}
 
       ${renderTenantTimeline(prop)}
       ${prop.movingProcess ? renderMovingProcessTracker(prop, globalIdx) : ''}
@@ -612,7 +612,7 @@ function renderMovingProcessTracker(prop, globalIdx) {
       </div>
       ${prop.movingProcess.notes ? `
         <div style="margin-top:12px;padding:8px 12px;background:var(--surface2);border-radius:var(--radius-sm);font-size:11px;color:var(--muted2);">
-          📝 ${prop.movingProcess.notes}
+          📝 ${escHtml(prop.movingProcess.notes)}
         </div>
       ` : ''}
     </div>
@@ -676,7 +676,7 @@ function renderRentedPropertyCard(r, idx) {
   return `
     <article class="card rented-home-card" id="rentedPropCard_${idx}">
       <div class="rented-home-card-head">
-        <div class="rented-home-identity"><span class="rented-home-kicker">RENTAL HOME</span><strong>${r.nickname || r.address || 'Rental property'}</strong><span class="text-sm text-muted2">${r.landlordName || 'Landlord not recorded'}${r.landlordContact ? ' · ' + r.landlordContact : ''}</span></div>
+        <div class="rented-home-identity"><span class="rented-home-kicker">RENTAL HOME</span><strong>${escHtml(r.nickname || r.address || 'Rental property')}</strong><span class="text-sm text-muted2">${escHtml(r.landlordName || 'Landlord not recorded')}${r.landlordContact ? ' · ' + escHtml(r.landlordContact) : ''}</span></div>
         <div class="rented-home-head-actions"><button class="icon-btn edit" onclick="openEditRentedProperty(${idx})" title="Edit">✎</button><details class="rented-home-settings"><summary class="icon-btn" title="Rental settings" aria-label="Rental settings">⋯</summary><div class="rented-home-settings-menu"><button type="button" class="icon-btn del" onclick="deleteRentedProperty(${idx})" title="Delete rental">Delete rental</button></div></details></div>
       </div>
       <div class="rented-home-rent-summary">
@@ -687,13 +687,13 @@ function renderRentedPropertyCard(r, idx) {
         <div><span>Deposit</span><strong>${Number(r.deposit || 0) ? fmt(r.deposit) : 'Not recorded'}</strong></div>
         <div><span>Tenancy started</span><strong>${r.tenancyStart ? fmtDate(r.tenancyStart) : 'Not set'}</strong></div>
         <div><span>Tenancy</span><strong>${r.hasTenancyEnd && r.tenancyEnd ? 'Fixed term · ends ' + fmtDate(r.tenancyEnd) : 'Rolling / no end date'}</strong></div>
-        <div><span>Deposit protection</span><strong>${r.depositScheme || 'Not recorded'}</strong></div>
+        <div><span>Deposit protection</span><strong>${escHtml(r.depositScheme || 'Not recorded')}</strong></div>
       </div>
       <div class="rented-home-history">
         <div class="rented-home-history-title"><strong>Rent history</strong><span>${history.length} recorded ${history.length === 1 ? 'rate' : 'rates'}</span></div>
         ${history.length ? history.map(h => `<div class="rented-home-history-row"><span>From ${fmtDate(h.date)}</span><strong>${fmt(Number(h.amount || 0))} / month</strong></div>`).join('') : '<p class="text-sm text-muted2">No rent changes recorded yet.</p>'}
       </div>
-      ${r.notes ? `<p class="rented-home-notes">${r.notes}</p>` : ''}
+      ${r.notes ? `<p class="rented-home-notes">${escHtml(r.notes)}</p>` : ''}
     </article>
   `;
 }
@@ -898,10 +898,10 @@ function openEditProperty(globalIdx) {
         <div class="section-label" style="margin-top:0;margin-bottom:10px;">Property details</div>
 
         <label class="form-label">Nickname / label</label>
-        <input class="form-input" id="ep-nickname" value="${p.nickname || ''}" placeholder="e.g. Main Home">
+        <input class="form-input" id="ep-nickname" value="${escHtml(p.nickname || '')}" placeholder="e.g. Main Home">
 
         <label class="form-label" style="margin-top:10px;">Full address</label>
-        <input class="form-input" id="ep-address" value="${p.address || ''}" placeholder="e.g. 12 Oak Lane, Leeds">
+        <input class="form-input" id="ep-address" value="${escHtml(p.address || '')}" placeholder="e.g. 12 Oak Lane, Leeds">
 
         <label class="form-label" style="margin-top:10px;">Property type</label>
         <select class="form-input" id="ep-type">${propTypeSel}</select>
@@ -949,7 +949,7 @@ function openEditProperty(globalIdx) {
 
         <div id="ep-mortFields-${globalIdx}" style="display:${p.mortgageType === 'none' ? 'none' : ''}">
           <label class="form-label" style="margin-top:10px;">Lender</label>
-          <input class="form-input" id="ep-lender" value="${p.mortgageLender || ''}" placeholder="e.g. Nationwide">
+          <input class="form-input" id="ep-lender" value="${escHtml(p.mortgageLender || '')}" placeholder="e.g. Nationwide">
 
           <label class="form-label" style="margin-top:10px;">Outstanding balance (£)</label>
           <input class="form-input" id="ep-balance" value="${mon(p.mortgageBalance)}" placeholder="£ e.g. 210,000">
@@ -968,7 +968,7 @@ function openEditProperty(globalIdx) {
             Account number
             <span style="color:var(--muted);font-variation-settings:'wght' 400;"> — optional</span>
           </label>
-          <input class="form-input" id="ep-mortaccno" value="${p.mortgageAccountNo || ''}" placeholder="HSBC123456">
+          <input class="form-input" id="ep-mortaccno" value="${escHtml(p.mortgageAccountNo || '')}" placeholder="HSBC123456">
         </div>
       </div>
 
@@ -1004,7 +1004,7 @@ function openEditProperty(globalIdx) {
               value="${p.agentFeesPct || ''}" placeholder="${p.agentFeesType === 'percent' ? '% e.g. 10' : '£ e.g. 150'}" style="flex:1;">
           </div>
           <label class="form-label" style="margin-top:10px;">Tenant names</label>
-          <input class="form-input" id="ep-tenantnames" value="${p.tenantNames || ''}" placeholder="e.g. John Smith, Jane Doe">
+          <input class="form-input" id="ep-tenantnames" value="${escHtml(p.tenantNames || '')}" placeholder="e.g. John Smith, Jane Doe">
           <label class="form-label" style="margin-top:10px;">Tenant since</label>
           <input class="form-input" id="ep-tenantsince" type="date" value="${p.tenantSince || ''}" placeholder="When did they move in?">
         </div>
@@ -1013,7 +1013,7 @@ function openEditProperty(globalIdx) {
           <div class="section-label" style="margin-top:0;margin-bottom:8px;">Notes</div>
           <textarea class="form-input" id="ep-notes" rows="4"
             style="resize:vertical;min-height:80px;"
-            placeholder="Any notes about this property…">${p.notes || ''}</textarea>
+            placeholder="Any notes about this property…">${escHtml(p.notes || '')}</textarea>
         </div>
 
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
@@ -1044,7 +1044,7 @@ function openEditProperty(globalIdx) {
             <label class="form-label" style="margin-top:10px;">Moving notes</label>
             <textarea class="form-input" id="ep-moving-notes" rows="2"
               style="resize:vertical;min-height:50px;"
-              placeholder="Any notes about the moving process…">${p.movingProcess?.notes || ''}</textarea>
+              placeholder="Any notes about the moving process…">${escHtml(p.movingProcess?.notes || '')}</textarea>
           </div>
         </div>
 
@@ -1736,7 +1736,7 @@ function renderHouseholdProperties(el) {
     const ownerName = personNames[p.person] || 'Unknown';
     return `
             <tr>
-              <td>${p.nickname || p.address || 'Property'}</td>
+              <td>${escHtml(p.nickname || p.address || 'Property')}</td>
               <td>${PROPERTY_TYPES.find(t => t.value === p.type)?.label || '—'}</td>
               <td>${ownerName}</td>
               <td class="val">${fmt(m.estValue)}</td>
