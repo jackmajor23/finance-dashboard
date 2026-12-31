@@ -142,8 +142,8 @@ function getNextPaymentDate(bill) {
       if (d > now) return d;
     }
   }
-  if (o === 'annually') {
-    const month = bill.paymentMonth || 0;
+  if (o === 'annually' || o === 'yearly') {
+    const month = Number.isInteger(Number(bill.paymentMonth)) ? Number(bill.paymentMonth) : 0;
     let d = new Date(now.getFullYear(), month, day);
     if (d <= now) d = new Date(now.getFullYear() + 1, month, day);
     return d;
@@ -1055,13 +1055,14 @@ function renderBillsHistory(bills = S.bills || []) {
 function toggleBillPaid(index) {
   const bill = S.bills[index];
   if (!bill) return;
-  bill.paid = !bill.paid;
+  const wasPaid = !!bill.paid;
+  bill.paid = !wasPaid;
   bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
   bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
   bill.paymentHistory.push({ date: new Date().toISOString().slice(0, 10), paid: bill.paid, amount: Number(bill.amount || 0) });
   save();
   renderBills();
-  toast(bill.paid ? 'Bill marked as paid' : 'Bill marked as unpaid');
+  toast(bill.paid ? 'Bill marked as paid · use “Mark as unpaid” to undo' : 'Bill payment undone');
 }
 
 // ── Delete bill ───────────────────────────────────────
