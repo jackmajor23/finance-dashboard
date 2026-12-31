@@ -133,15 +133,15 @@ body.form-modal-open { overflow:hidden; }
 .page-header .flex-row-between > .flex-row .icon-btn { align-self:center; }
 #page-bills .page-header { position:relative;z-index:80;overflow:visible; }
 #page-bills .bills-page-header { position:relative;z-index:81;overflow:visible; }
-#page-bills .bills-header-actions { position:relative;z-index:82;align-items:center;gap:9px; }
+#page-bills .bills-header-actions { position:relative;z-index:82;gap:9px; }
 #page-bills .bills-quick-add-dropdown { position:relative;z-index:83;align-self:center; }
-#page-bills .bills-quick-add-dropdown > summary { min-height:40px;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1; }
+#page-bills .bills-quick-add-dropdown > summary {display:flex;align-items:center;justify-content:center;gap:8px; }
 #page-bills .bills-quick-add-dropdown > summary::after { display:inline-flex;align-items:center;justify-content:center;height:20px;line-height:1;transform:translateY(-1px); }
 #page-bills .bills-quick-add-dropdown[open] { z-index:1000; }
-#page-bills .bills-quick-add-body { position:fixed;z-index:1001;right:auto;left:12px;top:100px;width:min(360px,calc(100vw - 24px));max-height:min(65vh,520px);overflow:auto;background:#fff;border:1px solid #dbe6dd;border-radius:13px;box-shadow:0 18px 48px rgba(20,35,28,.2);padding:13px; }
+#page-bills .bills-quick-add-body {right:auto;left:12px;top:100px;max-height:min(65vh,520px);overflow:auto;background:#fff;border:1px solid #dbe6dd;border-radius:13px;box-shadow:0 18px 48px rgba(20,35,28,.2);padding:13px; }
 #page-bills .bills-header-actions .btn-primary { min-height:40px;display:inline-flex;align-items:center;justify-content:center; }
 #page-bills .bills-header-actions .undo-btn { align-self:center; }
-#page-bills .bills-quick-add-body #billTemplates { display:flex;flex-wrap:wrap;gap:8px; }
+#page-bills .bills-quick-add-body #billTemplates { display:flex;flex-wrap:wrap; }
 #page-bills .bills-quick-add-body button { white-space:normal; }
 @media(max-width:760px) { #page-bills .bills-quick-add-body { max-height:70vh; } }
 
@@ -168,7 +168,7 @@ body.form-modal-open { overflow:hidden; }
 
 #page-pension .pension-page-header { display:flex;align-items:center;justify-content:space-between;gap:14px;padding-right:56px; }
 #page-pension .pension-page-header .btn { flex:0 0 auto; }
-#page-pension #pensionContent > .flex-row-between:first-child { display:none!important; }
+#page-pension #pensionContent > .flex-row-between:first-child { }
 @media(max-width:620px){#page-pension .pension-page-header{padding-right:48px;align-items:flex-start;}}
 
 
@@ -193,7 +193,7 @@ body.form-modal-open { overflow:hidden; }
 #page-debts #creditScoreCard .card-header { margin-bottom:8px; }
 /* Properties page title and subtitle stay left aligned on wide screens. */
 #page-properties .page-header > .flex-row-between { justify-content:flex-start; }
-#page-properties .page-header > .flex-row-between > div:first-child { text-align:left; }
+#page-properties .page-header > .flex-row-between > div:first-child { }
 
 
 
@@ -342,7 +342,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-bal.pos { color:var(--green)!important; }
 #page-accounts .acc-bal.neg { color:var(--red)!important; }
 #page-accounts .acc-card-color-control { display:inline-flex;align-items:center;cursor:pointer; }
-#page-accounts .acc-card-color-control input[type=color] { width:25px;height:25px;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer; }
+#page-accounts .acc-card-color-control input[type=color] { width:25px;height:25px;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--surface); }
 #page-accounts #accCardColor { width:100%;height:42px;padding:3px;border:1px solid var(--border2);border-radius:9px;background:var(--surface);cursor:pointer; }
 #_goalEditModal .modal-section-title { color:var(--text)!important; }
 
@@ -849,7 +849,7 @@ body.form-modal-open { overflow:hidden; }
 /* Rental cards and tenancy editor: readable hierarchy and consistent responsive form layout. */
 #page-properties .rented-home-card { overflow:hidden;min-width:0; }
 #page-properties .rented-home-card-head,#page-properties .rented-home-form-head,#page-properties .rented-home-edit-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid var(--border); }
-#page-properties .rented-home-identity { display:flex;flex-direction:column;gap:4px;min-width:0; }
+#page-properties .rented-home-identity { display:flex;flex-direction:column;gap:4px; }
 #page-properties .rented-home-identity strong,#page-properties .rented-home-form-head strong,#page-properties .rented-home-edit-head strong { font-size:15px;color:var(--text);overflow-wrap:anywhere; }
 #page-properties .rented-home-kicker { display:block;font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted2); }
 #page-properties .rented-home-head-actions { display:flex;gap:6px;flex-shrink:0; }
@@ -871,13 +871,13 @@ body.form-modal-open { overflow:hidden; }
 #page-properties .rented-home-history-row strong { font-variant-numeric:tabular-nums;white-space:nowrap; }
 #page-properties .rented-home-form,#page-properties .rented-home-card { margin-top:14px; }
 #page-properties .rented-home-form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:16px; }
-#page-properties .rented-form-field { display:flex;flex-direction:column;gap:5px;min-width:0;font-size:11px;color:var(--muted2); }
+#page-properties .rented-form-field { display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--muted2); }
 #page-properties .rented-form-field .form-input { width:100%;min-width:0;box-sizing:border-box; }
 #page-properties .rented-form-wide { grid-column:1/-1; }
 #page-properties .rented-form-check { flex-direction:row;align-items:center;gap:8px; }
 #page-properties .rented-home-form-note { margin:0 16px; }
 #page-properties .rented-home-form-actions,#page-properties .rented-home-edit-actions { display:flex;justify-content:flex-end;gap:8px;padding:14px 16px 16px; }
-#page-properties .rented-home-notes { margin:0 17px 14px;padding:9px 11px;border-radius:8px;background:var(--surface2);font-size:11px;color:var(--muted2);white-space:pre-wrap; }
+#page-properties .rented-home-notes { margin:0 17px 14px;padding:9px 11px;border-radius:8px; }
 @media(max-width:560px) { #page-properties .rented-home-form-grid,#page-properties .rented-home-facts { grid-template-columns:minmax(0,1fr); } #page-properties .rented-form-wide { grid-column:auto; } }
 
 
@@ -1068,8 +1068,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-card { padding-top:48px; }
 #page-accounts .acc-card .acc-top { min-height:30px; }
 #page-accounts .acc-card .account-card-actions {
-  position:absolute;top:10px;right:12px;z-index:2;
-  display:flex;align-items:center;gap:5px;
+  position:absolute;top:10px;right:12px;z-index:2;gap:5px;
 }
 #page-accounts .acc-card .account-settings-trigger {
   display:inline-flex;align-items:center;justify-content:center;
@@ -1122,7 +1121,7 @@ body.form-modal-open { overflow:hidden; }
 }
 #goalAddFormBox:not(.hidden) > .goal-form-modal { width:min(620px,calc(100vw - 32px));max-height:88vh;overflow:auto; }
 #goalAddFormBox.hidden { display:none!important; }
-#goalAddFormBox .goal-form-modal { margin:auto; }
+#goalAddFormBox .goal-form-modal { }
 #goalTemplates .btn { display:inline-flex;align-items:center;gap:7px; }
 
 @media(max-width:620px) {
@@ -1177,7 +1176,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .isa-linked-total{margin-top:3px;padding-top:5px;font-size:10px;}
 #page-bills .bills-quick-add-dropdown[open]{background:transparent!important;border-color:transparent!important;}
 #page-bills .bills-quick-add-dropdown[open]::before{content:'';position:fixed;inset:0;z-index:999;background:rgba(9,22,14,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
-#page-bills .bills-quick-add-body{position:fixed!important;z-index:1001!important;top:50%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(76vh,620px)!important;overflow:auto!important;padding:16px!important;border:1px solid var(--border2)!important;border-radius:16px!important;background:var(--surface)!important;box-shadow:0 24px 70px rgba(8,25,14,.28)!important;}
+#page-bills .bills-quick-add-body{z-index:1001!important;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(76vh,620px)!important;overflow:auto!important;padding:16px!important;border:1px solid var(--border2)!important;border-radius:16px!important;background:var(--surface)!important;box-shadow:0 24px 70px rgba(8,25,14,.28)!important;}
 #page-bills .bills-quick-add-body #billTemplates{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;}
 #page-bills .bills-quick-add-body .bill-template-btn{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:8px 10px;white-space:normal;text-align:left;}
 #page-bills .bills-add-drawer .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
@@ -1212,7 +1211,7 @@ body.form-modal-open { overflow:hidden; }
 #page-debts #debtSummaryCards .stat-sub{line-height:1.4;}
 #page-debts #debtSummaryCards .clickable-card{cursor:pointer;}
 #page-debts #debtSummaryCards .card-expand-hint{margin-top:8px;font-size:10px;color:var(--muted2);}
-#page-salary .salary-income-tabs{width:100%;max-width:100%;min-width:0;display:flex;flex-wrap:wrap;gap:5px;box-sizing:border-box;}
+#page-salary .salary-income-tabs{width:100%;max-width:100%;min-width:0;gap:5px;box-sizing:border-box;}
 #page-salary .salary-income-tab{flex:1 1 145px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:9px 8px;}
 @media(max-width:520px){#page-salary .salary-income-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}#page-salary .salary-income-tab{width:100%;font-size:11px;padding:9px 5px;}}
 
