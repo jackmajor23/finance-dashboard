@@ -137,8 +137,15 @@ function getNextPaymentDate(bill) {
     return d;
   }
   if (o === 'quarterly') {
-    for (let i = 0; i <= 3; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() + i, day);
+    // Quarterly bills recur every three months from their creation month.
+    // Older records without a creation date use calendar-quarter months.
+    const created = bill.createdDate ? new Date(bill.createdDate + 'T00:00:00') : null;
+    const hasValidAnchor = created && Number.isFinite(created.getTime());
+    const anchorMonth = hasValidAnchor ? created.getMonth() : Math.floor(now.getMonth() / 3) * 3;
+    const anchorYear = hasValidAnchor ? created.getFullYear() : now.getFullYear();
+    for (let i = 0; i < 40; i++) {
+      const monthIndex = anchorMonth + i * 3;
+      const d = new Date(anchorYear + Math.floor(monthIndex / 12), monthIndex % 12, day);
       if (d > now) return d;
     }
   }
