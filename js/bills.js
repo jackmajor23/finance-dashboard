@@ -1297,6 +1297,12 @@ function _applyBillTemplate(name, category, emoji, amount, occurrence, paymentDa
 function openEditBill(i) { openEditBillV2(i); }
 function saveEditBill() { saveEditBillV2(); }
 
+function placeMenu() {
+  const openDetails = document.querySelector('.bills-quick-add-dropdown[open]');
+  if (openDetails) positionBillsQuickAdd(openDetails);
+}
+window.addEventListener('scroll', placeMenu, true);
+
 function positionBillsQuickAdd(details) {
   if (!details) return;
   const menu = details.__quickAddMenu || details.querySelector('.bills-quick-add-body');
