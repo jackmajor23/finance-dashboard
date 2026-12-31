@@ -667,7 +667,7 @@ test('salary take-home and generated income can deduct one or multiple student l
   assert.ok(Math.abs((noLoan.takeHome - twoLoans.takeHome) - twoLoans.slRepayment) < 1e-8);
   assert.match(transactions, /linkedStudentPlans/);
   assert.match(salary, /const plans = \[\.\.\.new Set/);
-  assert.match(salary, /linkedStudentPlans/);
+  assert.match(salary, /function getSalaryStudentLoanPlans\(sal\)/);
 });
 
 
