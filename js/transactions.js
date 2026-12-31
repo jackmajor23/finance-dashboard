@@ -568,8 +568,8 @@ function _escapeTransactionHtml(value) {
 
 function _renderTransactionRow(t, originalIndex) {
   const isGenerated = t.source !== 'manual';
-  const typeLabel = isGenerated && t.txtype === 'income' ? 'Recurring income'
-    : isGenerated && t.txtype === 'payment' ? 'Recurring payment'
+  const typeLabel = isGenerated && t.txtype === 'income' ? "Recurring income"
+    : isGenerated && t.txtype === 'payment' ? "Recurring payment"
       : (t.txtype || 'Transaction');
   const safeType = _escapeTransactionHtml(String(t.txtype || 'transaction'));
   return `
