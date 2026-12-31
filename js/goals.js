@@ -436,7 +436,7 @@ function openEditGoal(i) {
     : (g.linkedAccountId != null ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
 
   modal.innerHTML = `
-    <div class="modal">
+    <div class="modal goal-edit-modal">
       <div class="modal-header">
         <h3>${g.emoji || '◐'} ${g.name}</h3>
         <button type="button" class="icon-btn" onclick="closeEditGoal()" aria-label="Close edit goal">✕</button>
