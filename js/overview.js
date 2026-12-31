@@ -80,10 +80,8 @@ function renderOverview() {
       <div class="stat-sub">${H.length + A.length + (S.properties || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
     </div>
     <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
-      <div class="stat-label">Total debt</div><div class="stat-val val" data-debt-ex-student="${debtTotExStudent + creditCardBal}" data-debt-including-student="${debtTot + creditCardBal}">${fmt((_includeStudentLoansInDebtCard ? debtTot : debtTotExStudent) + creditCardBal)}</div>
-      <div class="stat-sub">${_includeStudentLoansInDebtCard ? 'Including student loans' : 'Excluding student loans'}</div>
-      <button type="button" class="debt-student-loan-toggle" aria-pressed="${_includeStudentLoansInDebtCard}" onclick="toggleStudentLoanDebtTotal(event)">${_includeStudentLoansInDebtCard ? 'Exclude student loans' : 'Include student loans'}</button>
-      <div class="card-expand-hint">View breakdown ↗</div>
+      <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(debtTot + creditCardBal)}</div>
+      <div class="stat-sub">Outstanding balances</div><div class="card-expand-hint">View breakdown ↗</div>
     </div>`;
   }
 
@@ -141,22 +139,6 @@ function renderOverview() {
       }
     }
   }
-}
-
-let _includeStudentLoansInDebtCard = false;
-
-function toggleStudentLoanDebtTotal(event) {
-  event?.stopPropagation?.();
-  const button = event?.currentTarget || document.querySelector('.debt-student-loan-toggle');
-  const card = button?.closest('.stat-card');
-  const value = card?.querySelector('[data-debt-ex-student]');
-  const sub = card?.querySelector('.stat-sub');
-  if (!button || !value || !sub) return;
-  _includeStudentLoansInDebtCard = !_includeStudentLoansInDebtCard;
-  value.textContent = fmt(Number(_includeStudentLoansInDebtCard ? value.dataset.debtIncludingStudent : value.dataset.debtExStudent));
-  sub.textContent = _includeStudentLoansInDebtCard ? 'Including student loans' : 'Excluding student loans';
-  button.textContent = _includeStudentLoansInDebtCard ? 'Exclude student loans' : 'Include student loans';
-  button.setAttribute('aria-pressed', String(_includeStudentLoansInDebtCard));
 }
 
 function toggleCashForecastChart() {
@@ -222,10 +204,8 @@ function computeOverviewFinancials() {
   const otherDebts = debts.filter(d => !mortgageDebts.includes(d));
   const mortgageDebtTotal = mortgageDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
-  const studentLoanDebtTot = debts.filter(d => d.type === 'Student').reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0);
-  const debtTotExStudent = otherDebts.filter(d => d.type !== 'Student').reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
-  const debtTot = debtTotExStudent + studentLoanDebtTot;
-  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, debtTotExStudent, studentLoanDebtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
+  const debtTot = otherDebts.reduce((sum, d) => sum + Math.max(0, Number(d.remaining || d.total || 0)), 0) + unlinkedMortgageDebt;
+  return { totInv, totCur, bankBal, creditCardBal, pbBal, isaBal, propertyEquity, debtTot, netWorth: totCur + bankBal + pbBal + isaBal + propertyEquity - creditCardBal - debtTot };
 }
 
 function computeFinancialForecast(totals) {
