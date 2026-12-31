@@ -3,8 +3,10 @@
 loadState();
 if (typeof applyDashboardGradient === 'function') applyDashboardGradient();
 _updateSidebarMeta();
+const privacyHidden = !!S.settings.privacyMode;
 const privacyIcon = document.querySelector('#eyeBtn span');
-if (privacyIcon) privacyIcon.textContent = S.settings.privacyMode ? 'visibility_off' : 'visibility';
+if (privacyIcon) privacyIcon.textContent = privacyHidden ? 'visibility_off' : 'visibility';
+document.getElementById('eyeBtn')?.setAttribute('aria-pressed', String(privacyHidden));
 renderOverview();
 if (typeof initInvestments === 'function') initInvestments();
 if (typeof updateMainHoldingFields === 'function') updateMainHoldingFields();
