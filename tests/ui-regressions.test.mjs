@@ -601,7 +601,7 @@ test('rolling cash forecast always shows 12 months, including on 31 December', (
   assert.match(html, /Feb 27/);
   assert.match(html, /Dec 27/);
   assert.match(html, /next 12 months/);
-  assert.match(overview, /Estimated cash in 12 months/);
+  assert.match(overview, /Estimated total assets in 12 months/);
 });
 
 test('overview cash available includes other financial accounts as well as bank, ISA and Premium Bonds', () => {
