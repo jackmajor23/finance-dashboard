@@ -181,8 +181,9 @@ function rAccounts() {
             ${penTypePill(a.type)}
             <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${a.provider}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;"><div class="val" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</div><button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension">✎</button></div>
+          <div style="display:flex;align-items:center;gap:8px;"><button type="button" class="pen-balance-quick-edit val" onclick="quickUpdatePensionBalance(${JSON.stringify(a.id)})" title="Quick edit current balance" style="border:0;background:transparent;padding:0;cursor:pointer;font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)} <span aria-hidden="true" style="font-size:12px;color:var(--muted2);">✎</span></button><button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension details">✎</button></div>
         </div>
+        <div style="font-size:11px;color:var(--muted2);margin-top:5px;">Balance last updated: ${typeof formatLastUpdated === 'function' ? formatLastUpdated(a.lastUpdated) : (a.lastUpdated ? new Date(a.lastUpdated).toLocaleDateString('en-GB') : 'Not recorded')}</div>
         ${penDivider()}
         ${a.salary ? `
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:12px;">
@@ -513,9 +514,25 @@ function openPensionEditor(id=null){
   const salaryLink=document.getElementById('penSalaryLink'); if(salaryLink) salaryLink.value=a.salaryId||'';
   modal.classList.remove('hidden');
 }
+function quickUpdatePensionBalance(id) {
+  const account = accs.find(item => String(item.id) === String(id));
+  if (!account) return;
+  const entered = window.prompt('Update current balance for ' + account.name + ' (£)', String(Number(account.balance || 0)));
+  if (entered === null) return;
+  const balance = Number(String(entered).replace(/,/g, '').trim());
+  if (!Number.isFinite(balance) || balance < 0) { toast('Enter a valid balance of £0 or more.'); return; }
+  const now = new Date().toISOString();
+  account.balance = balance; account.lastUpdated = now;
+  const linked = (S.accounts || []).find(item => item.type === 'pension' && String(item.id) === String(id));
+  if (linked) { linked.balance = balance; linked.lastUpdated = now; }
+  if (typeof save === 'function') save();
+  renderPension();
+}
 function savePensionEditor(){
   const v=id=>document.getElementById(id)?.value||'';
-  const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:Number(v('penBalance'))||0,empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0,salaryId:v('penSalaryLink'),annualFeePct:Number(v('penAnnualFee'))||0};
+  const previous = accs.find(item => String(item.id) === String(pensionEditingId));
+  const nextBalance = Number(v('penBalance')) || 0;
+  const item={id:pensionEditingId??Date.now(),name:v('penName').trim(),provider:v('penProvider').trim(),type:v('penType'),balance:nextBalance,lastUpdated:!previous || Number(previous.balance || 0) !== nextBalance ? new Date().toISOString() : (previous.lastUpdated || null),empP:Number(v('penEmp'))||0,erP:Number(v('penEr'))||0,salary:Number(v('penSalary'))||0,fixedM:Number(v('penFixed'))||0,salaryId:v('penSalaryLink'),annualFeePct:Number(v('penAnnualFee'))||0};
   if(!item.name){toast('Enter a pension account name.');return;}
   const i=accs.findIndex(x=>String(x.id)===String(pensionEditingId));if(i>=0)accs[i]=item;else accs.push(item);
   if(typeof S !== 'undefined'){const accounts=S.accounts||(S.accounts=[]);const existing=accounts.find(x=>x.type==='pension'&&String(x.id)===String(item.id));if(item.salaryId){const linked=(S.salaries||[]).find(s=>String(s.id??`${s.person||0}|${s.employer||''}|${s.startDate||''}`)===item.salaryId);if(linked){item.salary=Number(linked.gross)||0;item.empP=Number(linked.pensionPct)||0;item.erP=Number(linked.employerPension)||0;}}const record={...item,type:'pension',pensionType:item.type,contrib:item.fixedM*12+item.salary*(item.empP+item.erP)/100};if(existing)Object.assign(existing,record);else accounts.push(record);if(typeof save==='function')save();}
