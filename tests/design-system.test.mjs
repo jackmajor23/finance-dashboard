@@ -1048,12 +1048,12 @@ test('Quality-pass CSS does not repeat superseded pension visibility or tooltip 
 
 test('Final Bills chooser owns its positioning and debt mobile layout has one override', () => {
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
-  const billsRules = [...css.matchAll(/#page-bills \.bills-quick-add-body\\s*\\{([^}]*)\\}/g)].map(match => match[1]);
-  const centredRule = billsRules.find(rule => /position:\\s*fixed\\s*!important/.test(rule) && /z-index:\\s*200011\\s*!important/.test(rule));
+  const billsRules = [...css.matchAll(/#page-bills \.bills-quick-add-body\s*\{([^}]*)\}/g)].map(match => match[1]);
+  const centredRule = billsRules.find(rule => /position:\s*fixed\s*!important/.test(rule) && /z-index:\s*200011\s*!important/.test(rule));
   assert.ok(centredRule, 'the final Bills chooser rule owns fixed positioning and stacking');
-  assert.match(centredRule, /top:\\s*50%\\s*!important/);
-  assert.match(centredRule, /left:\\s*50%\\s*!important/);
+  assert.match(centredRule, /top:\s*50%\s*!important/);
+  assert.match(centredRule, /left:\s*50%\s*!important/);
   assert.doesNotMatch(css, /z-index:1001!important;top:50%!important;left:50%!important/);
-  const debtMobileRules = [...css.matchAll(/@media\\(max-width:(?:760|680)px\\)\\s*\\{[^}]*#page-debts #debtSummaryCards\\.summary-grid\\s*\\{[^}]*grid-template-columns:\\s*1fr\\s*!important/gs)];
+  const debtMobileRules = [...css.matchAll(/@media\(max-width:(?:760|680)px\)\s*\{[^}]*#page-debts #debtSummaryCards\.summary-grid\s*\{[^}]*grid-template-columns:\s*1fr\s*!important/gs)];
   assert.equal(debtMobileRules.length, 1, 'the 760px rule already covers all narrower debt layouts');
 });
