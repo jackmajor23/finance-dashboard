@@ -143,8 +143,9 @@ function normalizePeopleAndLinks() {
     maxCreditLimit: Number(a.maxCreditLimit || a.max_credit_limit || 0),
     interestRate: Number(a.interestRate || a.interest_rate || 0),
   }));
-  S.holdings = (S.holdings || []).map(h => ({
+  S.holdings = (S.holdings || []).map((h, index) => ({
     ...h,
+    id: h.id == null || h.id === '' ? 'legacy-holding-migrated-' + index : h.id,
     invested: Number(h.invested || 0),
     current: Number(h.current || 0),
     dividendsReceived: Number(h.dividendsReceived || 0),
