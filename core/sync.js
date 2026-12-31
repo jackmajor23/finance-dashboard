@@ -125,8 +125,12 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
 
     const sameOwner = localOwner === user.id;
     if (local && !sameOwner) {
-      try { localStorage.setItem(PENDING_BACKUP_KEY, JSON.stringify(local)); } catch (error) {
+      try {
+        localStorage.setItem(PENDING_BACKUP_KEY, JSON.stringify(local));
+      } catch (error) {
         console.error('Could not preserve the unclaimed local backup:', error);
+        onStatus('Device backup failed — local data kept');
+        throw new Error('Could not preserve the existing device data before loading another account. Free browser storage space or export a backup, then retry.');
       }
     }
     const cloudTime = Date.parse(data.updated_at || '') || 0;
