@@ -1202,7 +1202,7 @@ body.form-modal-open { overflow:hidden; }
 #page-accounts .acc-bar{background:rgba(255,255,255,.2)!important;border:1px solid rgba(255,255,255,.34)!important;}
 #page-accounts .acc-bar .acc-bar-fill{background:linear-gradient(90deg,#72e0a0,#d6ffe4)!important;box-shadow:0 0 8px rgba(114,224,160,.35);}
 #page-accounts .accounts-grid,#page-properties .rented-property-grid{gap:10px!important;}
-#page-accounts .accounts-grid .acc-card{padding:13px!important;padding-top:48px!important;min-height:0!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 3px 12px rgba(0,0,0,.12)!important;}
+#page-accounts .accounts-grid .acc-card{padding:13px!important;min-height:0!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 3px 12px rgba(0,0,0,.12)!important;}
 #page-properties .rented-property-grid .card{padding:13px!important;min-height:0!important;border:0!important;background:var(--surface)!important;box-shadow:0 3px 12px rgba(0,0,0,.055)!important;}
 #page-accounts .acc-card .acc-bal{margin-top:9px!important;font-size:24px!important;}
 #page-debts #debtSummaryCards .stat-card{position:relative;min-height:105px;padding:15px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)!important;box-shadow:0 4px 14px rgba(0,0,0,.045);}
@@ -1232,3 +1232,48 @@ body.form-modal-open { overflow:hidden; }
 .investment-skeleton-line{width:min(190px,70%);height:6px;border-radius:8px;background:var(--border);opacity:.65;}
 .investment-skeleton-line.short{width:min(115px,42%);}
 #page-debts #creditScoreCard .card-header .btn{font-size:10px!important;padding:4px 8px!important;white-space:nowrap;}
+
+
+/* Compact account headers: actions stay inside the existing top row. */
+#page-accounts .acc-card .acc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0!important;}
+#page-accounts .acc-card .account-card-title{min-width:0;flex:1;}
+#page-accounts .acc-card .account-card-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+#page-accounts .acc-card .account-card-actions button{width:30px;height:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;}
+
+/* Rented homes: clear hierarchy, visible edit actions and responsive layout. */
+#page-properties .rented-property-list{margin-top:22px;}
+#page-properties .rented-property-heading{margin:0 0 11px!important;}
+#page-properties .rented-property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;align-items:stretch;}
+#page-properties .rented-home-card{display:flex;flex-direction:column;gap:11px;min-width:0;padding:16px!important;border:1px solid var(--border)!important;border-radius:15px!important;background:linear-gradient(145deg,var(--surface,#fff),var(--surface2, #f7faf8))!important;box-shadow:0 5px 18px rgba(25,55,38,.06)!important;}
+#page-properties .rented-home-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+#page-properties .rented-home-identity{min-width:0;}
+#page-properties .rented-home-name{display:block;color:var(--text);font-size:15px;line-height:1.35;overflow-wrap:anywhere;}
+#page-properties .rented-home-landlord{margin-top:4px;color:var(--muted2);font-size:11px;}
+#page-properties .rented-home-rent{flex:0 0 auto;color:var(--green);font-size:17px;font-weight:750;letter-spacing:-.02em;text-align:right;}
+#page-properties .rented-home-rent small{display:block;margin-top:1px;color:var(--muted2);font-size:10px;font-weight:600;letter-spacing:0;}
+#page-properties .rented-home-dates{padding-top:9px;border-top:1px solid var(--border);color:var(--muted2);font-size:11px;line-height:1.5;}
+#page-properties .rented-home-contact{color:var(--text);font-size:12px;overflow-wrap:anywhere;}
+#page-properties .rented-home-notes{margin:0!important;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--muted2);font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
+#page-properties .rented-home-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:3px;}
+#page-properties .rented-home-actions .icon-btn{min-height:34px;padding:7px 12px;border-radius:9px;font-size:11px;font-weight:650;}
+#page-properties .rented-home-actions .edit{background:var(--accent-dim);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 20%,transparent);}
+#page-properties .rented-home-actions .del{background:rgba(190,55,55,.06);}
+
+/* Goal add modal uses the same centred, softened overlay as the other dialogs. */
+#goalAddFormBox.modal-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(13,25,19,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+#goalAddFormBox.modal-overlay.hidden{display:none!important;}
+#goalAddFormBox .goal-form-modal{width:min(620px,100%);max-height:min(88vh,820px);margin:auto;overflow:hidden;border:1px solid rgba(255,255,255,.55);border-radius:18px;box-shadow:0 24px 70px rgba(10,25,16,.24);}
+#goalAddFormBox .modal-body{max-height:calc(88vh - 72px);overflow-y:auto;overscroll-behavior:contain;}
+
+/* On narrow screens, progress tracks occupy a full row beneath card copy. */
+@media(max-width:600px){
+  #page-tax .tax-grid .prog-outer,
+  #page-tax .tax-grid .stat-card .prog-outer,
+  .stat-card .prog-outer[style*="flex:1"],
+  .sal-card .prog-outer[style*="flex:1"]{display:block;flex:0 0 100%!important;width:100%!important;max-width:100%;order:5;margin-top:8px;}
+  #page-accounts .acc-card .acc-top{gap:7px;}
+  #page-properties .rented-home-card{padding:14px!important;}
+  #goalAddFormBox.modal-overlay{padding:12px;}
+  #goalAddFormBox .goal-form-modal{max-height:92vh;border-radius:15px;}
+  #goalAddFormBox .modal-body{max-height:calc(92vh - 66px);}
+}
