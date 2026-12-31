@@ -1016,11 +1016,21 @@ function openAddHoldingModal(initialType = 'other') {
 function updateQuickHoldingFields() {
   const type = document.getElementById('qhType')?.value || 'other';
   const show = (id, visible) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !visible); };
-  show('qhTickerField', ['stocks','etf','crypto'].includes(type));
-  show('qhUnitsField', ['stocks','etf','crypto'].includes(type));
-  show('qhWrapperField', ['isa','pension'].includes(type));
-  show('qhCategoryField', type === 'other');
+  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  show('qhTickerField', marketAsset);
+  show('qhUnitsField', marketAsset);
+  show('qhWrapperField', ['isa', 'pension'].includes(type));
+  show('qhCategoryField', ['property', 'other'].includes(type));
   show('qhInterestField', type === 'cash');
+  const category = document.getElementById('qhCategory');
+  if (category) {
+    if (type === 'property' && !category.value) category.value = 'Property';
+    if (type !== 'property' && category.value === 'Property') category.value = '';
+  }
+  const ticker = document.getElementById('qhTicker');
+  if (ticker) ticker.placeholder = type === 'crypto' ? 'BTC / ETH' : 'AAPL / VUSA.L';
+  const units = document.getElementById('qhUnits');
+  if (units) units.placeholder = type === 'crypto' ? 'Number of coins' : 'Number of shares / units';
 }
 
 function nextHoldingId() {
@@ -1160,30 +1170,44 @@ function moveHoldingDown(i) {
   save(); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); toast('Moved down');
 }
 
+function updateEditHoldingFields() {
+  const type = document.getElementById('em-type')?.value || 'other';
+  const show = (selector, visible) => document.querySelectorAll(selector).forEach(el => el.classList.toggle('hidden', !visible));
+  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  show('.em-ticker-field', marketAsset);
+  show('.em-units-field', marketAsset);
+  show('.em-wrapper-field', ['isa', 'pension'].includes(type));
+  show('.em-category-field', ['property', 'other'].includes(type));
+  show('.em-interest-field', type === 'cash');
+}
+
 function openEditHolding(id) {
   editingId = id;
   const h = S.holdings.find(x => x.id === id);
   if (!h) return;
   document.getElementById('editFormGrid').innerHTML = `
     <div class="ff"><label>Name</label><input type="text" id="em-name" value="${h.name}"/></div>
-    <div class="ff"><label>Ticker</label><input type="text" id="em-ticker" value="${h.ticker || ''}"/></div>
+    <div class="ff em-ticker-field"><label>Ticker / symbol</label><input type="text" id="em-ticker" value="${h.ticker || ''}"/></div>
     <div class="ff"><label>Type</label>
-      <select id="em-type">${['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="em-type" onchange="updateEditHoldingFields()">${['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
     </div>
     <div class="ff money-field"><label>Invested</label><input type="text" id="em-invested" value="${h.invested.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label>Current value</label><input type="text" id="em-current" value="${h.current.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
     <div class="ff money-field"><label>Buy price / unit</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff"><label>Shares / units</label><input type="number" id="em-shares" value="${h.shares || ''}" step="any"/></div>
+    <div class="ff em-units-field"><label>Shares / units</label><input type="number" id="em-shares" value="${h.shares || ''}" step="any"/></div>
     <div class="ff"><label>Buy date</label><input type="date" id="em-buydate" value="${h.buyDate || ''}"/></div>
-    <div class="ff"><label>Wrapper</label>
+    <div class="ff em-wrapper-field"><label>Wrapper</label>
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
     </div>
+    <div class="ff em-category-field"><label>Asset category</label><select id="em-category">${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="ff em-interest-field"><label>Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}"/></div>
     <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${h.notes || ''}</textarea></div>
     <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${S.accounts.map(account => `<label class="investment-account-option"><input type="checkbox" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${account.name} · ${account.provider || account.type}</span></label>`).join('')}</div></details>
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${h.thesis || ''}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('editModal').classList.remove('hidden');
+  updateEditHoldingFields();
 }
 
 function saveEditHolding() {
@@ -1197,7 +1221,9 @@ function saveEditHolding() {
   h.buyPrice = document.getElementById('em-buyprice').value;
   h.shares = document.getElementById('em-shares').value;
   h.buyDate = document.getElementById('em-buydate').value;
-  h.wrapper = document.getElementById('em-wrapper')?.value || h.wrapper;
+  h.wrapper = document.getElementById('em-wrapper')?.value || '';
+  h.category = document.getElementById('em-category')?.value || h.category || '';
+  h.interestRate = Number(document.getElementById('em-interest')?.value || 0);
   h.notes = document.getElementById('em-notes').value;
   h.thesis = (document.getElementById('em-thesis') || {}).value || '';
   h.linkedAccountIds = [...document.querySelectorAll('#em-account-options input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
