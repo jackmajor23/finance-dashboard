@@ -1113,7 +1113,9 @@ function addInvoice() {
   const invoiceData = {
     person: personIdx, invoiceNum, poRef, client, amount, allowableCosts,
     issueDate, dueDate, paymentDate, status, notes,
-    createdDate: new Date().toISOString().split('T')[0]
+    createdDate: editingInvoiceIndex !== null
+      ? (S.invoices[editingInvoiceIndex]?.createdDate || new Date().toISOString().split('T')[0])
+      : new Date().toISOString().split('T')[0]
   };
   if (editingInvoiceIndex !== null && S.invoices[editingInvoiceIndex]) {
     S.invoices[editingInvoiceIndex] = { ...S.invoices[editingInvoiceIndex], ...invoiceData };
