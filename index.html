@@ -980,10 +980,10 @@
               <!-- Identity -->
               <div class="section-label">Property details</div>
               <div class="form-grid">
-                <div class="ff"><label>Nickname</label><input type="text" id="ep-nickname" /></div>
-                <div class="ff full-col"><label>Address</label><input type="text" id="ep-address" /></div>
+                <div class="ff"><label for="ep-nickname">Nickname</label><input type="text" id="ep-nickname" /></div>
+                <div class="ff full-col"><label for="ep-address">Address</label><input type="text" id="ep-address" /></div>
                 <div class="ff">
-                  <label>Type</label>
+                  <label for="ep-type">Type</label>
                   <select id="ep-type">
                     <option value="residential">Residential (Main Home)</option>
                     <option value="buy-to-let">Buy-to-Let</option>
@@ -993,7 +993,7 @@
                   </select>
                 </div>
                 <div class="ff">
-                  <label>Tenure</label>
+                  <label for="ep-tenure">Tenure</label>
                   <select id="ep-tenure" onchange="toggleEditPropLeaseFields()">
                     <option value="">— select —</option>
                     <option value="freehold">Freehold</option>
@@ -1005,10 +1005,10 @@
 
               <div id="editPropLeaseFields" class="hidden">
                 <div class="form-grid">
-                  <div class="ff"><label>Lease years remaining</label><input type="number" id="ep-leaseyears" /></div>
-                  <div class="ff money-field"><label>Service charge/yr</label><input type="text" id="ep-servicecharge"
+                  <div class="ff"><label for="ep-leaseyears">Lease years remaining</label><input type="number" id="ep-leaseyears" /></div>
+                  <div class="ff money-field"><label for="ep-servicecharge">Service charge/yr</label><input type="text" id="ep-servicecharge"
                       oninput="formatMoney(this)" /><span class="currency">£</span></div>
-                  <div class="ff money-field"><label>Ground rent/yr</label><input type="text" id="ep-groundrent"
+                  <div class="ff money-field"><label for="ep-groundrent">Ground rent/yr</label><input type="text" id="ep-groundrent"
                       oninput="formatMoney(this)" /><span class="currency">£</span></div>
                 </div>
               </div>
@@ -1016,12 +1016,12 @@
               <!-- Purchase -->
               <div class="section-label">Purchase details</div>
               <div class="form-grid">
-                <div class="ff money-field"><label>Purchase price</label><input type="text" id="ep-purchase"
+                <div class="ff money-field"><label for="ep-purchase">Purchase price</label><input type="text" id="ep-purchase"
                     oninput="formatMoney(this)" /><span class="currency">£</span></div>
-                <div class="ff money-field"><label>Deposit paid</label><input type="text" id="ep-deposit"
+                <div class="ff money-field"><label for="ep-deposit">Deposit paid</label><input type="text" id="ep-deposit"
                     oninput="formatMoney(this)" /><span class="currency">£</span></div>
-                <div class="ff"><label>Purchase date</label><input type="date" id="ep-purchasedate" /></div>
-                <div class="ff money-field"><label>Est. current value</label><input type="text" id="ep-estvalue"
+                <div class="ff"><label for="ep-purchasedate">Purchase date</label><input type="date" id="ep-purchasedate" /></div>
+                <div class="ff money-field"><label for="ep-estvalue">Est. current value</label><input type="text" id="ep-estvalue"
                     oninput="formatMoney(this)" /><span class="currency">£</span></div>
               </div>
 
@@ -1029,7 +1029,7 @@
               <div class="section-label">Mortgage</div>
               <div class="form-grid">
                 <div class="ff">
-                  <label>Mortgage type</label>
+                  <label for="ep-morttype">Mortgage type</label>
                   <select id="ep-morttype" onchange="toggleEditPropMortgageFields()">
                     <option value="repayment">Repayment</option>
                     <option value="interest-only">Interest Only</option>
@@ -1040,13 +1040,13 @@
 
               <div id="editPropMortgageFields">
                 <div class="form-grid">
-                  <div class="ff"><label>Lender</label><input type="text" id="ep-lender" /></div>
-                  <div class="ff"><label>Account / reference no.</label><input type="text" id="ep-mortaccno" /></div>
-                  <div class="ff money-field"><label>Outstanding balance</label><input type="text" id="ep-balance"
+                  <div class="ff"><label for="ep-lender">Lender</label><input type="text" id="ep-lender" /></div>
+                  <div class="ff"><label for="ep-mortaccno">Account / reference no.</label><input type="text" id="ep-mortaccno" /></div>
+                  <div class="ff money-field"><label for="ep-balance">Outstanding balance</label><input type="text" id="ep-balance"
                       oninput="formatMoney(this)" /><span class="currency">£</span></div>
-                  <div class="ff"><label>Interest rate (%)</label><input type="number" step="0.01" id="ep-rate" /></div>
-                  <div class="ff"><label>Deal end date</label><input type="date" id="ep-mortend" /></div>
-                  <div class="ff money-field"><label>Monthly payment</label><input type="text" id="ep-monthly"
+                  <div class="ff"><label for="ep-rate">Interest rate (%)</label><input type="number" step="0.01" id="ep-rate" /></div>
+                  <div class="ff"><label for="ep-mortend">Deal end date</label><input type="date" id="ep-mortend" /></div>
+                  <div class="ff money-field"><label for="ep-monthly">Monthly payment</label><input type="text" id="ep-monthly"
                       oninput="formatMoney(this)" /><span class="currency">£</span></div>
                 </div>
               </div>
@@ -1063,18 +1063,18 @@
 
               <div id="editPropRentalFields" class="hidden">
                 <div class="form-grid">
-                  <div class="ff money-field"><label>Monthly rent received</label><input type="text" id="ep-rental"
+                  <div class="ff money-field"><label for="ep-rental">Monthly rent received</label><input type="text" id="ep-rental"
                       oninput="formatMoney(this)" /><span class="currency">£</span></div>
-                  <div class="ff"><label>Tenancy start</label><input type="date" id="ep-tenancystart" /></div>
-                  <div class="ff"><label>Tenancy end</label><input type="date" id="ep-tenancyend" /></div>
-                  <div class="ff"><label>Agent fees (%)</label><input type="number" step="0.1" id="ep-agentfees" />
+                  <div class="ff"><label for="ep-tenancystart">Tenancy start</label><input type="date" id="ep-tenancystart" /></div>
+                  <div class="ff"><label for="ep-tenancyend">Tenancy end</label><input type="date" id="ep-tenancyend" /></div>
+                  <div class="ff"><label for="ep-agentfees">Agent fees (%)</label><input type="number" step="0.1" id="ep-agentfees" />
                   </div>
                 </div>
               </div>
 
               <!-- Notes -->
               <div class="form-grid" style="margin-top:8px;">
-                <div class="ff full-col"><label>Notes</label><textarea id="ep-notes" rows="2"></textarea></div>
+                <div class="ff full-col"><label for="ep-notes">Notes</label><textarea id="ep-notes" rows="2"></textarea></div>
               </div>
 
             </div><!-- /modal-body -->
