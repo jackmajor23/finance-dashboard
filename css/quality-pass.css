@@ -1188,3 +1188,7 @@ body.form-modal-open { overflow:hidden; }
 @media(max-width:620px){#page-transactions .table-toolbar,#page-transactions .tx-filter-row,#page-transactions .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}#page-transactions .table-toolbar .btn,#page-transactions .table-toolbar .v2-btn,#page-transactions .table-toolbar .icon-btn,#page-transactions .table-toolbar .filter-btn,#page-transactions .table-toolbar .tab-btn{flex:0 1 auto;width:auto;min-width:0;max-width:100%;white-space:normal;}#page-transactions .table-toolbar .search-wrapper{flex:1 1 100%;}}
 #page-tax .tax-grid .prog-outer{flex:1 1 100%;width:100%;min-width:0;order:2;}
 #page-tax .tax-grid .prog-fill{display:block;min-width:0;}
+
+/* Account cards use the deep-green default palette with light foregrounds; custom colours remain editable. */
+#page-accounts .acc-card.premium-account-card .acc-name,#page-accounts .acc-card.premium-account-card .acc-bal,#page-accounts .acc-card.premium-account-card .acc-type-lbl,#page-accounts .acc-card.premium-account-card .text-xs,#page-accounts .acc-card.premium-account-card .text-sm,#page-accounts .acc-card.premium-account-card .val{color:rgba(255,255,255,.94)!important;}
+#page-accounts .rented-property-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:stretch;}
