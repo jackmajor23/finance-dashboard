@@ -706,7 +706,7 @@ test('Bills quick add templates use a full-screen goal-style modal', () => {
   assert.match(qualityCss, /#page-bills \.form-disclosure\[open\] > summary::after/);
 });
 
-test('Overview upcoming ticker includes all bill and salary events without truncating the list', () => {
+test('Overview upcoming ticker includes bill and salary events and caps display at ten', () => {
   assert.match(overviewSource, /\(S\.bills \|\| \[\]\)\.forEach\(bill =>/);
   assert.match(overviewSource, /\(S\.salaries \|\| \[\]\)\.filter\(salary =>/);
   assert.match(overviewSource, /\(S\.invoices \|\| \[\]\)\.filter\(invoice => invoice\.status !== 'paid'/);
