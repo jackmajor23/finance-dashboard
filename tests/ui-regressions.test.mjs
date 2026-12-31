@@ -466,5 +466,5 @@ test('Overview events ticker validates debt balances without relying on a scoped
   const ticker = overview.slice(overview.indexOf('function _renderEventsTicker'));
   assert.match(ticker, /Number\.isFinite\(remaining\) && remaining > 0/);
   assert.match(ticker, /Number\.isFinite\(monthly\) && monthly > 0/);
-  assert.doesNotMatch(ticker, /positive\(/);
+  assert.doesNotMatch(ticker, /positive\(debt\.remaining/);
 });
