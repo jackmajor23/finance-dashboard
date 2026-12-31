@@ -338,9 +338,9 @@ function _openStatModal(type, totals) {
       const finance = Math.max(0, Number(asset.financeBalance || 0));
       const equity = value - finance;
       rows.push({
-        label: \`${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>\`,
+        label: `${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
         value: equity,
-        sub: \`value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}\`,
+        sub: `value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}`,
         color: equity >= 0 ? 'pos' : 'neg'
       });
     });
