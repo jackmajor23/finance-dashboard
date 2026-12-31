@@ -202,7 +202,7 @@ function _renderRentedPropertiesPanel(el, rentals = S.rentedProperties || []) {
   const panel = document.createElement('section');
   panel.className = 'rented-property-list';
   panel.innerHTML = '<div class="section-label rented-property-heading">Rented homes</div><div class="rented-property-grid">' +
-    rentals.map((r,i)=>`<article class="card rented-home-card">
+    rentals.map((r,i)=>`<article class="card rented-home-card" id="rentedPropCard_${r._globalIndex ?? i}">
       <div class="rented-home-top">
         <div class="rented-home-identity">
           <strong class="rented-home-name">${escHtml(r.nickname || 'Rented home')}</strong>
@@ -885,14 +885,6 @@ function openEditProperty(globalIdx) {
 
   cardEl.innerHTML = `
 
-    <!-- Edit header row -->
-    <div style="display:flex;align-items:center;justify-content:space-between;
-         margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--blue,#1d6fca);">
-      <div style="font-size:13px;font-variation-settings:'wght' 700;color:var(--blue,#1d6fca);">
-        ✎ Editing: ${p.nickname || p.address || 'Property'}
-      </div>
-    </div>
-
     <!-- Three-column edit grid — matches add-form layout -->
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;">
 
@@ -1549,6 +1541,7 @@ function addProperty() {
   toast('Property saved ✓');
   switchPropPerson(prop.person);
   renderProperties();
+  window.closeFinanceFormModal?.();
 }
 
 // ─── Add-form field toggle helpers ───────────────────────────────
