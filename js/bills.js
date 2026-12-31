@@ -1299,14 +1299,46 @@ function saveEditBill() { saveEditBillV2(); }
 
 function positionBillsQuickAdd(details) {
   if (!details) return;
-  const menu = details.querySelector('.bills-quick-add-body');
-  if (!menu || !details.open) return;
-  menu.style.setProperty('position', 'fixed', 'important');
-  menu.style.setProperty('top', '50%', 'important');
-  menu.style.setProperty('left', '50%', 'important');
-  menu.style.setProperty('right', 'auto', 'important');
-  menu.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
-  menu.style.setProperty('width', 'min(560px, calc(100vw - 28px))', 'important');
-  menu.style.setProperty('max-height', '76vh', 'important');
-  menu.style.setProperty('overflow-y', 'auto', 'important');
+  const menu = details.__quickAddMenu || details.querySelector('.bills-quick-add-body');
+  if (!menu) return;
+  if (details.open) {
+    if (!details.__quickAddPlaceholder) {
+      details.__quickAddPlaceholder = document.createComment('quick-add-menu');
+      menu.parentNode.insertBefore(details.__quickAddPlaceholder, menu);
+    }
+    details.__quickAddMenu = menu;
+    if (menu.parentNode !== document.body) document.body.appendChild(menu);
+    let backdrop = details.__quickAddBackdrop;
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.className = 'bills-quick-add-backdrop';
+      backdrop.addEventListener('click', () => { details.open = false; });
+      details.__quickAddBackdrop = backdrop;
+      document.body.appendChild(backdrop);
+    }
+    menu.style.setProperty('position', 'fixed', 'important');
+    menu.style.setProperty('top', '50%', 'important');
+    menu.style.setProperty('left', '50%', 'important');
+    menu.style.setProperty('right', 'auto', 'important');
+    menu.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+    menu.style.setProperty('width', 'min(560px, calc(100vw - 28px))', 'important');
+    menu.style.setProperty('max-height', '76vh', 'important');
+    menu.style.setProperty('overflow-y', 'auto', 'important');
+    menu.style.setProperty('z-index', '2147482001', 'important');
+    if (!menu.__closeAfterChoice) {
+      menu.addEventListener('click', event => {
+        if (event.target.closest('button')) setTimeout(() => { details.open = false; }, 0);
+      });
+      menu.__closeAfterChoice = true;
+    }
+  } else {
+    details.__quickAddBackdrop?.remove();
+    details.__quickAddBackdrop = null;
+    if (details.__quickAddPlaceholder?.parentNode && menu.parentNode === document.body) {
+      details.__quickAddPlaceholder.parentNode.insertBefore(menu, details.__quickAddPlaceholder);
+      details.__quickAddPlaceholder.remove();
+    }
+    details.__quickAddPlaceholder = null;
+    menu.style.removeProperty('z-index');
+  }
 }
