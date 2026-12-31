@@ -961,15 +961,12 @@ function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
   const names = String(namesText || '').split(',').map(value => value.trim()).filter(Boolean);
   const rawShares = String(sharesText || '').trim();
   const parsedShares = rawShares ? rawShares.split(',').map(value => parseMoney(value.trim())) : [];
-  if (count === 1 && names.length > 1) count = names.length;
-  if (count === 1 && parsedShares.length > 1) count = parsedShares.length;
+  // A supplied participant list is authoritative; the count field is only a convenience.
+  if (names.length) count = Math.min(20, names.length);
+  else if (parsedShares.length > 1) count = Math.min(20, parsedShares.length);
   if (count === 1 && !names.length && !rawShares) return { splitCount: 1, splitParticipants: [], splitAmounts: [] };
-  let participants = names;
-  if (!participants.length) {
-    participants = (S.settings.personNames || []).slice(0, count);
-    while (participants.length < count) participants.push('Person ' + (participants.length + 1));
-  }
-  if (participants.length !== count) throw new Error('Enter exactly one participant name per split.');
+  const participants = names.length ? names : (S.settings.personNames || []).slice(0, count);
+  while (participants.length < count) participants.push('Person ' + (participants.length + 1));
   const totalCents = Math.round(amount * 100);
   const baseCents = Math.floor(totalCents / count);
   const remainder = totalCents - baseCents * count;
