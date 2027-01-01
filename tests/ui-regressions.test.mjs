@@ -2279,3 +2279,13 @@ test('unknown legacy bill occurrence labels are escaped before rendering', () =>
   assert.match(source, /return _escapeBillHtml\(String\(o\)\)/);
   assert.doesNotMatch(source, /return o;/);
 });
+
+
+test('goal creation account options escape stored account names and types', () => {
+  const start = goals.indexOf('function renderGoalTemplates()');
+  const end = goals.indexOf('\nfunction _goalFundingMarkup', start);
+  const renderer = goals.slice(start, end);
+  assert.match(renderer, /escHtml\(a\.name \|\| ''\)/);
+  assert.match(renderer, /escHtml\(a\.type \|\| ''\)/);
+  assert.doesNotMatch(renderer, /">\$\{a\.name\} \(\$\{a\.type\}\)/);
+});
