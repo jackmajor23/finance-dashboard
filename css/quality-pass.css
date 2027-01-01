@@ -1867,3 +1867,16 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-properties .section-label { color:#59675e; }
 .export-csv-btn { color:#126344; }
 .alert-amber { color:#80520f; }
+
+
+/* Small, pale stat-card captions need the same readable contrast as body copy. */
+#page-pension #topM .sc-amber .stat-label,
+#page-pension #topM .sc-purple .stat-label,
+#page-pension #topM .sc-purple .stat-sub { color:#59675e; }
+#page-tax #taxGrid .stat-label,
+#page-tax #taxGrid .stat-sub,
+#page-tax #taxIsaDetail > div { color:#59675e; }
+#page-tax #taxGrid .pos.stat-sub { color:#176b4b; }
+#page-settings .gradient-toggle { color:#52665a; }
+#financeDataSafety .text-muted2.text-sm,
+#ftBackupMeta { color:#59675e; }
