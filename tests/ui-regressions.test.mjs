@@ -16,6 +16,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const billSchedule = read('../js/bill-schedule.js');
 const pension = read('../js/pension.js');
 const stocks = read('../js/stocks.js');
 const debts = read('../js/debts.js');
@@ -666,7 +667,7 @@ test('quarterly bills recur every three months from their creation month', () =>
     constructor(...args) { super(...(args.length ? args : ['2026-02-02T12:00:00'])); }
   }
   const context = { Date: FixedDate, window: { addEventListener() {} } };
-  vm.runInNewContext(bills, context);
+  vm.runInNewContext(billSchedule, context);
   const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1, createdDate: '2026-01-15' });
   assert.equal(next.getFullYear(), 2026);
   assert.equal(next.getMonth(), 3);
@@ -678,7 +679,7 @@ test('quarterly legacy bills without a creation date use calendar quarter months
     constructor(...args) { super(...(args.length ? args : ['2026-02-02T12:00:00'])); }
   }
   const context = { Date: FixedDate, window: { addEventListener() {} } };
-  vm.runInNewContext(bills, context);
+  vm.runInNewContext(billSchedule, context);
   const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1 });
   assert.equal(next.getFullYear(), 2026);
   assert.equal(next.getMonth(), 3);
@@ -690,7 +691,7 @@ test('quarterly payment dates advance to the next three-month cycle after the du
     constructor(...args) { super(...(args.length ? args : ['2026-04-02T12:00:00'])); }
   }
   const context = { Date: FixedDate, window: { addEventListener() {} } };
-  vm.runInNewContext(bills, context);
+  vm.runInNewContext(billSchedule, context);
   const next = context.getNextPaymentDate({ occurrence: 'quarterly', paymentDay: 1, createdDate: '2026-01-15' });
   assert.equal(next.getFullYear(), 2026);
   assert.equal(next.getMonth(), 6);
@@ -2391,9 +2392,7 @@ test('salary employment and bonus dates must be real calendar dates', () => {
 
 
 test('bill schedules reject impossible dates and out-of-range calendar values', () => {
-  const start = bills.indexOf('function isValidBillScheduleDate(');
-  const end = bills.indexOf('\nfunction isValidBillAmount', start);
-  const helpers = vm.runInNewContext(bills.slice(start, end) + '\n({ isValidBillScheduleDate, isValidBillSchedule })', {});
+  const helpers = vm.runInNewContext(billSchedule + '\n({ isValidBillScheduleDate, isValidBillSchedule })', {});
   assert.equal(helpers.isValidBillScheduleDate('2027-01-01'), true);
   assert.equal(helpers.isValidBillScheduleDate('2027-02-29'), false);
   assert.equal(helpers.isValidBillScheduleDate('2027-04-31'), false);
@@ -2606,9 +2605,7 @@ test('invoice dates must be real calendar dates as well as chronological', () =>
 
 
 test('fortnightly bill next dates follow the same anchor as generated transactions', () => {
-  const start = bills.indexOf('function isValidBillScheduleDate(');
-  const end = bills.indexOf('\nfunction addBill', start);
-  const helpers = vm.runInNewContext(bills.slice(start, end) + '\n({ parseBillScheduleDate, getNextPaymentDate })', {});
+  const helpers = vm.runInNewContext(billSchedule + '\n({ parseBillScheduleDate, getNextPaymentDate })', {});
   const format = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
   const now = new Date(2027, 0, 1);
   assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly', createdDate: '2026-12-20' }, now)), '2027-01-03');
