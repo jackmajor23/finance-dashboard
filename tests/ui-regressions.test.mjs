@@ -81,7 +81,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-account-transaction-names-11/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
@@ -2144,4 +2144,14 @@ test('property deletion reindexes and restores bills waiting in the bill undo bu
   assert.equal(pending.propertyIdx, 2);
   helpers.remapBillPropertyReferences('owned', 'delete', 2);
   assert.equal(pending.propertyIdx, null);
+});
+
+
+test('investment transaction notes use readable linked account names instead of account IDs', () => {
+  const start = investments.indexOf('function getLinkedAccountNames(');
+  const end = investments.indexOf('\nfunction quickAddHoldingFromModal', start);
+  const context = { S: { accounts: [{ id: 'acc-1', name: 'Main current account' }, { id: 'acc-2', name: 'Savings pot' }] } };
+  const names = vm.runInNewContext(investments.slice(start, end) + '\ngetLinkedAccountNames', context);
+  assert.deepEqual(Array.from(names(['acc-2', 'missing', 'acc-1'])), ['Savings pot', 'Main current account']);
+  assert.match(investments, /notes: linkedAccountNames\.length \? 'Linked accounts: ' \+ linkedAccountNames\.join\(', '\) : ''/);
 });
