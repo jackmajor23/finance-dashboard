@@ -1201,6 +1201,14 @@ function isValidMarketEntry(ticker, buyPrice, units) {
   return true;
 }
 
+function getLinkedAccountNames(accountIds) {
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  return (Array.isArray(accountIds) ? accountIds : [])
+    .map(id => accounts.find(account => String(account.id) === String(id))?.name)
+    .filter(name => name !== undefined && name !== null && String(name).trim() !== '')
+    .map(name => String(name));
+}
+
 function quickAddHoldingFromModal() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
   const field = id => document.getElementById(id);
