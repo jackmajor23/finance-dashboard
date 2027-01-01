@@ -816,7 +816,7 @@ function ensureInvestmentHoldingIds() {
     }
     seen.add(id);
   });
-  consolidateDuplicateMarketHoldings();
+  if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
 }
 
 function renderInvestments() {
@@ -1555,7 +1555,7 @@ function quickAddHoldingFromModal() {
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
-  consolidateDuplicateMarketHoldings();
+  if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
@@ -1643,7 +1643,7 @@ function addHolding() {
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
-  consolidateDuplicateMarketHoldings();
+  if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
   save();
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hCategory', 'hInterest', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
   if (field('hType')) field('hType').value = 'stocks';
