@@ -374,8 +374,26 @@ function _removeLegacyBillCostSummary() {
   document.querySelectorAll('#billCostSummary, section[id="billCostSummary"]').forEach(el => el.remove());
 }
 
+function reconcileAutomaticBillPayments(now = new Date()) {
+  let changed = false;
+  (Array.isArray(S.bills) ? S.bills : []).forEach(bill => {
+    if ((bill.payMode || 'auto') !== 'auto') return;
+    const dueDate = getMostRecentBillDueDate(bill, now);
+    if (!dueDate) return;
+    bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
+    if (bill.paymentHistory.some(entry => entry?.automatic === true && entry?.scheduledDate === dueDate)) return;
+    bill.paymentHistory.push({ date: dueDate, paidDate: dueDate, scheduledDate: dueDate, automatic: true, paid: true, amount: Number(bill.amount) || 0 });
+    bill.paid = true;
+    bill.paidAt = dueDate;
+    changed = true;
+  });
+  if (changed) save();
+  return changed;
+}
+
 function renderBills() {
   _injectBillsCSS();
+  reconcileAutomaticBillPayments();
 
   const pageEl = document.getElementById('page-bills');
   _removeLegacyBillCostSummary();
