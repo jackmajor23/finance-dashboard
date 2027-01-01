@@ -1841,18 +1841,46 @@ function renderInvestmentAccountsPanel() {
   const accounts = investmentAccountRecords();
   ensureInvestmentAccountCashBalances();
   const previous = select.value;
+  const holdings = Array.isArray(S.holdings) ? S.holdings : [];
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  const money = value => fmt(Number(value) || 0);
+  const accountHoldings = account => holdings.filter(holding =>
+    Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id)));
+  const accountActivity = account => transactions.filter(tx => tx && (
+    String(tx.accountId ?? '') === String(account.id) ||
+    (tx.source === 'investment-account' && String(tx.sourceId ?? '') === String(account.id)) ||
+    (tx.source === 'investment' && holdings.some(holding => String(holding.id) === String(tx.sourceId) &&
+      Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id))))
+  )).sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
   list.innerHTML = accounts.length ? accounts.map(account => {
-    const linkedCount = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
-      Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id))).length;
-    const cash = investmentAccountCash(account), total = investmentAccountTotalValue(account);
-    return '<div class="investment-account-row"><div><strong>' + escHtml(account.name || 'Investment account') + '</strong><span>' + escHtml(account.provider || account.type) + ' · ' + linkedCount + ' holding' + (linkedCount === 1 ? '' : 's') + ' · Cash ' + fmt(cash) + '</span></div><strong class="val">' + fmt(total) + '</strong></div>';
+    const linked = accountHoldings(account);
+    const cash = investmentAccountCash(account);
+    const investedValue = linked.reduce((sum, holding) => sum + investmentHoldingValue(holding), 0);
+    const costBasis = linked.reduce((sum, holding) => sum + (Number(holding.invested) || 0), 0);
+    const total = cash + investedValue;
+    const gain = investedValue - costBasis;
+    const gainPct = costBasis > 0 ? gain / costBasis * 100 : 0;
+    const activity = accountActivity(account).slice(0, 5);
+    const holdingsMarkup = linked.length ? linked.map(holding => {
+      const current = investmentHoldingValue(holding);
+      const pnl = current - (Number(holding.invested) || 0);
+      const units = holding.shares ? ' · ' + escHtml(String(holding.shares)) + ' units' : '';
+      return '<div class="investment-account-holding"><div class="investment-account-holding-main"><strong>' + escHtml(holding.name || holding.ticker || 'Holding') + '</strong><span>' + escHtml(String(holding.type || 'Investment').toUpperCase()) + units + '</span></div><div class="investment-account-holding-values"><strong>' + money(current) + '</strong><span class="' + (pnl >= 0 ? 'positive' : 'negative') + '">' + (pnl >= 0 ? '+' : '−') + money(Math.abs(pnl)) + '</span></div></div>';
+    }).join('') : '<p class="text-muted investment-account-empty">No holdings linked to this account yet.</p>';
+    const activityMarkup = activity.length ? activity.map(tx => {
+      const kind = String(tx.txtype || '').toLowerCase();
+      const label = kind === 'withdrawal' ? 'Withdrawal' : kind === 'buy' ? 'Purchase' : kind === 'sell' ? 'Sale' : kind === 'dividend' ? 'Dividend' : 'Deposit';
+      const positive = kind === 'deposit' || kind === 'sell' || kind === 'dividend';
+      const negative = kind === 'withdrawal' || kind === 'buy';
+      return '<div class="investment-account-activity-item"><span class="investment-account-activity-dot" aria-hidden="true"></span><div><strong>' + label + '</strong><span>' + (tx.date ? escHtml(fmtDate(tx.date)) : 'Date not set') + (tx.notes ? ' · ' + escHtml(tx.notes) : '') + '</span></div><strong class="' + (positive ? 'positive' : negative ? 'negative' : '') + '">' + (positive ? '+' : negative ? '−' : '') + money(Math.abs(Number(tx.amount) || 0)) + '</strong></div>';
+    }).join('') : '<p class="text-muted investment-account-empty">No activity recorded for this account yet.</p>';
+    return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><div class="investment-account-section-heading"><strong>Holdings</strong><span>' + linked.length + '</span></div>' + holdingsMarkup + '</section><section><div class="investment-account-section-heading"><strong>Recent activity</strong><span>Last ' + activity.length + '</span></div><div class="investment-account-activity">' + activityMarkup + '</div></section></div></article>';
   }).join('') : '<p class="text-muted">No investment accounts linked yet. Add an ISA or investment account on Accounts & ISAs, then it will appear here.</p>';
   select.innerHTML = '<option value="">Choose an account</option>' + accounts.map(account =>
     '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
   if (accounts.some(account => String(account.id) === previous)) select.value = previous;
   renderInvestmentAccountLedger();
 }
-
 function addInvestmentWithdrawal() {
   const accountId = document.getElementById('investmentDepositAccount')?.value || '';
   const amount = parseMoney(document.getElementById('investmentDepositAmount')?.value || '');
