@@ -278,7 +278,7 @@ function _openEmojiPicker(target) {
     panel.innerHTML = `
       <div class="emoji-picker-panel" onclick="event.stopPropagation()">
         <div class="emoji-picker-header">
-          <input class="emoji-picker-search" id="emojiPickerSearch" placeholder="Search emoji…" oninput="_filterEmojiPicker(this.value)">
+          <input class="emoji-picker-search" id="emojiPickerSearch" aria-label="Search bill icons" placeholder="Search emoji…" oninput="_filterEmojiPicker(this.value)">
           <button class="icon-btn" onclick="_closeEmojiPicker()" style="flex-shrink:0;">✕</button>
         </div>
         <div class="emoji-picker-body" id="emojiPickerBody"></div>
@@ -583,7 +583,7 @@ function _buildBillsPageStructure(pageEl) {
         </div>
       </div>
 
-      <div class="form-section-label">Notes</div>
+      <label class="form-section-label" for="eb-notes">Notes</label>
       <div class="form-grid">
         <div class="ff full-col"><label for="billNotes">Notes</label><textarea id="billNotes" placeholder="Any notes about this bill…" rows="2"></textarea></div>
       </div>
@@ -733,7 +733,7 @@ function _buildBillsPageStructure(pageEl) {
             </div>
           </div>
 
-          <div class="form-section-label">Notes</div>
+          <label class="form-section-label" for="eb-notes">Notes</label>
           <div class="form-grid">
             <div class="ff full-col"><textarea id="eb-notes" rows="2"></textarea></div>
           </div>
