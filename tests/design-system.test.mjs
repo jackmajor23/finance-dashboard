@@ -221,7 +221,7 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.match(htmlSource, /Use dashboard gradient/);
   assert.doesNotMatch(htmlSource, /Use gradient card backgrounds/);
   assert.match(overviewSource, /function toggleCashForecastChart\(\)/);
-  assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash\)/);
+  assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash, startingAssets/);
   assert.match(overviewSource, /View cash prediction graph/);
   assert.match(overviewSource, /cash-forecast-svg/);
 });
