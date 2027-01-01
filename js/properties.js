@@ -116,11 +116,18 @@ function calcSDLT(price, isAdditional = false, isNonResidential = false) {
 }
 
 function calcMortgageMonthly(principal, annualRate, termYears) {
-  if (!principal || !annualRate || !termYears) return 0;
-  const r = (annualRate / 100) / 12;
-  const n = termYears * 12;
-  if (r === 0) return principal / n;
-  return Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+  const amount = Number(principal);
+  const rate = annualRate === '' || annualRate == null ? NaN : Number(annualRate);
+  const years = Number(termYears);
+  if (![amount, rate, years].every(Number.isFinite) || amount <= 0 || rate < 0 || years <= 0) return 0;
+
+  const monthlyRate = rate / 1200;
+  const months = years * 12;
+  if (monthlyRate === 0) return Math.round(amount / months);
+
+  const growth = Math.pow(1 + monthlyRate, months);
+  const payment = amount * monthlyRate * growth / (growth - 1);
+  return Number.isFinite(payment) ? Math.round(payment) : 0;
 }
 
 function calcPropertyMetrics(prop) {
@@ -1758,9 +1765,9 @@ function togglePropAgentFeesType() {
 
 function calcAndFillMonthlyPayment() {
   const principal = parseMoney(document.getElementById('propMortgageBalance')?.value) || 0;
-  const rate = parseFloat(document.getElementById('propMortgageRate')?.value) || 0;
+  const rate = parseFloat(document.getElementById('propMortgageRate')?.value);
   const endDate = document.getElementById('propMortgageEndDate')?.value;
-  if (!principal || !rate || !endDate) { toast('Fill in balance, rate & end date first'); return; }
+  if (!principal || !Number.isFinite(rate) || rate < 0 || !endDate) { toast('Fill in balance, a valid rate & end date first'); return; }
   const years = Math.max(0.5, (new Date(endDate) - new Date()) / (1000 * 60 * 60 * 24 * 365.25));
   const monthly = calcMortgageMonthly(principal, rate, years);
   const el = document.getElementById('propMortgageMonthly');
