@@ -59,5 +59,5 @@ test('mortgage affordability uses only the latest active salary record per perso
     { person: 1, gross: 25000, startDate: '2020-01-01', endDate: '2023-12-31', ongoing: false }
   ];
   const current = selectCurrentPropertySalaryRecords(salaries, new Date('2027-01-01T12:00:00'));
-  assert.deepEqual(current.map(row => row.gross).sort((a,b) => a-b), [30000, 55000]);
+  assert.deepEqual(Array.from(current, row => row.gross).sort((a,b) => a-b), [30000, 55000]);
 });
