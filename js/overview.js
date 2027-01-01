@@ -1240,7 +1240,7 @@ function _renderNWChart() {
   const hist = all.filter(h => new Date(h.date) >= cutoffDate);
 
   const subEl = document.getElementById('nwSub');
-  if (subEl) subEl.textContent = `${hist.length} recorded valuation snapshots · ${new Date(hist[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(hist.at(-1).date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. Earlier values are not inferred from account entry dates.`;
+  if (subEl) subEl.textContent = `${hist.length} recorded valuation snapshots · ${new Date(hist[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(hist.at(-1).date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. Older legacy points were captured when the dashboard was opened, not when assets were acquired. Missing history is not inferred.`;
   if (hist.length < 2) return;
 
   const labels = hist.map(h => new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
@@ -1292,7 +1292,7 @@ function _renderNWChart() {
           callbacks: {
             title: ctx => ctx[0].label,
             label: ctx => `Net worth: ${fmt(ctx.raw)}`,
-            footer: ctx => { const index = ctx[0]?.dataIndex || 0; const point = hist[index] || {}; const dateNote = `Valuation date: ${point.effectiveDate || point.date}`; const recordedNote = point.recordedAt ? `Recorded: ${new Date(point.recordedAt).toLocaleString('en-GB')}` : 'Recorded timestamp not available for this older snapshot'; if (!index) return [dateNote, recordedNote, 'First recorded snapshot']; const delta = Number(point.value) - Number(hist[index - 1].value); return [`${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`, dateNote, recordedNote]; },
+            footer: ctx => { const index = ctx[0]?.dataIndex || 0; const point = hist[index] || {}; const dateNote = `Effective valuation date: ${point.effectiveDate || point.date}`; const recordedNote = point.recordedAt ? `Recorded at: ${new Date(point.recordedAt).toLocaleString('en-GB')}` : 'Recorded timestamp unavailable for this legacy snapshot'; if (!index) return [dateNote, recordedNote, 'First recorded snapshot']; const delta = Number(point.value) - Number(hist[index - 1].value); return [`${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`, dateNote, recordedNote]; },
           }
         }
       },
