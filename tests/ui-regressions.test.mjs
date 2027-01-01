@@ -2420,7 +2420,7 @@ test('property tenant timeline closes old tenancies when tenants change or renti
   const end = properties.indexOf('\nfunction syncPropertyLedgers', start);
   const helpers = vm.runInNewContext(properties.slice(start, end) + '\nsyncPropertyTenantTimeline', { Date });
   const changed = { isRented: true, tenantNames: 'New tenant', rentalMonthly: 1500, tenancyStart: '2027-03-01', tenantTimeline: [{ tenantNames: 'Old tenant', rent: 1200, start: '2026-01-01', end: '' }] };
-  helpers(changed, '2027-03-01');
+  helpers(changed, '2027-06-01');
   assert.equal(changed.tenantTimeline.length, 2);
   assert.equal(changed.tenantTimeline[0].end, '2027-03-01');
   assert.equal(changed.tenantTimeline[1].tenantNames, 'New tenant');
