@@ -1086,40 +1086,61 @@ function markHoldingAsSold(id) {
   document.getElementById('editSellTotal')?.focus();
 }
 
+let editingInvestmentHistoryIndex = null;
+
 function editInvestmentHistoryEntry(sourceIndex) {
-  const tx = S.transactions?.[Number(sourceIndex)];
+  const index = Number(sourceIndex);
+  const tx = S.transactions?.[index];
   const type = String(tx?.txtype || '').toLowerCase();
-  if (!tx || !['buy', 'opening', 'sell'].includes(type) || tx.source === 'investment-account') return;
-  const oldAmount = Math.max(0, Number(tx.amount) || 0);
-  const amountText = window.prompt('Edit transaction amount (£)', String(oldAmount));
-  if (amountText === null) return;
+  if (!Number.isInteger(index) || !tx || !['buy', 'opening', 'sell'].includes(type) || tx.source === 'investment-account') return;
+  const modal = document.getElementById('investmentHistoryEditModal');
+  const amount = document.getElementById('investmentHistoryEditAmount');
+  const description = document.getElementById('investmentHistoryEditDescription');
+  const notes = document.getElementById('investmentHistoryEditNotes');
+  if (!modal || !amount || !description || !notes) { toast('The investment editor is unavailable. Please refresh the page.'); return; }
+  editingInvestmentHistoryIndex = index;
+  amount.value = String(Math.max(0, Number(tx.amount) || 0));
+  description.value = String(tx.desc || '');
+  notes.value = String(tx.notes || '');
+  modal.classList.remove('hidden');
+  amount.focus();
+}
+
+function saveInvestmentHistoryEntry() {
+  const index = editingInvestmentHistoryIndex;
+  const tx = S.transactions?.[index];
+  const type = String(tx?.txtype || '').toLowerCase();
+  if (!tx || !['buy', 'opening', 'sell'].includes(type) || tx.source === 'investment-account') return false;
+  const amountText = document.getElementById('investmentHistoryEditAmount')?.value ?? '';
   const nextAmount = parseMoney(amountText);
-  if (!Number.isFinite(nextAmount) || nextAmount < 0) { toast('Enter a valid non-negative transaction amount.'); return; }
-  const description = window.prompt('Edit investment description', String(tx.desc || ''));
-  if (description === null) return;
-  const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
-  if (notes === null) return;
+  const description = String(document.getElementById('investmentHistoryEditDescription')?.value || '').trim();
+  const notes = String(document.getElementById('investmentHistoryEditNotes')?.value || '').trim();
+  if (!Number.isFinite(nextAmount) || nextAmount < 0) { toast('Enter a valid non-negative transaction amount.'); return false; }
+  if (!description) { toast('Enter an investment description.'); return false; }
+  const oldAmount = Math.max(0, Number(tx.amount) || 0);
   const delta = nextAmount - oldAmount;
-  if (Math.abs(delta) > 1e-9 && !['buy', 'opening', 'sell'].includes(type)) { toast('Only buy, opening and sale amounts can be reconciled from investment history.'); return; }
-  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return; }
+  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return false; }
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
     const holding = _findHoldingById(tx.sourceId);
-    if (!holding) { toast('The linked holding is no longer available; amount cannot be reconciled safely.'); return; }
+    if (!holding) { toast('The linked holding is no longer available; amount cannot be reconciled safely.'); return false; }
     holding.invested = Math.max(0, (Number(holding.invested) || 0) + delta);
     const units = Number(holding.shares) || 0;
     if (units > 0) holding.buyPrice = String(holding.invested / units);
     if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, -delta);
   } else if (Math.abs(delta) > 1e-9 && type === 'sell') {
     const closed = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).find(item => String(item.saleTransactionId) === String(tx.id));
-    if (!closed) { toast('The linked closed position is unavailable; amount cannot be reconciled safely.'); return; }
+    if (!closed) { toast('The linked closed position is unavailable; amount cannot be reconciled safely.'); return false; }
     closed.soldFor = nextAmount; closed.current = nextAmount;
     tx.pnl = nextAmount - (Number(closed.invested) || 0);
     if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, delta);
   }
-  tx.amount = nextAmount; tx.desc = description.trim(); tx.notes = notes.trim();
+  tx.amount = nextAmount; tx.desc = description; tx.notes = notes;
+  editingInvestmentHistoryIndex = null;
+  closeModal('investmentHistoryEditModal');
   save(); refreshInvestmentViews();
   if (typeof renderTransactions === 'function') renderTransactions();
   toast('Investment history updated');
+  return true;
 }
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');

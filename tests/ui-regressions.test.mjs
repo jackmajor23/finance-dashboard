@@ -3398,9 +3398,13 @@ test('dividend payments can be linked to an account and deletion reverses the ca
   assert.match(investments, /deleted\.accountId != null/);
 });
 
-test('investment history provides a description and notes edit action', () => {
+test('investment history uses an accessible in-app edit form rather than browser prompts', () => {
   assert.match(investments, /function editInvestmentHistoryEntry\(sourceIndex\)/);
-  assert.match(investments, /onclick="editInvestmentHistoryEntry\(\$\{sourceIndex\}\)"/);
+  assert.match(investments, /function saveInvestmentHistoryEntry\(\)/);
+  assert.match(investments, /investmentHistoryEditAmount/);
+  assert.doesNotMatch(investments.slice(investments.indexOf('function editInvestmentHistoryEntry('), investments.indexOf('function renderInvestmentHistory()')), /window\.prompt/);
+  assert.match(html, /id="investmentHistoryEditModal"/);
+  assert.match(html, /onclick="saveInvestmentHistoryEntry\(\)"/);
 });
 
 
