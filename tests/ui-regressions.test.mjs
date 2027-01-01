@@ -87,7 +87,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-editor-index-delete-16/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-bonus-input-parsing-17/);
 });
 
 
@@ -1231,7 +1231,9 @@ test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale ta
 test('salary edits validate a draft before mutating saved records', () => {
   const start = salary.indexOf('function saveEditSalary() {');
   const end = salary.indexOf('\nfunction toggleFreelancerMode', start);
-  const source = salary.slice(start, end);
+  const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
+  const helperEnd = salary.indexOf('\\nfunction readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + '\\n' + salary.slice(helperStart, helperEnd);
   assert.match(source, /const draft = \{/);
   assert.match(source, /Object\.assign\(sal, draft\)/);
   assert.ok(source.indexOf('toast(\'Enter employer') < source.indexOf('Object.assign(sal, draft)'));
