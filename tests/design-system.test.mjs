@@ -10,6 +10,16 @@ const experienceCss = readFileSync(new URL('../css/experience.css', import.meta.
 const formModalSource = readFileSync(new URL('../js/form-modals.js', import.meta.url), 'utf8');
 const navSource = readFileSync(new URL('../js/nav.js', import.meta.url), 'utf8');
 
+
+test('startup scripts load without parser blocking and the app shell reveals after DOM readiness', () => {
+  const scriptTags = htmlSource.split('<script ').slice(1).map(part => '<script ' + part.split('</script>')[0] + '</script>');
+  const externalStartupScripts = scriptTags.filter(tag => tag.includes('src="js/') || tag.includes('src="https://cdnjs.cloudflare.com/'));
+  assert.ok(externalStartupScripts.length > 0, 'expected external startup scripts');
+  for (const tag of externalStartupScripts) assert.match(tag, /\\bdefer\\b/, 'external scripts should defer');
+  assert.match(htmlSource, /document\\.addEventListener\\("DOMContentLoaded",reveal/);
+  assert.doesNotMatch(htmlSource, /document\\.fonts\\?\\.ready\\.then\\(reveal/);
+});
+
 test('shared popup controller parses and is loaded by the application', () => {
   assert.doesNotThrow(() => new Function(formModalSource));
   assert.match(htmlSource, /js\/form-modals\.js/);
