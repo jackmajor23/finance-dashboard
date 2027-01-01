@@ -1374,6 +1374,7 @@ function syncPropertyTenantTimeline(prop, effectiveDate = new Date().toISOString
 
   if (!hasCurrentTenancy) {
     if (latest && !latest.end) latest.end = closeDate(latest.start);
+    prop.tenantTimeline = timeline.slice(-20);
     return;
   }
 
