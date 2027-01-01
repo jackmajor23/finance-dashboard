@@ -488,7 +488,7 @@ function _renderBillsPersonTabs() {
   el.innerHTML = allPeople.map((p, i) => {
     const idx = i === 0 ? -1 : i - 1;
     const active = _billPersonIdx === idx;
-    return `<button class="person-btn ${active ? 'active' : ''}" onclick="switchBillPerson(${idx})">${i === 0 ? '📊 ' + p : p}</button>`;
+    return `<button class="person-btn ${active ? 'active' : ''}" onclick="switchBillPerson(${idx})">${i === 0 ? '📊 ' : ''}${_escapeBillHtml(p)}</button>`;
   }).join('');
 }
 
@@ -1321,7 +1321,7 @@ function _renderBillsTicker(bills) {
     const urgency = b.daysUntil <= 3 ? 'urgent' : b.daysUntil <= 7 ? 'soon' : 'normal';
     const daysText = b.daysUntil === 0 ? 'Today' : b.daysUntil === 1 ? 'Tomorrow' : `In ${b.daysUntil} days`;
     return `<div class="bills-ticker-chip ${urgency}">
-      <span class="bills-ticker-emoji">${emoji}</span>
+      <span class="bills-ticker-emoji">${_escapeBillHtml(emoji)}</span>
       <span class="bills-ticker-label">${_escapeBillHtml(b.name || 'Bill')}</span>
       <span class="bills-ticker-days">${daysText}</span>
     </div>`;
