@@ -2256,3 +2256,16 @@ test('salary and bill views escape stored person labels, invoice statuses and bi
   const tickerEnd = bills.indexOf('\nfunction ', tickerStart + 10);
   assert.match(bills.slice(tickerStart, tickerEnd), /_escapeBillHtml\(emoji\)/);
 });
+
+
+test('salary pay-day fallback and bonus editor labels are escaped', () => {
+  const payStart = salary.indexOf('function formatSalaryPayDayLabel(');
+  const payEnd = salary.indexOf('\nfunction formatSalaryBonusSummary', payStart);
+  const pay = salary.slice(payStart, payEnd);
+  assert.match(pay, /escSalaryText\(PAY_DAY_OPTIONS\.find\(o => o\.value === sal\.payDay\)\?\.label \|\| sal\.payDay\)/);
+  const bonusStart = salary.indexOf('function _salaryBonusRowHtml(');
+  const bonusEnd = salary.indexOf('\nfunction ', bonusStart + 10);
+  const bonus = salary.slice(bonusStart, bonusEnd);
+  assert.match(bonus, /escSalaryAttr\(b\.label \|\| ''\)/);
+  assert.doesNotMatch(bonus, /replace\(\/"\/g, '&quot;'\)/);
+});
