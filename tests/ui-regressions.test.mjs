@@ -2856,9 +2856,9 @@ test('properties include an individual and joint mortgage affordability planner'
 });
 
 test('investment linked account area includes a deposit and withdrawal ledger', () => { assert.match(html, /investmentAccountLedgerBody/); assert.match(investments, /function renderInvestmentAccountLedger/); });
-test('Help to Buy ISA lifetime progress appears inside ISA allowances only when qualifying contributions reach the cap', () => {
+test('Help to Buy ISA £12,000 progress target is triggered by lifetime contributions or account balance', () => {
   assert.doesNotMatch(tax, /helpToBuyCards/);
-  assert.ok(tax.includes("const lifetimeReached = lifetimeContributed >= 12000"));
+  assert.ok(tax.includes("const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000"));
   assert.ok(tax.includes("if (a.type === 'help-to-buy-isa' && lifetimeReached)"));
   assert.ok(tax.includes("width:${lifetimePercent.toFixed(1)}%"));
   assert.doesNotMatch(tax, /lifetimeBalance/);
