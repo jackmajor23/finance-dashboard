@@ -2469,5 +2469,12 @@ test('property tenant timeline closes old tenancies when tenants change or renti
   helpers(same, '2027-01-01');
   assert.equal(same.tenantTimeline.length, 1);
   assert.equal(same.tenantTimeline[0].rent, 1600);
+  const ended = { isRented: true, tenantNames: 'Ended tenant', rentalMonthly: 900, tenancyStart: '2026-01-01', hasTenancyEnd: true, tenancyEnd: '2026-12-31', tenantTimeline: [{ tenantNames: 'Ended tenant', rent: 800, start: '2026-01-01', end: '' }] };
+  helpers(ended, '2027-01-01');
+  assert.equal(ended.tenantTimeline[0].end, '2026-12-31');
+  const capped = { isRented: false, tenantTimeline: Array.from({ length: 22 }, (_, i) => ({ tenantNames: String(i), start: '2020-01-01', end: '' })) };
+  helpers(capped, '2027-01-01');
+  assert.equal(capped.tenantTimeline.length, 20);
+  assert.equal(capped.tenantTimeline[19].end, '2027-01-01');
   assert.match(properties, /syncPropertyTenantTimeline\(prop\)/);
 });
