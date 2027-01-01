@@ -109,7 +109,7 @@ function renderPersonTabs(currentPersonIdx, personNames, onSwitchCallback = 'swi
   
   return allPeople.map((p, i) => {
     const isHousehold = i === allPeople.length - 1;
-    return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="${onSwitchCallback}(${i})">${isHousehold ? '📊 ' + p : p}</button>`;
+    return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="${onSwitchCallback}(${i})">${isHousehold ? '📊 ' + escHtml(p) : escHtml(p)}</button>`;
   }).join('');
 }
 
@@ -121,7 +121,7 @@ function renderPersonManagementCards(personNames, currentPersonIdx, editCallback
   return personNames.map((p, i) => `
     <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;cursor:pointer;" onclick="${editCallback}(${i})">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-weight:600;font-size:13px;">${p}</span>
+        <span style="font-weight:600;font-size:13px;">${escHtml(p)}</span>
         <div style="display:flex;gap:6px;">
           <button class="icon-btn edit" style="width:24px;height:24px;padding:0;font-size:11px;" onclick="event.stopPropagation();">✎</button>
           ${personNames.length > 1 ? `<button class="icon-btn del" style="width:24px;height:24px;padding:0;font-size:11px;" onclick="${deleteCallback}(${i}); event.stopPropagation();">✕</button>` : ''}
@@ -144,7 +144,7 @@ function renderEmptyState(icon, message, colspan = '1') {
  * Chip/pill formatter for type badges
  */
 function renderTypePill(type, prefix = 'p-') {
-  return `<span class="pill ${prefix}${type}">${type.toLowerCase().replace(/-/g, ' ')}</span>`;
+  return `<span class="pill ${escHtml(prefix)}${escHtml(type)}">${escHtml(String(type || '').toLowerCase().replace(/-/g, ' '))}</span>`;
 }
 
 /**
