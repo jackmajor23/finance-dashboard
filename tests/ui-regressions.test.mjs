@@ -2983,3 +2983,32 @@ test('removing investment deposit or withdrawal history reverses the cash ledger
   assert.match(fn, /if \(accountCashEntry\) recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(fn, /renderInvestmentCharts\(\)/);
 });
+
+
+test('investment account visibility changes only the panel selection and can be reversed', () => {
+  const recordsStart = investments.indexOf('function investmentAccountRecords()');
+  const recordsEnd = investments.indexOf('\nfunction investmentHoldingValue(', recordsStart);
+  const visibilityStart = investments.indexOf('function visibleInvestmentAccountRecords()');
+  const visibilityEnd = investments.indexOf('\nfunction toggleInvestmentAccountsArea()', visibilityStart);
+  assert.ok(recordsStart >= 0 && recordsEnd > recordsStart);
+  assert.ok(visibilityStart >= 0 && visibilityEnd > visibilityStart);
+  const context = {
+    S: { accounts: [
+      { id: 1, type: 'stocks-isa', name: 'Stocks ISA' },
+      { id: 2, type: 'investment', name: 'Brokerage' },
+      { id: 3, type: 'help-to-buy-isa', name: 'Help to Buy' }
+    ] },
+    isIsaType: type => String(type).includes('isa'),
+    save() {},
+    renderInvestmentAccountsPanel() {},
+    toast() {}
+  };
+  vm.runInNewContext(investments.slice(recordsStart, recordsEnd) + investments.slice(visibilityStart, visibilityEnd), context);
+  assert.deepEqual(Array.from(context.visibleInvestmentAccountRecords(), account => account.id), [1, 2]);
+  context.setInvestmentAccountVisibility(1, false);
+  assert.deepEqual(Array.from(context.visibleInvestmentAccountRecords(), account => account.id), [2]);
+  assert.equal(context.S.accounts.length, 3, 'hiding an account must not delete the underlying account');
+  context.setInvestmentAccountVisibility(1, true);
+  assert.deepEqual(Array.from(context.visibleInvestmentAccountRecords(), account => account.id), [1, 2]);
+  assert.deepEqual(Array.from(context.S.hiddenInvestmentAccountIds), []);
+});
