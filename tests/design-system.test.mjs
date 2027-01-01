@@ -406,7 +406,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-finance-card-contrast-3'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-ui-a11y-contrast-4'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -655,7 +655,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20270101-gross-total-income-23/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20270101-accessible-salary-income-tabs-24/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20270101-salary-dated-bonus-transactions-26/);
 });
 
@@ -1136,5 +1136,5 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
 
 // Bill recurrence label rendering cache key.
 test('bill script cache key reflects recurrence label safety', () => {
-  assert.ok(htmlSource.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
 });
