@@ -790,10 +790,10 @@ function _renderEventsTicker(now = new Date()) {
     const d = dateOnly(value);
     return d ? Math.round((d - today) / 86400000) : null;
   };
-  const addEvent = (emoji, label, date, amount) => {
+  const addEvent = (emoji, label, date, amount, kind = 'upcoming') => {
     const days = daysDiff(date);
     if (days === null || days < 0) return;
-    events.push({ emoji, label, days, amount });
+    events.push({ emoji, label, days, amount, kind });
   };
 
   // ISA year reset (5 April).
@@ -805,19 +805,19 @@ function _renderEventsTicker(now = new Date()) {
   if (S.premiumBonds?.amount && typeof getPBPrizeDrawDate === 'function') {
     const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
     const drawDate = getPBPrizeDrawDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1);
-    addEvent('🎟️', 'Premium Bond draw', drawDate);
+    addEvent('🎟️', 'Premium Bonds prize draw', drawDate, 0, 'positive');
   }
 
   // Every bill's next scheduled payment, including one-off bills with a date.
   (S.bills || []).forEach(bill => {
     if (bill.paid || (bill.occurrence === 'one-off' && !bill.paymentDate) || typeof getNextPaymentDate !== 'function') return;
     const next = getNextPaymentDate(bill);
-    addEvent(bill.emoji || '🧾', `Bill: ${bill.name || 'Payment'}`, next, Number(bill.amount) || 0);
+    addEvent(bill.emoji || '🧾', `Bill: ${bill.name || 'Payment'}`, next, Number(bill.amount) || 0, 'outgoing');
   });
 
   // Unpaid freelance invoices with a due date are expected incoming payments.
   (S.invoices || []).filter(invoice => invoice.status !== 'paid' && invoice.dueDate).forEach(invoice => {
-    addEvent('🧾', `Invoice: ${invoice.client || invoice.invoiceNum || 'Freelance payment'}`, invoice.dueDate, Number(invoice.amount) || 0);
+    addEvent('🧾', `Invoice due: ${invoice.client || invoice.invoiceNum || 'Freelance payment'}`, invoice.dueDate, Number(invoice.amount) || 0, 'income');
   });
 
   // Expected PAYE salary dates for active employment records.
@@ -871,9 +871,9 @@ function _renderEventsTicker(now = new Date()) {
   });
   salaryGroups.forEach(salary => {
     const date = nextSalaryDate(salary);
-    if (date) addEvent('💷', `Salary: ${salary.employer || 'Expected pay'}`, date);
+    if (date) addEvent('💷', `Next salary: ${salary.employer || 'Expected pay'}`, date, 0, 'income');
     (typeof getSalaryBonuses === 'function' ? getSalaryBonuses(salary) : (salary.bonuses || [])).forEach(bonus => {
-      if (bonus.date && Number(bonus.amount) > 0) addEvent('🎁', bonus.label || `Bonus: ${salary.employer || 'Salary'}`, bonus.date, Number(bonus.amount));
+      if (bonus.date && Number(bonus.amount) > 0) addEvent('🎁', bonus.label || `Bonus: ${salary.employer || 'Salary'}`, bonus.date, Number(bonus.amount), 'income');
     });
   });
 
@@ -924,7 +924,7 @@ function _renderEventsTicker(now = new Date()) {
     const urgent = event.days <= 7;
     const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
     const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';
-    return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}">
+    return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}${event.kind === 'income' || event.kind === 'positive' ? ' is-positive' : event.kind === 'outgoing' ? ' is-outgoing' : ''}">
       <span aria-hidden="true">${escHtml(event.emoji || '')}</span>
       <span class="events-ticker-label">${escHtml(event.label || '')}</span>
       ${amount}
