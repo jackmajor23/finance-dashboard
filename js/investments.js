@@ -930,7 +930,7 @@ function renderPriceGrid(filterType) {
     const itemType = typeof item === 'object' && item ? item.type : 'stock';
     const type = ['stock', 'etf', 'crypto', 'index'].includes(itemType) ? itemType : 'stock';
     const rawCurrency = typeof item === 'object' && item ? item.currency : 'GBP';
-    const currency = rawCurrency === '
+    const currency = rawCurrency === 'dollar' ? 'USD' : ['GBP', 'USD', 'EUR'].includes(rawCurrency) ? rawCurrency : 'GBP';
     const name = String((typeof item === 'object' && item?.name) || sym);
     return { sym, name, type, currency };
   }).filter(Boolean);
