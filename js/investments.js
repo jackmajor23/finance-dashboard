@@ -1934,6 +1934,14 @@ function selectSingleInvestmentAccount(input) {
   });
 }
 
+function openInvestmentAccountSetup() {
+  const accountsNav = document.querySelector('[data-page="accounts"]');
+  if (typeof nav === 'function') nav('accounts', accountsNav);
+  if (typeof toggleAccountsForm === 'function') toggleAccountsForm(true);
+  const type = document.getElementById('accType');
+  if (type) { type.value = 'stocks-isa'; if (typeof updateAccountContribVisibility === 'function') updateAccountContribVisibility(); }
+  document.getElementById('accName')?.focus({ preventScroll: true });
+}
 function toggleInvestmentAccountsArea() {
   const page = document.getElementById('page-investments');
   const panel = document.getElementById('investmentAccountsPanel');
@@ -1980,6 +1988,8 @@ function renderInvestmentAccountsPanel() {
   const accounts = investmentAccountRecords();
   ensureInvestmentAccountCashBalances();
   const previous = select.value;
+  const accountLabel = select.closest('label');
+  if (accountLabel) accountLabel.hidden = accounts.length <= 1;
   const holdings = Array.isArray(S.holdings) ? S.holdings : [];
   const transactions = Array.isArray(S.transactions) ? S.transactions : [];
   const money = value => fmt(Number(value) || 0);
@@ -2013,11 +2023,16 @@ function renderInvestmentAccountsPanel() {
       const negative = kind === 'withdrawal' || kind === 'buy';
       return '<div class="investment-account-activity-item"><span class="investment-account-activity-dot" aria-hidden="true"></span><div><strong>' + label + '</strong><span>' + (tx.date ? escHtml(fmtDate(tx.date)) : 'Date not set') + (tx.notes ? ' · ' + escHtml(tx.notes) : '') + '</span></div><strong class="' + (positive ? 'positive' : negative ? 'negative' : '') + '">' + (positive ? '+' : negative ? '−' : '') + money(Math.abs(Number(tx.amount) || 0)) + '</strong></div>';
     }).join('') : '<p class="text-muted investment-account-empty">No activity recorded for this account yet.</p>';
-    return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><div class="investment-account-section-heading"><strong>Holdings</strong><span>' + linked.length + '</span></div>' + holdingsMarkup + '</section><section><div class="investment-account-section-heading"><strong>Recent activity</strong><span>Last ' + activity.length + '</span></div><div class="investment-account-activity">' + activityMarkup + '</div></section></div></article>';
+    const accountIndex = S.accounts.findIndex(item => String(item.id) === String(account.id));
+    return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div><button type="button" class="btn btn-secondary btn-sm investment-account-edit" onclick="openEditAccount(' + accountIndex + ')">Edit account</button></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><div class="investment-account-section-heading"><strong>Holdings</strong><span>' + linked.length + '</span></div>' + holdingsMarkup + '</section><section><div class="investment-account-section-heading"><strong>Recent activity</strong><span>Last ' + activity.length + '</span></div><div class="investment-account-activity">' + activityMarkup + '</div></section></div></article>';
   }).join('') : '<p class="text-muted">No investment accounts linked yet. Add an ISA or investment account on Accounts & ISAs, then it will appear here.</p>';
-  select.innerHTML = '<option value="">Choose an account</option>' + accounts.map(account =>
+  select.innerHTML = (accounts.length > 1 ? '<option value="">Choose an account</option>' : '') + accounts.map(account =>
     '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
-  if (accounts.some(account => String(account.id) === previous)) select.value = previous;
+  if (accounts.length === 1) select.value = String(accounts[0].id);
+  else if (accounts.some(account => String(account.id) === previous)) select.value = previous;
+  const amountInput = document.getElementById('investmentDepositAmount');
+  document.querySelectorAll('#investmentAccountsPanel .investment-account-actions button').forEach(button => { button.disabled = accounts.length === 0; });
+  if (amountInput) amountInput.disabled = accounts.length === 0;
   const inlineSelect = document.getElementById('stockInlineAccount');
   if (inlineSelect) {
     const previousInline = inlineSelect.value;
@@ -2033,11 +2048,12 @@ function renderInvestmentAccountsPanel() {
   renderInvestmentAccountLedger();
 }
 function addInvestmentWithdrawal() {
-  const accountId = document.getElementById('investmentDepositAccount')?.value || '';
+  const accounts = investmentAccountRecords();
+  const accountId = document.getElementById('investmentDepositAccount')?.value || (accounts.length === 1 ? String(accounts[0].id) : '');
   const amount = parseMoney(document.getElementById('investmentDepositAmount')?.value || '');
   const date = document.getElementById('investmentDepositDate')?.value || new Date().toISOString().slice(0, 10);
   const notes = (document.getElementById('investmentDepositNotes')?.value || '').trim();
-  const account = investmentAccountRecords().find(item => String(item.id) === String(accountId));
+  const account = accounts.find(item => String(item.id) === String(accountId));
   if (!account) { toast('Choose an investment account.'); return false; }
   if (!Number.isFinite(amount) || amount <= 0) { toast('Enter a withdrawal greater than £0.'); return false; }
   if (!isValidInvestmentDate(date)) { toast('Enter a valid withdrawal date.'); return false; }
@@ -2054,12 +2070,13 @@ function addInvestmentWithdrawal() {
 }
 
 function addInvestmentDeposit() {
-  const accountId = document.getElementById('investmentDepositAccount')?.value || '';
+  const accounts = investmentAccountRecords();
+  const accountId = document.getElementById('investmentDepositAccount')?.value || (accounts.length === 1 ? String(accounts[0].id) : '');
   const amountText = document.getElementById('investmentDepositAmount')?.value || '';
   const amount = parseMoney(amountText);
   const date = document.getElementById('investmentDepositDate')?.value || new Date().toISOString().slice(0, 10);
   const notes = (document.getElementById('investmentDepositNotes')?.value || '').trim();
-  const account = investmentAccountRecords().find(item => String(item.id) === String(accountId));
+  const account = accounts.find(item => String(item.id) === String(accountId));
   if (!account) { toast('Choose an investment account.'); document.getElementById('investmentDepositAccount')?.focus(); return false; }
   if (!Number.isFinite(amount) || amount <= 0) { toast('Enter a deposit greater than £0.'); document.getElementById('investmentDepositAmount')?.focus(); return false; }
   if (!isValidInvestmentDate(date)) { toast('Enter a valid deposit date.'); document.getElementById('investmentDepositDate')?.focus(); return false; }
