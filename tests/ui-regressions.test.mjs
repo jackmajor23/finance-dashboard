@@ -2853,3 +2853,7 @@ test('properties include an individual and joint mortgage affordability planner'
   assert.match(properties, /function calculateMortgageAffordability\(\)/);
   assert.match(properties, /calcMortgageMonthly\(loanNeeded, rate, term\)/);
 });
+
+test('investment linked account area includes a deposit and withdrawal ledger', () => { assert.match(html, /investmentAccountLedgerBody/); assert.match(investments, /function renderInvestmentAccountLedger/); });
+test('Help to Buy ISA lifetime limit appears in tax summary', () => { assert.match(tax, /Help to Buy ISA limit/); });
+test('liquid allocation does not include standalone investment holdings', () => { assert.doesNotMatch(overview, /add\('Investments',overviewHoldingCurrentValue/); });
