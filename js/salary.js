@@ -39,6 +39,18 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
 let currentPersonIdx = 0;
 let selectedPerks = [];
 
+function isValidSalaryPercentages(pensionPct, employerPension) {
+  return [pensionPct, employerPension].every(value => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+}
+
+function isValidSalaryPeriod(startDate, endDate, ongoing) {
+  return !!startDate && (ongoing || (!!endDate && endDate >= startDate));
+}
+
+function hasValidSalaryBonuses(bonuses) {
+  return Array.isArray(bonuses) && bonuses.every(bonus => Number.isFinite(Number(bonus.amount)) && Number(bonus.amount) >= 0);
+}
+
 function normalizeSalaryRecord(sal) {
   if (!sal || typeof sal !== 'object') return sal;
   if (!Array.isArray(sal.bonuses)) {
@@ -521,7 +533,9 @@ function addSalary(keepOpen = false) {
   const employer = (document.getElementById('salEmployer').value || '').trim();
   const jobTitle = (document.getElementById('salJobTitle')?.value || '').trim();
   const gross = parseMoney(document.getElementById('salGross').value) || 0;
-  const bonuses = readSalaryBonusRows('add').filter(b => b.amount > 0);
+  const bonusRows = readSalaryBonusRows('add');
+  if (!hasValidSalaryBonuses(bonusRows)) { toast('Bonus amounts must be valid non-negative values.'); return; }
+  const bonuses = bonusRows.filter(b => b.amount > 0);
   const bonus = bonuses.reduce((sum, b) => sum + b.amount, 0);
   const pensionPct = parseFloat(document.getElementById('salPensionPct').value) || 0;
   const employerPension = parseFloat(document.getElementById('salEmployerPension').value) || 0;
@@ -537,6 +551,8 @@ function addSalary(keepOpen = false) {
   if (!gross) { window.setFormFieldError?.('salGross', 'Enter a gross annual salary.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!startDate) { window.setFormFieldError?.('salStartDate', 'Choose when this role or salary takes effect.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!ongoing && !endDate) { window.setFormFieldError?.('salEndDate', 'Enter an end date or mark this role as ongoing.'); toast('Please complete the highlighted salary fields.'); return; }
+  if (!isValidSalaryPercentages(pensionPct, employerPension)) { toast('Pension contributions must be between 0% and 100%.'); return; }
+  if (!isValidSalaryPeriod(startDate, endDate, ongoing)) { toast('The salary end date must be on or after its start date.'); return; }
   if (payDay === 'custom' && !payDayCustom) { window.setFormFieldError?.('salPayDayCustom', 'Enter a day between 1 and 31.'); toast('Check the highlighted pay day field.'); return; }
   S.salaries.push({ person, employer, jobTitle, gross, bonus, bonuses, pensionPct, employerPension, startDate, endDate, ongoing, notes, perks, otherPerkLabel, payDay, payDayCustom });
   selectedPerks = [];
