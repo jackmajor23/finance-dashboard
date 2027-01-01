@@ -1446,6 +1446,37 @@ test('residential SDLT uses the current England and Northern Ireland thresholds'
   assert.equal(calculateMetrics({ purchasePrice: 300000, type: 'buy-to-let' }).sdlt, 20000);
 });
 
+test('mortgage repayment estimates handle a genuine zero-interest rate', () => {
+  const start = properties.indexOf('function calcMortgageMonthly(');
+  const end = properties.indexOf('\nfunction calcPropertyMetrics', start);
+  const calculate = vm.runInNewContext(properties.slice(start, end) + '\ncalcMortgageMonthly', {});
+  assert.equal(calculate(120000, 0, 20), 500);
+  assert.equal(calculate(120000, 5, 20), 792);
+  assert.equal(calculate(0, 0, 20), 0);
+  assert.equal(calculate(120000, -1, 20), 0);
+  assert.equal(calculate(120000, 5, 0), 0);
+
+  const formStart = properties.indexOf('function calcAndFillMonthlyPayment(');
+  const formEnd = properties.indexOf('\n}', formStart) + 2;
+  let toastMessage = '';
+  let result = null;
+  const form = vm.runInNewContext(properties.slice(formStart, formEnd), {
+    document: { getElementById: id => ({
+      propMortgageBalance: { value: '£120,000' },
+      propMortgageRate: { value: '0' },
+      propMortgageEndDate: { value: '2047-01-01' },
+      propMortgageMonthly: { value: '' }
+    })[id] || null },
+    parseMoney: () => 120000,
+    calcMortgageMonthly: (_principal, rate) => { result = rate; return 500; },
+    toast: message => { toastMessage = message; },
+    Date
+  });
+  form.calcAndFillMonthlyPayment();
+  assert.equal(result, 0);
+  assert.match(toastMessage, /£500\/mo/);
+});
+
 test('properties without a mortgage do not retain stale mortgage debt or payments', () => {
   const start = properties.indexOf('function calcPropertyMetrics(');
   const end = properties.indexOf('\n// ─── Person tabs', start);
