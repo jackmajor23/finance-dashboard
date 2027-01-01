@@ -2028,3 +2028,30 @@ test('salary editor indexes stay aligned when a different salary record is delet
   assert.match(salary, /remapSalaryEditorIndices\('delete', i\)/);
   assert.match(salary, /remapSalaryEditorIndices\('restore', index\)/);
 });
+
+
+test('deleting a property never retargets linked bills and undo restores their exact links', () => {
+  const start = properties.indexOf('function snapshotBillPropertyReferences(');
+  const end = properties.indexOf('\nfunction deleteRentedProperty', start);
+  const source = properties.slice(start, end);
+  const owned = { propertyIdx: 1, propertyLinkType: 'owned' };
+  const later = { propertyIdx: 2, propertyLinkType: 'owned' };
+  const rented = { propertyIdx: 2, propertyLinkType: 'rented' };
+  const context = { S: { bills: [owned, later, rented] } };
+  const helpers = vm.runInNewContext(source + '\n({ snapshotBillPropertyReferences, remapBillPropertyReferences })', context);
+  const snapshot = helpers.snapshotBillPropertyReferences('owned');
+  helpers.remapBillPropertyReferences('owned', 'delete', 1);
+  assert.equal(owned.propertyIdx, null);
+  assert.equal(owned.propertyLinkType, null);
+  assert.equal(later.propertyIdx, 1);
+  assert.equal(rented.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('owned', 'restore', 1, snapshot);
+  assert.equal(owned.propertyIdx, 1);
+  assert.equal(owned.propertyLinkType, 'owned');
+  assert.equal(later.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('rented', 'delete', 1);
+  assert.equal(rented.propertyIdx, 1);
+  assert.match(properties, /remapBillPropertyReferences\('owned', 'delete', i\)/);
+  assert.match(properties, /remapBillPropertyReferences\('owned', 'restore', index, billLinkSnapshot\)/);
+  assert.match(properties, /remapBillPropertyReferences\('rented', 'delete', i\)/);
+});
