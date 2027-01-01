@@ -2002,9 +2002,9 @@ function renderInvestmentAccountsPanel() {
     else if (accounts.length === 1) inlineSelect.value = String(accounts[0].id);
   }
   const mainOptions = document.getElementById('hAccountOptions');
-  if (mainOptions && mainOptions.dataset.initialized !== 'true') {
-    renderInvestmentAccountOptions('hAccountOptions', [], false);
-    mainOptions.dataset.initialized = 'true';
+  if (mainOptions) {
+    const selectedMainIds = [...mainOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value));
+    renderInvestmentAccountOptions('hAccountOptions', selectedMainIds, false);
   }
   renderInvestmentAccountLedger();
 }
