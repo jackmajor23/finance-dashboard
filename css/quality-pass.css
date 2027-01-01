@@ -2052,7 +2052,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .forecast-hover-tooltip.is-visible { display:block; }
 .nw-position-summary { display:grid;gap:13px; }
 .nw-position-total { padding:16px;border-radius:13px;background:linear-gradient(130deg,#edf5ef,#f8fbf8); }
-.nw-position-total > span,.nw-position-breakdown span { display:block;color:#728077;font-size:11px; }
+.nw-position-total > span,.nw-position-breakdown span { display:block;color:#5f6d64;font-size:11px; }
 .nw-position-total > strong { display:block;margin:5px 0;color:#1a6545;font-size:clamp(25px,3vw,34px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 .nw-position-total small { color:#829087;font-size:10px;line-height:1.45; }
 .nw-position-breakdown { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
