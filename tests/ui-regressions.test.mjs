@@ -1406,7 +1406,7 @@ test('account balance edits respect overdraft limits across quick, full and add 
   assert.equal(valid('credit-card', 400, 0, 400), true);
   assert.equal(valid('credit-card', 500, 0, 0), true);
   assert.equal(valid('credit-card', 100, 0, -1), false);
-  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft\)\)/);
+  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft, account\.maxCreditLimit\)\)/);
   assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft, maxCreditLimit\)\)/);
   assert.match(accounts, /isValidAccountBalance\(account\.type, newBalance, account\.overdraft, account\.maxCreditLimit\)/);
 });
