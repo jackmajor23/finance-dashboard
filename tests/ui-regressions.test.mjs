@@ -1604,3 +1604,24 @@ test('account interest rates must be finite and non-negative on add and edit', (
   assert.match(accounts, /if \(!isValidAccountInterestRate\(interestRate\)\)/);
   assert.match(accounts, /interestRate,cardColor:/);
 });
+
+
+test('property financial inputs reject negative values, excessive deposits and invalid rental amounts', () => {
+  const start = properties.indexOf('function isValidPropertyFinancials(');
+  const end = properties.indexOf('\nfunction ', start + 10);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidPropertyFinancials', {});
+  const base = { purchasePrice: 300000, estValue: 320000, depositAmount: 30000, mortgageBalance: 250000, mortgageRate: 4.5, mortgageMonthly: 1200, serviceCharge: 1000, groundRent: 250, rentalMonthly: 0, leaseYears: 90, agentFeesPct: 10, agentFeesType: 'percent', isRented: false };
+  assert.equal(valid(base), true);
+  assert.equal(valid({ ...base, mortgageBalance: -1 }), false);
+  assert.equal(valid({ ...base, mortgageRate: -0.1 }), false);
+  assert.equal(valid({ ...base, depositAmount: 300001 }), false);
+  assert.equal(valid({ ...base, serviceCharge: -1 }), false);
+  assert.equal(valid({ ...base, isRented: true, rentalMonthly: 0 }), false);
+  assert.equal(valid({ ...base, isRented: true, rentalMonthly: 1000 }), true);
+  assert.equal(valid({ ...base, agentFeesPct: 101 }), false);
+  assert.match(properties, /if \(!isValidPropertyFinancials\(financials\)\)/);
+  const editStart = properties.indexOf('function saveEditProperty(globalIdx)');
+  const editEnd = properties.indexOf('\nfunction ', editStart + 10);
+  const edit = properties.slice(editStart, editEnd);
+  assert.ok(edit.indexOf('isValidPropertyFinancials(financials)') < edit.indexOf('p.nickname ='));
+});
