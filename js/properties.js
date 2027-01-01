@@ -845,9 +845,38 @@ function addRentedProperty() {
   renderProperties();
 }
 
+function snapshotBillPropertyReferences(type) {
+  return (S.bills || []).filter(bill => (bill.propertyLinkType || 'owned') === type)
+    .map(bill => ({ bill, propertyIdx: bill.propertyIdx, propertyLinkType: bill.propertyLinkType }));
+}
+
+function remapBillPropertyReferences(type, action, index, snapshot = []) {
+  if (action === 'delete') {
+    (S.bills || []).forEach(bill => {
+      if ((bill.propertyLinkType || 'owned') !== type || !Number.isInteger(Number(bill.propertyIdx))) return;
+      const current = Number(bill.propertyIdx);
+      if (current === index) {
+        bill.propertyIdx = null;
+        bill.propertyLinkType = null;
+      } else if (current > index) {
+        bill.propertyIdx = current - 1;
+      }
+    });
+  } else if (action === 'restore') {
+    snapshot.forEach(item => {
+      if (!(S.bills || []).includes(item.bill)) return;
+      item.bill.propertyIdx = item.propertyIdx;
+      if (item.propertyLinkType === undefined) delete item.bill.propertyLinkType;
+      else item.bill.propertyLinkType = item.propertyLinkType;
+    });
+  }
+}
+
 function deleteRentedProperty(i) {
   if (!confirm('Delete this rental property?')) return;
+  if (!Number.isInteger(i) || i < 0 || i >= (S.rentedProperties || []).length) return;
   S.rentedProperties.splice(i, 1);
+  remapBillPropertyReferences('rented', 'delete', i);
   save();
   renderProperties();
   toast('Deleted');
@@ -1556,16 +1585,20 @@ function removePercentSuffix(input) {
 
 function deleteProperty(i) {
   if (!confirm('Delete this property? This cannot be undone.')) return;
+  if (!Number.isInteger(i) || i < 0 || i >= (S.properties || []).length) return;
+  const billLinkSnapshot = snapshotBillPropertyReferences('owned');
   const deleted = S.properties.splice(i, 1)[0];
-  window._lastDeletedProperty = { item: deleted, index: i };
+  remapBillPropertyReferences('owned', 'delete', i);
+  window._lastDeletedProperty = { item: deleted, index: i, billLinkSnapshot };
   updateUndoButton('propertiesUndoBtn', window._lastDeletedProperty);
   save(); renderProperties(); toast('Deleted');
 }
 
 function undoLastPropertyDelete() {
   if (!window._lastDeletedProperty) return;
-  const { item, index } = window._lastDeletedProperty;
+  const { item, index, billLinkSnapshot } = window._lastDeletedProperty;
   S.properties.splice(index, 0, item);
+  remapBillPropertyReferences('owned', 'restore', index, billLinkSnapshot);
   window._lastDeletedProperty = null;
   updateUndoButton('propertiesUndoBtn', null);
   save(); renderProperties(); toast('Restored');
