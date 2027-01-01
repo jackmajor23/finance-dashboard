@@ -2209,3 +2209,23 @@ test('investment views escape legacy holding labels and safely encode identifier
   assert.match(grid, /const safeSym = escHtml\(JSON\.stringify\(String\(w\.sym\)\)\)/);
   assert.doesNotMatch(grid, /onclick="(?:removeFromWatchlist|addToWatchlist|saveManualPrice)\('\$\{w\.sym\}'\)"/);
 });
+
+
+test('salary bonus input distinguishes blank rows from invalid non-empty amounts', () => {
+  const start = salary.indexOf('function hasValidSalaryBonuses(');
+  const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
+  const source = salary.slice(start, end);
+  const context = { parseMoney: value => {
+    const cleaned = String(value).replace(/[^0-9.-]/g, '');
+    if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
+    return Number(cleaned);
+  } };
+  const helpers = vm.runInNewContext(source + '\nparseSalaryBonusAmount', context);
+  assert.equal(helpers.parseSalaryBonusAmount(''), 0);
+  assert.equal(helpers.parseSalaryBonusAmount('£1,250.50'), 1250.5);
+  assert.ok(Number.isNaN(helpers.parseSalaryBonusAmount('not a number')));
+  assert.ok(Number.isNaN(helpers.parseSalaryBonusAmount('£-')));
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 100 }, { amount: 0 }]), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: helpers.parseSalaryBonusAmount('invalid') }]), false);
+  assert.match(salary, /amount: parseSalaryBonusAmount\(row\.querySelector\('\[data-bonus-amount\]'\)\?\.value\)/);
+});
