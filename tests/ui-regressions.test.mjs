@@ -1866,3 +1866,24 @@ test('bill first-payment overrides must be positive and finite on both add and e
   assert.match(bills, /hasDiffFirst && !isValidBillFirstPaymentAmount\(firstPaymentAmount\)/);
   assert.match(bills, /hasDiff && !isValidBillFirstPaymentAmount\(firstPayment\)/);
 });
+
+
+test('recurring bill first-payment overrides affect only the first scheduled payment', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const generate = vm.runInNewContext(transactions.slice(start, end) + '\ngenerateRecurringPayments', {});
+  const now = new Date(2028, 0, 1);
+  const monthly = generate({ createdDate: '2027-01-20', paymentDay: 1, firstPaymentAmount: 25 }, 'monthly', 100, null, now);
+  assert.deepEqual(Array.from(monthly.slice(0, 2), p => [p.date, p.amount]), [['2027-02-01', 25], ['2027-03-01', 100]]);
+  const quarterly = generate({ createdDate: '2027-01-20', paymentDay: 1, firstPaymentAmount: 30 }, 'quarterly', 100, null, now);
+  assert.deepEqual(Array.from(quarterly.slice(0, 2), p => [p.date, p.amount]), [['2027-04-01', 30], ['2027-07-01', 100]]);
+  const annual = generate({ createdDate: '2027-01-20', paymentMonth: 0, paymentDay: 1, firstPaymentAmount: 40 }, 'annually', 100, null, now);
+  assert.deepEqual(Array.from(annual, p => [p.date, p.amount]), [['2028-01-01', 40]]);
+  const weekly = generate({ createdDate: '2027-01-20', paymentDayOfWeek: 0, firstPaymentAmount: 10 }, 'weekly', 100, null, now);
+  assert.deepEqual(Array.from(weekly.slice(0, 2), p => [p.date, p.amount]), [['2027-01-24', 10], ['2027-01-31', 100]]);
+  const fortnightly = generate({ createdDate: '2027-01-20', firstPaymentAmount: 15 }, 'fortnightly', 100, null, now);
+  assert.deepEqual(Array.from(fortnightly.slice(0, 2), p => [p.date, p.amount]), [['2027-01-20', 15], ['2027-02-03', 100]]);
+  const olderAnchor = generate({ createdDate: '2026-11-20', paymentDay: 1, firstPaymentAmount: 5 }, 'monthly', 100, null, now);
+  assert.equal(olderAnchor[0].date, '2027-01-01');
+  assert.equal(olderAnchor[0].amount, 100, 'an already elapsed first payment must not override the reporting-window payment');
+});
