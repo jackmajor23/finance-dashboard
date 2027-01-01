@@ -203,3 +203,23 @@ test('captures cross-page startup performance signals for regression review', as
   expect(metrics.cumulativeLayoutShift, 'startup cumulative layout shift should remain below 0.30').toBeLessThan(0.30);
   expect(metrics.longestTaskMs, 'startup should not contain a main-thread task longer than 2 seconds').toBeLessThan(2000);
 });
+
+
+test('mortgage planner prefilled money and stock quick-entry currency remain readable', async ({ page }) => {
+  await openDashboard(page);
+  await page.locator('.nav-item[data-page="properties"]').click();
+  const plannerToggle = page.locator('#mortgageAffordabilityPanel .mortgage-planner-toggle');
+  await expect(plannerToggle).toBeVisible();
+  if (await plannerToggle.getAttribute('aria-expanded') !== 'true') await plannerToggle.click();
+  await expect(page.locator('#mortgageApplicantIncome')).toHaveValue(/^£[\\d,]+(?:\\.\\d{1,2})?$/);
+  await expect(page.locator('#mortgageApplicantSavings')).toHaveValue(/^£[\\d,]+(?:\\.\\d{1,2})?$/);
+
+  await page.locator('.nav-item[data-page="investments"]').click();
+  await page.getByRole('button', { name: /Stocks/ }).click();
+  await expect(page.locator('#stockInlineInvested')).toBeVisible();
+  await expect(page.locator('#stockInlineCurrent')).toBeVisible();
+  await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]')).toContainText('Amount invested');
+  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]')).toContainText('Current value');
+  await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
+  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
+});
