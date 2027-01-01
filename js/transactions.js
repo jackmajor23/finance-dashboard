@@ -51,6 +51,12 @@ function _parseLocalDate(value) {
   return isNaN(+d) ? null : d;
 }
 
+function _hasValidTransactionStartDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = _parseLocalDate(value);
+  return !!parsed && _formatLocalDate(parsed) === value;
+}
+
 function _formatLocalDate(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -216,7 +222,7 @@ function generateAllTransactions() {
   if (S.properties && S.properties.length > 0) {
     S.properties.forEach((prop, sourceIndex) => {
       // Rental income (if property is rented out)
-      if (prop.isRented && prop.rentalMonthly > 0) {
+      if (prop.isRented && prop.rentalMonthly > 0 && _hasValidTransactionStartDate(prop.tenancyStart)) {
         const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.rentalMonthly, prop.tenancyStart, prop.tenancyEnd);
         payments.forEach(p => {
           allTxs.push({
@@ -234,7 +240,7 @@ function generateAllTransactions() {
       }
 
       // Mortgage payments
-      if (prop.mortgageMonthly > 0 && prop.mortgageType !== 'none') {
+      if (prop.mortgageMonthly > 0 && prop.mortgageType !== 'none' && _hasValidTransactionStartDate(prop.purchaseDate)) {
         const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate);
         payments.forEach(p => {
           allTxs.push({
@@ -256,7 +262,9 @@ function generateAllTransactions() {
   // 6. Rented properties (user is renting)
   if (S.rentedProperties && S.rentedProperties.length > 0) {
     S.rentedProperties.forEach((prop, index) => {
-      const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.monthlyRent, prop.tenancyStart, prop.hasTenancyEnd ? prop.tenancyEnd : null);
+      const payments = _hasValidTransactionStartDate(prop.tenancyStart)
+        ? generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.monthlyRent, prop.tenancyStart, prop.hasTenancyEnd ? prop.tenancyEnd : null)
+        : [];
       const rentSourceId = _generatedSourceKey(prop.id, index);
       const personName = S.settings.personNames?.[Number(prop.person || 0)] || 'Person';
       payments.forEach(p => {
