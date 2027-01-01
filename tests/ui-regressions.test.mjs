@@ -2980,6 +2980,6 @@ test('removing investment deposit or withdrawal history reverses the cash ledger
   const fn = investments.slice(start, end);
   assert.match(fn, /const reversal = String\(tx\.txtype \|\| ''\)\.toLowerCase\(\) === 'deposit' \? -amount : amount/);
   assert.match(fn, /applyInvestmentCashMovement\(account\.id, reversal\)/);
-  assert.match(fn, /recordInvestmentPortfolioSnapshot\(\)/);
+  assert.match(fn, /if \(accountCashEntry\) recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(fn, /renderInvestmentCharts\(\)/);
 });
