@@ -87,7 +87,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-live-refresh-overview-sync-2/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-20/);
   assert.match(html, /css\/quality-pass\.css\?v=20270101-responsive-page-headers-2/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-combined-income-strip-26/);
@@ -645,7 +645,7 @@ test('rolling cash forecast always shows 12 months, including on 31 December', (
   const context = { Date: FixedDate, fmt: value => String(value) };
   const render = vm.runInNewContext(source + '\n_buildCashForecastChart', context);
   const html = render({ remainingMonths: 12, monthlySurplus: 100 }, 1000);
-  assert.equal((html.match(/<circle /g) || []).length, 13);
+  assert.equal((html.match(/<circle /g) || []).length, 26, '13 monthly points for each of the two forecast series');
   assert.match(html, /Dec 26/);
   assert.match(html, /Feb 27/);
   assert.match(html, /Dec 27/);
