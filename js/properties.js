@@ -145,8 +145,110 @@ function renderProperties() {
   const visibleRentals = (S.rentedProperties || []).map((rental, index) => ({ ...rental, _globalIndex: index })).filter(rent => visiblePerson === null || Number(rent.person || 0) === visiblePerson);
   if (addRentedPropertyFormOpen && !document.getElementById('addRentedPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddRentedPropertyForm());
   if (addPropertyFormOpen && !document.getElementById('addPropertyCard')) el.insertAdjacentHTML('beforeend', renderAddPropertyFormHTML(visiblePerson === null ? 0 : visiblePerson));
+
   _renderRentedPropertiesPanel(el, visibleRentals);
+  _renderMortgageAffordabilityPanel(el);
 }
+
+function _mortgagePlanningResources(mode, personIndex) {
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  const eligibleTypes = new Set(['current','savings','joint','cash','cash-isa','lifetime-isa','help-to-buy-isa','premium-bonds-acc']);
+  const linked = typeof overviewLinkedInvestmentValues === 'function' ? overviewLinkedInvestmentValues() : new Map();
+  const savings = accounts.reduce((sum, account) => {
+    if (!eligibleTypes.has(String(account.type || ''))) return sum;
+    if (mode === 'individual' && account.type !== 'joint' && Number(account.person || 0) !== Number(personIndex)) return sum;
+    const balance = Math.max(0, Number(account.balance) || 0);
+    const linkedValue = account.id == null ? 0 : (linked.get(String(account.id)) || 0);
+    return sum + Math.max(0, balance - linkedValue);
+  }, 0);
+  const hasPremiumBondsAccount = accounts.some(account => account.type === 'premium-bonds-acc');
+  const premiumBonds = hasPremiumBondsAccount ? 0 : Math.max(0, Number(S.premiumBonds?.amount) || 0);
+  const income = (Array.isArray(S.salaries) ? S.salaries : []).filter(salary =>
+    mode === 'household' || Number(salary.person || 0) === Number(personIndex))
+    .reduce((sum, salary) => sum + Math.max(0, Number(salary.gross) || 0), 0);
+  return { savings: savings + premiumBonds, income };
+}
+
+function _renderMortgageAffordabilityPanel(el) {
+  if (!el) return;
+  const names = Array.isArray(S.settings?.personNames) ? S.settings.personNames : ['Person 1'];
+  el.querySelector('#mortgageAffordabilityPanel')?.remove();
+  const panel = document.createElement('section');
+  panel.id = 'mortgageAffordabilityPanel';
+  panel.className = 'card mortgage-affordability-panel';
+  panel.innerHTML = `
+    <div class="card-header"><span class="card-title">Mortgage affordability planner</span><span class="text-muted">Indicative estimates only</span></div>
+    <p class="mortgage-planner-intro">Explore a property budget using recorded income and savings. Choose one applicant or combine the household; figures can be adjusted for scenarios.</p>
+    <div class="mortgage-planner-controls">
+      <label>Applicants<select id="mortgageApplicantMode" onchange="resetMortgageApplicantResources()"><option value="individual">One person</option><option value="household">Joint / household</option></select></label>
+      <label id="mortgagePersonField">Person<select id="mortgageApplicantPerson" onchange="resetMortgageApplicantResources()">${names.map((name,index)=>`<option value="${index}">${escHtml(name)}</option>`).join('')}</select></label>
+      <label>Property price (£)<input id="mortgageTargetPrice" type="number" min="0" step="1000" value="300000" oninput="calculateMortgageAffordability()"></label>
+      <label>Annual gross income (£)<input id="mortgageApplicantIncome" type="number" min="0" step="1000" value="0" oninput="calculateMortgageAffordability()"></label>
+      <label>Available deposit savings (£)<input id="mortgageApplicantSavings" type="number" min="0" step="500" value="0" oninput="calculateMortgageAffordability()"></label>
+      <label>Mortgage rate (%)<input id="mortgagePlannerRate" type="number" min="0" max="30" step="0.1" value="5" oninput="calculateMortgageAffordability()"></label>
+      <label>Term (years)<input id="mortgagePlannerTerm" type="number" min="5" max="40" step="1" value="25" oninput="calculateMortgageAffordability()"></label>
+      <label>Income multiple<input id="mortgagePlannerMultiple" type="number" min="1" max="6" step="0.1" value="4.5" oninput="calculateMortgageAffordability()"></label>
+    </div>
+    <div id="mortgageAffordabilityResults" class="mortgage-planner-results" aria-live="polite"></div>
+    <p class="mortgage-planner-note">Recorded cash, savings, cash ISAs, Lifetime ISAs, existing Help to Buy ISAs and Premium Bonds are included for the selected applicant(s). Joint accounts are included in either view. Investments and pensions are excluded. Help to Buy / Lifetime ISA bonuses are not assumed or added.</p>
+  `;
+  el.appendChild(panel);
+  calculateMortgageAffordability();
+}
+
+function resetMortgageApplicantResources() {
+  ['mortgageApplicantIncome','mortgageApplicantSavings'].forEach(id => {
+    const input = document.getElementById(id);
+    if (input) delete input.dataset.userEdited;
+  });
+  calculateMortgageAffordability();
+}
+
+function calculateMortgageAffordability() {
+  const panel = document.getElementById('mortgageAffordabilityPanel');
+  if (!panel) return;
+  const mode = document.getElementById('mortgageApplicantMode')?.value || 'individual';
+  const personIndex = Number(document.getElementById('mortgageApplicantPerson')?.value || 0);
+  const resources = _mortgagePlanningResources(mode, personIndex);
+  const incomeInput = document.getElementById('mortgageApplicantIncome');
+  const savingsInput = document.getElementById('mortgageApplicantSavings');
+  if (incomeInput && !incomeInput.dataset.userEdited) incomeInput.value = String(Math.round(resources.income));
+  if (savingsInput && !savingsInput.dataset.userEdited) savingsInput.value = String(Math.round(resources.savings));
+  [incomeInput, savingsInput].forEach(input => {
+    if (input && !input.dataset.tracked) {
+      input.addEventListener('input', () => { input.dataset.userEdited = 'true'; });
+      input.dataset.tracked = 'true';
+    }
+  });
+  const income = Math.max(0, Number(incomeInput?.value) || 0);
+  const savings = Math.max(0, Number(savingsInput?.value) || 0);
+  const price = Math.max(0, Number(document.getElementById('mortgageTargetPrice')?.value) || 0);
+  const rate = Math.max(0, Number(document.getElementById('mortgagePlannerRate')?.value) || 0);
+  const term = Math.max(5, Math.min(40, Number(document.getElementById('mortgagePlannerTerm')?.value) || 25));
+  const multiple = Math.max(1, Math.min(6, Number(document.getElementById('mortgagePlannerMultiple')?.value) || 4.5));
+  const maxLoan = income * multiple;
+  const deposit5 = price * .05;
+  const deposit10 = price * .10;
+  const loanNeeded = Math.max(0, price - savings);
+  const monthly = typeof calcMortgageMonthly === 'function' ? calcMortgageMonthly(loanNeeded, rate, term) : 0;
+  const maxBudget = maxLoan + savings;
+  const fmtMoney = value => fmt(Math.round(Number(value) || 0));
+  const results = document.getElementById('mortgageAffordabilityResults');
+  if (results) results.innerHTML = `
+    <div><span>Recorded annual gross income</span><strong>${fmtMoney(income)}</strong></div>
+    <div><span>Available deposit savings</span><strong>${fmtMoney(savings)}</strong></div>
+    <div><span>Indicative borrowing</span><strong>${fmtMoney(maxLoan)}</strong><small>Using ${multiple.toFixed(1)}× income</small></div>
+    <div><span>Indicative total budget</span><strong>${fmtMoney(maxBudget)}</strong><small>Borrowing + savings</small></div>
+    <div><span>5% deposit target</span><strong>${fmtMoney(deposit5)}</strong><small class="${savings >= deposit5 ? 'pos' : 'neg'}">${savings >= deposit5 ? 'Covered' : 'Short by ' + fmtMoney(deposit5 - savings)}</small></div>
+    <div><span>10% deposit target</span><strong>${fmtMoney(deposit10)}</strong><small class="${savings >= deposit10 ? 'pos' : 'neg'}">${savings >= deposit10 ? 'Covered' : 'Short by ' + fmtMoney(deposit10 - savings)}</small></div>
+    <div><span>Loan needed at target price</span><strong>${fmtMoney(loanNeeded)}</strong></div>
+    <div><span>Estimated monthly repayment</span><strong>${monthly ? fmtMoney(monthly) : '—'}</strong><small>${term} years at ${rate.toFixed(2)}% repayment rate</small></div>
+    <p class="mortgage-planner-assessment">${price > maxBudget ? 'The target price is above this simple income-and-deposit estimate.' : 'The target price is within this simple income-and-deposit estimate.'} This is not a lender decision and excludes credit commitments, stress testing, fees, taxes and lender-specific criteria.</p>
+  `;
+  const personField = document.getElementById('mortgagePersonField');
+  if (personField) personField.hidden = mode === 'household';
+}
+
 
 function _ordinalDayLabel(value) {
   const day = Math.min(31, Math.max(1, Number(value) || 1));
