@@ -19,6 +19,12 @@ test('application boots without uncaught browser errors and meets the initial-lo
 
 test('navigation works at the current viewport and mobile menu state is accessible', async ({ page, isMobile }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const authModal = page.locator('#vaultAuthModal');
+  await expect(authModal).toHaveClass(/hidden/);
+  await page.locator('#vaultAuthButton').click();
+  await expect(authModal).not.toHaveClass(/hidden/);
+  await page.getByRole('button', { name: 'Close cloud sync sign-in' }).click();
+  await expect(authModal).toHaveClass(/hidden/);
   const menu = page.locator('#mobileMenuBtn');
   if (isMobile) {
     await menu.click();
