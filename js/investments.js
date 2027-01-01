@@ -891,6 +891,7 @@ function renderInvestments() {
           const safeId = h.id == null ? null : String(h.id);
           const actionId = safeId === null ? null : escHtml(JSON.stringify(safeId));
           const actions = actionId === null ? '' : `<button class="icon-btn edit" onclick="openEditHolding(${actionId})">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="markHoldingAsSold(${actionId})">Mark as sold</button>
             <button class="icon-btn del" onclick="deleteHolding(${actionId})">✕</button>`;
           const thesis = h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${safeId ?? 'legacy'}')">▸ thesis</button><div class="thesis-panel" id="th-${safeId ?? 'legacy'}">${escHtml(h.thesis)}</div></div>` : '';
           return `<tr>
@@ -1065,7 +1066,7 @@ function renderInvestmentHistory() {
       <td class="val">${fmt(amount)}</td>
       <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
       <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
-      <td><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
+      <td><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -1126,6 +1127,7 @@ function renderStocksHoldings() {
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
         <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="btn btn-danger btn-sm" onclick="markHoldingAsSold(${escHtml(JSON.stringify(String(h.id)))})">Mark as sold</button>
         <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
@@ -1168,6 +1170,7 @@ function renderCryptoHoldings() {
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
         <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="btn btn-danger btn-sm" onclick="markHoldingAsSold(${escHtml(JSON.stringify(String(h.id)))})">Mark as sold</button>
         <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
@@ -1199,6 +1202,7 @@ function renderOtherHoldings() {
       <td class="notes-cell">${escHtml(h.notes) || '—'}</td>
       <td style="white-space:nowrap;">
         <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
+        <button class="btn btn-danger btn-sm" onclick="markHoldingAsSold(${escHtml(JSON.stringify(String(h.id)))})">Mark as sold</button>
         <button class="icon-btn del" onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
     </tr>`;
