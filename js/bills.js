@@ -926,7 +926,10 @@ function _renderBillsGrid(bills) {
         </div>
       </div>` : '';
 
-    const isPaid = !!b.paid;
+    const isAutoPaidForCycle = isAuto && typeof getMostRecentBillDueDate === 'function'
+      ? (() => { const dueDate = getMostRecentBillDueDate(b); return !!dueDate && (b.paymentHistory || []).some(entry => entry?.paid !== false && (entry?.scheduledDate === dueDate || entry?.paidDate === dueDate || entry?.date === dueDate)); })()
+      : false;
+    const isPaid = isAuto ? isAutoPaidForCycle : !!b.paid;
     return `<div class="bill-card-v2 ${overdue ? 'overdue' : dueSoon ? 'due-soon' : ''} ${isAuto ? 'auto-pay' : 'manual-pay'} ${isPaid ? 'is-paid' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
         <div style="display:flex;align-items:center;gap:9px;min-width:0;">
