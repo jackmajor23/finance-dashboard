@@ -68,19 +68,28 @@ let livePrices = {};
  */
 function save() {
   S.lastUpdated = new Date().toISOString();
+  const serialized = JSON.stringify(S);
   try {
     const previous = localStorage.getItem(SK);
     if (previous) {
       try {
         const backups = JSON.parse(localStorage.getItem(SK + ':backups') || '[]');
+        if (!Array.isArray(backups)) throw new Error('Automatic backup history is invalid.');
         backups.unshift({ savedAt: new Date().toISOString(), data: JSON.parse(previous) });
         localStorage.setItem(SK + ':backups', JSON.stringify(backups.slice(0, 5)));
       } catch (backupError) {
-        console.warn('Automatic backup unavailable; continuing with the main save:', backupError);
+        console.warn('Automatic backup unavailable; attempting the primary save:', backupError);
       }
     }
-    localStorage.setItem(SK, JSON.stringify(S));
-  } catch (e) { console.warn('Could not create an automatic local backup:', e); }
+  } catch (backupError) {
+    console.warn('Automatic backup unavailable; attempting the primary save:', backupError);
+  }
+  try {
+    localStorage.setItem(SK, serialized);
+  } catch (saveError) {
+    console.error('Could not save finance data to local storage:', saveError);
+    window.toast?.('Save failed — storage is full. Export a backup and free browser storage space.');
+  }
   _updateSidebarMeta();
 }
 
