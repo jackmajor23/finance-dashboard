@@ -2813,10 +2813,11 @@ test('monthly planning insight cards share a single surface, border, spacing and
   assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-val,[\s\S]*?\.pension-insight-value\{/);
   assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-sub\{[\s\S]*?text-align:left/);
 });
-test('initial page reveal waits for loaded styles and available fonts to avoid a flash of unstyled text', () => {
-  assert.match(html, /window\.addEventListener\("load",reveal/);
-  assert.match(html, /document\.fonts\?\.ready\)document\.fonts\.ready\.then\(reveal,reveal\)/);
-  assert.doesNotMatch(html, /DOMContentLoaded",\(\)=>document\.documentElement\.classList\.add\("app-ready"\)/);
+test('initial page reveal does not wait for window load or web fonts', () => {
+  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal,\{once:true\}\)/);
+  assert.match(html, /if\(document\.readyState!=="loading"\)reveal\(\)/);
+  assert.doesNotMatch(html, /document\.fonts\?\.ready/);
+  assert.doesNotMatch(html, /window\.addEventListener\("load",reveal/);
 });
 
 
@@ -2886,8 +2887,8 @@ test('investment page redesign keeps the holdings area primary and uses a single
 });
 
 test('investment positions default to the added date and allow editing it after creation', () => {
-  assert.doesNotMatch(html, /id="qhBuyDate"/);
-  assert.doesNotMatch(html, /id="hBuyDate"/);
+  assert.match(html, /id="qhBuyDate"[^>]*readonly/);
+  assert.match(html, /id="hBuyDate"[^>]*readonly/);
   assert.match(investments, /const buyDate = new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
   assert.match(investments, /id="em-buydate"/);
   assert.match(investments, /function saveEditHolding\(\)/);
