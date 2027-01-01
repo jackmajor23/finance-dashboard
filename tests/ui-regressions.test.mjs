@@ -2976,7 +2976,7 @@ test('removing investment deposit or withdrawal history reverses the cash ledger
   const start = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
   const end = investments.indexOf('\n}', start) + 2;
   const fn = investments.slice(start, end);
-  assert.match(fn, /const accountCashEntry = tx\.accountId != null && \['deposit', 'withdrawal'\]\.includes\(transactionType\)/);
+  assert.match(fn, /const accountId = tx\.accountId \?\? \(tx\.source === 'investment-account' \? tx\.sourceId : null\)[\s\S]*?const accountCashEntry = accountId != null/);
   assert.match(fn, /applyInvestmentCashMovement\(account\.id, reversal\)/);
   assert.match(fn, /if \(accountCashEntry\) recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(fn, /renderInvestmentCharts\(\)/);
@@ -3080,7 +3080,7 @@ test('portfolio value includes linked ISA cash while current positions hide when
 test('investment account card details are collapsed by default and edit action is removed', () => {
   assert.match(investments, /data-investment-account-section-toggle aria-expanded="false"/);
   assert.match(investments, /investment-account-section-content" hidden/);
-  assert.match(investments, /const sectionToggle = event\.target\?\.closest\?\('\[data-investment-account-section-toggle\]'\)/);
+  assert.match(investments, /const sectionToggle = event\.target\?\.closest\?\.\('\[data-investment-account-section-toggle\]'\)/);
   assert.doesNotMatch(investments, /investment-account-edit/);
 });
 
