@@ -377,7 +377,7 @@ test('ISA balances are included consistently in Overview net worth and cash avai
 
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
   assert.match(overviewSource, /const isaBal = accounts\.filter\(account => String\(account\.type \|\| ''\)\.includes\('isa'\)\)/);
-  assert.match(overviewSource, /totals\.bankBal \+ totals\.pbBal \+ totals\.isaBal/);
+  assert.match(overviewSource, /totals\.cashAvailable/);
   assert.match(overviewSource, /mortgageCoveredByProperty/);
   assert.match(overviewSource, /Debt counted in net worth.*totals\.netWorthDebtTot \?\? totals\.debtTot/s);
 });
@@ -657,7 +657,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-3'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-4'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
