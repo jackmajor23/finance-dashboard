@@ -565,7 +565,7 @@ test('forecast taxes use pension-adjusted taxable pay while NI and student-loan 
   const expectedStudentLoan = (72000 - 29385) * 0.09;
   const expectedMonthlyTakeHome = (72000 - expectedTax - 3000 - expectedStudentLoan) / 12;
   assert.equal(result.annualGrossIncome, 72000);
-  assert.equal(result.studentLoanRepayments, expectedStudentLoan);
+  assert.ok(Math.abs(result.studentLoanRepayments - expectedStudentLoan) < 1e-8);
   assert.ok(Math.abs(result.monthlyIncome - expectedMonthlyTakeHome) < 1e-8);
 });
 
