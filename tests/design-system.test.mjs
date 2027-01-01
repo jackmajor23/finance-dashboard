@@ -459,7 +459,7 @@ test('investment add flows refresh every holding view and expose all supported t
   assert.match(source, /function refreshInvestmentViews\(\)/);
   assert.match(source, /renderHoldingsWithLive\(\)/);
   assert.match(source, /function addInlineHolding\(kind\)/);
-  assert.match(source, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
+  assert.match(source, /!\['stock', 'stocks', 'isa', 'etf', 'crypto'\]\.includes\(String\(h\.type \|\| ''\)\.toLowerCase\(\)\)/);
   assert.match(source, /'cash', 'pension', 'property', 'other'/);
   assert.match(source, /function nextHoldingId\(\)/);
 });
