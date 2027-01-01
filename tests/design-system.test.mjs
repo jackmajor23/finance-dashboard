@@ -157,8 +157,8 @@ test('account and ISA form saves preserve the entered values', () => {
   context.addAccount();
   assert.equal(context.S.accounts.length, 1);
   assert.equal(context.S.accounts[0].type, 'stocks-isa');
-  assert.equal(context.S.accounts[0].balance, 12500);
-  assert.equal(context.S.accounts[0].contrib, 4000);
+  assert.equal(context.S.accounts[0].balance, 0, 'Stocks & Shares ISA opening cash is managed in Investments');
+  assert.equal(context.S.accounts[0].contrib, 0, 'ISA contributions are recorded from the Investments deposit ledger');
 });
 
 
