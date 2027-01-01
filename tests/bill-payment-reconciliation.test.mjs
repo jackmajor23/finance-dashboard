@@ -5,8 +5,8 @@ import vm from 'node:vm';
 
 const billSource = readFileSync(new URL('../js/bill-schedule.js', import.meta.url), 'utf8');
 const billContext = { Date, Number, Math, String, RegExp, Array, Object };
-vm.runInNewContext(`${billSource}\nglobalThis.billHistory = { getBillPaymentHistoryRows, getBillPaidThisMonthTotal };`, billContext);
-const { getBillPaymentHistoryRows, getBillPaidThisMonthTotal } = billContext.billHistory;
+vm.runInNewContext(`${billSource}\nglobalThis.billHistory = { getBillPaymentHistoryRows, getBillPaidThisMonthTotal, getMostRecentBillDueDate };`, billContext);
+const { getBillPaymentHistoryRows, getBillPaidThisMonthTotal, getMostRecentBillDueDate } = billContext.billHistory;
 
 const propertySource = readFileSync(new URL('../js/property-calculations.js', import.meta.url), 'utf8');
 const propertyContext = { Date, Number, Math, String, Array, Object, Infinity };
@@ -77,4 +77,15 @@ test('Overview uses stored holding value when units are not recorded, matching I
   vm.runInNewContext(overviewSource.slice(start, end) + '\nglobalThis.value = overviewHoldingCurrentValue;', context);
   assert.equal(context.value({ ticker: 'ABC', current: 1250, shares: 0 }), 1250);
   assert.equal(context.value({ ticker: 'ABC', current: 1250, shares: 4 }), 400);
+});
+
+test('automatic monthly bill due on the first is eligible on 1 January and only from its start date', () => {
+  const bill = { occurrence: 'monthly', paymentDay: 1, payMode: 'auto', createdDate: '2026-12-01' };
+  assert.equal(getMostRecentBillDueDate(bill, new Date('2027-01-01T12:00:00')), '2027-01-01');
+  assert.equal(getMostRecentBillDueDate({ ...bill, createdDate: '2027-01-02' }, new Date('2027-01-01T12:00:00')), null);
+});
+
+test('automatic weekly and fortnightly schedules return the latest scheduled date', () => {
+  assert.equal(getMostRecentBillDueDate({ occurrence: 'weekly', paymentDayOfWeek: 5, createdDate: '2026-12-01' }, new Date('2027-01-01T12:00:00')), '2027-01-01');
+  assert.equal(getMostRecentBillDueDate({ occurrence: 'fortnightly', paymentDate: '2026-12-18' }, new Date('2027-01-01T12:00:00')), '2027-01-01');
 });
