@@ -183,6 +183,26 @@ function saveQuickAccountBalance(index) {
 }
 function cancelQuickAccountBalance() { editingAccountBalanceIndex = -1; renderAccounts(); }
 
+function accountIsaAllowanceGroup(type) {
+  if (type === 'help-to-buy-isa') return 'help-to-buy';
+  if (type === 'lifetime-isa') return 'lifetime';
+  if (type === 'junior-isa') return 'junior';
+  if (['stocks-isa', 'cash-isa', 'innovative-isa'].includes(type)) return 'adult';
+  return 'non-isa';
+}
+
+function canChangeAccountTypeWithContributionHistory(account, nextType) {
+  if (!account || account.type === nextType) return true;
+  const history = account.contributionHistory && typeof account.contributionHistory === 'object'
+    ? Object.values(account.contributionHistory)
+    : [];
+  const hasContributions = Number(account.contrib || 0) > 0
+    || Number(account.lifetimeContrib || 0) > 0
+    || history.some(value => Number(value) > 0);
+  return !hasContributions
+    || accountIsaAllowanceGroup(account.type) === accountIsaAllowanceGroup(nextType);
+}
+
 function saveEditAccount() {
   const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
   const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
@@ -192,6 +212,7 @@ function saveEditAccount() {
     save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Premium Bonds card colours updated'); return;
   }
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
+  if (!canChangeAccountTypeWithContributionHistory(a, type)) { toast('This account has ISA contribution history. Keep it in the same ISA allowance category or create a separate account so past contributions are preserved.'); return; }
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   const person = Number(document.getElementById('ea-person').value);
   const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
