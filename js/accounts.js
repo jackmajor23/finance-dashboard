@@ -8,6 +8,24 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function exceedsHelpToBuyContributionLimits(accounts, options = {}) {
+  const list = Array.isArray(accounts) ? accounts : [];
+  const person = Number(options.person || 0);
+  const excludeIndex = Number.isInteger(options.excludeIndex) ? options.excludeIndex : -1;
+  const contrib = Number(options.contrib) || 0;
+  const lifetime = Number(options.lifetime) || 0;
+  const year = currentAccountTaxYear();
+  const existing = list.filter((account, index) => index !== excludeIndex
+    && account?.type === 'help-to-buy-isa'
+    && Number(account.person || 0) === person);
+  const annualUsed = existing.reduce((sum, account) => sum
+    + (!account.contribTaxYear || account.contribTaxYear === year ? Math.max(0, Number(account.contrib) || 0) : 0), 0);
+  const lifetimeUsed = existing.reduce((sum, account) => sum
+    + Math.max(0, Number(account.lifetimeContrib) || 0)
+    + (!account.contribTaxYear || account.contribTaxYear === year ? Math.max(0, Number(account.contrib) || 0) : 0), 0);
+  return annualUsed + contrib > 2400 || lifetimeUsed + lifetime + contrib > 12000;
+}
+
 function currentAccountTaxYear(date = new Date()) { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; }
 function ensureAccountTaxYear(account) {
   const year = currentAccountTaxYear();
@@ -61,8 +79,9 @@ function saveEditAccount() {
   }
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
-  if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && (contrib > 2400 || lifetime + contrib > 12000))) { toast('Check Help to Buy ISA contribution limits.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person:Number(document.getElementById('ea-person').value),balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  const person = Number(document.getElementById('ea-person').value);
+  if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime }))) { toast('Check Help to Buy ISA contribution limits across this owner’s accounts.'); return; }
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -390,14 +409,9 @@ function addAccount() {
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
   if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
-  if (type === 'help-to-buy-isa') {
-    const existing = S.accounts.filter(account => account.type === type && Number(account.person || 0) === owner);
-    const alreadyThisYear = existing.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
-    const alreadyLifetime = existing.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0);
-    if (alreadyThisYear + contrib > 2400 || alreadyLifetime + lifetimeContrib + contrib > 12000) {
-      toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
-      document.getElementById(alreadyThisYear + contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return;
-    }
+  if (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { person: owner, contrib, lifetime: lifetimeContrib })) {
+    toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
+    document.getElementById('accContrib')?.focus(); return;
   }
   if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
