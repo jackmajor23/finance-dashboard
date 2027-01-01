@@ -2755,7 +2755,8 @@ test('overview page wrapper contains every overview section and does not leak co
 test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12,000 balance cap', () => {
   assert.match(overview, /const groups = new Map\(\)/);
   assert.match(overview, /balance >= 12000 \|\| lifetimeUsed >= 12000/);
-  assert.match(overview, /£12,000 qualifying savings/);\n  assert.doesNotMatch(overview, /£12,000 qualifying savings cap reached/);
+  assert.match(overview, /£12,000 qualifying savings/);
+  assert.doesNotMatch(overview, /£12,000 qualifying savings cap reached/);
   assert.match(overview, /qualifying room left/);
 });
 
