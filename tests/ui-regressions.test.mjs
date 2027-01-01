@@ -16,6 +16,7 @@ const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
+const pension = read('../js/pension.js');
 const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
@@ -2412,4 +2413,23 @@ test('property and rental tenancy dates must be real calendar dates', () => {
   assert.equal(helpers.isValidTenancyPeriod('2027-01-01', '2027-01-31', true), true);
   assert.match(properties, /every\(isValidPropertyDate\)/);
   assert.match(properties, /isValidTenancyPeriod\(gV\('ep-tenancystart'/);
+});
+
+
+test('bill edit schedule is built from form values before validation', () => {
+  const start = bills.indexOf('function saveEditBillV2()');
+  const end = bills.indexOf('\\nfunction ', start + 10);
+  const editor = bills.slice(start, end > start ? end : undefined);
+  assert.match(editor, /const schedule = \\{[\\s\\S]*?paymentDay: parseInt\\(document\\.getElementById\\('eb-day'\\)/);
+  assert.match(editor, /paymentMonth: parseInt\\(document\\.getElementById\\('eb-month'\\)/);
+  assert.match(editor, /paymentDate: document\\.getElementById\\('eb-date'\\)/);
+  assert.match(editor, /if \\(!isValidBillSchedule\\(schedule\\)\\)/);
+  assert.doesNotMatch(editor, /paymentDay: schedule\\.paymentDay,[\\s\\S]*?const schedule/);
+});
+
+test('pension account and linked salary labels escape stored text before HTML rendering', () => {
+  assert.match(pension, /\\$\\{escHtml\\(a\\.name \\|\\| ''\\)\\}/);
+  assert.match(pension, /\\$\\{escHtml\\(a\\.provider \\|\\| ''\\)\\}/);
+  assert.match(pension, /\\$\\{escHtml\\(S\\.settings\\?\\.personNames\\?\\.\\[s\\.person \\|\\| 0\\] \\|\\| 'Person'\\)\\}/);
+  assert.match(pension, /\\$\\{escHtml\\(s\\.employer \\|\\| 'Employer'\\)\\}/);
 });
