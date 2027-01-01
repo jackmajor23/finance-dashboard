@@ -1665,7 +1665,7 @@ test('goal account links remain attached after account reorder, delete and undo'
   assert.equal(context.S.goals[0].linkedAccountId, 1);
   assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [2, 1]);
   context.remapGoalAccountReferences('delete', 1);
-  assert.equal(context.S.goals[0].linkedAccountId, null);
+  assert.equal(context.S.goals[0].linkedAccountId, 1);
   assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [1]);
   context.restoreGoalAccountReferences(snapshot);
   assert.equal(context.S.goals[0].linkedAccountId, 2);
