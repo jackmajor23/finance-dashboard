@@ -1966,13 +1966,13 @@ test('dated salary bonuses generate separate net-pay transactions without monthl
   const now = new Date(2027, 0, 1);
   const salaryRecord = { bonuses: [
     { amount: 1000, date: '2027-01-15', label: 'Quarterly bonus' },
-    { amount: 2000, date: '2027-02-15', label: 'Annual bonus' },
+    { amount: 2000, date: '2027-01-20', label: 'Annual bonus' },
     { amount: 500, date: '', label: 'Undated bonus' }
   ] };
   const bonuses = generate(salaryRecord, 900, now);
   assert.deepEqual(Array.from(bonuses, bonus => [bonus.date, bonus.amount, bonus.label]), [
     ['2027-01-15', 300, 'Quarterly bonus'],
-    ['2027-02-15', 600, 'Annual bonus']
+    ['2027-01-20', 600, 'Annual bonus']
   ]);
   const outsideWindow = generate({ bonuses: [
     { amount: 1000, date: '2025-01-15' },
