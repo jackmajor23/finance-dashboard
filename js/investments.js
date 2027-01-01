@@ -617,19 +617,46 @@ function isValidDividendDate(value) {
 }
 
 function dividendHoldingRecords() {
-  // Older saved portfolios may not have IDs until the main holdings view is rendered.
-  // Ensure IDs here as well so the dividend selector works independently.
+  if (!Array.isArray(S.holdings)) S.holdings = [];
+  if (!Array.isArray(S.closedHoldings)) S.closedHoldings = [];
   if (typeof ensureInvestmentHoldingIds === 'function') ensureInvestmentHoldingIds();
 
-  const current = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && typeof h === 'object' && h.id != null);
-  const previous = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).filter(h => h && typeof h === 'object' && h.id != null);
+  // Only equity/fund holdings can receive stock dividends.
+  const isDividendStock = holding => ['stock', 'stocks', 'isa', 'etf'].includes(String(holding?.type || '').toLowerCase());
+  const assignIds = (records, prefix) => records.forEach((holding, index) => {
+    if (!holding || typeof holding !== 'object' || Array.isArray(holding)) return;
+    if (holding.id == null || holding.id === '') holding.id = prefix + '-' + index;
+  });
+  assignIds(S.closedHoldings, 'closed-holding');
+  const current = S.holdings.filter(h => h && typeof h === 'object' && !Array.isArray(h) && isDividendStock(h) && h.id != null);
+  const previous = S.closedHoldings.filter(h => h && typeof h === 'object' && !Array.isArray(h) && isDividendStock(h) && h.id != null);
   return { current, previous, all: [...current, ...previous] };
+}
+
+function populateDividendHoldingSelect() {
+  const sel = document.getElementById('divHolding');
+  if (!sel) return;
+  const { current, previous } = dividendHoldingRecords();
+  const previousSelection = sel.value;
+  const optionLabel = h => {
+    const name = String(h.name || h.ticker || 'Unnamed holding');
+    const ticker = h.ticker ? ' (' + String(h.ticker) + ')' : '';
+    return '<option value="' + escHtml(String(h.id)) + '">' + escHtml(name + ticker) + '</option>';
+  };
+  const currentOptions = current.map(optionLabel).join('');
+  const previousOptions = previous.map(optionLabel).join('');
+  sel.innerHTML = '<option value="">Select stock…</option>' +
+    (currentOptions ? '<optgroup label="Current stocks">' + currentOptions + '</optgroup>' : '') +
+    (previousOptions ? '<optgroup label="Previous stocks">' + previousOptions + '</optgroup>' : '');
+  if ([...current, ...previous].some(h => String(h.id) === previousSelection)) sel.value = previousSelection;
+  if (!current.length && !previous.length) {
+    sel.innerHTML = '<option value="">No stock holdings found — add a stock or ETF first</option>';
+  }
 }
 
 function findDividendHolding(holdingId) {
   return dividendHoldingRecords().all.find(h => String(h.id) === String(holdingId)) || null;
 }
-
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
   if (!Array.isArray(S.transactions)) S.transactions = [];
@@ -692,6 +719,7 @@ function deleteDividend(sourceIndex) {
 
 
 function renderDividends() {
+  populateDividendHoldingSelect();
   const el = document.getElementById('dividendsList');
   if (!el) return;
   const divs = Array.isArray(S.dividends) ? S.dividends : [];
@@ -703,19 +731,6 @@ function renderDividends() {
     accountSelect.innerHTML = '<option value="">No account linked</option>' + (Array.isArray(S.accounts) ? S.accounts : []).filter(account => account && account.id != null).map(account => '<option value="' + escHtml(account.id) + '">' + escHtml(account.name || 'Account') + '</option>').join('');
     if ([...accountSelect.options].some(option => option.value === previousAccount)) accountSelect.value = previousAccount;
   }
-  const sel = document.getElementById('divHolding');
-  if (sel) {
-    const { current, previous: closed } = dividendHoldingRecords();
-    const previousSelection = sel.value;
-    const optionLabel = h => `<option value="${escHtml(h.id)}">${escHtml(h.name || h.ticker || 'Unnamed holding')}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`;
-    const currentOptions = current.map(optionLabel).join('');
-    const closedOptions = closed.map(optionLabel).join('');
-    sel.innerHTML = '<option value="">Select holding…</option>' +
-      (currentOptions ? '<optgroup label="Current holdings">' + currentOptions + '</optgroup>' : '') +
-      (closedOptions ? '<optgroup label="Previous holdings">' + closedOptions + '</optgroup>' : '');
-    if ([...current, ...closed].some(h => String(h.id) === previousSelection)) sel.value = previousSelection;
-  }
-
   if (!divs.length) {
     el.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:10px 0;">No dividends logged yet.</div>';
     return;
@@ -2270,6 +2285,7 @@ function injectLiveStyles() {
 // ─── Init ─────────────────────────────────────────────────────────
 function initInvestments() {
   injectLiveStyles();
+  populateDividendHoldingSelect();
   if (!S.dividends) S.dividends = [];
   if (!S.watchlist) S.watchlist = [];
   if (!S.closedHoldings) S.closedHoldings = [];
