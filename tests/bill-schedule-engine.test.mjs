@@ -27,7 +27,7 @@ test('validates recurrence anchors and end dates', () => {
 
 test('fortnightly recurrence calculates distant anchors in constant time', () => {
   const next = getNextPaymentDate({ occurrence: 'fortnightly', paymentDate: '2000-01-01' }, new Date(2027, 0, 1));
-  assert.equal(iso(next), '2027-01-02');
+  assert.equal(iso(next), '2027-01-09');
 });
 
 test('quarterly recurrence handles anchors older than ten years', () => {
