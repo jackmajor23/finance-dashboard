@@ -83,7 +83,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
+  assert.match(html, /js\/investments\.js\?v=20270101-closed-holding-delete-index-15/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
@@ -2492,4 +2492,20 @@ test('account card colors are restricted to six-digit hex values before HTML ren
 test('legacy pension type labels are escaped before rendering', () => {
   assert.ok(pension.includes('const label = escHtml(String(type || \'Other\'))'));
   assert.ok(pension.includes('${label}</span>'));
+});
+
+
+test('closed holding deletion ignores invalid or stale source indexes', () => {
+  const start = investments.indexOf('function deleteClosedHolding(i)');
+  const end = investments.indexOf('\nfunction moveHoldingUp', start);
+  const source = investments.slice(start, end);
+  const context = { S: { closedHoldings: [{ name: 'First' }, { name: 'Second' }] }, window: {}, save() {}, renderClosed() {}, toast() {} };
+  vm.runInNewContext(source + '\ndeleteClosedHolding', context);
+  context.deleteClosedHolding(-1);
+  context.deleteClosedHolding(2);
+  context.deleteClosedHolding(0.5);
+  assert.deepEqual(Array.from(context.S.closedHoldings, h => h.name), ['First', 'Second']);
+  context.deleteClosedHolding(1);
+  assert.deepEqual(Array.from(context.S.closedHoldings, h => h.name), ['First']);
+  assert.equal(context.window._lastDeletedClosedHolding.index, 1);
 });
