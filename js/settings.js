@@ -163,7 +163,7 @@ function renderPersonManagement() {
             <span class="text-sm text-muted2">✎</span>
           </div>
           <div class="person-name-input" id="personNameInput${i}" style="display:none;" onclick="event.stopPropagation();">
-            <input type="text" id="personNameValue${i}" value="${escapeHtml(p || '')}" placeholder="Name"
+            <input type="text" id="personNameValue${i}" name="personName[]" aria-label="Person ${i + 1} name" value="${escapeHtml(p || '')}" placeholder="Name"
               onkeydown="if(event.key==='Enter'){event.preventDefault();savePersonName(${i});}if(event.key==='Escape'){event.preventDefault();toggleEditPersonName(${i});}"/>
             <button type="button" class="icon-btn" onclick="savePersonName(${i}); event.stopPropagation();" style="color:var(--green);">✓</button>
             <button type="button" class="icon-btn" onclick="toggleEditPersonName(${i}); event.stopPropagation();" style="color:var(--muted2);">✕</button>
