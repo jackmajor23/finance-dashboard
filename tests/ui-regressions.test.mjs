@@ -1831,7 +1831,7 @@ test('recurring bills never generate payments before their explicit or created-d
   const end = transactions.indexOf('\n// ── Type filter', start);
   const source = transactions.slice(start, end);
   const generate = vm.runInNewContext(source + '\ngenerateRecurringPayments', {});
-  const now = new Date(2027, 1, 1);
+  const now = new Date(2028, 0, 1);
   const monthly = generate({ createdDate: '2027-01-20', paymentDay: 1 }, 'monthly', 100, null, now);
   assert.equal(monthly[0].date, '2027-02-01');
   assert.ok(monthly.every(payment => payment.date >= '2027-01-20'));
