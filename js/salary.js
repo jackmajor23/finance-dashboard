@@ -1008,7 +1008,7 @@ function renderFreelanceIncomePanel(personIdx) {
       <div class="sal-card freelance-paid-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
       <div class="sal-card"><div class="sal-label">Estimated profit</div><div class="sal-val pos val">${fmt(profit)}</div><div class="sal-sub">receipts minus costs</div></div>
-      <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
+      <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val neg">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
     </div>
     <p class="freelance-cost-help">Log invoices using the button at the top of this page. Allowable costs are business-only expenses incurred wholly and exclusively for your work; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
     <details class="freelance-tax-details">
