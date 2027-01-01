@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-table-header-contrast-3">
   <link rel="stylesheet" href="css/quality-pass.css?v=20270101-ui-consistency-contrast-8">
+  <style>html:not(.app-ready) body{visibility:hidden}</style>
+  <script>window.addEventListener("DOMContentLoaded",()=>document.documentElement.classList.add("app-ready"),{once:true});</script>
 </head>
 
 <body>
@@ -104,7 +106,6 @@
       <div class="page active" id="page-overview">
         <div class="page-header">
           <h2 id="overviewGreeting">Overview</h2>
-          <p class="overview-intro">Your financial picture at a glance</p>
         </div>
 
         <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
@@ -933,14 +934,14 @@
                 <div class="ff"><label for="paType">Type</label><select id="paType"><option value="Vehicle">Vehicle</option><option value="Electronics">Electronics</option><option value="Furniture">Furniture</option><option value="Collectible">Collectible</option><option value="Other">Other</option></select></div>
                 <div class="ff"><label for="paPurchaseDate">Purchase date</label><input id="paPurchaseDate" type="date" /></div>
                 <div class="ff money-field"><label for="paCurrentValue">Estimated current value (£)</label><input id="paCurrentValue" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div>
-                <div class="ff money-field"><label for="paFinanceBalance">Outstanding finance (£) (optional)</label><input id="paFinanceBalance" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div>
+                <div class="ff money-field" id="paFinanceBalanceField"><label for="paFinanceBalance">Outstanding finance (£) (optional)</label><input id="paFinanceBalance" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div><div class="ff"><label for="paLinkedDebt">Link to an existing debt (optional)</label><select id="paLinkedDebt" onchange="syncPersonalAssetDebtField()"><option value="">Not linked — use amount above</option></select></div>
                 <div class="ff full-col"><label for="paNotes">Notes (optional)</label><input id="paNotes" type="text" placeholder="Optional details" /></div>
               </div>
               <div class="modal-actions">
                 <button class="btn btn-secondary" type="button" id="paCancelEdit" onclick="closePersonalAssetModal()" hidden>Cancel edit</button>
                 <button class="btn btn-primary" type="button" onclick="savePersonalAsset()">＋ Save personal asset</button>
               </div>
-              <p class="text-muted personal-asset-modal-note">Net worth includes current value minus outstanding finance. Do not also enter the same finance balance in Debts, or it will be counted twice.</p>
+              <p class="text-muted personal-asset-modal-note">If linked to a debt, its remaining balance is used automatically and counted once as a liability. Otherwise, the amount above reduces this asset’s equity.</p>
             </div>
           </div>
         </div>
@@ -1481,7 +1482,6 @@
       <div class="page" id="page-settings">
         <div class="page-header">
           <h2>Settings</h2>
-          <p>Personalise your dashboard</p>
         </div>
         <div class="form-box">
           <h3>Personal details</h3>
