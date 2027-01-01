@@ -456,15 +456,15 @@ function openEditGoal(i) {
 
       <div class="form-grid">
         <div class="ff">
-          <label>Name</label>
+          <label for="_eg-name">Name</label>
           <input id="_eg-name" class="form-input" value="${escHtml(g.name || '')}">
         </div>
         <div class="ff">
-          <label>Target Amount</label>
+          <label for="_eg-target">Target Amount</label>
           <div class="money-field"><input id="_eg-target" class="form-input" type="text" inputmode="decimal" oninput="formatMoney(this)" value="${Number(g.target).toLocaleString('en-GB')}"><span class="currency">£</span></div>
         </div>
         <div class="ff">
-          <label>Start Date</label>
+          <label for="_eg-start">Start Date</label>
           <input id="_eg-start" class="form-input" type="date" value="${escHtml(g.startDate || '')}">
         </div>
         <div class="ff">
@@ -478,7 +478,7 @@ function openEditGoal(i) {
           <p class="field-hint">Set the amount to draw from each account. You can edit allocations at any time.</p>
         </div>
         <div class="ff">
-          <label>Monthly Savings (reference)</label>
+          <label for="_eg-monthly">Monthly Savings (reference)</label>
           <input id="_eg-monthly" class="form-input" type="number" min="0" value="${g.monthly || 0}">
         </div>
       </div>
@@ -491,7 +491,7 @@ function openEditGoal(i) {
             <div class="money-field"><input id="_eg-add" class="form-input" type="text" inputmode="decimal" oninput="formatMoney(this)" placeholder="Amount"><span class="currency">£</span></div>
           </div>
           <div class="ff">
-            <label>Note (optional)</label>
+            <label for="_eg-note">Note (optional)</label>
             <input id="_eg-note" class="form-input" placeholder="Note">
           </div>
         </div>
