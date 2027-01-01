@@ -1279,11 +1279,11 @@ function toggleThesis(id) {
 }
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket, feeAmount, fxFeeAmount }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
-  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}), ...(accountId != null ? { accountId } : {}), ...(contributionBucket ? { contributionBucket } : {}) });
+  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(Number(feeAmount) > 0 ? { feeAmount: Number(feeAmount) } : {}), ...(Number(fxFeeAmount) > 0 ? { fxFeeAmount: Number(fxFeeAmount) } : {}), ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}), ...(accountId != null ? { accountId } : {}), ...(contributionBucket ? { contributionBucket } : {}) });
 }
 
 function renderInvestmentAccountOptions(containerId, selectedIds, defaultToSingle) {
@@ -1482,8 +1482,16 @@ function addSharesToHolding(holdingId) {
   if (!Number.isFinite(quantity) || quantity <= 0) { if (quantity !== 0 && quantity !== null) toast('Enter a positive unit quantity.'); return false; }
   const unitPrice = Number(window.prompt('Purchase price per share/unit (£)', String(Number(holding.buyPrice || 0) || '')));
   if (!Number.isFinite(unitPrice) || unitPrice <= 0) { toast('Enter a valid purchase price greater than zero.'); return false; }
+  const dealingFeeRaw = window.prompt('Broker / dealing fee in GBP (£), or 0 if none', '0');
+  if (dealingFeeRaw === null) return false;
+  const fxFeeRaw = window.prompt('FX conversion fee in GBP (£), or 0 if none', '0');
+  if (fxFeeRaw === null) return false;
+  const dealingFee = String(dealingFeeRaw).trim() ? parseMoney(dealingFeeRaw) : 0;
+  const fxFee = String(fxFeeRaw).trim() ? parseMoney(fxFeeRaw) : 0;
+  if (!Number.isFinite(dealingFee) || dealingFee < 0 || !Number.isFinite(fxFee) || fxFee < 0) { toast('Enter non-negative, valid GBP fees.'); return false; }
   const oldUnits = Number(holding.shares) || 0, oldInvested = Number(holding.invested) || 0;
-  const addedCost = quantity * unitPrice, newUnits = oldUnits + quantity;
+  const purchaseValue = quantity * unitPrice;
+  const addedCost = purchaseValue + dealingFee + fxFee, newUnits = oldUnits + quantity;
   ensureInvestmentAccountCashBalances();
   const linkedAccountId = Array.isArray(holding.linkedAccountIds) ? holding.linkedAccountIds[0] : null;
   const linkedAccount = linkedAccountId ? investmentAccountRecords().find(account => String(account.id) === String(linkedAccountId)) : null;
@@ -1492,10 +1500,10 @@ function addSharesToHolding(holdingId) {
   holding.invested = oldInvested + addedCost;
   holding.buyPrice = String(holding.invested / newUnits);
   const quote = getLivePrice(holding.ticker);
-  holding.current = quote ? marketPriceInGBP(quote) * newUnits : Math.max(0, Number(holding.current) || 0) + addedCost;
+  holding.current = quote ? marketPriceInGBP(quote) * newUnits : Math.max(0, Number(holding.current) || 0) + purchaseValue;
   const date = new Date().toISOString().slice(0, 10);
   if (linkedAccount) applyInvestmentCashMovement(linkedAccount.id, -addedCost);
-  _addTx({ txtype: 'buy', date, desc: `Added ${quantity} units to ${holding.name}${holding.ticker ? ' (' + holding.ticker + ')' : ''}`, amount: addedCost, pnl: 0, notes: 'Additional purchase', source: 'investment', sourceId: holding.id, ...(linkedAccount ? { accountId: linkedAccount.id } : {}) });
+  _addTx({ txtype: 'buy', date, desc: `Added ${quantity} units to ${holding.name}${holding.ticker ? ' (' + holding.ticker + ')' : ''}`, amount: addedCost, pnl: 0, feeAmount: dealingFee, fxFeeAmount: fxFee, notes: `Purchase value: ${fmt(purchaseValue)} · dealing fee: ${fmt(dealingFee)} · FX fee: ${fmt(fxFee)}`, source: 'investment', sourceId: holding.id, ...(linkedAccount ? { accountId: linkedAccount.id } : {}) });
   save(); refreshInvestmentViews(); toast(`Added ${quantity} units to ${holding.name}`); return true;
 }
 
