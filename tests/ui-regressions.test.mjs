@@ -2002,3 +2002,29 @@ test('custom salary pay days reject decimals and partially numeric strings', () 
   assert.equal(read('edit'), 31);
   assert.match(salary, /Number\.isInteger\(n\) && n >= 1 && n <= 31/);
 });
+
+
+test('salary editor indexes stay aligned when a different salary record is deleted or restored', () => {
+  const start = salary.indexOf('function remapSalaryEditorIndices(');
+  const end = salary.indexOf('\nfunction deleteSalary', start);
+  const context = {
+    editingSalaryIdx: 4,
+    newSalaryEditorIdx: 6,
+    selectedPerks: ['health'],
+    document: { getElementById: () => ({ classList: { add: value => { context.modalHidden = value === 'hidden'; } } }) }
+  };
+  const remap = vm.runInNewContext(salary.slice(start, end) + '\nremapSalaryEditorIndices', context);
+  remap('delete', 2);
+  assert.equal(context.editingSalaryIdx, 3);
+  assert.equal(context.newSalaryEditorIdx, 5);
+  remap('restore', 2);
+  assert.equal(context.editingSalaryIdx, 4);
+  assert.equal(context.newSalaryEditorIdx, 6);
+  remap('delete', 4);
+  assert.equal(context.editingSalaryIdx, null);
+  assert.equal(context.newSalaryEditorIdx, 5);
+  assert.equal(context.modalHidden, true);
+  assert.deepEqual(Array.from(context.selectedPerks), []);
+  assert.match(salary, /remapSalaryEditorIndices\('delete', i\)/);
+  assert.match(salary, /remapSalaryEditorIndices\('restore', index\)/);
+});
