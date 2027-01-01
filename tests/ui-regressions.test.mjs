@@ -3466,7 +3466,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
   const S = { holdings: [holding], closedHoldings: [], transactions: [tx] };
   const fields = {
     investmentHistoryEditModal: { classList: { remove() {} } },
-    investmentHistoryEditAmount: { value: '150' },
+    investmentHistoryEditAmount: { value: '150', focus() {} },
     investmentHistoryEditDescription: { value: 'Bought fund adjusted' },
     investmentHistoryEditNotes: { value: 'Updated cost basis' }
   };
