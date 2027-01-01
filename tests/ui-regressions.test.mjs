@@ -1516,6 +1516,6 @@ test('freelance invoice entry rejects negative amounts/costs and dates before is
   assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2026-02-01', '2026-02-15'), true);
   assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2025-12-31', ''), false);
   assert.equal(helpers.isValidInvoiceDates('2026-01-01', '', '2025-12-31'), false);
-  assert.match(salary, /if \(!isValidInvoiceAmounts\(amount, allowableCosts\)\)/);
+  assert.match(salary, /if \(!invoiceNum \|\| !isValidInvoiceAmounts\(amount, allowableCosts\)\)/);
   assert.match(salary, /if \(!isValidInvoiceDates\(issueDate, dueDate, paymentDate\)\)/);
 });
