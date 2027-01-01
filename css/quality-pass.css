@@ -2272,3 +2272,10 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-deposit-fields .money-field .currency{position:absolute;left:11px;top:calc(100% - 17px);transform:translateY(-50%);color:var(--muted2);font-size:13px;pointer-events:none}
 #page-investments .investment-account-actions .btn-danger{color:#fff}
 #page-investments .investment-account-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Investment account picker keeps add/restore actions compact in the panel header. */
+#page-investments .investment-account-picker-label{display:block;min-width:0}
+#page-investments .investment-account-picker-label select{max-width:260px;min-height:36px;padding:7px 30px 7px 10px;border:1px solid var(--border2);border-radius:9px;background:var(--surface2);color:var(--text);font:inherit;font-size:11px}
+#page-investments .investment-account-hide{margin-left:auto;flex-shrink:0}
+@media(max-width:620px){#page-investments .investment-accounts-panel .card-header{align-items:flex-start;flex-wrap:wrap}#page-investments .investment-account-picker-label,#page-investments .investment-account-picker-label select{width:100%;max-width:none}}
