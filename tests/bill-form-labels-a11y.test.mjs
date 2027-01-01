@@ -26,3 +26,9 @@ test('the different-first-payment checkbox has an associated visible caption', (
 test('the bill form script is loaded with its refreshed cache key', () => {
   assert.match(html, /js\/bills\.js\?v=20270101-bill-end-date-validation-19/);
 });
+
+test('the bill recurrence engine loads before the Bills UI that consumes it', () => {
+  const scheduleIndex = html.indexOf('js/bill-schedule.js?v=20270101-recurrence-arithmetic-1');
+  const billsIndex = html.indexOf('js/bills.js?v=20270101-bill-end-date-validation-19');
+  assert.ok(scheduleIndex >= 0 && billsIndex > scheduleIndex);
+});
