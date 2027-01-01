@@ -124,13 +124,13 @@ function rOverview() {
         <div class="card">
           <div class="pen-row" style="margin-bottom:8px;">
             <div>
-              <span style="font-variation-settings:'wght' 600;font-size:14px;">${a.name}</span>
+              <span style="font-variation-settings:'wght' 600;font-size:14px;">${escHtml(a.name || '')}</span>
               <span style="margin-left:8px;">${penTypePill(a.type)}</span>
             </div>
             <span class="val" style="font-size:18px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</span>
           </div>
           <div class="pen-row" style="font-size:12px;color:var(--muted2);">
-            <span>${a.provider}</span>
+            <span>${escHtml(a.provider || '')}</span>
             <span>${m > 0 ? fmt(m) + '/mo' : 'No active contributions'}</span>
           </div>
         </div>`;
@@ -178,9 +178,9 @@ function rAccounts() {
       <div class="card">
         <div class="pen-row" style="margin-bottom:10px;">
           <div>
-            <div style="font-variation-settings:'wght' 600;font-size:15px;margin-bottom:6px;">${a.name}</div>
+            <div style="font-variation-settings:'wght' 600;font-size:15px;margin-bottom:6px;">${escHtml(a.name || '')}</div>
             ${penTypePill(a.type)}
-            <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${a.provider}</span>
+            <span style="font-size:12px;color:var(--muted2);margin-left:8px;">${escHtml(a.provider || '')}</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">${editingPensionBalanceId === String(a.id) ? `<input class="pension-balance-inline-input" id="pensionBalanceEdit-${a.id}" type="number" min="0" step="0.01" value="${Number(a.balance || 0)}" aria-label="Current balance in pounds" onblur="saveQuickPensionBalance(${JSON.stringify(a.id)})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}if(event.key==='Escape'){event.preventDefault();cancelQuickPensionBalance();}">` : `<span class="val pension-balance-figure" style="font-size:22px;font-variation-settings:'wght' 700;">${fmt(a.balance)}</span><button type="button" class="pension-balance-edit-trigger" aria-label="Edit balance" title="Edit balance" onclick="quickUpdatePensionBalance(${JSON.stringify(a.id)})">✎</button>`}<button class="icon-btn" onclick="openPensionEditor(${JSON.stringify(a.id)})" title="Edit pension details">✎</button></div>
         </div>
@@ -506,7 +506,7 @@ function openPensionEditor(id=null){
   if(!modal){modal=document.createElement('div');modal.id='pensionEditModal';modal.className='modal-overlay';modal.innerHTML='<div class="modal" style="max-width:560px;"><div class="modal-header"><h3>Pension details</h3><button class="icon-btn" onclick="document.getElementById(\'pensionEditModal\').remove()">✕</button></div><div class="form-grid"><div class="ff"><label>Account name</label><input id="penName"></div><div class="ff"><label>Provider</label><input id="penProvider"></div><div class="ff"><label>Type</label><select id="penType"><option>Workplace</option><option>SIPP</option><option>Personal</option></select></div><div class="ff"><label>Current balance (£)</label><input id="penBalance" type="number" min="0" step="0.01"></div><div class="ff"><label>Your contribution (%)</label><input id="penEmp" type="number" min="0" step="0.1"></div><div class="ff"><label>Employer contribution (%)</label><input id="penEr" type="number" min="0" step="0.1"></div><div class="ff"><label>Annual salary (£)</label><input id="penSalary" type="number" min="0" step="0.01"></div><div class="ff"><label>Fixed monthly contribution (£)</label><input id="penFixed" type="number" min="0" step="0.01"></div></div><div class="form-actions"><button class="btn btn-primary" onclick="savePensionEditor()">Save pension</button></div></div>';document.body.appendChild(modal);}
   const salaryOptions = (S?.salaries || []).map(s => {
     const key = String(s.id ?? `${s.person || 0}|${s.employer || ''}|${s.startDate || ''}`);
-    return `<option value="${key.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(a.salaryId||'')===key?'selected':''}>${(S.settings?.personNames?.[s.person || 0] || 'Person')} · ${s.employer || 'Employer'} · ${fmt(Number(s.gross)||0)}/yr</option>`;
+    return `<option value="${key.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(a.salaryId||'')===key?'selected':''}>${escHtml(S.settings?.personNames?.[s.person || 0] || 'Person')} · ${escHtml(s.employer || 'Employer')} · ${fmt(Number(s.gross)||0)}/yr</option>`;
   }).join('');
   const editorGrid = modal.querySelector('.form-grid');
   if (!document.getElementById('penSalaryLink') && editorGrid) editorGrid.insertAdjacentHTML('beforeend', `<div class="ff full-col"><label>Link salary record (optional)</label><select id="penSalaryLink"><option value="">Manual contributions</option>${salaryOptions}</select><p class="field-hint">Linked records supply salary and employee/employer contribution rates.</p></div><div class="ff"><label>Annual fee (%)</label><input id="penAnnualFee" type="number" min="0" max="5" step="0.01"></div>`);
