@@ -3429,3 +3429,12 @@ test('partial sale reduces the open cost pool and records the disposed basis and
   assert.equal(S.closedHoldings[0].soldFor, 300);
   assert.equal(S.transactions[0].pnl, 100);
 });
+
+
+test('investment tables collapse optional columns to fit mobile viewports', () => {
+  assert.match(qualityCss, /max-width:640px/);
+  assert.match(qualityCss, /table-layout:fixed/);
+  assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
+  assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
+  assert.match(html, /quality-pass\.css\?v=20270101-finance-history-responsive-3/);
+});
