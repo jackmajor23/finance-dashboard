@@ -1035,6 +1035,10 @@ function _resolveBillSplit(amount, requestedCount, namesText, sharesText) {
   return { splitCount: count, splitParticipants: participants, splitAmounts: validatedShares };
 }
 
+function isValidBillFirstPaymentAmount(amount) {
+  return Number.isFinite(Number(amount)) && Number(amount) > 0;
+}
+
 function addBill() {
   const name = (document.getElementById('billName')?.value || '').trim();
   const category = document.getElementById('billCategory')?.value;
@@ -1069,9 +1073,12 @@ function addBill() {
   const paymentDayOfWeek = parseInt(document.getElementById('billPaymentWeekday')?.value) || 0;
 
   const hasDiffFirst = document.getElementById('billDiffFirst')?.checked;
-  const firstPaymentAmount = hasDiffFirst
-    ? (parseMoney(document.getElementById('billFirstPayment')?.value || '') || null)
-    : null;
+  const firstPaymentAmount = hasDiffFirst ? parseMoney(document.getElementById('billFirstPayment')?.value || '') : null;
+  if (hasDiffFirst && !isValidBillFirstPaymentAmount(firstPaymentAmount)) {
+    window.setFormFieldError?.('billFirstPayment', 'Enter a first payment amount greater than zero.');
+    toast('Enter a valid positive first payment amount.');
+    return;
+  }
 
   S.bills.push({
     id: Date.now(),
@@ -1225,7 +1232,7 @@ function saveEditBillV2() {
   const propVal = document.getElementById('eb-property')?.value;
   const propertyLink = _parseBillPropertyLink(propVal);
   const firstPayment = hasDiff ? parseMoney(document.getElementById('eb-first-amount')?.value || '') : null;
-  if (hasDiff && !(firstPayment > 0)) { window.setFormFieldError?.('eb-first-amount', 'Enter a valid first payment amount.'); return; }
+  if (hasDiff && !isValidBillFirstPaymentAmount(firstPayment)) { window.setFormFieldError?.('eb-first-amount', 'Enter a valid first payment amount.'); return; }
 
   Object.assign(b, {
     name,

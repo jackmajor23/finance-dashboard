@@ -1852,3 +1852,17 @@ test('recurring bills never generate payments before their explicit or created-d
   const explicit = generate({ createdDate: '2027-01-01' }, 'fortnightly', 100, '2027-01-22', now);
   assert.equal(explicit[0].date, '2027-01-22');
 });
+
+
+test('bill first-payment overrides must be positive and finite on both add and edit', () => {
+  const start = bills.indexOf('function isValidBillFirstPaymentAmount(');
+  const end = bills.indexOf('\nfunction addBill', start);
+  const validate = vm.runInNewContext(bills.slice(start, end) + '\nisValidBillFirstPaymentAmount', {});
+  assert.equal(validate(25), true);
+  assert.equal(validate(0), false);
+  assert.equal(validate(-25), false);
+  assert.equal(validate(Infinity), false);
+  assert.equal(validate(NaN), false);
+  assert.match(bills, /hasDiffFirst && !isValidBillFirstPaymentAmount\(firstPaymentAmount\)/);
+  assert.match(bills, /hasDiff && !isValidBillFirstPaymentAmount\(firstPayment\)/);
+});
