@@ -91,7 +91,7 @@ function formatSalaryPayDayLabel(sal) {
     const d = sal.payDayCustom;
     return d ? `Day ${d} of month` : (PAY_DAY_OPTIONS.find(o => o.value === 'custom')?.label || 'Custom day');
   }
-  return PAY_DAY_OPTIONS.find(o => o.value === sal.payDay)?.label || sal.payDay;
+  return escSalaryText(PAY_DAY_OPTIONS.find(o => o.value === sal.payDay)?.label || sal.payDay);
 }
 
 function formatSalaryBonusSummary(sal) {
@@ -132,7 +132,7 @@ function _salaryBonusListId(mode) {
 
 function _salaryBonusRowHtml(mode, b, i) {
   const amt = b.amount ? Number(b.amount).toLocaleString('en-GB') : '';
-  const label = (b.label || '').replace(/"/g, '&quot;');
+  const label = escSalaryAttr(b.label || '');
   return `
     <div class="sal-bonus-row" data-bonus-idx="${i}">
       <div class="ff money-field"><label>Amount</label>
