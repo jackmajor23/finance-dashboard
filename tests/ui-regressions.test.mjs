@@ -2170,3 +2170,21 @@ test('dividend history safely renders stored text and matches holding IDs consis
   assert.match(investments, /String\(d\.id\) === String\(id\)/);
   assert.match(investments, /String\(d\.id\) !== String\(id\)/);
 });
+
+
+test('price alerts validate ticker symbols and safely render stored alert values', () => {
+  const addStart = investments.indexOf('function addPriceAlert()');
+  const addEnd = investments.indexOf('\\nfunction removeAlert', addStart);
+  const add = investments.slice(addStart, addEnd);
+  const renderStart = investments.indexOf('function renderAlertsList()');
+  const renderEnd = investments.indexOf('\\n// ─── Dividend tracker', renderStart);
+  const render = investments.slice(renderStart, renderEnd);
+  assert.match(add, /\^\[A-Z0-9\.\^=_-\]\{1,24\}\$/);
+  assert.match(add, /\['above', 'below'\]\.includes\(dir\)/);
+  assert.match(add, /Number\.isFinite\(price\)/);
+  assert.match(render, /escHtml\(sym\)/);
+  assert.match(render, /const dir = alert\?\.dir === 'above' \? 'above' : 'below'/);
+  assert.match(render, /Number\.isFinite\(target\)/);
+  assert.doesNotMatch(render, /\$\{alert\.sym\}/);
+  assert.doesNotMatch(render, /\$\{alert\.dir\}/);
+});
