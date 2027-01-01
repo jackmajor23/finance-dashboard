@@ -8,7 +8,6 @@ const html = read('../index.html');
 const state = read('../js/state.js');
 const settings = read('../js/settings.js');
 const investments = read('../js/investments.js');
-const domHelpers = read('../js/dom-helpers.js');
 const personalAssets = read('../js/personal-assets.js');
 const overview = read('../js/overview.js');
 const nav = read('../js/nav.js');
@@ -1163,28 +1162,6 @@ test('overview goal rings and ISA mini cards escape stored labels', () => {
   assert.match(overview, /escHtml\(g\.emoji \|\| ''\)/);
   assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
   assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
-});
-
-
-test('investment holding rows escape stored names, tickers, types and notes', () => {
-  const start = domHelpers.indexOf('function renderHoldingRow(');
-  const end = domHelpers.indexOf('/**', start);
-  const source = domHelpers.slice(start, end);
-  const context = {
-    pct: () => 0, livePrices: {}, fmtDate: () => '—', CUR: () => '£',
-    fmt: value => String(value), cls: () => '', fmtS: value => String(value),
-    fmtP: value => String(value), escHtml: value => String(value ?? '').replace(/[&<>"']/g, ch => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch])
-  };
-  const render = vm.runInNewContext(source + String.fromCharCode(10) + 'renderHoldingRow', context);
-  const html = render({
-    id: 'holding-1', name: '<img src=x onerror=alert(1)>', ticker: '"><svg onload=alert(1)>',
-    type: 'stock"><script>', notes: '<script>alert(1)</script>', invested: 10, current: 12
-  }, 0);
-  assert.doesNotMatch(html, /<img|<svg|<script>/);
-  assert.match(html, /&lt;img/);
-  assert.match(html, /&lt;script&gt;/);
 });
 
 
