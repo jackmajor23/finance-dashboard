@@ -248,19 +248,20 @@ function currentIsaContribution(account, date = new Date(), transactions = S.tra
   );
   // Once an account has ledger-backed deposits, use those dated deposits as
   // the source of truth. Otherwise retain its manually maintained contribution.
-  if (ledger.length) {
-    return ledger.reduce((sum, tx) => {
-      const txDate = new Date(String(tx.date) + 'T12:00:00');
-      const txYear = typeof currentAccountTaxYear === 'function'
-        ? currentAccountTaxYear(txDate)
-        : (() => { const y = txDate.getFullYear(); const start = txDate >= new Date(y, 3, 6) ? y : y - 1; return `${start}-${start + 1}`; })();
-      const amount = Number(tx.amount);
-      return txYear === year && Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
-    }, 0);
-  }
-  if (account?.contribTaxYear && account.contribTaxYear !== year) return 0;
-  const amount = Number(account?.contrib);
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  const ledgerTotal = ledger.reduce((sum, tx) => {
+    const txDate = new Date(String(tx.date) + 'T12:00:00');
+    const txYear = typeof currentAccountTaxYear === 'function'
+      ? currentAccountTaxYear(txDate)
+      : (() => { const y = txDate.getFullYear(); const start = txDate >= new Date(y, 3, 6) ? y : y - 1; return `${start}-${start + 1}`; })();
+    const amount = Number(tx.amount);
+    return txYear === year && Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
+  }, 0);
+  const manualAmount = !account?.contribTaxYear || account.contribTaxYear === year
+    ? Math.max(0, Number(account?.contrib) || 0)
+    : 0;
+  // contrib is also maintained by the deposit workflow and may include older
+  // manually entered starting contributions; max() avoids double-counting it.
+  return Math.max(ledgerTotal, manualAmount);
 }
 
 function calculateAdultIsaAllowanceUsage(accounts = [], date = new Date(), transactions = S.transactions) {
