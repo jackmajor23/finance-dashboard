@@ -1,10 +1,13 @@
 // Personal assets — separate from investment holdings.
 let editingPersonalAssetId = null;
+function isPersonalAssetDebtLinked(asset) {
+  return !!asset?.linkedDebtId && (S.debts || []).some(item => String(item.id ?? item._id ?? '') === String(asset.linkedDebtId));
+}
 function getPersonalAssetFinanceBalance(asset) {
   if (!asset) return 0;
-  if (asset.linkedDebtId != null && asset.linkedDebtId !== '') {
+  if (isPersonalAssetDebtLinked(asset)) {
     const debt = (S.debts || []).find(item => String(item.id ?? item._id ?? '') === String(asset.linkedDebtId));
-    if (debt) return Math.max(0, Number(debt.remaining ?? debt.total) || 0);
+    return Math.max(0, Number(debt?.remaining ?? debt?.total) || 0);
   }
   return Math.max(0, Number(asset.financeBalance) || 0);
 }
