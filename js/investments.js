@@ -814,7 +814,7 @@ function renderStocksHoldings() {
   if (!H.length) { tb.innerHTML = emptyRow(10, 'No stock holdings yet.'); return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x && x.id === h.id);
+    const idx = S.holdings.findIndex(x => x && String(x.id) === String(h.id));
     const live = getLivePrice(h.ticker);
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
@@ -823,7 +823,7 @@ function renderStocksHoldings() {
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
-      <td>${h.wrapper ? `<span class="pill p-isa">${h.wrapper}</span>` : '—'}</td>
+      <td>${h.wrapper ? `<span class="pill p-isa">${escHtml(h.wrapper)}</span>` : '—'}</td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
@@ -834,7 +834,7 @@ function renderStocksHoldings() {
       <td style="white-space:nowrap;">
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
-        <button class="icon-btn" onclick="logDividendForHolding(${h.id})" title="Log dividend">£+</button>
+        <button class="icon-btn" onclick="logDividendForHolding(${escHtml(JSON.stringify(String(h.id)))})" title="Log dividend">£+</button>
         <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
         <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
       </td>
@@ -857,7 +857,7 @@ function renderCryptoHoldings() {
   if (!H.length) { tb.innerHTML = emptyRow(9, 'No crypto holdings yet.'); return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x.id === h.id);
+    const idx = S.holdings.findIndex(x => x && String(x.id) === String(h.id));
     const live = getLivePrice(h.ticker);
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
@@ -895,7 +895,7 @@ function renderOtherHoldings() {
   if (!tb) return;
   if (!H.length) { tb.innerHTML = emptyRow(8, 'No cars, art, collectibles or alternative assets yet.'); return; }
   tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x.id === h.id);
+    const idx = S.holdings.findIndex(x => x && String(x.id) === String(h.id));
     const pl = Number(h.current || 0) - Number(h.invested || 0);
     const ret = pct(h.current, h.invested);
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
@@ -982,12 +982,13 @@ function renderPriceGrid(filterType) {
   grid.innerHTML = filtered.map(w => {
     const d = livePrices[w.sym];
     const id = w.sym.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeSym = escHtml(JSON.stringify(String(w.sym)));
     const currency = d?.currency || (w.currency === String.fromCharCode(36) || w.currency === 'USD' ? 'USD' : w.currency === 'EUR' ? 'EUR' : 'GBP');
     const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
     const isUserWatch = (Array.isArray(S.watchlist) ? S.watchlist : []).some(x => (typeof x === 'string' ? x : x?.sym) === w.sym);
     const watchBtn = isUserWatch
-      ? `<button class="icon-btn del" onclick="removeFromWatchlist('${w.sym}')" title="Remove">✕</button>`
-      : `<button class="icon-btn" onclick="addToWatchlist('${w.sym}')" title="Add to watchlist">+</button>`;
+      ? `<button class="icon-btn del" onclick="removeFromWatchlist(${safeSym})" title="Remove">✕</button>`
+      : `<button class="icon-btn" onclick="addToWatchlist(${safeSym})" title="Add to watchlist">+</button>`;
     return `<div class="price-card">
       <div class="card-top"><div><div class="card-sym">${escHtml(w.sym)}</div><div class="card-name">${escHtml(w.name)}</div></div><div>${watchBtn}</div></div>
       <div class="card-price">${d ? symbol + fmtPrice(d.price, w.sym) : 'No price entered'}</div>
@@ -995,7 +996,7 @@ function renderPriceGrid(filterType) {
       <div style="display:flex;gap:6px;align-items:center;">
         <select id="manual-currency-${id}" aria-label="Currency" style="width:76px;"><option value="GBP" ${currency === 'GBP' ? 'selected' : ''}>GBP £</option><option value="USD" ${currency === 'USD' ? 'selected' : ''}>USD $</option><option value="EUR" ${currency === 'EUR' ? 'selected' : ''}>EUR €</option></select>
         <input id="manual-price-${id}" type="number" min="0" step="any" placeholder="Enter price" value="${d ? d.price : ''}" aria-label="Manual price for ${escHtml(w.name)}" style="min-width:0;width:100%;" />
-        <button class="btn btn-primary btn-sm" onclick="saveManualPrice('${w.sym}')">Save</button>
+        <button class="btn btn-primary btn-sm" onclick="saveManualPrice(${safeSym})">Save</button>
       </div>
     </div>`;
   }).join('') || '<p class="text-muted">No symbols in this view.</p>';
