@@ -1748,3 +1748,12 @@ test('monthly debt history clamps month-end dates without skipping months or dri
   assert.equal(withManual.filter(item => item.date.slice(0, 7) === '2027-02').length, 1);
   assert.equal(withManual.find(item => item.date.slice(0, 7) === '2027-02').isManual, true);
 });
+
+
+test('property edit exits safely when its saved property index is stale', () => {
+  const start = properties.indexOf('function saveEditProperty(globalIdx)');
+  const end = properties.indexOf('\nfunction syncPropertyLedgers', start);
+  const source = properties.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(source, /const p = S\.properties\[globalIdx\];\s*if \(!p\) return;\s*const previousMortgage/);
+});
