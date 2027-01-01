@@ -2399,7 +2399,7 @@ test('bill schedules reject impossible dates and out-of-range calendar values', 
 
 test('property and rental tenancy dates must be real calendar dates', () => {
   const start = properties.indexOf('function isValidPropertyDate(');
-  const end = properties.indexOf('\nfunction isValidRentalDeposit', start);
+  const end = properties.indexOf('\nfunction addRentedProperty', start);
   const helpers = vm.runInNewContext(properties.slice(start, end) + '\n({ isValidPropertyDate, isValidTenancyPeriod })', {});
   assert.equal(helpers.isValidPropertyDate('2027-01-01'), true);
   assert.equal(helpers.isValidPropertyDate('2027-02-29'), false);
