@@ -798,10 +798,12 @@ test('selling a holding preserves zero proceeds and records the full loss', () =
       fmt: value => String(value), fmtS: value => String(value),
       toast: value => { message = value; }
     };
+    const dateStart = investments.indexOf('function isValidInvestmentDate(');
+    const dateEnd = investments.indexOf('\nfunction syncInvestmentPurchaseTransaction', dateStart);
     const start = investments.indexOf('function sellHolding() {');
     const end = investments.indexOf(String.fromCharCode(10) + '}', start) + 2;
-    assert.ok(start >= 0 && end > start);
-    const sell = vm.runInNewContext(investments.slice(start, end) + String.fromCharCode(10) + 'sellHolding', context);
+    assert.ok(dateStart >= 0 && dateEnd > dateStart && start >= 0 && end > start);
+    const sell = vm.runInNewContext(investments.slice(dateStart, dateEnd) + '\n' + investments.slice(start, end) + String.fromCharCode(10) + 'sellHolding', context);
     sell();
     return { S, transaction, saved, message };
   };
@@ -2540,7 +2542,7 @@ test('property tenant timeline closes old tenancies when tenants change or renti
 
 
 test('investment purchase edits keep the linked buy-history record in sync', () => {
-  const start = investments.indexOf('function syncInvestmentPurchaseTransaction(');
+  const start = investments.indexOf('function isValidInvestmentDate(');
   const end = investments.indexOf('\nfunction isValidMarketEntry', start);
   const helpers = vm.runInNewContext(investments.slice(start, end) + '\n({ isValidInvestmentDate, syncInvestmentPurchaseTransaction })', {});
   assert.equal(helpers.isValidInvestmentDate('2027-01-01'), true);
