@@ -152,7 +152,7 @@ function renderProperties() {
 
 function _mortgagePlanningResources(mode, personIndex) {
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
-  const eligibleTypes = new Set(['current','savings','joint','cash','cash-isa','lifetime-isa','help-to-buy-isa','premium-bonds-acc']);
+  const eligibleTypes = new Set(['current','savings','joint','cash','other','cash-isa','lifetime-isa','help-to-buy-isa','premium-bonds-acc']);
   const linked = typeof overviewLinkedInvestmentValues === 'function' ? overviewLinkedInvestmentValues() : new Map();
   const savings = accounts.reduce((sum, account) => {
     if (!eligibleTypes.has(String(account.type || ''))) return sum;
