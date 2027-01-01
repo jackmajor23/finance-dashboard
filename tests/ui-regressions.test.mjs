@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-property-delete-bill-links-24/);
+  assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
@@ -2125,4 +2125,23 @@ test('deleting an account clears investment holding links and undo restores them
   assert.deepEqual(Array.from(context.S.holdings, holding => Array.from(holding.linkedAccountIds)), [['acc-1', 'acc-2'], ['acc-2'], []]);
   assert.match(accounts, /removeHoldingAccountReferences\(account\.id\)/);
   assert.match(accounts, /restoreHoldingAccountReferences\(holdingLinkSnapshot\)/);
+});
+
+
+test('property deletion reindexes and restores bills waiting in the bill undo buffer', () => {
+  const start = properties.indexOf('function snapshotBillPropertyReferences(');
+  const end = properties.indexOf('\nfunction deleteRentedProperty', start);
+  const context = {
+    S: { bills: [{ propertyIdx: 2, propertyLinkType: 'owned' }] },
+    window: { _lastDeletedBill: { item: { propertyIdx: 2, propertyLinkType: 'owned' } } }
+  };
+  const pending = context.window._lastDeletedBill.item;
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\n({ snapshotBillPropertyReferences, remapBillPropertyReferences })', context);
+  const snapshot = helpers.snapshotBillPropertyReferences('owned');
+  helpers.remapBillPropertyReferences('owned', 'delete', 1);
+  assert.equal(pending.propertyIdx, 1);
+  helpers.remapBillPropertyReferences('owned', 'restore', 1, snapshot);
+  assert.equal(pending.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('owned', 'delete', 2);
+  assert.equal(pending.propertyIdx, null);
 });

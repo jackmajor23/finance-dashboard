@@ -846,13 +846,19 @@ function addRentedProperty() {
 }
 
 function snapshotBillPropertyReferences(type) {
-  return (S.bills || []).filter(bill => (bill.propertyLinkType || 'owned') === type)
+  const bills = [...(S.bills || [])];
+  const pendingDelete = typeof window !== 'undefined' ? window._lastDeletedBill?.item : null;
+  if (pendingDelete && !bills.includes(pendingDelete)) bills.push(pendingDelete);
+  return bills.filter(bill => (bill.propertyLinkType || 'owned') === type)
     .map(bill => ({ bill, propertyIdx: bill.propertyIdx, propertyLinkType: bill.propertyLinkType }));
 }
 
 function remapBillPropertyReferences(type, action, index, snapshot = []) {
   if (action === 'delete') {
-    (S.bills || []).forEach(bill => {
+    const bills = [...(S.bills || [])];
+    const pendingDelete = typeof window !== 'undefined' ? window._lastDeletedBill?.item : null;
+    if (pendingDelete && !bills.includes(pendingDelete)) bills.push(pendingDelete);
+    bills.forEach(bill => {
       if ((bill.propertyLinkType || 'owned') !== type || !Number.isInteger(Number(bill.propertyIdx))) return;
       const current = Number(bill.propertyIdx);
       if (current === index) {
@@ -864,7 +870,8 @@ function remapBillPropertyReferences(type, action, index, snapshot = []) {
     });
   } else if (action === 'restore') {
     snapshot.forEach(item => {
-      if (!(S.bills || []).includes(item.bill)) return;
+      const pendingDelete = typeof window !== 'undefined' ? window._lastDeletedBill?.item : null;
+      if (!(S.bills || []).includes(item.bill) && pendingDelete !== item.bill) return;
       item.bill.propertyIdx = item.propertyIdx;
       if (item.propertyLinkType === undefined) delete item.bill.propertyLinkType;
       else item.bill.propertyLinkType = item.propertyLinkType;
