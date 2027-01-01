@@ -85,3 +85,8 @@ This work is incremental by design: no production schema change, no finance data
 ### Performance profiling scope
 - The browser test now records load and rendering metrics on desktop and mobile. The resource-size guard remains at 1.5 MiB decoded JS/CSS.
 - Use these baselines to target the heaviest startup scripts and layout shifts; do not split classic-script globals or change persistence formats without compatibility tests.
+
+
+### Additional cross-page valuation mismatch found
+- Overview previously applied a live quote to a holding with no recorded share/unit quantity by assuming one unit. The Investments page correctly fell back to the manually recorded current value when units were absent. Overview now follows the same rule: live quote × recorded units only when units are greater than zero; otherwise it uses the stored current value.
+- Added a regression test to keep Overview and Investments aligned for holdings both with and without a unit count.
