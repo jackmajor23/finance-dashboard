@@ -538,7 +538,7 @@ test('forecast pension contributions align with the Salary page gross-salary bas
 });
 
 
-test('forecast taxes and student-loan repayments use pension-adjusted taxable salary like the Salary page', () => {
+test('forecast taxes use pension-adjusted taxable pay while NI and student-loan deductions use gross pay', () => {
   const start = overview.indexOf('function computeFinancialForecast(totals) {');
   const end = overview.indexOf('function _openStatModal', start);
   const source = overview.slice(start, end);
@@ -560,7 +560,7 @@ test('forecast taxes and student-loan repayments use pension-adjusted taxable sa
   const result = vm.runInNewContext(source + '\ncomputeFinancialForecast({ totalAssets: 10000, netWorth: 10000 })', context);
   const taxableIncome = 60000 - 3000 + 12000;
   const expectedTax = (taxableIncome - 12570) * 0.20;
-  const expectedStudentLoan = (taxableIncome - 29385) * 0.09;
+  const expectedStudentLoan = (72000 - 29385) * 0.09;
   const expectedMonthlyTakeHome = (72000 - expectedTax - 3000 - expectedStudentLoan) / 12;
   assert.equal(result.annualGrossIncome, 72000);
   assert.equal(result.studentLoanRepayments, expectedStudentLoan);
@@ -856,11 +856,11 @@ test('tax impact preview includes pension-adjusted income and all recorded salar
     pensionPct: 5,
     bonuses: [{ amount: 3000 }, { amount: 2000 }]
   });
-  assert.equal(result.current, 23462);
-  assert.equal(result.next, 23462);
+  assert.equal(result.current, 23542);
+  assert.equal(result.next, 23542);
   assert.equal(result.difference, 0);
   assert.equal(result.details[0].current, 19832);
-  assert.equal(result.details[1].current, 3630);
+  assert.equal(result.details[1].current, 3710);
 
   const legacy = calculate({ gross: 80000, pensionPct: 5, bonus: 5000 });
   assert.equal(legacy.current, result.current, 'legacy single-bonus records retain the same tax basis');
