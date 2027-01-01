@@ -1954,7 +1954,7 @@ function adjustInvestmentAccountSnapshotsForDeletedCashEntry(accountId, deletedT
     const laterCapture = Date.parse(transaction.snapshotCapturedAt || '');
     const isLater = Number.isFinite(deletedCapture) && Number.isFinite(laterCapture)
       ? laterCapture > deletedCapture
-      : String(transaction.date || '') > deletedDate;
+      : Boolean(deletedDate && String(transaction.date || '') > deletedDate);
     if (!isLater) return;
     if (transaction.accountCashAfter != null && Number.isFinite(Number(transaction.accountCashAfter))) {
       transaction.accountCashAfter = Number(transaction.accountCashAfter) + cashDelta;
