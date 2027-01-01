@@ -249,7 +249,7 @@ function renderSalary() {
   // Populate person dropdown
   const personSel = document.getElementById('salPerson');
   if (S.settings.personNames && S.settings.personNames.length > 0) {
-    personSel.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+    personSel.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${escSalaryText(p)}</option>`).join('');
     personSel.value = currentPersonIdx;
   } else {
     personSel.innerHTML = '<option value="">No people configured</option>';
@@ -270,7 +270,7 @@ function renderSalary() {
   if (allPeople.length > 1) {
     tabsEl.innerHTML = allPeople.map((p, i) => {
       const isHousehold = i === allPeople.length - 1;
-      return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="switchPerson(${i})">${isHousehold ? '📊 ' + p : p}</button>`;
+      return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="switchPerson(${i})">${isHousehold ? '📊 ' + escSalaryText(p) : escSalaryText(p)}</button>`;
     }).join('');
   } else { tabsEl.innerHTML = ''; currentPersonIdx = 0; }
 
