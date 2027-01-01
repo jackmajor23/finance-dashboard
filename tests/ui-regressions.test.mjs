@@ -1939,3 +1939,14 @@ test('new property financial validation reads mortgage fields before constructin
   assert.match(addSource, /rate: financials\.mortgageRate/);
   assert.match(addSource, /monthly: financials\.mortgageMonthly/);
 });
+
+
+test('property mortgage transactions continue after the deal/fix end date', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const generate = vm.runInNewContext(transactions.slice(start, end) + '\ngenerateMonthlyPayments', {});
+  const payments = generate('Mortgage', 1200, '2026-01-15', null, new Date(2027, 0, 1));
+  assert.ok(payments.some(payment => payment.date > '2026-06-15'), 'mortgage repayments continue after the fixed deal end date');
+  assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate\)/);
+  assert.doesNotMatch(transactions, /prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate/);
+});
