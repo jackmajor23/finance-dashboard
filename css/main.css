@@ -4636,3 +4636,22 @@ body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body
 #page-accounts .acc-card .account-card-title {flex:1 1 0;min-width:0;}
 #page-accounts .acc-card .account-card-actions {flex:0 0 auto;min-width:62px;}
 #page-accounts .acc-card .acc-name,#page-accounts .acc-card .acc-type-lbl {overflow-wrap:anywhere;}
+
+
+/* Visible field labels for the inline stock-entry form. */
+#page-investments .inline-ingest-row .inline-ingest-field,
+#page-investments .inline-ingest-row .inline-ingest-money {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end;
+  gap:4px; min-width:0; margin:0;
+}
+#page-investments .inline-ingest-row .inline-ingest-field-label,
+#page-investments .inline-ingest-row .inline-ingest-money-label {
+  display:block; color:var(--text-muted); font-size:10px; font-weight:650;
+  line-height:1.25; letter-spacing:.015em;
+}
+#page-investments .inline-ingest-row .inline-ingest-field input,
+#page-investments .inline-ingest-row .inline-ingest-field select {
+  box-sizing:border-box; width:100%; min-width:0;
+}
+#page-investments .inline-ingest-row .inline-ingest-money-control { min-width:0; }
+#page-investments .inline-ingest-row .inline-ingest-money-control input { width:100%; }
