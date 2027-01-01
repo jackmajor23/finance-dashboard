@@ -85,7 +85,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/properties\.js\?v=20270101-rental-date-validation-4/);
   assert.match(html, /js\/accounts\.js\?v=20270101-credit-card-limit-validation-7/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
-  assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
+  assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-edit-atomic-validation-2/);
 });
 
@@ -1467,4 +1467,20 @@ test('debt creation and editing reject invalid original/current balance combinat
   assert.equal(valid(-100, 50), false);
   assert.match(debts, /if \(!isValidDebtBalance\(total, remaining\)\)/);
   assert.match(debts, /if \(!nextName \|\| !isValidDebtBalance\(nextTotal, nextRemaining\)\) \{/);
+});
+
+
+test('new goals reject invalid target, saved and monthly amounts', () => {
+  const start = goals.indexOf('function isValidGoalAmounts(');
+  const end = goals.indexOf('\n// ── Schedule Calculator', start);
+  const valid = vm.runInNewContext(goals.slice(start, end) + '\nisValidGoalAmounts', {});
+  assert.equal(valid(10000, 0, 200), true);
+  assert.equal(valid(10000, 1000, 0), true);
+  assert.equal(valid(0, 0, 0), false);
+  assert.equal(valid(-1, 0, 0), false);
+  assert.equal(valid(10000, -1, 0), false);
+  assert.equal(valid(10000, 0, -1), false);
+  assert.equal(valid(NaN, 0, 0), false);
+  assert.match(goals, /if \(!isValidGoalAmounts\(target, saved, monthly\)\)/);
+  assert.match(goals, /if \(date && date < startDate\)/);
 });
