@@ -27,7 +27,7 @@ Reviewed the large classic-script modules, their responsibilities, function boun
 ## Sequencing
 
 1. Keep this tax-year forecast correction isolated and fully regression-tested.
-2. Add browser-based desktop/mobile smoke tests and an accessibility/performance gate.
+2. Add and run browser-based desktop/mobile smoke tests and an accessibility/performance gate.
 3. Extract pure bill split/normalization functions.
 4. Extract investment quote parsing/validation and alert/dividend domain functions.
 5. Extract property tenant-ledger transitions, then make forecast inputs explicit.
