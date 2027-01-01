@@ -82,7 +82,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-watchlist-currency-9/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-mortgage-payoff-history-2/);
+  assert.match(html, /js\/properties\.js\?v=20270101-mortgage-no-balance-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-overdraft-validation-5/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
@@ -1244,7 +1244,7 @@ test('new properties start mortgage history with their opening mortgage snapshot
   const addStart = properties.indexOf('function addProperty()');
   const addEnd = properties.indexOf('\nfunction togglePropMortgageFields', addStart);
   const addSource = properties.slice(addStart, addEnd);
-  assert.match(addSource, /mortgageLedger: gV\('propMortgageType'\) !== 'none' \? \[\{/);
+  assert.match(addSource, /mortgageLedger: mortgageType !== 'none' \? \[\{/);
   assert.match(addSource, /balance: gM\('propMortgageBalance'/);
   assert.match(addSource, /rate: gF\('propMortgageRate'/);
 });
