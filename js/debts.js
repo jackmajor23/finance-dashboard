@@ -2,6 +2,11 @@
 // JS: DEBTS (with Student Loan Tracking)
 // ═══════════════════════════════════════════════════
 
+function isValidDebtBalance(total, remaining) {
+  const original = Number(total), current = Number(remaining);
+  return Number.isFinite(original) && original > 0 && Number.isFinite(current) && current >= 0 && current <= original;
+}
+
 function _escapeDebtHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -771,6 +776,7 @@ function addDebt() {
     'dName',
     { id: 'dTotal', type: 'money' },
   ], 'Please enter name and total amount.')) return;
+  if (!isValidDebtBalance(total, remaining)) { toast('Current debt balance must be between £0 and the original balance.'); return; }
 
   S.debts.push({ 
     name, 
@@ -901,10 +907,18 @@ ${isStudentLoan
 function saveEditDebt() {
   if (editingDebtIdx === null) return;
   const d = S.debts[editingDebtIdx];
-  d.name = document.getElementById('ed-name').value;
+  if (!d) return;
+  const nextName = document.getElementById('ed-name').value.trim();
+  const nextTotal = parseMoney(document.getElementById('ed-total').value);
+  const nextRemaining = parseMoney(document.getElementById('ed-remaining').value);
+  if (!nextName || !isValidDebtBalance(nextTotal, nextRemaining)) {
+    toast('Enter a debt name, an original balance above £0, and a current balance between £0 and the original balance.');
+    return;
+  }
+  d.name = nextName;
   d.type = document.getElementById('ed-type').value;
-  d.total = parseMoney(document.getElementById('ed-total').value) || d.total;
-  d.remaining = parseMoney(document.getElementById('ed-remaining').value) ?? d.remaining;
+  d.total = nextTotal;
+  d.remaining = nextRemaining;
   d.start = document.getElementById('ed-start').value;
   d.notes = document.getElementById('ed-notes').value;
   if (d.type === 'Student') {
