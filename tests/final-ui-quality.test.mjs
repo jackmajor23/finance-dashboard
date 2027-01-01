@@ -28,6 +28,8 @@ test('shared field validation gives invalid fields inline red feedback', () => {
   assert.match(forms, /document\.addEventListener\("invalid"/);
   assert.match(forms, /form-field-error/);
   assert.match(forms, /Apply consistent thousands separators/);
+  assert.ok(forms.includes(String.raw`/£|\b(amount|balance|salary|price|deposit|rent|value|income|cost|payment)\b/i`));
+  assert.ok(forms.includes(String.raw`/[£,\s]/g`));
   assert.match(qualityCss, /input\[aria-invalid="true"\]/);
 });
 
