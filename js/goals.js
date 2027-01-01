@@ -87,7 +87,7 @@ function renderGoalTemplates() {
 
 function _goalFundingMarkup(containerId, allocations = []) {
   const rows = Array.isArray(allocations) ? allocations : [];
-  return rows.map((allocation, idx) => `<div class="goal-funding-row"><select name="goalFundingAccount[]" aria-label="Funding account" data-goal-account><option value="">Select account</option>${S.accounts.map((account, accountIdx) => `<option value="${accountIdx}" ${Number(allocation.accountId) === accountIdx ? 'selected' : ''}>${escHtml(account.name || '')}</option>`).join('')}</select><div class="money-field"><input type="text" name="goalFundingAllocationAmount[]" inputmode="decimal" data-goal-allocation-amount value="${Number(allocation.amount || 0) ? Number(allocation.amount).toLocaleString('en-GB') : ''}" placeholder="Amount" oninput="formatMoney(this)"/><span class="currency">£</span></div><button type="button" class="icon-btn del" onclick="removeGoalFundingAllocation('${containerId}',${idx})" aria-label="Remove funding account">✕</button></div>`).join('');
+  return rows.map((allocation, idx) => `<div class="goal-funding-row"><select name="goalFundingAccount[]" aria-label="Funding account" data-goal-account><option value="">Select account</option>${S.accounts.map((account, accountIdx) => `<option value="${accountIdx}" ${Number(allocation.accountId) === accountIdx ? 'selected' : ''}>${escHtml(account.name || '')}</option>`).join('')}</select><div class="money-field"><input type="text" name="goalFundingAllocationAmount[]" aria-label="Funding allocation amount" inputmode="decimal" data-goal-allocation-amount value="${Number(allocation.amount || 0) ? Number(allocation.amount).toLocaleString('en-GB') : ''}" placeholder="Amount" oninput="formatMoney(this)"/><span class="currency">£</span></div><button type="button" class="icon-btn del" onclick="removeGoalFundingAllocation('${containerId}',${idx})" aria-label="Remove funding account">✕</button></div>`).join('');
 }
 function renderGoalFundingAllocations(containerId, allocations = []) { const wrap = document.getElementById(containerId); if (wrap) wrap.innerHTML = _goalFundingMarkup(containerId, allocations); }
 function addGoalFundingAllocation(containerId) {
@@ -468,7 +468,7 @@ function openEditGoal(i) {
           <input id="_eg-start" class="form-input" type="date" value="${escHtml(g.startDate || '')}">
         </div>
         <div class="ff">
-          <label>Target Date <span style="font-style:italic;font-weight:400;">(optional)</span></label>
+          <label for="_eg-date">Target Date <span style="font-style:italic;font-weight:400;">(optional)</span></label>
           <input id="_eg-date" class="form-input" type="date" value="${escHtml(g.date || '')}">
         </div>
         <div class="ff full-col">
@@ -487,7 +487,7 @@ function openEditGoal(i) {
         <div class="modal-section-title" style="color:var(--text);">Log a Contribution</div>
         <div class="form-grid">
           <div class="ff">
-            <label>Amount</label>
+            <label for="_eg-add">Amount</label>
             <div class="money-field"><input id="_eg-add" class="form-input" type="text" inputmode="decimal" oninput="formatMoney(this)" placeholder="Amount"><span class="currency">£</span></div>
           </div>
           <div class="ff">
