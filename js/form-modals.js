@@ -347,3 +347,19 @@
   document.addEventListener("input",event => { const field=event.target; if(field?.dataset?.validationTouched==="true" && field.checkValidity()) clearError(field); else if(field?.dataset?.validationTouched==="true") showError(field); },true);
   document.addEventListener("change",event => { const field=event.target; if(field?.dataset?.validationTouched==="true") showError(field); },true);
 })();
+
+
+// Apply consistent thousands separators to labelled GBP and money fields on blur.
+(() => {
+  document.addEventListener("focusout", event => {
+    const field = event.target;
+    if (!field?.matches?.('input[type="text"],input:not([type])')) return;
+    const label = field.closest("label")?.textContent || (field.id ? document.querySelector('label[for="' + field.id.replace(/["\\\\]/g,"") + '"]')?.textContent : "") || "";
+    const moneyField = field.matches(".money-input,[data-format=\"money\"]") || /£|\\b(amount|balance|salary|price|deposit|rent|value|income|cost|payment)\\b/i.test(label);
+    if (!moneyField || !field.value.trim()) return;
+    const amount = typeof parseMoney === "function" ? parseMoney(field.value) : Number(String(field.value).replace(/[£,\\s]/g,""));
+    if (!Number.isFinite(amount)) return;
+    const currency = field.value.trim().startsWith("£") || label.includes("£");
+    field.value = (currency ? "£" : "") + amount.toLocaleString("en-GB",{maximumFractionDigits:2});
+  }, true);
+})();
