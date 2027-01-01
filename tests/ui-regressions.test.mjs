@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-watchlist-safe-render-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-record-guards-2/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1267,4 +1267,13 @@ test('investment watchlist normalizes legacy entries, validates ticker symbols a
   assert.match(investments, /card-name">\$\{escHtml\(w\.name\)\}/);
   assert.match(investments, /alt-asset-chip">\$\{escHtml\(category\)\}/);
   assert.match(investments, /pill p-\$\{escHtml\(h\.type\)\}/);
+});
+
+
+test('investment subviews skip corrupt legacy records rather than throwing', () => {
+  assert.match(investments, /filter\(h => h && typeof h === 'object' && !Array\.isArray\(h\) && \(h\.type === 'stocks'/);
+  assert.match(investments, /h\.type === 'crypto'\)\)/);
+  assert.match(investments, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
+  assert.match(investments, /const closedHoldings = Array\.isArray\(S\.closedHoldings\)/);
+  assert.match(investments, /w\?\.sym/);
 });
