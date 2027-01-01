@@ -1533,6 +1533,10 @@ function getLivePrice(ticker) {
 
 function renderInvestmentStats() {
   const { invested, current } = computeWithLive(S.holdings);
+  // Portfolio value includes uninvested cash held in linked investment accounts.
+  // Performance remains based on holdings only, so deposits are not mistaken for gains.
+  const cash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
+  const portfolioValue = current + cash;
   const pl = current - invested;
   const ret = pct(current, invested);
   const el = document.getElementById('investmentStats');
@@ -1541,8 +1545,8 @@ function renderInvestmentStats() {
   el.className = 'investment-stat-row';
   el.innerHTML = `
     <div class="stat-card sc-accent"><div class="stat-label">Total invested</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
-    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(pl)} val">${sym}${fmt2(toDisplayCcy(current))}</div></div>
-    <div class="stat-card sc-amber"><div class="stat-label">Total P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)}</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(portfolioValue)} val">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div><div class="stat-sub">Includes ${sym}${fmt2(toDisplayCcy(cash))} uninvested account cash</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)} · holdings only</div></div>
   `;
 }
 function renderOtherStats() {
