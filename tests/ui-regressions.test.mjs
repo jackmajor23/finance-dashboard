@@ -18,6 +18,7 @@ const bills = read('../js/bills.js');
 const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
+const accounts = read('../js/accounts.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -1205,4 +1206,34 @@ test('debt history preserves exact source indexes for duplicate manual payments'
   assert.deepEqual(Array.from(history, item => item.contributionIndex), [0, 1]);
   assert.match(debts, /Payment cannot exceed the remaining debt/);
   assert.match(debts, /Math\.min\(total, remaining \+ Math\.max\(0, Number\(removed\.amount\)/);
+});
+
+
+test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale tax years', () => {
+  const start = tax.indexOf('function calculateAdultIsaAllowanceUsage(');
+  const end = tax.indexOf('\nfunction renderTax()', start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.runInNewContext(tax.slice(start, end) + '\ncalculateAdultIsaAllowanceUsage', {
+    currentAccountTaxYear: () => '2026-2027'
+  });
+  const used = context([
+    { type: 'stocks-isa', contrib: 8000, contribTaxYear: '2026-2027' },
+    { type: 'lifetime-isa', contrib: 2000, contribTaxYear: '2026-2027' },
+    { type: 'junior-isa', contrib: 3000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', contrib: 1000, contribTaxYear: '2026-2027' },
+    { type: 'cash-isa', contrib: 5000, contribTaxYear: '2025-2026' }
+  ]);
+  assert.equal(used, 10000);
+});
+
+test('salary edits validate a draft before mutating saved records', () => {
+  const start = salary.indexOf('function saveEditSalary() {');
+  const end = salary.indexOf('\nfunction toggleFreelancerMode', start);
+  const source = salary.slice(start, end);
+  assert.match(source, /const draft = \{/);
+  assert.match(source, /Object\.assign\(sal, draft\)/);
+  assert.ok(source.indexOf('toast(\'Enter employer') < source.indexOf('Object.assign(sal, draft)'));
+  assert.match(source, /draft\.endDate < draft\.startDate/);
+  assert.match(source, /draft\.pensionPct > 100/);
+  assert.doesNotMatch(source, /sal\.employer =/);
 });
