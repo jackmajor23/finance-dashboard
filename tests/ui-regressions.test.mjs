@@ -2828,7 +2828,7 @@ test('Stocks and Shares ISA lifetime contributions persist on create and edit', 
 test('investment deposits are recorded against linked investment accounts and reverse cleanly when deleted', () => {
   assert.match(investments, /function addInvestmentDeposit\(\)/);
   assert.match(investments, /source: 'investment-account', accountId: account\.id/);
-  assert.match(investments, /account\.balance = \(Number\(account\.balance\) \|\| 0\) \+ amount/);
+  assert.match(investments, /applyInvestmentCashMovement\(account\.id, amount\)/);
   assert.match(investments, /tx\.source === 'investment-account'/);
   assert.match(investments, /function renderInvestmentAccountsPanel\(\)/);
   assert.match(html, /id="investmentDepositAccount"/);
@@ -2857,3 +2857,19 @@ test('properties include an individual and joint mortgage affordability planner'
 test('investment linked account area includes a deposit and withdrawal ledger', () => { assert.match(html, /investmentAccountLedgerBody/); assert.match(investments, /function renderInvestmentAccountLedger/); });
 test('Help to Buy ISA lifetime limit appears in tax summary', () => { assert.match(tax, /Help to Buy ISA limit/); });
 test('liquid allocation does not include standalone investment holdings', () => { assert.doesNotMatch(overview, /add\('Investments',overviewHoldingCurrentValue/); });
+
+\ntest('investment accounts migrate whole-account balances into opening cash without double-counting linked holdings', () => {
+  assert.match(investments, /function ensureInvestmentAccountCashBalances\(\)/);
+  assert.match(investments, /account\.investmentCashBalance = \(Number\(account\.balance\) \|\| 0\) - investmentAccountLinkedValue\(account\.id\)/);
+  assert.match(overview, /hasOwnProperty\.call\(account \|\| \{\}, 'investmentCashBalance'\)/);
+});
+test('existing holdings linked to an investment account are recorded as opening holdings, not new purchases', () => {
+  assert.match(investments, /txtype: linkedAccountIds\.length \? 'opening' : 'buy'/);
+  assert.match(investments, /A holding can belong to one investment account only/);
+  assert.match(investments, /function selectSingleInvestmentAccount\(input\)/);
+});
+test('investment account purchases and sales move cash while preserving single-account attribution', () => {
+  assert.match(investments, /applyInvestmentCashMovement\(linkedAccount\.id, -addedCost\)/);
+  assert.match(investments, /applyInvestmentCashMovement\(linkedAccountId, sellTotal\)/);
+  assert.match(investments, /function addInvestmentWithdrawal\(\)/);
+});
