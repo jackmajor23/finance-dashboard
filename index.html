@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-account-picker-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-toggle-unified-1">
   <style>html:not(.app-ready) body{visibility:hidden}</style>
   <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");document.addEventListener("DOMContentLoaded",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState!=="loading")reveal();})();</script>
 </head>
@@ -355,7 +355,7 @@
         <!-- ── Price alert banner (shown only when alert triggers) ── -->
         <div id="alertBanner" class="alert alert-amber" style="display:none;"></div>
 
-        <div class="investment-account-toggle-row"><button type="button" class="investment-account-toggle" id="investmentAccountsToggle" aria-expanded="false" aria-controls="investmentAccountsPanel" onclick="toggleInvestmentAccountsArea()">Linked accounts &amp; activity <span class="investment-account-toggle-arrow" aria-hidden="true">⌄</span></button></div>
+        <div class="investment-account-toggle-row"><button type="button" class="investment-account-toggle" id="investmentAccountsToggle" aria-expanded="false" aria-controls="investmentAccountsPanel" onclick="toggleInvestmentAccountsArea()">Linked accounts &amp; activity <span class="investment-account-toggle-arrow" aria-hidden="true"></span></button></div>
         <section class="investment-accounts-panel card" id="investmentAccountsPanel" aria-labelledby="investmentAccountsTitle" hidden>
           <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><label class="investment-account-picker-label" for="investmentAccountPicker"><span class="sr-only">Add an existing account to this view</span><select id="investmentAccountPicker" onchange="handleInvestmentAccountPickerChange(this)"><option value="">＋ Add an account to this view…</option><option value="__create__">＋ Create account…</option></select></label></div>
           <div class="snap-card snap-green investment-net-deposits" id="investmentNetDeposits"><span class="snap-label">Net deposits</span><strong class="snap-val val">£0.00</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small></div>
@@ -370,13 +370,13 @@
             </div>
             <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div>
           </div>
-          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Investment value then</th><th>Account value at record</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="8">Loading account activity…</td></tr></tbody></table></div></section>
+          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="6">Loading account activity…</td></tr></tbody></table></div></section>
         </section>
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
         <section class="investment-charts-section" aria-label="Investment performance charts">
           <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded daily when market prices refresh successfully · includes linked account cash</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Recorded portfolio value over time"></canvas></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Your portfolio trend will build as successful price refreshes record daily snapshots. Older portfolio values are not reconstructed from present-day holdings.</p></article>
-          <section class="investment-holding-charts-section"><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts"><p class="text-muted">Loading position charts…</p></div></section>
+          <section class="investment-holding-charts-section" id="investmentHoldingChartsSection" hidden><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts"><p class="text-muted">Loading position charts…</p></div></section>
         </section>
         <!-- ── Tab navigation ── -->
         <div class="tab-row" style="flex-wrap:wrap;">
@@ -1649,7 +1649,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
-  <script defer src="js/investments.js?v=20270101-investment-account-visibility-1"></script>
+  <script defer src="js/investments.js?v=20270101-investment-cash-history-1"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>
