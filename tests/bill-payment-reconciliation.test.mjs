@@ -66,7 +66,7 @@ test('mortgage affordability uses only the latest active salary record per perso
 
 test('Overview uses stored holding value when units are not recorded, matching Investments', () => {
   const overviewSource = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-  const end = overviewSource.indexOf('\n}', start) + 2;
+  const start = overviewSource.indexOf('function overviewHoldingCurrentValue(');
   const end = overviewSource.indexOf('\n}', start) + 2;
   assert.ok(start >= 0 && end > start, 'overview holding valuation helper must exist');
   const context = {
