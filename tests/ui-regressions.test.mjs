@@ -88,9 +88,9 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-overview-contrast-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-card-contrast-3/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-global-scope-fix-22/);
+  assert.match(html, /js\/salary\.js\?v=20270101-gross-total-income-23/);
   assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
   assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
@@ -786,7 +786,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20270101-tax-ni-gross-pay-3/);
+  assert.match(html, /js\/tax\.js\?v=20270101-tax-pension-comment-4/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
