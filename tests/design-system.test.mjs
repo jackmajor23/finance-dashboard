@@ -654,7 +654,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-balance-edit-validation-2/);
   assert.match(htmlSource, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
-  assert.match(htmlSource, /js\/transactions\.js\?v=20270101-legacy-transaction-source-ids-2/);
+  assert.match(htmlSource, /js\/transactions\.js\?v=20270101-transaction-window-month-end-3/);
 });
 
 test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
