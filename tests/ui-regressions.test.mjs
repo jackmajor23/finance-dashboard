@@ -2122,7 +2122,7 @@ test('deleting an account clears investment holding links and undo restores them
   helpers.removeHoldingAccountReferences('acc-2');
   assert.deepEqual(Array.from(context.S.holdings, holding => Array.from(holding.linkedAccountIds)), [['acc-1'], [], []]);
   helpers.restoreHoldingAccountReferences(snapshot);
-  assert.deepEqual(Array.from(context.S.holdings, holding => holding.linkedAccountIds), [['acc-1', 'acc-2'], ['acc-2'], []]);
+  assert.deepEqual(Array.from(context.S.holdings, holding => Array.from(holding.linkedAccountIds)), [['acc-1', 'acc-2'], ['acc-2'], []]);
   assert.match(accounts, /removeHoldingAccountReferences\(account\.id\)/);
   assert.match(accounts, /restoreHoldingAccountReferences\(holdingLinkSnapshot\)/);
 });
