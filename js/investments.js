@@ -1204,7 +1204,7 @@ function syncInvestmentPurchaseTransaction(holding, previous) {
   if (!Array.isArray(S.transactions) || !holding || !previous) return false;
   const matches = S.transactions.filter(tx =>
     String(tx?.txtype || '').toLowerCase() === 'buy' &&
-    tx.source !== 'investment' &&
+    tx.source !== 'investment' && tx.source !== 'manual' &&
     String(tx?.date || '') === String(previous.buyDate || '') &&
     Number(tx?.amount) === Number(previous.invested) &&
     (String(tx?.desc || '') === 'Bought ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : '') ||
@@ -1222,7 +1222,6 @@ function syncInvestmentPurchaseTransaction(holding, previous) {
   transaction.date = holding.buyDate || transaction.date;
   transaction.desc = 'Bought ' + holding.name + (holding.ticker ? ' (' + holding.ticker + ')' : '');
   transaction.amount = Number(holding.invested);
-  if (holding.notes) transaction.notes = holding.notes;
   return true;
 }
 
