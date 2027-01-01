@@ -2267,5 +2267,6 @@ test('salary pay-day fallback and bonus editor labels are escaped', () => {
   const bonusEnd = salary.indexOf('\nfunction ', bonusStart + 10);
   const bonus = salary.slice(bonusStart, bonusEnd);
   assert.match(bonus, /escSalaryAttr\(b\.label \|\| ''\)/);
+  assert.match(bonus, /escSalaryAttr\(b\.date \|\| ''\)/);
   assert.doesNotMatch(bonus, /replace\(\/"\/g, '&quot;'\)/);
 });
