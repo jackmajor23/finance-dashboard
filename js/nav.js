@@ -136,7 +136,6 @@ function initMobileNavigation() {
 }
 
 window.nav = nav;
-window.invTab = invTab;
 window.toggleMobileNav = toggleMobileNav;
 window.closeMobileNav = closeMobileNav;
 window.initMobileNavigation = initMobileNavigation;
