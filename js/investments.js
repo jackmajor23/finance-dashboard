@@ -994,7 +994,8 @@ function deleteInvestmentHistory(sourceIndex) {
   if (!Array.isArray(S.transactions)) return;
   const index = Number(sourceIndex);
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
-  if (!tx || !['buy', 'sell', 'opening'].includes(String(tx.txtype || '').toLowerCase()) || tx.source !== 'investment') return;
+  const type = String(tx?.txtype || '').toLowerCase();
+  if (!tx || !['buy', 'sell'].includes(type) && !(type === 'opening' && tx.source === 'investment') || tx.source === 'investment-account') return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   const transactionType = String(tx.txtype || '').toLowerCase();
   const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
@@ -1127,7 +1128,7 @@ function renderInvestmentHistory() {
   body.setAttribute?.('aria-busy', 'false');
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
     .map((tx, sourceIndex) => ({ tx, sourceIndex }))
-    .filter(({ tx }) => tx && tx.source === 'investment' && ['buy', 'sell', 'opening'].includes(String(tx.txtype || '').toLowerCase()))
+    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || (tx.source === 'investment' && String(tx.txtype || '').toLowerCase() === 'opening')))
     .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
