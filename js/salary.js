@@ -1088,7 +1088,9 @@ function renderFreelanceIncomePanel(personIdx) {
   const salaryRecord = (S.salaries || []).filter(s => Number(s.person || 0) === Number(personIdx) && s.ongoing !== false)
     .sort((a,b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))[0];
   const salaryTax = salaryRecord ? calcUKTax(Number(salaryRecord.gross || 0), Number(salaryRecord.pensionPct || 0), getSalaryBonusTotal(salaryRecord), getSalaryStudentLoanPlans(salaryRecord)) : calcUKTax(0, 0, 0);
+  const payeGross = Math.max(0, Number(salaryRecord?.gross || 0) + getSalaryBonusTotal(salaryRecord || {}));
   const combinedIncome = salaryTax.totalIncome + profit;
+  const combinedGrossIncome = payeGross + profit;
   const combinedIncomeTax = UK_TAX.bands.reduce((sum, band) =>
     sum + Math.max(0, Math.min(band.to, combinedIncome) - band.from) * band.rate / 100, 0);
   const extraIncomeTax = Math.max(0, combinedIncomeTax - salaryTax.incomeTax);
@@ -1098,6 +1100,11 @@ function renderFreelanceIncomePanel(personIdx) {
     : now.getFullYear() + '/' + String(now.getFullYear() + 1).slice(-2);
   return `<div class="card freelance-panel">
     <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Log business costs and keep an eye on what you may need to set aside.</p></div></div>
+    <div class="combined-income-strip" aria-label="Combined employment and freelance income">
+      <div><span>PAYE gross income</span><strong class="val">${fmt(payeGross)}</strong></div>
+      <div><span>Freelance profit</span><strong class="val">${fmt(profit)}</strong></div>
+      <div class="combined-income-total"><span>Combined income this tax year</span><strong class="val">${fmt(combinedGrossIncome)}</strong></div>
+    </div>
     <div class="freelance-kpi-grid">
       <div class="sal-card freelance-paid-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
@@ -1108,7 +1115,7 @@ function renderFreelanceIncomePanel(personIdx) {
     <details class="freelance-tax-details">
       <summary>View ${taxYearLabel} tax estimate <span>· income tax only</span></summary>
       <div class="freelance-tax-summary">
-        <div><span>Employment taxable income + freelance profit</span><b class="val">${fmt(combinedIncome)}</b></div>
+        <div><span>Combined taxable income (PAYE + freelance profit)</span><b class="val">${fmt(combinedIncome)}</b></div>
         <div><span>Freelance profit after recorded costs</span><b class="val">${fmt(profit)}</b></div>
         <div><span>Estimated additional income tax</span><b class="val">${fmt(extraIncomeTax)}</b></div>
         <div><span>Suggested income-tax reserve</span><b class="val">${fmt(extraIncomeTax)} <small>(${reservePct.toFixed(1)}% of profit)</small></b></div>
