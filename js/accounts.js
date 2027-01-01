@@ -19,8 +19,9 @@ function exceedsHelpToBuyContributionLimits(accounts, options = {}) {
   const list = Array.isArray(accounts) ? accounts : [];
   const person = Number(options.person || 0);
   const excludeIndex = Number.isInteger(options.excludeIndex) ? options.excludeIndex : -1;
-  const contrib = Number(options.contrib) || 0;
-  const lifetime = Number(options.lifetime) || 0;
+  const contrib = Number(options.contrib ?? 0);
+  const lifetime = Number(options.lifetime ?? 0);
+  if (!Number.isFinite(contrib) || !Number.isFinite(lifetime) || contrib < 0 || lifetime < 0) return true;
   const year = currentAccountTaxYear();
   const existing = list.filter((account, index) => index !== excludeIndex
     && account?.type === 'help-to-buy-isa'
