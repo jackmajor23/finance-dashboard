@@ -771,6 +771,12 @@ function _openStatModal(type, totals) {
 // UPCOMING EVENTS TICKER
 // ══════════════════════════════════════════════════
 
+function _escapeOverviewText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
 function _renderEventsTicker(now = new Date()) {
   const wrapper = document.getElementById('eventsTickerWrapper');
   const el = document.getElementById('eventsTicker');
@@ -927,8 +933,8 @@ function _renderEventsTicker(now = new Date()) {
     const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
     const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';
     return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}${event.kind === 'income' || event.kind === 'positive' ? ' is-positive' : event.kind === 'outgoing' ? ' is-outgoing' : ''}">
-      <span aria-hidden="true">${esc(event.emoji || '')}</span>
-      <span class="events-ticker-label">${esc(event.label || '')}</span>
+      <span aria-hidden="true">${_escapeOverviewText(event.emoji || '')}</span>
+      <span class="events-ticker-label">${_escapeOverviewText(event.label || '')}</span>
       ${amount}
       <strong>${when}</strong>
     </div>`;
