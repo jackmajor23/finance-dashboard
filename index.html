@@ -443,9 +443,10 @@
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
             <input id="stockInlineName" type="text" aria-label="Stock name" placeholder="Name" />
             <input id="stockInlineTicker" type="text" aria-label="Stock ticker" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Total cost incl. fees (£)" title="Total GBP cost for the whole position, including broker and FX fees" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" aria-label="Stock current value" placeholder="Total position value (£)" title="Current total value of all shares or units, not the per-share price" oninput="formatMoney(this)" />
+            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Total GBP cost for these shares (£)" title="Actual GBP amount paid for this purchase, including fees" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" aria-label="Current value of shares being added" placeholder="Current value of these shares (£)" title="Current GBP market value of the units in this entry" oninput="formatMoney(this)" />
             <input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="Shares" step="any" />
+            <input id="stockInlineDate" type="date" aria-label="Stock purchase transaction date" title="Date of this purchase" onfocus="if(!this.value)this.value=new Date().toISOString().slice(0,10)" />
             <select id="stockInlineAccount" aria-label="Link stock to investment account"><option value="">Account (optional)</option></select>
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
           </div>
@@ -493,6 +494,7 @@
             <input id="cryptoInlineInvested" type="text" aria-label="Crypto amount invested" placeholder="Invested (£)" oninput="formatMoney(this)" />
             <input id="cryptoInlineCurrent" type="text" aria-label="Crypto current value" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="cryptoInlineShares" type="number" aria-label="Crypto number of units" placeholder="Units" step="any" />
+            <input id="cryptoInlineDate" type="date" aria-label="Crypto purchase transaction date" title="Date of this purchase" onfocus="if(!this.value)this.value=new Date().toISOString().slice(0,10)" />
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('crypto')">Add crypto</button>
           </div>
           <div class="table-wrap">
@@ -787,7 +789,7 @@
                 <input type="number" id="hInterest" min="0" step="0.01" placeholder="e.g. 4.5" />
               </div>
               <div class="ff">
-                <label for="hBuyDate">Added date</label><input type="date" id="hBuyDate" readonly aria-label="Holding date defaults to today and can be edited after adding" />
+                <label for="hBuyDate">Added date</label><input type="date" id="hBuyDate" aria-label="Transaction date" />
               </div>
               <div class="ff full-col investment-account-disclosure"><details><summary>Link to an investment account <span class="field-hint">Optional · one account per holding</span></summary><div id="hAccountOptions" class="investment-account-options"></div><p class="field-hint">If you have one investment account it is selected automatically. Choose an account here or change it later using Edit.</p></details></div>
               <div class="ff full-col">
@@ -902,7 +904,7 @@
               <input type="text" id="qhCurrent" placeholder="0" oninput="formatMoney(this)" />
               <span class="currency">£</span>
             </div>
-            <div class="ff"><label for="qhBuyDate">Added date</label><input type="date" id="qhBuyDate" readonly aria-label="Added date defaults to today; edit it after adding the holding" /></div>
+            <div class="ff"><label for="qhBuyDate">Added date</label><input type="date" id="qhBuyDate" aria-label="Transaction date" /></div>
             <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Choose one account per holding. If there is only one investment account, it is selected automatically. The added date defaults to today and can be edited later.</p></details>
           </div>
           <div class="modal-actions">
@@ -1649,7 +1651,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
-  <script defer src="js/investments.js?v=20270101-holdings-render-chart-overlay-2"></script>
+  <script defer src="js/investments.js?v=20270101-transaction-dates-merged-fx-3"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>
