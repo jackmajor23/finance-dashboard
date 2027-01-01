@@ -46,7 +46,8 @@ test('legacy paid bill with a reliable paidAt date appears once in the history',
 
 test('legacy paid bill without a recorded date is visible but not falsely assigned to this month', () => {
   const rows = getBillPaymentHistoryRows([{ name: 'Water', amount: 35, paid: true }]);
-  assert.equal(rows.length, 0);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].date, '');
   assert.equal(getBillPaidThisMonthTotal([{ amount: 35, paid: true }], '2027-01'), 0);
 });
 
