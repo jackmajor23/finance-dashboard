@@ -3013,7 +3013,7 @@ test('investment account visibility changes only the panel selection and can be 
 
 
 test('deleting investment account deposits reverses cash and the correct ISA tax-year contribution', () => {
-  const helperStart = investments.indexOf('function reverseInvestmentIsaContribution(');
+  const helperStart = investments.indexOf('function adjustInvestmentAccountSnapshotsForDeletedCashEntry(');
   const helperEnd = investments.indexOf('\nfunction selectSingleInvestmentAccount', helperStart);
   const deleteStart = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
   const deleteEnd = investments.indexOf('\nfunction renderInvestmentHistory()', deleteStart);
@@ -3024,11 +3024,12 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   };
   const tx = {
     txtype: 'deposit', source: 'investment-account', sourceId: 'isa-1',
-    amount: 125, date: '2025-03-10', contributionBucket: 'current'
+    amount: 125, date: '2025-03-10', snapshotCapturedAt: '2025-03-10T12:00:00.000Z', contributionBucket: 'current'
   };
+  const laterTx = { txtype: 'withdrawal', source: 'investment-account', accountId: 'isa-1', amount: 20, date: '2025-03-20', snapshotCapturedAt: '2025-03-20T12:00:00.000Z', accountCashAfter: 400, accountValueAtRecord: 800 };
   let snapshotRecorded = false;
   const context = {
-    S: { accounts: [account], transactions: [tx] },
+    S: { accounts: [account], transactions: [tx, laterTx] },
     isIsaType: type => String(type).includes('isa'),
     isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     currentAccountTaxYear: date => {
@@ -3045,9 +3046,12 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   context.deleteInvestmentHistory(0);
   assert.equal(account.investmentCashBalance, 375, 'cash must reverse even when the transaction only has sourceId');
   assert.equal(account.contributionHistory['2024-2025'], 0, 'the historical tax-year total must be reduced');
-  assert.equal(context.S.transactions.length, 0);
+  assert.equal(context.S.transactions.length, 1);
+  assert.equal(laterTx.accountCashAfter, 275, 'later cash-after snapshots must exclude the deleted deposit');
+  assert.equal(laterTx.accountValueAtRecord, 675, 'later account-value snapshots must exclude the deleted deposit');
   assert.equal(snapshotRecorded, true);
 
+  context.S.transactions.length = 0;
   account.contrib = 200;
   account.contribTaxYear = '2024-2025';
   context.S.transactions.push({ txtype: 'deposit', source: 'investment-account', accountId: 'isa-1', amount: 50, date: '2025-02-01', contributionBucket: 'current' });
