@@ -2483,3 +2483,8 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(7),
   #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(8) { display:none; }
 }
+
+@media(max-width:640px) {
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(4),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(9) { display:table-cell; }
+}
