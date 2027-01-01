@@ -2279,3 +2279,55 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-account-picker-label select{max-width:260px;min-height:36px;padding:7px 30px 7px 10px;border:1px solid var(--border2);border-radius:9px;background:var(--surface2);color:var(--text);font:inherit;font-size:11px}
 #page-investments .investment-account-hide{margin-left:auto;flex-shrink:0}
 @media(max-width:620px){#page-investments .investment-accounts-panel .card-header{align-items:flex-start;flex-wrap:wrap}#page-investments .investment-account-picker-label,#page-investments .investment-account-picker-label select{width:100%;max-width:none}}
+
+
+/* Consistent disclosure chevrons: fixed-size geometry keeps arrows centred in both states. */
+.forecast-chart-toggle-arrow,
+#page-investments .investment-account-toggle-arrow,
+#page-investments .investment-account-section-toggle .investment-account-toggle-arrow,
+.form-disclosure summary::after,
+.bill-split-details summary::after,
+#editBillModalV2 details > summary::after,
+#page-bills details.form-disclosure > summary::after,
+#page-bills .bills-quick-add-dropdown > summary::after,
+#page-goals .goals-quick-add-dropdown > summary::after {
+  content:"";
+  display:inline-block;
+  box-sizing:border-box;
+  width:8px;
+  height:8px;
+  min-width:8px;
+  flex:0 0 8px;
+  margin:0 4px;
+  border-right:1.8px solid currentColor;
+  border-bottom:1.8px solid currentColor;
+  border-radius:0;
+  font-size:0;
+  line-height:0;
+  transform:rotate(45deg);
+  transform-origin:50% 50%;
+  transition:transform .18s ease;
+}
+.forecast-chart-toggle[aria-expanded="true"] .forecast-chart-toggle-arrow,
+#page-investments .investment-account-toggle[aria-expanded="true] .investment-account-toggle-arrow,
+#page-investments .investment-account-section-toggle[aria-expanded="true"] .investment-account-toggle-arrow,
+.form-disclosure[open] summary::after,
+.bill-split-details[open] summary::after,
+#editBillModalV2 details[open] > summary::after,
+#page-bills details.form-disclosure[open] > summary::after,
+#page-bills .bills-quick-add-dropdown[open] > summary::after,
+#page-goals .goals-quick-add-dropdown[open] > summary::after {
+  transform:rotate(225deg);
+}
+#page-investments .investment-deposit-form{margin-bottom:16px}
+#page-investments .investment-account-section-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:38px;padding:7px 0;border:0;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#page-investments .investment-account-section-toggle strong{font-size:13px;font-weight:700}
+#page-investments .investment-account-section-toggle>span:not(.investment-account-toggle-arrow){color:var(--muted2);font-size:11px}
+#page-investments .investment-account-section-toggle .investment-account-toggle-arrow{margin-left:auto}
+#page-investments .investment-account-section-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+#page-investments .investment-account-section-content[hidden]{display:none}
+#page-investments .investment-account-section-content{padding-bottom:8px}
+#page-investments .investment-account-card-top .investment-account-hide{margin-left:auto;flex-shrink:0}
+#page-investments .investment-deposit-form{margin-bottom:16px}
+.cost-history-toggle .shared-toggle-chevron{display:inline-block;box-sizing:border-box;width:8px;height:8px;flex:0 0 8px;margin:0 3px 2px 0;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .18s ease}
+.cost-history-toggle[aria-expanded="true"] .shared-toggle-chevron{transform:rotate(225deg)}
