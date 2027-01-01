@@ -2224,7 +2224,7 @@ test('salary bonus input distinguishes blank rows from invalid non-empty amounts
     if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
     return Number(cleaned);
   } };
-  const helpers = vm.runInNewContext(source + '\nparseSalaryBonusAmount', context);
+  const helpers = vm.runInNewContext(source + '\n({ parseSalaryBonusAmount, hasValidSalaryBonuses })', context);
   assert.equal(helpers.parseSalaryBonusAmount(''), 0);
   assert.equal(helpers.parseSalaryBonusAmount('£1,250.50'), 1250.5);
   assert.ok(Number.isNaN(helpers.parseSalaryBonusAmount('not a number')));
