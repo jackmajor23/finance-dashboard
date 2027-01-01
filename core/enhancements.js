@@ -140,9 +140,23 @@ function dashboardInsights(){
  if(!page||!summary||typeof S==='undefined')return;
  let panel=document.getElementById('financeInsights');
  if(!panel){panel=document.createElement('section');panel.id='financeInsights';panel.className='card';panel.style.margin='0 0 16px';summary.insertAdjacentElement('afterend',panel);}
- const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off');
- const monthly=recurring.reduce((n,b)=>n+monthlyBillCost(b),0);
- const annual=recurring.reduce((n,b)=>n+annualBillCost(b),0);
+ const personNames=Array.isArray(S.settings?.personNames)?S.settings.personNames:[];
+ const isSinglePerson=personNames.length===1;
+ const personName=String(personNames[0]||'').trim().toLowerCase();
+ const appliesToUser=record=>!isSinglePerson||record.person==null||Number(record.person)===0;
+ const billAmountForUser=bill=>{
+  const total=Math.max(0,Number(bill.amount)||0);
+  const count=Math.max(1,Number(bill.splitCount)||1);
+  if(!isSinglePerson||count<=1)return total;
+  const participants=Array.isArray(bill.splitParticipants)?bill.splitParticipants:[];
+  const amounts=Array.isArray(bill.splitAmounts)?bill.splitAmounts:[];
+  const splitIndex=personName?participants.findIndex(name=>String(name||'').trim().toLowerCase()===personName):-1;
+  if(splitIndex>=0&&amounts[splitIndex]!=null&&String(amounts[splitIndex]).trim()!==''&&Number.isFinite(Number(amounts[splitIndex])))return Math.max(0,Number(amounts[splitIndex]));
+  return total/count;
+ };
+ const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off'&&appliesToUser(b));
+ const monthly=recurring.reduce((n,b)=>n+monthlyBillCost({...b,amount:billAmountForUser(b)}),0);
+ const annual=monthly*12;
  const forecast=typeof window.computeFinancialForecast==='function'&&typeof window.computeOverviewFinancials==='function'?window.computeFinancialForecast(window.computeOverviewFinancials()):null;
  const takeHome=forecast?Number(forecast.monthlyIncome)||0:0;
  const committed=forecast?Number(forecast.monthlyCommittedOutgoings)||0:monthly;
@@ -156,11 +170,11 @@ function dashboardInsights(){
  if(Number(forecast?.monthlyMortgagePayments)>0)commitmentParts.push('Mortgage '+moneyText(forecast.monthlyMortgagePayments));
  if(Number(forecast?.monthlyPropertyCosts)>0)commitmentParts.push('Property charges '+moneyText(forecast.monthlyPropertyCosts));
  if(!commitmentParts.length&&monthly>0)commitmentParts.push('Bills '+moneyText(monthly));
- const debtRows=(S.debts||[]).filter(d=>d&&Number(d.remaining??d.total)>0);
+ const debtRows=(S.debts||[]).filter(d=>d&&appliesToUser(d)&&Number(d.remaining??d.total)>0);
  const debtRemaining=debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.remaining??d.total)||0),0);
  const debtMonthly=forecast?Math.max(0,(Number(forecast.monthlyDebtPayments)||0)+(Number(forecast.studentLoanRepayments)||0)/12):debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.monthly)||0),0);
  const debtMonths=debtMonthly>0?Math.ceil(debtRemaining/debtMonthly):null;
- const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||'')));
+ const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||''))&&(!isSinglePerson||Number(a.person||0)===0));
  const pension=pensionAccounts.reduce((n,a)=>n+Math.max(0,Number(a.balance)||0),0);
  const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary)?Number(a.salary)*(Number(a.empP||0)+Number(a.erP||0))/1200:((Number(a.contrib)||0)/12)),0);
  const projection=pension?projectPensionPot(pension,pensionMonthly,10,5):0;
