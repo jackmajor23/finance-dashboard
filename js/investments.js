@@ -798,7 +798,7 @@ function holdingAccountLabel(holding) {
   const linkedIds = Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : [];
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
   const availableAccounts = typeof investmentAccountRecords === 'function' ? investmentAccountRecords() : [];
-  if (availableAccounts.length <= 1) return '';
+  if (availableAccounts.length === 1) return '';
   const names = linkedIds.map(id => accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean).map(String);
   return names.length ? `<div class="holding-account-links"><span class="holding-account-chip">${names.map(name => escHtml(name)).join(' · ')}</span></div>` : '';
 }
