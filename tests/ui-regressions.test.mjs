@@ -81,7 +81,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
-  assert.match(html, /js\/investments\.js\?v=20270101-price-alert-input-render-safety-13/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
@@ -1324,7 +1324,7 @@ test('investment subviews normalize malformed saved holding fields before render
 
 
 test('investment subview source-index lookups tolerate null legacy array entries', () => {
-  assert.match(investments, /S\.holdings\.findIndex\(x => x && x\.id === h\.id\)/);
+  assert.match(investments, /S\.holdings\.findIndex\(x => x && String\(x\.id\) === String\(h\.id\)\)/);
 });
 
 
@@ -2187,4 +2187,25 @@ test('price alerts validate ticker symbols and safely render stored alert values
   assert.match(render, /Number\.isFinite\(target\)/);
   assert.doesNotMatch(render, /\$\{alert\.sym\}/);
   assert.doesNotMatch(render, /\$\{alert\.dir\}/);
+});
+
+
+test('investment views escape legacy holding labels and safely encode identifiers', () => {
+  const stockStart = investments.indexOf('function renderStocksHoldings()');
+  const stockEnd = investments.indexOf('\nfunction renderCryptoHoldings', stockStart);
+  const stocks = investments.slice(stockStart, stockEnd);
+  assert.match(stocks, /escHtml\(h\.wrapper\)/);
+  assert.match(stocks, /logDividendForHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+  assert.match(stocks, /String\(x\.id\) === String\(h\.id\)/);
+  const cryptoStart = investments.indexOf('function renderCryptoHoldings()');
+  const cryptoEnd = investments.indexOf('\nfunction renderOtherHoldings', cryptoStart);
+  assert.match(investments.slice(cryptoStart, cryptoEnd), /String\(x\.id\) === String\(h\.id\)/);
+  const otherStart = investments.indexOf('function renderOtherHoldings()');
+  const otherEnd = investments.indexOf('\nfunction renderPriceGrid', otherStart);
+  assert.match(investments.slice(otherStart, otherEnd), /String\(x\.id\) === String\(h\.id\)/);
+  const gridStart = investments.indexOf('function renderPriceGrid(filterType)');
+  const gridEnd = investments.indexOf('\nfunction addWatchTicker', gridStart);
+  const grid = investments.slice(gridStart, gridEnd);
+  assert.match(grid, /const safeSym = escHtml\(JSON\.stringify\(String\(w\.sym\)\)\)/);
+  assert.doesNotMatch(grid, /onclick="(?:removeFromWatchlist|addToWatchlist|saveManualPrice)\('\$\{w\.sym\}'\)"/);
 });
