@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-rental-date-validation-4/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-credit-card-limit-validation-7/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-account-interest-rate-validation-8/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
@@ -1589,4 +1589,18 @@ test('debt creation and editing reject negative monthly payments and invalid int
   assert.equal(valid(NaN, 5, false), false);
   assert.match(debts, /if \(!isValidDebtTerms\(monthly, rate, type === 'Student'\)\)/);
   assert.match(debts, /if \(!isValidDebtTerms\(nextMonthly, nextRate, nextType === 'Student'\)\)/);
+});
+
+
+test('account interest rates must be finite and non-negative on add and edit', () => {
+  const start = accounts.indexOf('function isValidAccountInterestRate(');
+  const end = accounts.indexOf('\nfunction isValidAccountBalance', start);
+  const valid = vm.runInNewContext(accounts.slice(start, end) + '\nisValidAccountInterestRate', {});
+  assert.equal(valid(0), true);
+  assert.equal(valid(4.5), true);
+  assert.equal(valid(-0.01), false);
+  assert.equal(valid(NaN), false);
+  assert.equal(valid(Infinity), false);
+  assert.match(accounts, /if \(!isValidAccountInterestRate\(interestRate\)\)/);
+  assert.match(accounts, /interestRate,cardColor:/);
 });
