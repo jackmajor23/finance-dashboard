@@ -265,7 +265,7 @@ function togglePerk(perkValue, mode = 'add') {
 function renderOtherPerkInput(mode, value = '') {
   if (!selectedPerks.includes('other')) return '';
   const id = mode === 'edit' ? 'esOtherPerk' : 'salOtherPerk';
-  return `<div class="ff perk-other-field"><label>Other perk</label><input type="text" id="${id}" value="${escSalaryAttr(value)}" placeholder="Add one or more options, separated by commas" /></div>`;
+  return `<div class="ff perk-other-field"><label for="${id}">Other perk</label><input type="text" id="${id}" value="${escSalaryAttr(value)}" placeholder="Add one or more options, separated by commas" /></div>`;
 }
 
 function escSalaryAttr(value) {
