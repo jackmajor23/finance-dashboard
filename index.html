@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-mortgage-planner-events-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-finance-polish-2">
   <style>html:not(.app-ready) body{visibility:hidden}</style>
   <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");window.addEventListener("load",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState==="complete")reveal();else if(document.fonts?.ready)document.fonts.ready.then(reveal,reveal);})();</script>
 </head>
@@ -362,6 +362,7 @@
         <section class="investment-accounts-panel card" aria-labelledby="investmentAccountsTitle" hidden>
           <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><span class="text-muted">Linked accounts and deposits</span></div>
           <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
+          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account activity" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="5">Loading account activity…</td></tr></tbody></table></div></section>
           <div class="investment-deposit-form">
             <div class="section-label">Log a deposit</div>
             <div class="investment-deposit-fields">
