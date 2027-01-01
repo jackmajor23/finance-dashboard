@@ -1367,3 +1367,23 @@ test('property mortgage history records the payoff transition instead of omittin
   assert.equal(property.mortgageLedger[0].balance, 0);
   assert.equal(property.mortgageLedger[0].lender, 'Example Bank');
 });
+
+
+test('Help to Buy ISA limits aggregate across all accounts for the same owner', () => {
+  const start = accounts.indexOf('function exceedsHelpToBuyContributionLimits(');
+  const end = accounts.indexOf('\nfunction currentAccountTaxYear', start);
+  const source = accounts.slice(start, end);
+  const check = vm.runInNewContext(source + '\nexceedsHelpToBuyContributionLimits', { currentAccountTaxYear: () => '2026-2027' });
+  const data = [
+    { type: 'help-to-buy-isa', person: 0, contrib: 1300, lifetimeContrib: 5000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 0, contrib: 1000, lifetimeContrib: 4000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 1, contrib: 2000, lifetimeContrib: 8000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 0, contrib: 2000, lifetimeContrib: 0, contribTaxYear: '2025-2026' }
+  ];
+  assert.equal(check(data, { person: 0, contrib: 101 }), true);
+  assert.equal(check(data, { person: 1, contrib: 400 }), true);
+  assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1100 }), false);
+  assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1101 }), true);
+  assert.equal(check(data, { person: 0, contrib: 0, lifetime: 4000 }), true);
+  assert.match(accounts, /exceedsHelpToBuyContributionLimits\(S\.accounts, \{ excludeIndex: i, person, contrib, lifetime \}\)/);
+});
