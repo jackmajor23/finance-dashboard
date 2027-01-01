@@ -1574,3 +1574,19 @@ test('weekly and fortnightly recurring transactions never precede their explicit
   const future = generate({}, 'weekly', 50, '2027-03-01', now);
   assert.equal(future.length, 0, 'a schedule starting after the window must not backfill earlier payments');
 });
+
+
+test('debt creation and editing reject negative monthly payments and invalid interest rates', () => {
+  const start = debts.indexOf('function isValidDebtTerms(');
+  const end = debts.indexOf('\nfunction _escapeDebtHtml', start);
+  const valid = vm.runInNewContext(debts.slice(start, end) + '\nisValidDebtTerms', {});
+  assert.equal(valid(250, 5, false), true);
+  assert.equal(valid(0, 0, true), true);
+  assert.equal(valid(-1, 5, false), false);
+  assert.equal(valid(250, -0.1, false), false);
+  assert.equal(valid(250, 15.1, true), false);
+  assert.equal(valid(250, null, true), true);
+  assert.equal(valid(NaN, 5, false), false);
+  assert.match(debts, /if \(!isValidDebtTerms\(monthly, rate, type === 'Student'\)\)/);
+  assert.match(debts, /if \(!isValidDebtTerms\(nextMonthly, nextRate, nextType === 'Student'\)\)/);
+});
