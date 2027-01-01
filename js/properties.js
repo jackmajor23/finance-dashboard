@@ -83,7 +83,7 @@ function formatLastUpdated(isoString) {
   return d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
 }
 
-function calcSDLT(price, isAdditional = false) {
+function calcSDLT(price, isAdditional = false, isNonResidential = false) {
   // England and Northern Ireland residential rates effective from 1 April 2025.
   const standard = [
     { from: 0, to: 125000, rate: 0 },
@@ -99,13 +99,20 @@ function calcSDLT(price, isAdditional = false) {
     { from: 925000, to: 1500000, rate: 15 },
     { from: 1500000, to: Infinity, rate: 17 },
   ];
-  const bands = isAdditional ? additional : standard;
+  const nonResidential = [
+    { from: 0, to: 150000, rate: 0 },
+    { from: 150000, to: 250000, rate: 2 },
+    { from: 250000, to: Infinity, rate: 5 },
+  ];
+  const bands = isNonResidential ? nonResidential : isAdditional ? additional : standard;
   let sdlt = 0;
   bands.forEach(b => {
-    if (price > b.from)
+    if (price > b.from) {
       sdlt += (Math.min(price, b.to === Infinity ? price : b.to) - b.from) * b.rate / 100;
+    }
   });
-  return Math.round(sdlt);
+  // HMRC SDLT calculations are rounded down to the nearest whole pound.
+  return Math.floor(sdlt);
 }
 
 function calcMortgageMonthly(principal, annualRate, termYears) {
@@ -132,8 +139,9 @@ function calcPropertyMetrics(prop) {
   const mortgageMonthly = prop.mortgageType === 'none' ? 0 : (prop.mortgageMonthly || 0);
   const rentalYield = estValue > 0 && rentalAnnual > 0 ? (rentalAnnual / estValue) * 100 : 0;
   const netRentalMonthly = rentalMonthly - mortgageMonthly;
-  const isAdditional = ['buy-to-let', 'holiday-let', 'commercial'].includes(prop.type);
-  const sdlt = prop.sdltOverrideEnabled ? Number(prop.sdltOverride || 0) : calcSDLT(purchasePrice, isAdditional);
+  const isNonResidential = prop.type === 'commercial';
+  const isAdditional = !isNonResidential && ['buy-to-let', 'holiday-let'].includes(prop.type);
+  const sdlt = prop.sdltOverrideEnabled ? Number(prop.sdltOverride || 0) : calcSDLT(purchasePrice, isAdditional, isNonResidential);
 
   let remainingYears = null;
   if (prop.mortgageEndDate) {
