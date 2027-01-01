@@ -134,10 +134,10 @@ function renderCreditScores() {
     <div id="addCreditScoreFormBox" class="hidden" style="padding: 16px; border-top:1px solid var(--border); background: var(--bg);">
       <h4 style="margin: 0 0 12px 0; font-size: 12px;">Add Credit Score</h4>
       <div class="form-grid" style="gap: 10px;">
-        <div class="ff"><label>Provider / Bureau</label><input type="text" id="csProvider" placeholder="e.g. Experian" /></div>
-        <div class="ff"><label>Score</label><input type="number" id="csScore" placeholder="920" min="0" max="1250" /><small class="field-hint">Scale depends on provider: Experian 0–1,250; Equifax 0–1,000; TransUnion 0–710. Ratings shown are indicative.</small></div>
-        <div class="ff"><label>Date checked</label><input type="date" id="csDate" /></div>
-        <div class="ff full-col"><label>Notes</label><textarea id="csNotes" placeholder="Checked online..." style="min-height:40px;"></textarea></div>
+        <div class="ff"><label for="csProvider">Provider / Bureau</label><input type="text" id="csProvider" placeholder="e.g. Experian" /></div>
+        <div class="ff"><label for="csScore">Score</label><input type="number" id="csScore" placeholder="920" min="0" max="1250" /><small class="field-hint">Scale depends on provider: Experian 0–1,250; Equifax 0–1,000; TransUnion 0–710. Ratings shown are indicative.</small></div>
+        <div class="ff"><label for="csDate">Date checked</label><input type="date" id="csDate" /></div>
+        <div class="ff full-col"><label for="csNotes">Notes</label><textarea id="csNotes" placeholder="Checked online..." style="min-height:40px;"></textarea></div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
         <button class="btn btn-ghost btn-sm" onclick="toggleAddCreditScoreForm(false)">Cancel</button>
@@ -297,7 +297,7 @@ function populateDebtForm() {
     container.className = "ff full-col";
   } else {
     container.innerHTML = `
-      <label>Assigned to</label>
+      <label for="dPerson">Assigned to</label>
       <select id="dPerson" style="width:100%;">
         ${(S.settings.personNames || []).length > 1 ? '<option value="shared">Shared (household)</option>' : ''}
         ${S.settings.personNames.map((p, i) => `<option value="${i}">${_escapeDebtHtml(p)}</option>`).join('')}
@@ -647,25 +647,25 @@ function renderDebts() {
           <div style="font-weight:600; font-size:11px; margin-bottom:6px;">Add payment</div>
           <div class="grid-2col-sm" style="gap:6px; margin-bottom:6px;">
             <div class="ff money-field" style="margin:0;">
-              <label style="font-size:9px;">Amount</label>
+              <label style="font-size:9px;" for="ac-amount-${debtIndex}">Amount</label>
               <input type="text" id="ac-amount-${debtIndex}" oninput="formatMoney(this)" style="padding:4px; font-size:11px;"/>
               <span class="currency" style="font-size:10px; right:4px; top:18px;">£</span>
             </div>
             <div class="ff" style="margin:0;">
-              <label style="font-size:9px;">Date</label>
+              <label style="font-size:9px;" for="ac-date-${debtIndex}">Date</label>
               <input type="date" id="ac-date-${debtIndex}" style="padding:3px; font-size:11px;"/>
             </div>
           </div>
           <div class="grid-2col-sm" style="gap:6px; margin-bottom:6px;">
             <div class="ff" style="margin:0;">
-              <label style="font-size:9px;">Type</label>
+              <label style="font-size:9px;" for="ac-type-${debtIndex}">Type</label>
               <select id="ac-type-${debtIndex}" style="padding:3px; font-size:11px;">
                 <option value="extra">Extra / Overpayment</option>
                 <option value="regular">Regular payment</option>
               </select>
             </div>
             <div class="ff" style="margin:0;">
-              <label style="font-size:9px;">Method</label>
+              <label style="font-size:9px;" for="ac-method-${debtIndex}">Method</label>
               <select id="ac-method-${debtIndex}" style="padding:3px; font-size:11px;">
                 <option value="manual">Manual</option>
                 <option value="automatic">Automatic</option>
@@ -881,7 +881,7 @@ function openEditDebt(i) {
   let personSelectorHtml = '';
   if (d.type === 'Student') {
     personSelectorHtml = `
-      <div class="ff"><label>Assigned to</label><select id="ed-person" style="width:100%;">
+      <div class="ff"><label for="ed-person">Assigned to</label><select id="ed-person" style="width:100%;">
         ${S.settings.personNames.map((p, idx) => `<option value="${idx}" ${(d.person || 0) === idx ? 'selected' : ''}>${_escapeDebtHtml(p)}</option>`).join('')}
       </select></div>`;
   } else if (S.settings.personNames.length > 2) {
@@ -902,7 +902,7 @@ function openEditDebt(i) {
   } else {
     personSelectorHtml = `
       <div class="ff">
-        <label>Assigned to</label>
+        <label for="ed-person">Assigned to</label>
         <select id="ed-person" style="width:100%;">
           ${S.settings.personNames.length > 1 ? '<option value="shared" ' + (d.shared ? 'selected' : '') + '>Shared (household)</option>' : ''}
           ${S.settings.personNames.map((p, idx) => `
@@ -915,7 +915,7 @@ function openEditDebt(i) {
 
   const paymentTypeSelectorHtml = `
     <div class="ff">
-      <label>Payment method</label>
+      <label for="ed-paymentType">Payment method</label>
       <select id="ed-paymentType" style="width:100%;">
         <option value="automatic" ${d.paymentType !== 'manual' ? 'selected' : ''}>Automatic</option>
         <option value="manual" ${d.paymentType === 'manual' ? 'selected' : ''}>Manual</option>
