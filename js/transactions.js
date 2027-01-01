@@ -20,6 +20,10 @@ let txAmountMax = null;
 let txSourceFilter = 'all'; // 'all' | 'manual' | 'automatic'
 
 // ── Core helpers ─────────────────────────────────────
+function _generatedSourceKey(id, index) {
+  return id != null && String(id).trim() !== '' ? String(id) : `legacy-${index}`;
+}
+
 function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
@@ -121,14 +125,14 @@ function generateAllTransactions() {
 
   // 2. Bill payments
   if (S.bills && S.bills.length > 0) {
-    S.bills.forEach(bill => {
+    S.bills.forEach((bill, sourceIndex) => {
       const occurrence = bill.occurrence || 'monthly';
       if (occurrence === 'one-off') {
         // One-time bill
         const date = bill.paymentDate || bill.nextPaymentDate;
         if (date) {
           allTxs.push({
-            id: `bill-${bill.id || Date.now()}`,
+            id: `bill-${_generatedSourceKey(bill.id, sourceIndex)}`,
             date: date,
             txtype: 'payment',
             desc: bill.name,
@@ -144,7 +148,7 @@ function generateAllTransactions() {
         const payments = generateRecurringPayments(bill, occurrence, bill.amount, bill.paymentDate || bill.startDate);
         payments.forEach(p => {
           allTxs.push({
-            id: `bill-${bill.id || Date.now()}-${p.date}`,
+            id: `bill-${_generatedSourceKey(bill.id, sourceIndex)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: bill.name,
@@ -161,7 +165,7 @@ function generateAllTransactions() {
 
   // 3. Salary payments
   if (S.salaries && S.salaries.length > 0) {
-    S.salaries.forEach(sal => {
+    S.salaries.forEach((sal, sourceIndex) => {
       const linkedStudentPlans = (S.debts || []).filter(debt => debt.type === 'Student'
         && !debt.shared && Number(debt.person || 0) === Number(sal.person || 0))
         .map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean);
@@ -173,7 +177,7 @@ function generateAllTransactions() {
       payments.forEach(p => {
         const personName = S.settings.personNames[sal.person || 0] || 'Person';
         allTxs.push({
-          id: `salary-${sal.id || `${sal.person || 0}-${sal.employer || 'employer'}`}-${p.date}`,
+          id: `salary-${_generatedSourceKey(sal.id, sourceIndex)}-${p.date}`,
           date: p.date,
           txtype: 'income',
           desc: `Salary: ${sal.employer || 'Employer'}`,
@@ -189,12 +193,12 @@ function generateAllTransactions() {
 
   // 4. Debt payments
   if (S.debts && S.debts.length > 0) {
-    S.debts.forEach(debt => {
+    S.debts.forEach((debt, sourceIndex) => {
       if (debt.monthly > 0) {
         const payments = generateMonthlyPayments(debt.name, debt.monthly, debt.start, debt.end);
         payments.forEach(p => {
           allTxs.push({
-            id: `debt-${debt.id || Date.now()}-${p.date}`,
+            id: `debt-${_generatedSourceKey(debt.id, sourceIndex)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: `Debt payment: ${debt.name}`,
@@ -211,13 +215,13 @@ function generateAllTransactions() {
 
   // 5. Property transactions (rent and mortgage)
   if (S.properties && S.properties.length > 0) {
-    S.properties.forEach(prop => {
+    S.properties.forEach((prop, sourceIndex) => {
       // Rental income (if property is rented out)
       if (prop.isRented && prop.rentalMonthly > 0) {
         const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.rentalMonthly, prop.tenancyStart, prop.tenancyEnd);
         payments.forEach(p => {
           allTxs.push({
-            id: `property-rent-${prop.id || Date.now()}-${p.date}`,
+            id: `property-rent-${_generatedSourceKey(prop.id, sourceIndex)}-${p.date}`,
             date: p.date,
             txtype: 'income',
             desc: `Rental income: ${prop.nickname || prop.address}`,
@@ -235,7 +239,7 @@ function generateAllTransactions() {
         const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate);
         payments.forEach(p => {
           allTxs.push({
-            id: `property-mortgage-${prop.id || Date.now()}-${p.date}`,
+            id: `property-mortgage-${_generatedSourceKey(prop.id, sourceIndex)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: `Mortgage: ${prop.nickname || prop.address}`,
@@ -254,7 +258,7 @@ function generateAllTransactions() {
   if (S.rentedProperties && S.rentedProperties.length > 0) {
     S.rentedProperties.forEach((prop, index) => {
       const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.monthlyRent, prop.tenancyStart, prop.hasTenancyEnd ? prop.tenancyEnd : null);
-      const rentSourceId = prop.id || `legacy-${index}`;
+      const rentSourceId = _generatedSourceKey(prop.id, index);
       const personName = S.settings.personNames?.[Number(prop.person || 0)] || 'Person';
       payments.forEach(p => {
         allTxs.push({
