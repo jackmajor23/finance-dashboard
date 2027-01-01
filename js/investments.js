@@ -1910,7 +1910,7 @@ function sellHolding() {
   const accountId = Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds[0] : null;
   const sold = { ...h, shares: totalUnits > 0 ? String(quantity) : h.shares, invested: disposedCost, current: proceeds, sellPrice, sellDate, soldFor: proceeds, saleQuantity: quantity, remainingSharesAfterSale: Math.max(0, totalUnits - quantity) };
   _addTx({ txtype:'sell', date:sellDate, desc:'Sold ' + quantity + ' ' + h.name + (h.ticker ? ' (' + h.ticker + ')' : ''), amount:proceeds, pnl:realised, notes:'Units: ' + quantity + ' · Cost basis: ' + fmt(disposedCost) + ' · Proceeds: ' + fmt(proceeds), source:'investment', sourceId:h.id, ...(accountId ? {accountId} : {}) });
-  sold.saleTransactionId = S.transactions[0]?.id;
+  sold.saleTransactionId = S.transactions?.[0]?.id ?? null;
   S.closedHoldings.push(sold);
   if (accountId) applyInvestmentCashMovement(accountId, proceeds);
   const remaining = Math.max(0, totalUnits - quantity);
