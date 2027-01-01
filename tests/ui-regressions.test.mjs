@@ -2537,3 +2537,29 @@ test('property tenant timeline closes old tenancies when tenants change or renti
   assert.equal(capped.tenantTimeline[19].end, '2027-01-01');
   assert.match(properties, /syncPropertyTenantTimeline\(prop\)/);
 });
+
+
+test('investment purchase edits keep the linked buy-history record in sync', () => {
+  const start = investments.indexOf('function syncInvestmentPurchaseTransaction(');
+  const end = investments.indexOf('\nfunction isValidMarketEntry', start);
+  const helpers = vm.runInNewContext(investments.slice(start, end) + '\n({ isValidInvestmentDate, syncInvestmentPurchaseTransaction })', {});
+  assert.equal(helpers.isValidInvestmentDate('2027-01-01'), true);
+  assert.equal(helpers.isValidInvestmentDate('2027-02-29'), false);
+  assert.equal(helpers.isValidInvestmentDate('', true), true);
+  assert.equal(helpers.isValidInvestmentDate('', false), false);
+  const linked = { id: 'holding-1', name: 'New name', ticker: 'NEW', invested: 2000, buyDate: '2027-02-01', notes: 'Updated' };
+  const transactions = [{ id: 1, txtype: 'buy', date: '2027-01-01', desc: 'Bought Old name (OLD)', amount: 1000, notes: '', source: 'investment', sourceId: 'holding-1' }];
+  const context = { S: { transactions } };
+  const sync = vm.runInNewContext(investments.slice(start, end) + '\nsyncInvestmentPurchaseTransaction', context);
+  assert.equal(sync(linked, { name: 'Old name', ticker: 'OLD', invested: 1000, buyDate: '2027-01-01' }), true);
+  assert.deepEqual({ date: transactions[0].date, desc: transactions[0].desc, amount: transactions[0].amount, sourceId: transactions[0].sourceId, notes: transactions[0].notes }, { date: '2027-02-01', desc: 'Bought New name (NEW)', amount: 2000, sourceId: 'holding-1', notes: 'Updated' });
+  const legacy = [{ txtype: 'buy', date: '2026-01-01', desc: 'Added Legacy', amount: 500, notes: 'linked account' }];
+  context.S.transactions = legacy;
+  assert.equal(sync({ id: 'legacy-1', name: 'Legacy updated', ticker: '', invested: 700, buyDate: '2026-02-01', notes: '' }, { name: 'Legacy', ticker: '', invested: 500, buyDate: '2026-01-01' }), true);
+  assert.equal(legacy[0].sourceId, 'legacy-1');
+  assert.equal(legacy[0].amount, 700);
+  assert.equal(legacy[0].notes, 'linked account');
+  assert.match(investments, /source: 'investment', sourceId: holding\.id/);
+  assert.match(investments, /syncInvestmentPurchaseTransaction\(h, previous\)/);
+  assert.match(investments, /if \(!isValidInvestmentDate\(sellDate\)\)/);
+});
