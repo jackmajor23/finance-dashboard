@@ -56,3 +56,7 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
+
+
+// Reveal the dashboard only after the synchronous local-first UI has rendered.
+window.dispatchEvent(new Event("finance:app-ready"));

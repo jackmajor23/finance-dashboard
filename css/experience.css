@@ -1017,3 +1017,9 @@ button:disabled { cursor:not-allowed; opacity:.55; transform:none!important; }
 
 /* Keep the debt summary action separate from its student-debt toggle. */
 #summarycards .stat-card .clickable-card { display: block; }
+
+
+/* Compact, legible loading placeholders; keep application markup hidden until boot completes. */
+.skeleton-card{background:linear-gradient(110deg,#f0f4f0 8%,#fafcfb 18%,#f0f4f0 33%);background-size:220% 100%;animation:finance-skeleton-shimmer 1.45s ease-in-out infinite}
+.skeleton-line{border-radius:999px;background:#e4ebe5}
+@media(prefers-reduced-motion:reduce){.skeleton-card{animation:none}}

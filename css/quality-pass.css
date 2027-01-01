@@ -2488,3 +2488,23 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(4),
   #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(9) { display:table-cell; }
 }
+
+
+/* Shared page-header actions reserve a clear lane for the fixed privacy-eye control. */
+.page:not(#page-bills) > .page-header { padding-right:82px; }
+.page:not(#page-bills) > .page-header .page-header-actions,
+.page:not(#page-bills) > .page-header > .flex-row-between > .flex-row { min-width:0;max-width:calc(100% - 82px);gap:8px; }
+.page:not(#page-bills) > .page-header .page-header-actions .btn,
+.page:not(#page-bills) > .page-header > .flex-row-between > .flex-row .btn { flex:0 1 auto; }
+.mortgage-affordability-panel { grid-column:1/-1;width:100%;min-width:0; }
+.mortgage-planner-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.mortgage-planner-toggle { flex:0 0 auto;min-height:36px;padding:7px 12px; }
+#mortgagePlannerBody[hidden] { display:none!important; }
+#page-properties .prop-ledger-list { width:100%;overflow-x:auto;padding:0; }
+#page-properties .prop-ledger-table { width:100%;min-width:0;border-collapse:collapse; }
+#page-properties .prop-ledger-table th,#page-properties .prop-ledger-table td { padding:10px 12px;text-align:left;border-bottom:1px solid var(--border); }
+#page-properties .prop-ledger-table th { color:var(--muted2);font-size:10px;text-transform:uppercase;letter-spacing:.05em; }
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"],.is-invalid { border-color:var(--red)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 14%,transparent)!important; }
+.form-field-error { display:block;margin-top:4px;color:var(--red);font-size:11px;line-height:1.35; }
+@media(max-width:720px){.page:not(#page-bills) > .page-header{padding-right:68px}.page:not(#page-bills) > .page-header .page-header-actions,.page:not(#page-bills) > .page-header > .flex-row-between > .flex-row{max-width:calc(100% - 68px);gap:6px}.mortgage-planner-heading{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:520px){#page-investments .table-toolbar,#page-transactions .table-toolbar{display:flex;align-items:center;gap:7px;padding:9px 10px;flex-wrap:wrap}#page-investments .table-toolbar .search-wrapper,#page-transactions .table-toolbar .search-wrapper{flex:1 1 100%;max-width:none}#page-investments .table-toolbar>button,#page-investments .table-toolbar>.btn,#page-transactions .table-toolbar>button,#page-transactions .table-toolbar>.btn{flex:0 1 auto;width:auto;min-height:34px;padding:7px 9px;font-size:11px}}

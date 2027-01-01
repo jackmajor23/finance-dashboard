@@ -61,5 +61,5 @@ test('Tab and Shift+Tab wrap at both ends of a shared form modal', () => {
 });
 
 test('shared form modal focus-trap fix is cache-busted', () => {
-  assert.match(html, /js\/form-modals\.js\?v=20261231-form-modal-focus-trap-1/);
+  assert.match(html, /js\/form-modals\.js\?v=20270101-shared-inline-validation-1/);
 });

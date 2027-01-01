@@ -16,7 +16,8 @@ test('startup scripts load without parser blocking and the app shell reveals aft
   const externalStartupScripts = scriptTags.filter(tag => tag.includes('src="js/') || tag.includes('src="https://cdnjs.cloudflare.com/'));
   assert.ok(externalStartupScripts.length > 0, 'expected external startup scripts');
   for (const tag of externalStartupScripts) assert.ok(tag.includes(' defer '), 'external scripts should defer');
-  assert.ok(htmlSource.includes('document.addEventListener("DOMContentLoaded",reveal'));
+  assert.ok(htmlSource.includes('finance:app-ready'));
+  assert.ok(htmlSource.includes('window.setTimeout(reveal,12000)'));
   assert.ok(!htmlSource.includes('document.fonts?.ready'), 'font loading must not delay app visibility');
 });
 
@@ -420,7 +421,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-investment-ledger-chart-polish-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-final-ui-quality-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 

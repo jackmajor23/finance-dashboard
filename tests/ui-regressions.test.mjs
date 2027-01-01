@@ -87,9 +87,9 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-ledger-chart-polish-3/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-mortgage-affordability-planner-1/);
+  assert.match(html, /js\/properties\.js\?v=20270101-mortgage-planner-deposit-toggle-2/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-final-ui-quality-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
@@ -2814,8 +2814,8 @@ test('monthly planning insight cards share a single surface, border, spacing and
   assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-sub\{[\s\S]*?text-align:left/);
 });
 test('initial page reveal does not wait for window load or web fonts', () => {
-  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal,\{once:true\}\)/);
-  assert.match(html, /if\(document\.readyState!=="loading"\)reveal\(\)/);
+  assert.match(html, /finance:app-ready/);
+  assert.match(html, /window\.setTimeout\(reveal,12000\)/);
   assert.doesNotMatch(html, /document\.fonts\?\.ready/);
   assert.doesNotMatch(html, /window\.addEventListener\("load",reveal/);
 });
@@ -3443,7 +3443,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
+  assert.match(html, /quality-pass\.css\?v=20270101-final-ui-quality-1/);
 });
 
 
@@ -3456,7 +3456,7 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
   assert.match(html, /id="appBootSkeleton" role="status"/);
   assert.match(html, /html:not\(\.app-ready\) #appBootSkeleton/);
   assert.match(html, /html:not\(\.app-ready\) \.app\{visibility:hidden\}/);
-  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal/);
+  assert.match(html, /finance:app-ready/);
 });
 
 

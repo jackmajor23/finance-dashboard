@@ -70,5 +70,5 @@ test('a standard modal without focusable controls receives focus itself', () => 
 });
 
 test('the updated shared modal script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/form-modals\.js\?v=20261231-form-modal-focus-trap-1/);
+  assert.match(html, /js\/form-modals\.js\?v=20270101-shared-inline-validation-1/);
 });
