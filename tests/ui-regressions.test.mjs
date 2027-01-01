@@ -2576,3 +2576,15 @@ test('investment purchase edits keep the linked buy-history record in sync', () 
   assert.match(investments, /syncInvestmentPurchaseTransaction\(h, previous\)/);
   assert.match(investments, /if \(!isValidInvestmentDate\(sellDate\)\)/);
 });
+
+
+test('dividend entries reject impossible payment dates before changing balances', () => {
+  const start = investments.indexOf('function isValidDividendDate(');
+  const end = investments.indexOf('\nfunction addDividend', start);
+  const valid = vm.runInNewContext(investments.slice(start, end) + '\nisValidDividendDate', {});
+  assert.equal(valid('2027-01-01'), true);
+  assert.equal(valid('2027-02-29'), false);
+  assert.equal(valid('2027-04-31'), false);
+  assert.equal(valid('2027-13-01'), false);
+  assert.match(investments, /if \(!isValidDividendDate\(date\)\)/);
+});
