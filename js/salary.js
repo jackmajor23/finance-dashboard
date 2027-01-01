@@ -364,8 +364,8 @@ function getTaxCodeCard() {
 function getFreelanceProfitThisTaxYear(personIdx) {
   const now = new Date();
   const taxYearStart = new Date(now.getFullYear() - (now.getMonth() < 3 ? 1 : 0), 3, 6).toISOString().slice(0, 10);
-  return (S.invoices || []).filter(inv => Number(inv.person || 0) === Number(personIdx) && inv.status === 'paid' && (inv.paymentDate || inv.dueDate || inv.issueDate || inv.createdDate || '') >= taxYearStart)
-    .reduce((sum, inv) => sum + Number(inv.amount || 0) - Number(inv.allowableCosts || 0), 0);
+  return Math.max(0, (S.invoices || []).filter(inv => Number(inv.person || 0) === Number(personIdx) && inv.status === 'paid' && (inv.paymentDate || inv.dueDate || inv.issueDate || inv.createdDate || '') >= taxYearStart)
+    .reduce((sum, inv) => sum + Number(inv.amount || 0) - Number(inv.allowableCosts || 0), 0));
 }
 
 function renderPersonSalary(el, personIdx) {
