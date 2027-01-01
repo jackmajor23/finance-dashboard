@@ -31,8 +31,14 @@ function nav(page, el){
     el.classList.add('active');
     el.setAttribute('aria-current', 'page');
   }
-  if(PAGE_RENDERS[page]) PAGE_RENDERS[page]();
-  applyMobileSectionDisclosure();
+  // A broken page renderer must not leave navigation stuck.
+  try {
+    if(PAGE_RENDERS[page]) PAGE_RENDERS[page]();
+  } catch (error) {
+    console.error('Page render failed for "' + page + '":', error);
+    window.toast?.('This page opened, but some content could not be refreshed. Please reload if it persists.');
+  }
+  try { applyMobileSectionDisclosure(); } catch (error) { console.warn('Mobile navigation disclosure failed:', error); }
   closeMobileNav();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

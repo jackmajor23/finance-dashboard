@@ -2706,3 +2706,24 @@ test('allocation donut includes all non-pension financial account groups', () =>
   assert.match(overview, /add\('Other financial accounts',account\.balance\)/);
   assert.match(overview, /pension\|sipp\|credit-card\|premium-bonds-acc/);
 });
+
+test('allocation excludes linked investment value already represented in account balances', () => {
+  assert.match(overview, /linkedInvestmentByAccount/);
+  assert.match(overview, /accountValueExcludingLinkedHoldings/);
+  assert.match(overview, /allocationLinkedValues/);
+  assert.match(overview, /accountAllocationValue/);
+});
+test('monthly planning excludes student debt and the remaining cash amount', () => {
+  const enhancements = read('../core/enhancements.js');
+  assert.match(enhancements, /student\/i\.test\(String\(d\.type\|\|''\)/);
+  assert.doesNotMatch(enhancements, /moneyText\(after\).*remaining/);
+  assert.doesNotMatch(enhancements, /studentLoanRepayments\)\|\|0\)\/12/);
+});
+test('forecast estimates identify their 12-month target date', () => {
+  assert.match(overview, /forecastTargetLabel/);
+  assert.match(overview, /in 12 months/);
+});
+test('navigation completes even if an individual page renderer throws', () => {
+  assert.match(nav, /Page render failed for/);
+  assert.match(nav, /try \{ applyMobileSectionDisclosure\(\); \}/);
+});

@@ -95,13 +95,15 @@ function renderOverview() {
     summaryCards?.insertAdjacentElement('afterend', forecastPanel);
   }
   window._cashForecastConfig = { forecast, startingCash: cashAvailable, startingAssets: totals.totalAssets };
+  const forecastTarget = new Date(now.getFullYear(), now.getMonth() + 12, now.getDate());
+  const forecastTargetLabel = forecastTarget.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading"><div class="forecast-heading-copy">
       <span class="eyebrow">12-MONTH OUTLOOK</span><h3>Two estimates, one clear view</h3>
       <p>Based on your recorded income, regular commitments and current assets. These are projections, not guarantees.</p></div>
       <div class="forecast-estimates">
-        <div class="forecast-estimate"><span>Projected liquid cash</span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div>
-        <div class="forecast-estimate"><span>Projected net worth</span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
+        <div class="forecast-estimate"><span>Projected liquid cash <small class="forecast-date-label">in 12 months · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div>
+        <div class="forecast-estimate"><span>Projected net worth <small class="forecast-date-label">in 12 months · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
       </div></div>
     <div class="forecast-info-line"><span class="forecast-info-icon" aria-hidden="true">i</span><span>Estimated monthly surplus: <strong>${fmtS(forecast.monthlySurplus)}</strong>. Cash and asset estimates use the same monthly outlook; pension contributions are included in projected assets.</span></div>
     <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()"><span class="forecast-chart-toggle-icon">⌁</span><span>View prediction graph</span><span class="forecast-chart-toggle-arrow" aria-hidden="true"></span></button>
@@ -214,25 +216,35 @@ function computeOverviewFinancials() {
   const debts = Array.isArray(S.debts) ? S.debts : [];
   const amount = value => Number.isFinite(Number(value)) ? Number(value) : 0;
   const positive = value => Math.max(0, amount(value));
+  // Linked holdings are already represented by their wrapper account balances.
+  const linkedInvestmentByAccount = new Map();
+  holdings.forEach(holding => {
+    const ids = [...new Set((Array.isArray(holding.linkedAccountIds) ? holding.linkedAccountIds : []).filter(id => id != null).map(String))];
+    if (!ids.length) return;
+    const share = positive(typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : holding.current) / ids.length;
+    ids.forEach(id => linkedInvestmentByAccount.set(id, (linkedInvestmentByAccount.get(id) || 0) + share));
+  });
+  const accountValueExcludingLinkedHoldings = account =>
+    Math.max(0, amount(account.balance) - (account.id == null ? 0 : (linkedInvestmentByAccount.get(String(account.id)) || 0)));
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + (typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : amount(holding.current)), 0);
   const liquidTypes = ['current', 'savings', 'joint', 'cash'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
-    .reduce((sum, account) => sum + amount(account.balance), 0);
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
   const otherAccountBal = accounts.filter(account => account.type === 'other')
-    .reduce((sum, account) => sum + amount(account.balance), 0);
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
   const creditCardBal = accounts.filter(account => account.type === 'credit-card')
     .reduce((sum, account) => sum + Math.abs(amount(account.balance)), 0);
   const pbAccountBal = accounts.filter(account => account.type === 'premium-bonds-acc')
-    .reduce((sum, account) => sum + positive(account.balance), 0);
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
   const pbBal = Math.max(positive(S.premiumBonds?.amount), pbAccountBal);
   const isaBal = accounts.filter(account => String(account.type || '').includes('isa'))
-    .reduce((sum, account) => sum + amount(account.balance), 0);
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
   // Pension accounts are stored in S.accounts but intentionally hidden from the
   // ordinary bank-account list. They still form part of total assets and net worth.
   const pensionBal = accounts.filter(account => /pension|sipp/i.test(String(account.type || '')))
-    .reduce((sum, account) => sum + amount(account.balance), 0);
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
 
   const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
   // Linked finance is already represented by its Debts record. Only unlinked
@@ -984,16 +996,22 @@ function _renderAllocationChart() {
 
   const groups = {};
   const add = (key, value) => { const amount = Math.max(0, Number(value) || 0); if (amount > 0) groups[key] = (groups[key] || 0) + amount; };
-  (S.holdings || []).forEach(h => add(h.type || 'investments', overviewHoldingCurrentValue(h)));
+  const allocationLinkedValues = new Map();
+  (S.holdings || []).forEach(h => {
+    add(h.type || 'investments', overviewHoldingCurrentValue(h));
+    const ids = [...new Set((Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds : []).filter(id => id != null).map(String))];
+    if (ids.length) ids.forEach(id => allocationLinkedValues.set(id, (allocationLinkedValues.get(id) || 0) + Math.max(0, overviewHoldingCurrentValue(h)) / ids.length));
+  });
+  const accountAllocationValue = account => Math.max(0, (Number(account.balance) || 0) - (account.id == null ? 0 : (allocationLinkedValues.get(String(account.id)) || 0)));
   (S.accounts || []).forEach(account => {
     const type = String(account.type || '');
     if (/pension|sipp|credit-card|premium-bonds-acc/i.test(type)) return;
-    if (type.includes('isa')) add('isa', account.balance);
-    else if (['current','savings','joint','cash'].includes(type)) add('cash', account.balance);
-    else if (type === 'other') add('other', account.balance);
+    if (type.includes('isa')) add('isa', accountAllocationValue(account));
+    else if (['current','savings','joint','cash'].includes(type)) add('cash', accountAllocationValue(account));
+    else if (type === 'other') add('other', accountAllocationValue(account));
   });
   const linkedPB = (S.accounts || []).filter(account => account.type === 'premium-bonds-acc')
-    .reduce((sum, account) => sum + Math.max(0, Number(account.balance) || 0), 0);
+    .reduce((sum, account) => sum + Math.max(0, accountAllocationValue(account)), 0);
   add('premium bonds', Math.max(Math.max(0, Number(S.premiumBonds?.amount) || 0), linkedPB));
 
   const total = Object.values(groups).reduce((s, v) => s + v, 0);
