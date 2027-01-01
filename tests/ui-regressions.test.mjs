@@ -3378,3 +3378,24 @@ test('holding chart shows live profit and loss and expands in normal document fl
   assert.match(qualityCss, /investment-holding-chart-card\.is-expanded \{ position:relative;inset:auto/);
   assert.match(qualityCss, /investment-chart-performance/);
 });
+
+
+test('partial investment sales allocate invested cost proportionally and retain remaining units', () => {
+  assert.match(investments, /function sellHolding\(\)[\s\S]*?const disposedCost = oldInvested \* fraction/);
+  assert.match(investments, /h\.invested = Math\.max\(0, oldInvested - disposedCost\)/);
+  assert.match(investments, /saleQuantity: quantity/);
+  assert.match(html, /id="editSellQuantity"/);
+  assert.match(investments, /function markHoldingAsSold\(id\)/);
+});
+
+test('dividend payments can be linked to an account and deletion reverses the cash movement', () => {
+  assert.match(html, /id="divAccount"/);
+  assert.match(investments, /accountId: account\.id/);
+  assert.match(investments, /source: 'dividend'/);
+  assert.match(investments, /deleted\.accountId != null/);
+});
+
+test('investment history provides a description and notes edit action', () => {
+  assert.match(investments, /function editInvestmentHistoryEntry\(sourceIndex\)/);
+  assert.match(investments, /onclick="editInvestmentHistoryEntry\(\$\{sourceIndex\}\)"/);
+});
