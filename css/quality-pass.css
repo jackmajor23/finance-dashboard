@@ -2016,20 +2016,20 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 }
 
 /* Responsive page headers: reserve a lane for the global eye control and wrap actions. */
-#mainContent .page-header { display:flex!important;align-items:flex-start!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:12px!important;min-width:0;padding-right:58px!important; }
+#mainContent .page-header { display:flex!important;align-items:flex-start!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:12px!important;min-width:0;width:100%;max-width:100%;box-sizing:border-box;padding-right:0!important; }
 #mainContent .page-header > * { min-width:0; }
 #mainContent .page-header > .flex-row-between { display:flex!important;align-items:center!important;justify-content:space-between!important;flex:1 1 100%!important;min-width:0;gap:12px!important; }
 #mainContent .page-header h2 { min-width:0;overflow-wrap:anywhere; }
 #mainContent .page-header p { max-width:100%; }
 #mainContent .page-header button,#mainContent .page-header select { max-width:100%; }
 @media(max-width:760px) {
- #mainContent .page-header { align-items:flex-start!important;gap:10px!important;margin-bottom:18px!important;padding-right:54px!important; }
+ #mainContent .page-header { align-items:flex-start!important;gap:10px!important;margin-bottom:18px!important;padding-right:54px!important;box-sizing:border-box;width:100%;max-width:100%; }
  #mainContent .page-header > .flex-row-between { flex-wrap:wrap!important;align-items:flex-start!important;gap:10px!important;margin-right:0!important;width:100%!important; }
  #mainContent .page-header > .flex-row-between > div:first-child { flex:1 1 100%!important;min-width:0!important; }
  #mainContent .page-header > .flex-row-between > div:last-child { display:flex!important;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important;min-width:0!important; }
  #mainContent .page-header .btn,#mainContent .page-header .icon-btn { min-height:38px; }
  #mainContent .page-header .market-refresh-status { flex:1 1 100%;white-space:normal; }
- #page-tax .page-header { display:block!important;padding-right:58px!important; }
+ #page-tax .page-header { display:block!important;padding-right:58px!important;box-sizing:border-box;width:100%;max-width:100%; }
  #page-tax .page-header h2 { margin-bottom:7px; }
  #page-tax .page-header p { margin:0;max-width:100%;font-size:11px;line-height:1.55;overflow-wrap:anywhere; }
  #page-tax #taxYearCountdown { display:inline;white-space:normal; }
