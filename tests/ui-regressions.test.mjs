@@ -2554,13 +2554,24 @@ test('investment purchase edits keep the linked buy-history record in sync', () 
   const context = { S: { transactions } };
   const sync = vm.runInNewContext(investments.slice(start, end) + '\nsyncInvestmentPurchaseTransaction', context);
   assert.equal(sync(linked, { name: 'Old name', ticker: 'OLD', invested: 1000, buyDate: '2027-01-01' }), true);
-  assert.deepEqual({ date: transactions[0].date, desc: transactions[0].desc, amount: transactions[0].amount, sourceId: transactions[0].sourceId, notes: transactions[0].notes }, { date: '2027-02-01', desc: 'Bought New name (NEW)', amount: 2000, sourceId: 'holding-1', notes: 'Updated' });
+  assert.deepEqual({ date: transactions[0].date, desc: transactions[0].desc, amount: transactions[0].amount, sourceId: transactions[0].sourceId, notes: transactions[0].notes }, { date: '2027-02-01', desc: 'Bought New name (NEW)', amount: 2000, sourceId: 'holding-1', notes: '' });
   const legacy = [{ txtype: 'buy', date: '2026-01-01', desc: 'Added Legacy', amount: 500, notes: 'linked account' }];
   context.S.transactions = legacy;
   assert.equal(sync({ id: 'legacy-1', name: 'Legacy updated', ticker: '', invested: 700, buyDate: '2026-02-01', notes: '' }, { name: 'Legacy', ticker: '', invested: 500, buyDate: '2026-01-01' }), true);
   assert.equal(legacy[0].sourceId, 'legacy-1');
   assert.equal(legacy[0].amount, 700);
   assert.equal(legacy[0].notes, 'linked account');
+  const manual = [{ txtype: 'buy', source: 'manual', date: '2026-01-01', desc: 'Bought Manual', amount: 500 }];
+  context.S.transactions = manual;
+  assert.equal(sync({ id: 'manual-1', name: 'Manual updated', invested: 700, buyDate: '2026-02-01' }, { name: 'Manual', ticker: '', invested: 500, buyDate: '2026-01-01' }), false);
+  const ambiguous = [
+    { txtype: 'buy', date: '2026-01-01', desc: 'Bought Duplicate', amount: 500 },
+    { txtype: 'buy', date: '2026-01-01', desc: 'Added Duplicate', amount: 500 }
+  ];
+  context.S.transactions = ambiguous;
+  assert.equal(sync({ id: 'duplicate-1', name: 'Duplicate renamed', invested: 800, buyDate: '2026-02-01' }, { name: 'Duplicate', ticker: '', invested: 500, buyDate: '2026-01-01' }), false);
+  assert.equal(ambiguous[0].desc, 'Bought Duplicate');
+  assert.equal(ambiguous[1].desc, 'Added Duplicate');
   assert.match(investments, /source: 'investment', sourceId: holding\.id/);
   assert.match(investments, /syncInvestmentPurchaseTransaction\(h, previous\)/);
   assert.match(investments, /if \(!isValidInvestmentDate\(sellDate\)\)/);
