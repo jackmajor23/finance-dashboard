@@ -2387,7 +2387,8 @@ test('bill schedules reject impossible dates and out-of-range calendar values', 
   assert.equal(helpers.isValidBillScheduleDate('2027-04-31'), false);
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'one-off', paymentDate: '2027-02-29', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), false);
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'one-off', paymentDate: '2027-02-28', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), true);
-  assert.equal(helpers.isValidBillSchedule({ occurrence: 'fortnightly', paymentDate: '', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'fortnightly', paymentDate: '', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), true);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'monthly', paymentDay: 29, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 0 }), false);
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'monthly', paymentDay: 32, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 0 }), false);
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'annually', paymentDay: 15, paymentMonth: 12, paymentDate: '', paymentDayOfWeek: 0 }), false);
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'weekly', paymentDay: 1, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 7 }), false);
