@@ -213,12 +213,13 @@ function overviewLinkedInvestmentValues() {
   (Array.isArray(S.holdings) ? S.holdings : []).forEach(holding => {
     const ids = [...new Set((Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : []).filter(id => id != null).map(String))];
     if (!ids.length) return;
-    const value = Math.max(0, Number(overviewHoldingCurrentValue(holding)) || 0) / ids.length;
+    const value = Math.max(0, Number(overviewHoldingCurrentValue(holding)) || 0);
     ids.forEach(id => linkedValues.set(id, (linkedValues.get(id) || 0) + value));
   });
   return linkedValues;
 }
 function overviewAllocationAccountValue(account, linkedValues = overviewLinkedInvestmentValues()) {
+  if (Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')) return Number(account.investmentCashBalance) || 0;
   return Math.max(0, (Number(account?.balance) || 0) - (account?.id == null ? 0 : (linkedValues.get(String(account.id)) || 0)));
 }
 
@@ -235,11 +236,13 @@ function computeOverviewFinancials() {
   holdings.forEach(holding => {
     const ids = [...new Set((Array.isArray(holding.linkedAccountIds) ? holding.linkedAccountIds : []).filter(id => id != null).map(String))];
     if (!ids.length) return;
-    const share = positive(typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : holding.current) / ids.length;
+    const share = positive(typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : holding.current);
     ids.forEach(id => linkedInvestmentByAccount.set(id, (linkedInvestmentByAccount.get(id) || 0) + share));
   });
-  const accountValueExcludingLinkedHoldings = account =>
-    Math.max(0, amount(account.balance) - (account.id == null ? 0 : (linkedInvestmentByAccount.get(String(account.id)) || 0)));
+  const accountValueExcludingLinkedHoldings = account => {
+    if (Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')) return amount(account.investmentCashBalance);
+    return Math.max(0, amount(account.balance) - (account.id == null ? 0 : (linkedInvestmentByAccount.get(String(account.id)) || 0)));
+  };
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + (typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : amount(holding.current)), 0);
