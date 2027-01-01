@@ -1171,7 +1171,7 @@ function renderInvestmentHistory() {
     .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || (tx.source === 'investment' && String(tx.txtype || '').toLowerCase() === 'opening')))
     .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
-    body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
+    body.innerHTML = '<tr><td colspan="9"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
     return;
   }
   body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
@@ -1179,11 +1179,15 @@ function renderInvestmentHistory() {
     const action = type === 'sell' ? 'Sell' : 'Buy';
     const amount = Number(tx.amount || 0);
     const pnl = tx.pnl == null ? null : Number(tx.pnl);
+    const shares = Number(tx.shares);
+    const buyPrice = Number(tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     return `<tr>
       <td><input class="investment-history-date" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
       <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
+      <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(buyPrice) && buyPrice > 0 ? fmt(buyPrice) : '—') : '—'}</td>
+      <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(shares) && shares > 0 ? shares.toLocaleString('en-GB', { maximumFractionDigits: 8 }) : '—') : '—'}</td>
       <td class="val ${type === 'sell' && pnl != null ? cls(pnl) : ''}">${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
       <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
       <td><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
@@ -1871,7 +1875,7 @@ function addInlineHolding(kind) {
     S.holdings.push(holding);
   }
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
-  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, shares: Number(shares), buyPrice: Number(shares) > 0 ? invested / Number(shares) : null, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   ['Name', 'Ticker', 'Invested', 'Current', 'Shares', 'Date'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
   save();
   refreshInvestmentViews();
