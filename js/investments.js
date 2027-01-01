@@ -771,7 +771,7 @@ function renderStocksHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
   const q = (document.getElementById('holdingsSearch') || {}).value || '';
-  let H = S.holdings.filter(h => h.type === 'stocks' || h.type === 'isa' || h.type === 'etf');
+  let H = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && typeof h === 'object' && !Array.isArray(h) && (h.type === 'stocks' || h.type === 'isa' || h.type === 'etf'));
   if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
   H = sortHoldingsByCols(H, 'stocks');
   const tb = document.getElementById('stocksBody');
@@ -814,7 +814,7 @@ function renderCryptoHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'crypto');
   const q = (document.getElementById('cryptoSearch') || {}).value || '';
-  let H = S.holdings.filter(h => h.type === 'crypto');
+  let H = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && typeof h === 'object' && !Array.isArray(h) && h.type === 'crypto');
   if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
   H = sortHoldingsByCols(H, 'crypto');
   const tb = document.getElementById('cryptoBody');
@@ -854,7 +854,7 @@ function renderCryptoHoldings() {
 function renderOtherHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
-  let H = S.holdings.filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
+  let H = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && typeof h === 'object' && !Array.isArray(h) && !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
   H = sortHoldingsByCols(H, 'other');
   const tb = document.getElementById('otherBody');
   if (!tb) return;
@@ -897,8 +897,9 @@ function renderHoldingsWithLive() { renderInvestments(); renderStocksHoldings();
 function renderClosed() {
   const tb = document.getElementById('closedBody');
   if (!tb) return;
-  if (!S.closedHoldings.length) { tb.innerHTML = emptyRow(11, 'No sold positions yet.'); return; }
-  tb.innerHTML = S.closedHoldings.map((h, i) => {
+  const closedHoldings = Array.isArray(S.closedHoldings) ? S.closedHoldings.filter(h => h && typeof h === 'object' && !Array.isArray(h)) : [];
+  if (!closedHoldings.length) { tb.innerHTML = emptyRow(11, 'No sold positions yet.'); return; }
+  tb.innerHTML = closedHoldings.map((h, i) => {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
@@ -980,7 +981,7 @@ function addWatchTicker() {
 
 function addToWatchlist(sym) {
   if (!S.watchlist) S.watchlist = [];
-  if (S.watchlist.some(w => (typeof w === 'string' ? w : w.sym) === sym)) return;
+  if (S.watchlist.some(w => (typeof w === 'string' ? w : w?.sym) === sym)) return;
   const meta = WATCHED_SYMBOLS.find(w => w.sym === sym);
   S.watchlist.push(meta || { sym, name: sym, type: 'stock', currency: '$' });
   save();
@@ -989,7 +990,7 @@ function addToWatchlist(sym) {
 }
 
 function removeFromWatchlist(sym) {
-  S.watchlist = (S.watchlist || []).filter(w => (typeof w === 'string' ? w : w.sym) !== sym);
+  S.watchlist = (Array.isArray(S.watchlist) ? S.watchlist : []).filter(w => (typeof w === 'string' ? w : w?.sym) !== sym);
   save();
   toast(`${sym} removed from watchlist`);
   renderPriceGrid();
