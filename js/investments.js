@@ -705,10 +705,11 @@ function renderInvestmentHistoryNotes(notes) {
   return (prefix ? escHtml(prefix) + ' · ' : '') + 'Linked account: ' + names.map(escHtml).join(', ');
 }
 
-function deleteInvestmentHistory(id) {
+function deleteInvestmentHistory(sourceIndex) {
   if (!Array.isArray(S.transactions)) return;
-  const index = S.transactions.findIndex(tx => String(tx?.id) === String(id));
-  if (index < 0) return;
+  const index = Number(sourceIndex);
+  const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
+  if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment')) return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   S.transactions.splice(index, 1);
   save();
@@ -720,14 +721,14 @@ function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
-    .filter(tx => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
-    .slice()
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));
+    .map((tx, sourceIndex) => ({ tx, sourceIndex }))
+    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
+    .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
     return;
   }
-  body.innerHTML = transactions.map(tx => {
+  body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
     const type = String(tx.txtype || 'transaction').toLowerCase();
     const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type.charAt(0).toUpperCase() + type.slice(1);
     const amount = Number(tx.amount || 0);
@@ -739,7 +740,7 @@ function renderInvestmentHistory() {
       <td class="val">${fmt(amount)}</td>
       <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
       <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
-      <td><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory('${escHtml(String(tx.id))}')" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
+      <td><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
     </tr>`;
   }).join('');
 }
