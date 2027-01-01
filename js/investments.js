@@ -1787,7 +1787,7 @@ function openEditHolding(id) {
     <details class="ff full-col investment-account-disclosure"><summary>Investment account <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${investmentAccountRecords().map(account => `<label class="investment-account-option"><input type="checkbox" onchange="selectSingleInvestmentAccount(this)" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
     <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
-  ['editSellPrice', 'editSellDate', 'editSellTotal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['editSellPrice', 'editSellDate', 'editSellTotal', 'editSellQuantity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   openModal('editModal');
   updateEditHoldingFields();
 }
@@ -1841,28 +1841,36 @@ function saveEditHolding() {
 function sellHolding() {
   const h = _findHoldingById(editingId);
   if (!h) return;
+  const totalUnits = Number(h.shares) || 0;
+  const quantityRaw = document.getElementById('editSellQuantity')?.value ?? '';
+  const quantity = totalUnits > 0 ? (String(quantityRaw).trim() ? Number(quantityRaw) : totalUnits) : 1;
+  if (!Number.isFinite(quantity) || quantity <= 0 || (totalUnits > 0 && quantity > totalUnits + 1e-9) || (totalUnits <= 0 && quantity !== 1)) { toast('Enter a valid sale quantity no greater than the units held.'); return; }
   const sellPriceRaw = document.getElementById('editSellPrice')?.value || '';
   const sellPrice = sellPriceRaw.trim() ? parseMoney(sellPriceRaw) : '';
   const sellDate = document.getElementById('editSellDate')?.value || new Date().toISOString().split('T')[0];
-  if (!isValidInvestmentDate(sellDate)) { toast('Enter a valid sale date.'); document.getElementById('editSellDate')?.focus(); return; }
-  if (sellPriceRaw.trim() && (!Number.isFinite(sellPrice) || sellPrice < 0)) { toast('Enter a valid non-negative sell price per unit.'); document.getElementById('editSellPrice')?.focus(); return; }
-  const sellTotalInput = document.getElementById('editSellTotal')?.value ?? '';
-  const sellTotal = String(sellTotalInput).trim() === '' ? Number(h.current) : parseMoney(sellTotalInput);
-  if (!Number.isFinite(sellTotal) || sellTotal < 0) {
-    toast('Enter a valid sale total of £0 or more.');
-    return;
-  }
-  const pl = sellTotal - h.invested;
-  const linkedAccountId = Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds[0] : null;
-  S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
-  S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
-  if (linkedAccountId) applyInvestmentCashMovement(linkedAccountId, sellTotal);
-  _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}`, source: 'investment', sourceId: h.id, ...(linkedAccountId ? { accountId: linkedAccountId } : {}) });
-  save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
-  renderInvestmentHistory();
-  toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
+  if (!isValidInvestmentDate(sellDate)) { toast('Enter a valid sale date.'); return; }
+  if (sellPriceRaw.trim() && (!Number.isFinite(sellPrice) || sellPrice < 0)) { toast('Enter a valid non-negative sell price per unit.'); return; }
+  const fraction = totalUnits > 0 ? quantity / totalUnits : 1;
+  const oldInvested = Math.max(0, Number(h.invested) || 0);
+  const disposedCost = oldInvested * fraction;
+  const currentValue = Math.max(0, Number(h.current) || 0);
+  const estimatedProceeds = sellPriceRaw.trim() ? sellPrice * quantity : currentValue * fraction;
+  const totalRaw = document.getElementById('editSellTotal')?.value ?? '';
+  const proceeds = String(totalRaw).trim() === '' ? estimatedProceeds : parseMoney(totalRaw);
+  if (!Number.isFinite(proceeds) || proceeds < 0) { toast('Enter a valid sale total of £0 or more.'); return; }
+  const realised = proceeds - disposedCost;
+  const accountId = Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds[0] : null;
+  const sold = { ...h, shares: totalUnits > 0 ? String(quantity) : h.shares, invested: disposedCost, current: proceeds, sellPrice, sellDate, soldFor: proceeds, saleQuantity: quantity, remainingSharesAfterSale: Math.max(0, totalUnits - quantity) };
+  _addTx({ txtype:'sell', date:sellDate, desc:'Sold ' + quantity + ' ' + h.name + (h.ticker ? ' (' + h.ticker + ')' : ''), amount:proceeds, pnl:realised, notes:'Units: ' + quantity + ' · Cost basis: ' + fmt(disposedCost) + ' · Proceeds: ' + fmt(proceeds), source:'investment', sourceId:h.id, ...(accountId ? {accountId} : {}) });
+  sold.saleTransactionId = S.transactions[0]?.id;
+  S.closedHoldings.push(sold);
+  if (accountId) applyInvestmentCashMovement(accountId, proceeds);
+  const remaining = Math.max(0, totalUnits - quantity);
+  if (totalUnits > 0 && remaining > 1e-9) { h.shares = String(remaining); h.invested = Math.max(0, oldInvested - disposedCost); h.current = Math.max(0, currentValue - currentValue * fraction); h.buyPrice = String(h.invested / remaining); }
+  else S.holdings = S.holdings.filter(item => !_holdingIdMatches(item, editingId));
+  save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); renderInvestmentHistory();
+  toast('Sold ' + quantity + ' ' + h.name + ' · Realised P&L: ' + fmtS(realised));
 }
-
 // ─── Overview charts (unchanged logic, kept for compatibility) ────
 function renderOverviewCharts() {
   const H = S.holdings;
