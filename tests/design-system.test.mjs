@@ -620,7 +620,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-fortnightly-bill-next-date-anchor-18'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-dividend-payment-date-validation-17'));
 });
 
 
@@ -1135,5 +1135,5 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
 
 // Bill recurrence label rendering cache key.
 test('bill script cache key reflects recurrence label safety', () => {
-  assert.ok(htmlSource.includes('js/bills.js?v=20270101-fortnightly-bill-next-date-anchor-18'));
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-dividend-payment-date-validation-17'));
 });
