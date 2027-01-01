@@ -1625,3 +1625,30 @@ test('property financial inputs reject negative values, excessive deposits and i
   const edit = properties.slice(editStart, editEnd);
   assert.ok(edit.indexOf('isValidPropertyFinancials(financials)') < edit.indexOf('p.nickname ='));
 });
+
+
+test('ISA account contributions enforce shared adult, Lifetime ISA and Junior ISA limits', () => {
+  const start = accounts.indexOf('function exceedsIsaContributionLimits(');
+  const end = accounts.indexOf('\nfunction exceedsHelpToBuyContributionLimits', start);
+  const helper = vm.runInNewContext(accounts.slice(start, end) + '\nexceedsIsaContributionLimits', {
+    isIsaType: type => ['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa', 'junior-isa', 'help-to-buy-isa'].includes(type),
+    currentAccountTaxYear: () => '2026-2027'
+  });
+  const existing = [
+    { type: 'stocks-isa', person: 0, contrib: 15000, contribTaxYear: '2026-2027' },
+    { type: 'cash-isa', person: 0, contrib: 3000, contribTaxYear: '2026-2027' },
+    { type: 'junior-isa', person: 1, contrib: 8000, contribTaxYear: '2026-2027' },
+    { type: 'lifetime-isa', person: 2, contrib: 3500, contribTaxYear: '2026-2027' },
+    { type: 'stocks-isa', person: 0, contrib: 20000, contribTaxYear: '2025-2026' }
+  ];
+  assert.equal(helper(existing, { person: 0, type: 'innovative-isa', contrib: 2000 }), true);
+  assert.equal(helper(existing, { person: 0, type: 'cash-isa', contrib: 1000 }), false);
+  assert.equal(helper(existing, { person: 2, type: 'lifetime-isa', contrib: 501 }), true);
+  assert.equal(helper(existing, { person: 2, type: 'lifetime-isa', contrib: 500 }), false);
+  assert.equal(helper(existing, { person: 1, type: 'junior-isa', contrib: 1001 }), true);
+  assert.equal(helper(existing, { person: 1, type: 'junior-isa', contrib: 1000 }), false);
+  assert.equal(helper(existing, { person: 0, type: 'stocks-isa', contrib: 5000, excludeIndex: 0 }), false);
+  assert.equal(helper(existing, { person: 0, type: 'help-to-buy-isa', contrib: 99999 }), false);
+  assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ person: owner, type, contrib \}\)/);
+  assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ excludeIndex: i, person, type, contrib \}\)/);
+});
