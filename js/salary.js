@@ -49,12 +49,21 @@ function isValidSalaryPercentages(pensionPct, employerPension) {
   return [pensionPct, employerPension].every(value => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
 }
 
+function isValidSalaryDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function isValidSalaryPeriod(startDate, endDate, ongoing) {
-  return !!startDate && (ongoing || (!!endDate && endDate >= startDate));
+  return isValidSalaryDate(startDate) && (ongoing || (isValidSalaryDate(endDate) && endDate >= startDate));
 }
 
 function hasValidSalaryBonuses(bonuses) {
-  return Array.isArray(bonuses) && bonuses.every(bonus => Number.isFinite(Number(bonus.amount)) && Number(bonus.amount) >= 0);
+  return Array.isArray(bonuses) && bonuses.every(bonus =>
+    bonus && Number.isFinite(Number(bonus.amount)) && Number(bonus.amount) >= 0 &&
+    (!bonus.date || isValidSalaryDate(bonus.date))
+  );
 }
 
 function normalizeSalaryRecord(sal) {

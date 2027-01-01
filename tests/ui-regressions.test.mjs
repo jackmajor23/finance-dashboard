@@ -2360,3 +2360,19 @@ test('account ownership cannot be reassigned after ISA contributions are recorde
   const save = accounts.slice(saveStart, saveEnd);
   assert.ok(save.indexOf('canChangeAccountOwnerWithContributionHistory(a, person)') < save.indexOf('Object.assign(a,'));
 });
+
+
+test('salary employment and bonus dates must be real calendar dates', () => {
+  const start = salary.indexOf('function isValidSalaryDate(');
+  const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryDate, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
+  assert.equal(helpers.isValidSalaryDate('2027-01-01'), true);
+  assert.equal(helpers.isValidSalaryDate('2027-02-29'), false);
+  assert.equal(helpers.isValidSalaryDate('2027-13-01'), false);
+  assert.equal(helpers.isValidSalaryPeriod('2027-02-31', null, true), false);
+  assert.equal(helpers.isValidSalaryPeriod('2027-01-31', '2027-01-30', false), false);
+  assert.equal(helpers.isValidSalaryPeriod('2027-01-31', '2027-02-01', false), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 500, date: '2027-02-29' }]), false);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 500, date: '2027-02-28' }]), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 500, date: '' }]), true);
+});
