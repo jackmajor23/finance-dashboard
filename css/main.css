@@ -3129,6 +3129,21 @@ th.sort-active .sort-arrow {
   box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
 }
 
+/* The debt card stays still; only its breakdown hint responds to hover. */
+.stat-card.sc-red:hover,
+.stat-card.sc-red .clickable-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.stat-card.sc-red .card-expand-hint {
+  cursor: pointer;
+  transition: color .15s, opacity .15s;
+}
+.stat-card.sc-red .card-expand-hint:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+
 #eventsTicker::-webkit-scrollbar {
   display: none;
 }
