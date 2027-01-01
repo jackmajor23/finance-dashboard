@@ -743,7 +743,7 @@ function renderInvestments() {
   try { renderInvestmentStats(); }
   catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
   renderInvestmentHistory();
-  renderInvestmentAccountsPanel();
+  if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
   maybeAnnualMarketRefresh();
 }
 
@@ -776,7 +776,7 @@ function deleteInvestmentHistory(sourceIndex) {
   S.transactions.splice(index, 1);
   save();
   renderInvestmentHistory();
-  renderInvestmentAccountsPanel();
+  if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
   if (typeof renderAccounts === 'function') renderAccounts();
   toast('Investment history entry removed');
 }
