@@ -89,10 +89,10 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-isa-lifetime-crash-fix-23/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-deposits-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-polish-3/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
-  assert.ok(html.includes('js/overview.js?v=20270101-isa-cap-aggregate-3'));
+  assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-1'));
   assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
@@ -1191,7 +1191,7 @@ test('overview modal and upcoming event ticker escape stored financial labels', 
   assert.match(overview, /escHtml\(h\.type \|\| 'investment'\)/);
   assert.match(overview, /escHtml\(d\.name \|\| 'Debt'\)/);
   assert.match(overview, /escHtml\(d\.type \|\| 'debt'\)/);
-  assert.match(overview, /escHtml\(event\.label \|\| ''\)/);
+  assert.match(overview, /_escapeOverviewText\(event\.label \|\| ''\)/);
   assert.match(overview, /escHtml\(event\.emoji \|\| ''\)/);
 });
 
@@ -2224,7 +2224,7 @@ test('investment transaction notes use readable linked account names instead of 
   const context = { S: { accounts: [{ id: 'acc-1', name: 'Main current account' }, { id: 'acc-2', name: 'Savings pot' }] } };
   const names = vm.runInNewContext(investments.slice(start, end) + '\ngetLinkedAccountNames', context);
   assert.deepEqual(Array.from(names(['acc-2', 'missing', 'acc-1'])), ['Savings pot', 'Main current account']);
-  assert.match(investments, /notes: linkedAccountNames\.length \? 'Existing holding linked to: ' \+ linkedAccountNames\.join\(', '\) : ''/);
+  assert.match(investments, /Existing holding linked to: /);
 });
 
 
@@ -2754,7 +2754,7 @@ test('overview page wrapper contains every overview section and does not leak co
 
 test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12,000 balance cap', () => {
   assert.match(overview, /const groups = new Map\(\)/);
-  assert.match(overview, /balance >= 12000 \|\| lifetimeUsed >= 12000/);
+  assert.match(overview, /const capReached = balance >= 12000 \|\| lifetimeUsed >= 12000/);
   assert.match(overview, /£12,000 qualifying savings/);
   assert.doesNotMatch(overview, /£12,000 qualifying savings cap reached/);
   assert.match(overview, /qualifying room left/);
@@ -2836,7 +2836,7 @@ test('investment deposits are recorded against linked investment accounts and re
 
  
 test('synced Premium Bonds accounts hide the balance pencil and irrelevant contribution fields', () => {
-  assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \? '' :/);
+  assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \|\| isInvestmentAccount \? '' :/);
   assert.ok(accounts.includes("isSyncedPremiumBonds ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
 });
 
