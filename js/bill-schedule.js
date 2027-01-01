@@ -105,8 +105,8 @@ function getBillPaymentHistoryRows(bills = []) {
       && /^\d{4}-\d{2}-\d{2}$/.test(String(bill.paidAt || ''))) {
       rows.push({
         bill,
-        entry: { paid: true, date: bill.paidAt, amount: bill.amount, legacyCurrentStatus: true },
-        date: bill.paidAt,
+        entry: { paid: true, date: bill.paidAt || '', amount: bill.amount, legacyCurrentStatus: true },
+        date: bill.paidAt || '',
         paid: true,
         amount: Number(bill.amount) || 0
       });
