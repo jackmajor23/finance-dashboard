@@ -339,9 +339,6 @@ function renderInvestmentCharts() {
       const holdingId = button.getAttribute('data-holding-id');
       if (button.dataset.chartAction === 'period') {
         invHoldingChartPeriods[holdingId] = button.dataset.period || '1Y';
-      } else if (button.dataset.chartAction === 'buy') {
-        addSharesToHolding(holdingId);
-        return;
       } else if (button.dataset.chartAction === 'expand') {
         expandedInvestmentHoldingChartId = expandedInvestmentHoldingChartId === holdingId ? null : holdingId;
       }
@@ -368,7 +365,7 @@ function renderInvestmentCharts() {
     const holdingPnlPct = invested > 0 ? (holdingPnl / invested) * 100 : null;
     const pnlClass = holdingPnl > 0 ? 'pos' : holdingPnl < 0 ? 'neg' : '';
     const pnlSummary = invested > 0 ? '<span class="investment-chart-performance ' + pnlClass + '">' + fmtS(holdingPnl) + ' (' + (holdingPnl > 0 ? '+' : '') + holdingPnlPct.toFixed(2) + '%)</span>' : '';
-    return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><span class="investment-chart-value">' + fmt(value) + '</span><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Close expanded chart' : 'Expand chart') + '" title="' + (expanded ? 'Close chart' : 'Expand chart') + '">' + (expanded ? '×' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span>' + (expanded ? '<span>Market price: ' + (price ? fmt(price) + ' / unit' : 'Unavailable') + ' · Average cost: ' + (averageCost ? fmt(averageCost) + ' / unit' : 'Unavailable') + '</span>' : '') + '</div>' + (expanded ? '<div class="investment-chart-expanded-tools"><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y','ALL'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div><button type="button" class="btn btn-primary btn-sm" data-chart-action="buy" data-holding-id="' + escHtml(chartKey) + '">＋ Add units</button></div>' : '') + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
+    return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><div class="investment-chart-value-block"><strong class="investment-chart-value">' + fmt(value) + '</strong>' + pnlSummary + '</div><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Collapse chart' : 'Expand chart') + '" title="' + (expanded ? 'Collapse chart' : 'Expand chart') + '">' + (expanded ? '−' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span>' + (expanded ? '<span>Market price: ' + (price ? fmt(price) + ' / unit' : 'Unavailable') + ' · Average cost: ' + (averageCost ? fmt(averageCost) + ' / unit' : 'Unavailable') + '</span>' : '') + '</div>' + (expanded ? '<div class="investment-chart-expanded-tools"><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y','ALL'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div></div>' : '') + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
   }).join('');
   if (typeof Chart === 'undefined') return;
   holdings.forEach((h, i) => {
@@ -402,7 +399,7 @@ function renderInvestmentCharts() {
       options: {
         responsive: true, maintainAspectRatio: false,
         interaction: { intersect: false, mode: 'index' },
-        plugins: { legend: { display: expandedInvestmentHoldingChartId === chartKey, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+        plugins: { legend: { display: expandedInvestmentHoldingChartId === chartKey, position: 'bottom', labels: { usePointStyle: false, boxWidth: 18, boxHeight: 2, padding: 14 } } },
         scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: expandedInvestmentHoldingChartId === chartKey ? 9 : 4 } }, y: { ticks: { callback: value => fmt(value) } } }
       }
     });
@@ -756,14 +753,23 @@ function setSortCol(tab, col) {
 
 // ─── Holdings rendering — All tab ────────────────────────────────
 function holdingAccountLabel(holding) {
-  // Older saved records may have missing or non-array account links.
   const linkedIds = Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : [];
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
-  const names = linkedIds
-    .map(id => accounts.find(account => String(account.id) === String(id))?.name)
-    .filter(Boolean)
-    .map(name => String(name));
-  return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
+  const availableAccounts = typeof investmentAccountRecords === 'function' ? investmentAccountRecords() : accounts;
+  if (availableAccounts.length <= 1) return '';
+  const names = linkedIds.map(id => accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean).map(String);
+  return names.length ? `<div class="holding-account-links"><span class="holding-account-chip">${names.map(name => escHtml(name)).join(' · ')}</span></div>` : '';
+}
+
+function holdingPurchaseDatesMarkup(holding) {
+  const purchases = (Array.isArray(S.transactions) ? S.transactions : [])
+    .filter(tx => tx && tx.source === 'investment' && String(tx.sourceId) === String(holding?.id)
+      && ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase())
+      && isValidInvestmentDate(String(tx.date || '')))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (purchases.length < 2) return '';
+  const rows = purchases.map(tx => '<li><time datetime="' + escHtml(tx.date) + '">' + escHtml(fmtDate(tx.date)) + '</time><span>' + escHtml(fmt(Number(tx.amount) || 0)) + '</span></li>').join('');
+  return '<details class="holding-purchase-dates"><summary>' + purchases.length + ' purchases · view dates</summary><ul>' + rows + '</ul></details>';
 }
 
 function normalizeInvestmentHoldingRecord(holding) {
@@ -875,7 +881,7 @@ function renderInvestments() {
     H = sortHoldingsByCols(H, 'all');
 
     if (!H.length) {
-      tb.innerHTML = emptyRow(10, q ? 'No holdings match your search.' : 'No investments yet. Add one via the Add holding button.');
+      tb.innerHTML = emptyRow(9, q ? 'No holdings match your search.' : 'No investments yet. Add one via the Add holding button.');
       const badge = document.getElementById('allHoldingsBadge');
       if (badge) badge.textContent = '0';
     } else {
@@ -890,6 +896,7 @@ function renderInvestments() {
           const liveTag = live ? '<span class="live-tag" title="Latest available market quote; it may be delayed">Market</span>' : '';
           const curDisp = toDisplayCcy(cur);
           const plDisp = toDisplayCcy(pl);
+          const averageBuyPrice = Number(h.shares) > 0 ? invested / Number(h.shares) : Number(h.buyPrice) || 0;
           const safeId = h.id == null ? null : String(h.id);
           const actionId = safeId === null ? null : escHtml(JSON.stringify(safeId));
           const actions = actionId === null ? '' : `<button class="icon-btn edit" onclick="openEditHolding(${actionId})">✎</button>
@@ -897,10 +904,9 @@ function renderInvestments() {
             <button class="icon-btn del" onclick="deleteHolding(${actionId})">✕</button>`;
           const thesis = h.thesis ? `<div><button class="thesis-toggle" onclick="toggleThesis('th-${safeId ?? 'legacy'}')">▸ thesis</button><div class="thesis-panel" id="th-${safeId ?? 'legacy'}">${escHtml(h.thesis)}</div></div>` : '';
           return `<tr>
-            <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${thesis}</td>
+            <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${holdingPurchaseDatesMarkup(h)}${thesis}</td>
             <td><span class="pill p-${escHtml(h.type)}">${escHtml(h.type)}</span></td>
-            <td class="val">${h.buyPrice && Number.isFinite(Number(h.buyPrice)) ? CUR() + Number(h.buyPrice).toFixed(2) : '—'}</td>
-            <td>${fmtDate(h.buyDate || '')}</td>
+            <td class="val">${averageBuyPrice > 0 ? CUR() + averageBuyPrice.toFixed(2) : '—'}</td>
             <td class="val">${sym}${fmt2(toDisplayCcy(invested))}</td>
             <td class="val">${sym}${fmt2(curDisp)} ${liveTag}</td>
             <td class="val ${cls(pl)}">${pl >= 0 ? '+' : ''}${sym}${fmt2(Math.abs(plDisp))}</td>
@@ -910,7 +916,7 @@ function renderInvestments() {
           </tr>`;
         } catch (rowError) {
           console.error('Could not render an investment holding:', rowError, h);
-          return '<tr><td colspan="10">This holding could not be displayed. Edit or remove the affected record.</td></tr>';
+          return '<tr><td colspan="9">This holding could not be displayed. Edit or remove the affected record.</td></tr>';
         }
       }).join('');
       const badge = document.getElementById('allHoldingsBadge');
@@ -945,7 +951,7 @@ function deleteInvestmentHistory(sourceIndex) {
   if (!Array.isArray(S.transactions)) return;
   const index = Number(sourceIndex);
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
-  if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account')) return;
+  if (!tx || !['buy', 'sell', 'opening'].includes(String(tx.txtype || '').toLowerCase()) || tx.source !== 'investment') return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   const transactionType = String(tx.txtype || '').toLowerCase();
   const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
@@ -1078,7 +1084,7 @@ function renderInvestmentHistory() {
   body.setAttribute?.('aria-busy', 'false');
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
     .map((tx, sourceIndex) => ({ tx, sourceIndex }))
-    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || (tx.source === 'investment-account' && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase()))))
+    .filter(({ tx }) => tx && tx.source === 'investment' && ['buy', 'sell', 'opening'].includes(String(tx.txtype || '').toLowerCase()))
     .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
@@ -1086,7 +1092,7 @@ function renderInvestmentHistory() {
   }
   body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
     const type = String(tx.txtype || 'transaction').toLowerCase();
-    const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type === 'deposit' ? 'Deposit' : type.charAt(0).toUpperCase() + type.slice(1);
+    const action = type === 'sell' ? 'Sell' : 'Buy';
     const amount = Number(tx.amount || 0);
     const pnl = tx.pnl == null ? null : Number(tx.pnl);
     return `<tr>
@@ -1094,7 +1100,7 @@ function renderInvestmentHistory() {
       <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
-      <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
+      <td class="val ${type === 'sell' && pnl != null ? cls(pnl) : ''}">${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
       <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
       <td><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
     </tr>`;
@@ -1144,9 +1150,9 @@ function renderStocksHoldings() {
     const liveTag = live ? `<span class="live-tag" title="Latest available market quote; it may be delayed">Market</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
-      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
+      <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${holdingPurchaseDatesMarkup(h)}</td>
       <td>${h.wrapper ? `<span class="pill p-isa">${escHtml(h.wrapper)}</span>` : '—'}</td>
-      <td class="val">${(Number(h.buyPrice) || (Number(h.shares) > 0 ? Number(h.invested) / Number(h.shares) : 0)) > 0 ? CUR() + (Number(h.buyPrice) || Number(h.invested) / Number(h.shares)).toFixed(2) : '—'}</td>
+      <td class="val">${Number(h.shares) > 0 && Number(h.invested) > 0 ? CUR() + (Number(h.invested) / Number(h.shares)).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(cur))} ${liveTag} ${dayChg}</td>
@@ -2404,9 +2410,9 @@ function renderInvestmentAccountsPanel() {
     }).join('') : '<p class="text-muted investment-account-empty">No holdings linked to this account yet.</p>';
     const activityMarkup = activity.length ? activity.map(tx => {
       const kind = String(tx.txtype || '').toLowerCase();
-      const label = kind === 'withdrawal' ? 'Withdrawal' : kind === 'buy' ? 'Purchase' : kind === 'sell' ? 'Sale' : kind === 'dividend' ? 'Dividend' : 'Deposit';
+      const label = kind === 'withdrawal' ? 'Withdrawal' : ['buy', 'opening'].includes(kind) ? 'Purchase' : kind === 'sell' ? 'Sale' : kind === 'dividend' ? 'Dividend' : 'Deposit';
       const positive = kind === 'deposit' || kind === 'sell' || kind === 'dividend';
-      const negative = kind === 'withdrawal' || kind === 'buy';
+      const negative = kind === 'withdrawal' || ['buy', 'opening'].includes(kind);
       return '<div class="investment-account-activity-item"><span class="investment-account-activity-dot" aria-hidden="true"></span><div><strong>' + label + '</strong><span>' + (tx.date ? escHtml(fmtDate(tx.date)) : 'Date not set') + (tx.notes ? ' · ' + escHtml(tx.notes) : '') + '</span></div><strong class="' + (positive ? 'positive' : negative ? 'negative' : '') + '">' + (positive ? '+' : negative ? '−' : '') + money(Math.abs(Number(tx.amount) || 0)) + '</strong></div>';
     }).join('') : '<p class="text-muted investment-account-empty">No activity recorded for this account yet.</p>';
     return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div><button type="button" class="btn btn-secondary btn-sm investment-account-hide" data-investment-account-action="hide" data-account-id="' + escHtml(String(account.id)) + '" aria-label="Remove ' + escHtml(account.name || 'account') + ' from Investments">Remove from view</button></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><button type="button" class="investment-account-section-toggle" data-investment-account-section-toggle aria-expanded="false"><strong>Holdings</strong><span>' + linked.length + '</span><span class="investment-account-toggle-arrow" aria-hidden="true"></span></button><div class="investment-account-section-content" hidden>' + holdingsMarkup + '</div></section><section><button type="button" class="investment-account-section-toggle" data-investment-account-section-toggle aria-expanded="false"><strong>Recent activity</strong><span>Last ' + activity.length + '</span><span class="investment-account-toggle-arrow" aria-hidden="true"></span></button><div class="investment-account-section-content" hidden><div class="investment-account-activity">' + activityMarkup + '</div></div></section></div></article>';
