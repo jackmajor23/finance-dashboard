@@ -1181,4 +1181,8 @@ test('account and goal funding selectors escape stored account-owner labels', ()
   assert.match(accounts, /escHtml\(S\.settings\.personNames\[index\]\)/);
   assert.match(goals, /<option value="\$\{accountIdx\}"[^>]*>\$\{escHtml\(account\.name \|\| ''\)\}<\/option>/);
   assert.match(goals, /goal-funding-chip">\$\{escHtml\(acc\.name \|\| ''\)\}/);
+  assert.match(goals, /escHtml\(g\.emoji \|\| '◐'\)/);
+  assert.match(goals, /escHtml\(g\.name \|\| ''\)/);
+  assert.match(goals, /escHtml\(c\.date \|\| ''\)/);
+  assert.match(goals, /escHtml\(c\.note \|\| ''\)/);
 });
