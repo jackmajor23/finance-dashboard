@@ -29,9 +29,15 @@ function renderOverview() {
 
   // Snapshot net worth history (once per day)
   const today = now.toISOString().split('T')[0];
-  if (!S.netWorthHistory.length || S.netWorthHistory[S.netWorthHistory.length - 1].date !== today) {
+  const latestSnapshot = S.netWorthHistory[S.netWorthHistory.length - 1];
+  if (!latestSnapshot || latestSnapshot.date !== today) {
     S.netWorthHistory.push({ date: today, value: Math.round(netWorth) });
     if (S.netWorthHistory.length > 730) S.netWorthHistory = S.netWorthHistory.slice(-730);
+    save();
+  } else if (Number(latestSnapshot.value) !== Math.round(netWorth)) {
+    // Refresh today's point when quotes or account balances change, rather than
+    // freezing the first value captured on the day.
+    latestSnapshot.value = Math.round(netWorth);
     save();
   }
 
@@ -44,6 +50,8 @@ function renderOverview() {
     const monthAgo = hist.filter(h => new Date(h.date) <= cutoff).at(-1) || hist[0];
     const diff = latest - monthAgo.value;
     const pctChange = monthAgo.value ? ((diff / monthAgo.value) * 100).toFixed(1) : 0;
+    const baselineDate = new Date(monthAgo.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const comparisonLabel = new Date(monthAgo.date) < cutoff ? `since ${baselineDate}` : 'over the last 30 days';
     const sign = diff >= 0 ? '+' : '';
     const col = diff >= 0 ? 'var(--green, #0a8f5c)' : 'var(--red, #cc3333)';
     nwChangeHTML = `<div class="nw-change-callout" style="
@@ -54,7 +62,7 @@ function renderOverview() {
       font-size:13px;margin-bottom:12px;">
       <span style="font-size:16px;">${diff >= 0 ? '📈' : '📉'}</span>
       <span style="color:${col};font-variation-settings:'wght' 700;">${sign}${fmt(Math.abs(diff))} (${sign}${pctChange}%)</span>
-      <span style="color:var(--muted);">in the last 30 days</span>
+      <span style="color:var(--muted);">${comparisonLabel}</span>
     </div>`;
   }
   const calloutEl = document.getElementById('nwCalloutWrap');
@@ -100,13 +108,13 @@ function renderOverview() {
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
       <div><span class="eyebrow">CASH &amp; ASSET OUTLOOK</span><h3>How could your cash and assets change?</h3><p>Starting recorded assets plus estimated monthly surplus and pension contributions over the next 12 months.</p></div>
-      <div class="forecast-total"><span>Estimated total assets in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
+      <div class="forecast-totals"><div class="forecast-total"><span>Estimated total assets in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div><div class="forecast-total forecast-liquid-total"><span>Estimated liquid cash in 12 months</span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div></div>
     </div>
     <div class="forecast-metrics">
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
-      <div><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
+      <div class="forecast-priority"><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Property charges / month</span><strong class="val">${fmt(forecast.monthlyPropertyCosts)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
@@ -119,7 +127,7 @@ function renderOverview() {
       <span class="forecast-chart-toggle-arrow" aria-hidden="true"></span>
     </button>
     <div class="forecast-chart-wrap hidden" id="cashForecastChart">
-      ${_buildCashForecastChart(forecast, cashAvailable)}
+      ${_buildCashForecastChart(forecast, cashAvailable, totals.totalAssets)}
     </div>`;
 
   document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
@@ -148,36 +156,44 @@ function toggleCashForecastChart() {
   button.setAttribute('aria-expanded', String(opening));
 }
 
-function _buildCashForecastChart(forecast, startingCash) {
+function _buildCashForecastChart(forecast, startingCash, startingAssets = forecast.startingAssets) {
   const months = Math.max(0, Number(forecast.remainingMonths || 0));
-  const values = Array.from({ length: months + 1 }, (_, index) =>
+  const cashValues = Array.from({ length: months + 1 }, (_, index) =>
     Number(startingCash || 0) + Number(forecast.monthlySurplus || 0) * index
   );
+  const assetValues = Array.from({ length: months + 1 }, (_, index) =>
+    Number(startingAssets || 0) + (Number(forecast.monthlySurplus || 0) + Number(forecast.monthlyPensionContributions || 0)) * index
+  );
+  const values = [...cashValues, ...assetValues];
   const width = 760, height = 250, left = 76, right = 18, top = 20, bottom = 42;
   const min = Math.min(0, ...values), max = Math.max(1, ...values);
   const range = Math.max(1, max - min);
   const x = index => left + (months ? index / months : 0) * (width - left - right);
   const y = value => top + (max - value) / range * (height - top - bottom);
-  const path = values.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
-  const area = `${path} L ${x(months).toFixed(1)} ${height-bottom} L ${x(0).toFixed(1)} ${height-bottom} Z`;
+  const cashPath = cashValues.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const assetPath = assetValues.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const area = `${cashPath} L ${x(months).toFixed(1)} ${height-bottom} L ${x(0).toFixed(1)} ${height-bottom} Z`;
   const grid = [0,1,2,3].map(index => {
     const value = min + range * (index / 3), yy = y(value);
     return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3 5"/><text x="${left-10}" y="${yy+4}" text-anchor="end" fill="var(--muted)" font-size="10">${fmt(value)}</text>`;
   }).join('');
-  const labels = values.map((value,index) => {
+  const labels = cashValues.map((value,index) => {
     if (months > 8 && index % Math.ceil(months / 6) !== 0 && index !== months) return '';
     const now = new Date(); const date = new Date(now.getFullYear(), now.getMonth() + index, 1);
     return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})}</text>`;
   }).join('');
-  const endValue = values[values.length-1] || 0;
-  return `<div class="forecast-chart-title"><div><strong>Projected cash balance</strong><span>Illustrative month-by-month estimate</span></div><strong class="val">${fmt(endValue)}</strong></div>
-    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected cash balance from today over the next 12 months">
-      ${grid}<path d="${area}" fill="rgba(35,126,79,.10)"/>
-      <path d="${path}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      ${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
+  const endCash = cashValues[cashValues.length-1] || 0, endAssets = assetValues[assetValues.length-1] || 0;
+  return `<div class="forecast-chart-title"><div><strong>12-month outlook</strong><span>Projected liquid cash and total assets</span></div><div><strong class="val">${fmt(endCash)} cash</strong><strong class="val">${fmt(endAssets)} assets</strong></div></div>
+    <div class="forecast-chart-legend"><span class="cash-key">Liquid cash</span><span class="assets-key">Total assets</span></div>
+    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected liquid cash and total assets from today over the next 12 months">
+      ${grid}<path d="${area}" fill="rgba(35,126,79,.08)"/>
+      <path d="${assetPath}" fill="none" stroke="#5274a8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${cashPath}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${cashValues.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>Liquid cash · ${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
+      ${assetValues.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#5274a8" stroke="white" stroke-width="2"><title>Total assets · ${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
       ${labels}
     </svg>
-    <p class="forecast-chart-note">The line assumes the current estimated monthly surplus stays unchanged. It is a projection, not a guaranteed balance.</p>`;
+    <p class="forecast-chart-note">Liquid cash assumes the current monthly surplus is retained. Total assets also include estimated pension contributions. Both lines are illustrative, not guaranteed balances.</p>`;
 }
 
 function toggleOverviewStudentDebt(event) {
@@ -186,6 +202,12 @@ function toggleOverviewStudentDebt(event) {
   S.settings.includeStudentDebtInOverview = !S.settings.includeStudentDebtInOverview;
   save();
   renderOverview();
+}
+
+function overviewHoldingCurrentValue(holding) {
+  const quote = typeof getLivePrice === 'function' ? getLivePrice(holding?.ticker) : null;
+  if (quote && typeof marketPriceInGBP === 'function') return marketPriceInGBP(quote) * (Number.parseFloat(holding.shares) || 1);
+  return Number(holding?.current) || 0;
 }
 
 function computeOverviewFinancials() {
@@ -198,7 +220,7 @@ function computeOverviewFinancials() {
   const positive = value => Math.max(0, amount(value));
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
-  const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
+  const totCur = holdings.reduce((sum, holding) => sum + (typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : amount(holding.current)), 0);
   const liquidTypes = ['current', 'savings', 'joint', 'cash'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
     .reduce((sum, account) => sum + amount(account.balance), 0);
@@ -217,7 +239,10 @@ function computeOverviewFinancials() {
     .reduce((sum, account) => sum + amount(account.balance), 0);
 
   const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
-  const personalAssetFinance = personalAssets.reduce((sum, asset) => sum + positive(asset.financeBalance), 0);
+  // Linked finance is already represented by its Debts record. Only unlinked
+  // balances reduce personal-asset equity here, preventing a duplicate liability.
+  const personalAssetFinance = personalAssets.filter(asset => !asset.linkedDebtId || !(debts || []).some(debt => String(debt.id ?? debt._id ?? '') === String(asset.linkedDebtId)))
+    .reduce((sum, asset) => sum + (typeof getPersonalAssetFinanceBalance === 'function' ? getPersonalAssetFinanceBalance(asset) : positive(asset.financeBalance)), 0);
   const personalAssetEquity = personalAssetValue - personalAssetFinance;
 
   const propertyValue = properties.reduce((sum, property) =>
@@ -445,6 +470,7 @@ function computeFinancialForecast(totals) {
   const projectedSurplus = monthlySurplus * remainingMonths;
   const projectedPensionContributions = monthlyPensionContributions * remainingMonths;
   const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
+  const predictedLiquidCash = Number(totals.cashAvailable || 0) + projectedSurplus;
   const usesPlan4ThresholdEstimate = [...activeByPerson.entries()].some(([personIdx, sal]) => {
     const personLoans = (S.debts || []).filter(debt =>
       debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx
@@ -459,7 +485,7 @@ function computeFinancialForecast(totals) {
     isPersonalForecast, forecastPersonName: isPersonalForecast ? personNames[0] : null,
     monthlyRentPaid, monthlyPropertyCosts, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
     monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
-    startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
+    startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets, predictedLiquidCash,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
     assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and future changes in salary, spending or policy beyond the published 2027/28 thresholds.' + (usesPlan4ThresholdEstimate ? ' Plan 4 uses a £35,185 2027/28 figure reported by payroll-industry guidance; treat it as an estimate pending an official public SLC threshold notice.' : '')
@@ -481,7 +507,7 @@ function _openStatModal(type, totals) {
     title = 'Net Worth Breakdown';
     // Holdings
     S.holdings.forEach(h => {
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: overviewHoldingCurrentValue(h), sub: `invested ${fmt(h.invested)}`, color: overviewHoldingCurrentValue(h) >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts. Premium Bonds are shown once as a separate total.
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
@@ -544,11 +570,11 @@ function _openStatModal(type, totals) {
 
   else if (type === 'pl') {
     title = 'Unrealised P&L by Holding';
-    const sorted = [...S.holdings].sort((a, b) => (b.current - b.invested) - (a.current - a.invested));
+    const sorted = [...S.holdings].sort((a, b) => (overviewHoldingCurrentValue(b) - b.invested) - (overviewHoldingCurrentValue(a) - a.invested));
     sorted.forEach(h => {
-      const pl = h.current - h.invested;
+      const current = overviewHoldingCurrentValue(h), pl = current - h.invested;
       const pctVal = h.invested ? ((pl / h.invested) * 100).toFixed(1) : 0;
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(h.current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
     });
     rows.push({ divider: true });
     const totalPl = totals.totCur - totals.totInv;
@@ -947,7 +973,7 @@ function _renderAllocationChart() {
   const targets = S.settings.allocationTargets || {}; // e.g. {stocks:60, isa:20, cash:10, crypto:5, other:5}
 
   const groups = {};
-  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + h.current; });
+  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + overviewHoldingCurrentValue(h); });
   S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => { groups['cash'] = (groups['cash'] || 0) + a.balance; });
   if (S.premiumBonds.amount) groups['cash'] = (groups['cash'] || 0) + S.premiumBonds.amount;
 
@@ -1101,7 +1127,7 @@ const TC = { stocks: '#3664a9', isa: '#41c99c', crypto: '#b48745', cash: '#2b21b
 
 function _renderDonut() {
   const groups = {};
-  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + h.current; });
+  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + overviewHoldingCurrentValue(h); });
   S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => { groups[a.type] = (groups[a.type] || 0) + a.balance; });
   if (S.premiumBonds.amount) groups['premium bonds'] = (groups['premium bonds'] || 0) + S.premiumBonds.amount;
   const labels = Object.keys(groups), data = labels.map(l => groups[l]), colors = labels.map(l => TC[l] || '#888');
@@ -1146,7 +1172,7 @@ function _renderBar() {
   wrap?.querySelector('.investment-empty-skeleton')?.remove();
   if (typeof Chart === 'undefined' || !chartCanvas) return;
   const labels = H.map(h => h.ticker || String(h.name || 'Holding').substring(0, 8));
-  const pls = H.map(h => Math.round(h.current - h.invested));
+  const pls = H.map(h => Math.round(overviewHoldingCurrentValue(h) - h.invested));
   barChart = new Chart(document.getElementById('barChart'), {
     type: 'bar',
     data: { labels, datasets: [{ data: pls, backgroundColor: pls.map(v => v >= 0 ? 'rgba(10,143,92,.18)' : 'rgba(204,51,51,.14)'), borderColor: pls.map(v => v >= 0 ? '#0a8f5c' : '#cc3333'), borderWidth: 1.5, borderRadius: 4 }] },
@@ -1207,7 +1233,7 @@ function _renderNWChart() {
   const hist = all.filter(h => new Date(h.date) >= cutoffDate);
 
   const subEl = document.getElementById('nwSub');
-  if (subEl) subEl.textContent = hist.length + ' data points';
+  if (subEl) subEl.textContent = `${hist.length} snapshots · ${new Date(hist[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(hist.at(-1).date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · snapshots are recorded when the dashboard is opened`;
   if (hist.length < 2) return;
 
   const labels = hist.map(h => new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
@@ -1241,8 +1267,8 @@ function _renderNWChart() {
         data: hist.map(h => h.value),
         borderColor: color,
         backgroundColor: change >= 0 ? 'rgba(3,70,148,.1)' : 'rgba(204,51,51,.07)',
-        borderWidth: 2, tension: 0.4, fill: true,
-        pointRadius: 0, pointHitRadius: 20,
+        borderWidth: 2.5, tension: 0.25, fill: true,
+        pointRadius: hist.length <= 30 ? 3 : 1.5, pointHoverRadius: 6, pointHitRadius: 18,
       }]
     },
     options: {
@@ -1258,7 +1284,8 @@ function _renderNWChart() {
           padding: { x: 12, y: 8 }, cornerRadius: 6,
           callbacks: {
             title: ctx => ctx[0].label,
-            label: ctx => ` £${ctx.raw.toLocaleString('en-GB')}`,
+            label: ctx => `Net worth: ${fmt(ctx.raw)}`,
+            footer: ctx => { const index = ctx[0]?.dataIndex || 0; if (!index) return 'First recorded snapshot'; const delta = Number(hist[index].value) - Number(hist[index - 1].value); return `${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`; },
           }
         }
       },
@@ -1298,13 +1325,18 @@ function _renderISAMini() {
   if (!el) return;
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added yet. Add them in Accounts &amp; ISAs.</div>'; return; }
   el.innerHTML = relevant.map(a => {
-    const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);
+    const info = ISA_INFO[a.type];
+    const isHelpToBuy = a.type === 'help-to-buy-isa';
+    const used = Math.min(Number(a.contrib || 0), info.limit);
+    const lifetimeUsed = Math.min(12000, Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0)));
+    const lifetimeReached = isHelpToBuy && lifetimeUsed >= 12000;
+    const p = lifetimeReached ? 100 : Math.min((used / info.limit) * 100, 100);
     return `<div>
       <div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div>
       <div class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;">
-        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span>
-        <span style="color:var(--muted);"><span class="val">${fmt(info.limit - used)}</span> left</span>
+      <div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;">
+        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${isHelpToBuy ? fmt(lifetimeReached ? 12000 : lifetimeUsed) + ' lifetime used' : fmt(used) + ' used'}</span>
+        <span style="color:var(--muted);">${lifetimeReached ? 'Lifetime limit reached' : `<span class="val">${fmt(info.limit - used)}</span> ${isHelpToBuy ? 'annual' : ''} left`}</span>
       </div>
     </div>`;
   }).join('');

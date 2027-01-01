@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..900&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/main.css?v=mobile-nav-2-card-accents-removed">
+  <link rel="stylesheet" href="css/main.css?v=20270101-account-card-overlap-1">
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -17,8 +17,10 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
-  <link rel="stylesheet" href="css/experience.css?v=20270101-table-header-contrast-3">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-ui-consistency-contrast-8">
+  <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-responsive-page-headers-2">
+  <style>html:not(.app-ready) body{visibility:hidden}</style>
+  <script>window.addEventListener("DOMContentLoaded",()=>document.documentElement.classList.add("app-ready"),{once:true});</script>
 </head>
 
 <body>
@@ -104,7 +106,6 @@
       <div class="page active" id="page-overview">
         <div class="page-header">
           <h2 id="overviewGreeting">Overview</h2>
-          <p class="overview-intro">Your financial picture at a glance</p>
         </div>
 
         <div class="summary-grid" id="summarycards" aria-label="Loading financial summary" aria-busy="true">
@@ -933,14 +934,14 @@
                 <div class="ff"><label for="paType">Type</label><select id="paType"><option value="Vehicle">Vehicle</option><option value="Electronics">Electronics</option><option value="Furniture">Furniture</option><option value="Collectible">Collectible</option><option value="Other">Other</option></select></div>
                 <div class="ff"><label for="paPurchaseDate">Purchase date</label><input id="paPurchaseDate" type="date" /></div>
                 <div class="ff money-field"><label for="paCurrentValue">Estimated current value (£)</label><input id="paCurrentValue" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div>
-                <div class="ff money-field"><label for="paFinanceBalance">Outstanding finance (£) (optional)</label><input id="paFinanceBalance" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div>
+                <div class="ff money-field" id="paFinanceBalanceField"><label for="paFinanceBalance">Outstanding finance (£) (optional)</label><input id="paFinanceBalance" type="text" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)" /><span class="currency" aria-hidden="true">£</span></div><div class="ff"><label for="paLinkedDebt">Link to an existing debt (optional)</label><select id="paLinkedDebt" onchange="syncPersonalAssetDebtField()"><option value="">Not linked — use amount above</option></select></div>
                 <div class="ff full-col"><label for="paNotes">Notes (optional)</label><input id="paNotes" type="text" placeholder="Optional details" /></div>
               </div>
               <div class="modal-actions">
                 <button class="btn btn-secondary" type="button" id="paCancelEdit" onclick="closePersonalAssetModal()" hidden>Cancel edit</button>
                 <button class="btn btn-primary" type="button" onclick="savePersonalAsset()">＋ Save personal asset</button>
               </div>
-              <p class="text-muted personal-asset-modal-note">Net worth includes current value minus outstanding finance. Do not also enter the same finance balance in Debts, or it will be counted twice.</p>
+              <p class="text-muted personal-asset-modal-note">If linked to a debt, its remaining balance is used automatically and counted once as a liability. Otherwise, the amount above reduces this asset’s equity.</p>
             </div>
           </div>
         </div>
@@ -1481,7 +1482,6 @@
       <div class="page" id="page-settings">
         <div class="page-header">
           <h2>Settings</h2>
-          <p>Personalise your dashboard</p>
         </div>
         <div class="form-box">
           <h3>Personal details</h3>
@@ -1651,14 +1651,14 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20270101-student-loan-2027-thresholds-1"></script>
   <script src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
-  <script src="js/overview.js?v=20270101-tax-year-aware-forecast-28"></script>
-  <script src="js/investments.js?v=20270101-dividend-payment-date-validation-17"></script>
-  <script src="js/accounts.js?v=20270101-account-card-color-validation-19"></script>
+  <script src="js/overview.js?v=20270101-live-portfolio-history-3"></script>
+  <script src="js/investments.js?v=20270101-live-refresh-overview-sync-2"></script>
+  <script src="js/accounts.js?v=20270101-account-card-color-validation-20"></script>
   <script src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script src="js/properties.js?v=20270101-close-ended-property-tenant-timeline-26"></script>
-  <script src="js/personal-assets.js?v=20261231-currency-summary-cards-2"></script>
+  <script src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
-  <script src="js/salary.js?v=20270101-accessible-salary-income-tabs-24"></script>
+  <script src="js/salary.js?v=20270101-combined-income-strip-26"></script>
   <script src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
   <script src="js/bills.js?v=20270101-accessible-bills-history-20"></script>
   <script src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>
@@ -1672,7 +1672,7 @@
   <script src="js/nav.js?v=20261231-nav-current-page-1"></script>
   <script src="js/init.js?v=20261231-undo-editable-fields-1"></script>
   <script src="js/form-modals.js?v=20261231-form-modal-focus-trap-1"></script>
-  <script type="module" src="core/enhancements.js?v=20270101-safe-restore-conflict-review-1"></script>
+  <script type="module" src="core/enhancements.js?v=20270101-finance-insights-priority-2"></script>
   <script type="module" src="core/init.js?v=20270101-local-first-auth-dismiss-2" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
 

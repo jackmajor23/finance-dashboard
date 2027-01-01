@@ -108,6 +108,7 @@ function fetchAllLivePrices() {
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
+  if (typeof renderOverview === 'function') renderOverview();
 }
 
 let _marketRefreshInProgress = false;
@@ -220,7 +221,14 @@ function maybeAnnualMarketRefresh() {
 }
 
 function startLiveRefresh() {
-  clearInterval(liveInterval);
+  if (liveInterval) clearInterval(liveInterval);
+  // Quotes are refreshed periodically while the app is visible. Portfolio values
+  // are recalculated from the latest quote × units whenever the data returns.
+  if (typeof window.setInterval === 'function') {
+    liveInterval = window.setInterval(() => {
+      if (!document.hidden && !_marketRefreshInProgress) refreshMarketPrices({ automatic: true });
+    }, 5 * 60 * 1000);
+  }
 }
 
 function setStatusBar(msg) {
@@ -842,6 +850,7 @@ function renderStocksHoldings() {
       <td style="white-space:nowrap;">
         <button class="icon-btn" onclick="moveHoldingUp(${idx})" title="Move up">▲</button>
         <button class="icon-btn" onclick="moveHoldingDown(${idx})" title="Move down">▼</button>
+        <button class="icon-btn" onclick="addSharesToHolding(${escHtml(JSON.stringify(String(h.id)))})" title="Add to this holding">＋ Buy</button>
         <button class="icon-btn" onclick="logDividendForHolding(${escHtml(JSON.stringify(String(h.id)))})" title="Log dividend">£+</button>
         <button class="icon-btn edit" onclick="openEditHolding(${escHtml(JSON.stringify(String(h.id)))})">✎</button>
         <button class="icon-btn del"  onclick="deleteHolding(${escHtml(JSON.stringify(String(h.id)))})">✕</button>
@@ -1296,6 +1305,25 @@ function quickAddHoldingFromModal() {
   toast('Added ' + name);
   return true;
 }
+function addSharesToHolding(holdingId) {
+  const holding = (S.holdings || []).find(item => String(item.id) === String(holdingId));
+  if (!holding || !['stocks', 'etf', 'crypto', 'isa'].includes(holding.type)) { toast('This holding cannot accept additional shares.'); return false; }
+  const quantity = Number(window.prompt(`How many additional units of ${holding.name}?`, '1'));
+  if (!Number.isFinite(quantity) || quantity <= 0) { if (quantity !== 0 && quantity !== null) toast('Enter a positive unit quantity.'); return false; }
+  const unitPrice = Number(window.prompt('Purchase price per share/unit (£)', String(Number(holding.buyPrice || 0) || '')));
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0) { toast('Enter a valid purchase price greater than zero.'); return false; }
+  const oldUnits = Number(holding.shares) || 0, oldInvested = Number(holding.invested) || 0;
+  const addedCost = quantity * unitPrice, newUnits = oldUnits + quantity;
+  holding.shares = String(newUnits);
+  holding.invested = oldInvested + addedCost;
+  holding.buyPrice = String(holding.invested / newUnits);
+  const quote = getLivePrice(holding.ticker);
+  holding.current = quote ? marketPriceInGBP(quote) * newUnits : Math.max(0, Number(holding.current) || 0) + addedCost;
+  const date = new Date().toISOString().slice(0, 10);
+  _addTx({ txtype: 'buy', date, desc: `Added ${quantity} units to ${holding.name}${holding.ticker ? ' (' + holding.ticker + ')' : ''}`, amount: addedCost, pnl: 0, notes: 'Additional purchase', source: 'investment', sourceId: holding.id });
+  save(); refreshInvestmentViews(); toast(`Added ${quantity} units to ${holding.name}`); return true;
+}
+
 function addHolding() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
   const field = id => document.getElementById(id);

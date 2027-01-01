@@ -4615,3 +4615,9 @@ body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body
   .account-edit-actions { align-items: stretch; flex-direction: column-reverse; }
   .account-edit-actions-right { justify-content: flex-end; }
 }
+
+
+/* Keep account card actions and titles in separate, shrink-safe flex columns. */
+#page-accounts .acc-card .account-card-title {flex:1 1 0;min-width:0;}
+#page-accounts .acc-card .account-card-actions {flex:0 0 auto;min-width:62px;}
+#page-accounts .acc-card .acc-name,#page-accounts .acc-card .acc-type-lbl {overflow-wrap:anywhere;}
