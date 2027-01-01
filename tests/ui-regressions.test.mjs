@@ -2064,6 +2064,7 @@ test('removing a person cleans and shifts invoices, rented properties, bills and
   const context = {
     S: {
       salaries: [{ person: 0 }, { person: 1 }, { person: 2 }],
+      accounts: [{ person: 0 }, { person: 1 }, { person: 2 }],
       invoices: [{ person: 0, id: 'a' }, { person: 1, id: 'b' }, { person: 2, id: 'c' }],
       debts: [{ person: 0 }, { person: 1 }, { person: 2 }, { shared: true, sharedPeople: [0, 1, 2] }],
       properties: [{ person: 0 }, { person: 1 }, { person: 2 }],
@@ -2080,6 +2081,7 @@ test('removing a person cleans and shifts invoices, rented properties, bills and
   const remove = vm.runInNewContext(state.slice(start, end) + '\nremovePersonLinkedData', context);
   remove(1, 'B');
   assert.deepEqual(Array.from(context.S.invoices, x => [x.id, x.person]), [['a', 0], ['c', 1]]);
+  assert.deepEqual(Array.from(context.S.accounts, x => x.person), [0, 0, 1]);
   assert.deepEqual(Array.from(context.S.rentedProperties, x => x.person), [0, 1]);
   assert.deepEqual(Array.from(context.S.properties, x => x.person), [0, 1]);
   assert.deepEqual(Array.from(context.S.salaries, x => x.person), [0, 1]);
