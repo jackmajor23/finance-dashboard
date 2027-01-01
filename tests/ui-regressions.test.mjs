@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-financial-validation-5/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-isa-contribution-limit-enforcement-9/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-account-link-reindexing-10/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
@@ -1651,4 +1651,26 @@ test('ISA account contributions enforce shared adult, Lifetime ISA and Junior IS
   assert.equal(helper(existing, { person: 0, type: 'help-to-buy-isa', contrib: 99999 }), false);
   assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ person: owner, type, contrib \}\)/);
   assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ excludeIndex: i, person, type, contrib \}\)/);
+});
+
+
+test('goal account links remain attached after account reorder, delete and undo', () => {
+  const start = accounts.indexOf('function snapshotGoalAccountReferences(');
+  const end = accounts.indexOf('\nfunction isValidAccountInterestRate', start);
+  const source = accounts.slice(start, end);
+  const context = { S: { goals: [{ linkedAccountId: 2, fundingAllocations: [{ accountId: 0, amount: 10 }, { accountId: 2, amount: 20 }] }] } };
+  vm.runInNewContext(source + '\n({ snapshotGoalAccountReferences, restoreGoalAccountReferences, remapGoalAccountReferences })', context);
+  const snapshot = context.snapshotGoalAccountReferences();
+  context.remapGoalAccountReferences('move', 0, 2);
+  assert.equal(context.S.goals[0].linkedAccountId, 1);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [2, 1]);
+  context.remapGoalAccountReferences('delete', 1);
+  assert.equal(context.S.goals[0].linkedAccountId, 1);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [1]);
+  context.restoreGoalAccountReferences(snapshot);
+  assert.equal(context.S.goals[0].linkedAccountId, 2);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [0, 2]);
+  assert.match(accounts, /remapGoalAccountReferences\('move', draggedAccountIndex, insertionIndex\)/);
+  assert.match(accounts, /remapGoalAccountReferences\('delete', i\)/);
+  assert.match(accounts, /restoreGoalAccountReferences\(goalLinkSnapshot\)/);
 });
