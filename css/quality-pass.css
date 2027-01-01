@@ -1854,3 +1854,16 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #page-overview .overview-intro { font-size:12px; }
   #page-overview .forecast-metrics > div { padding:8px; }
 }
+
+
+/* Accessibility refinements from the all-pages review. Keep the palette and
+   component shapes unchanged; strengthen only text contrast where needed. */
+.tab-row .tab-btn,
+.person-tab button,
+.person-tab .person-btn,
+.bills-tabs-row .bills-tab-btn,
+.investment-filter-row .filter-btn { color:#52665a; }
+#page-accounts .section-label,
+#page-properties .section-label { color:#59675e; }
+.export-csv-btn { color:#126344; }
+.alert-amber { color:#80520f; }
