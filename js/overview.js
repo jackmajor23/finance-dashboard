@@ -247,7 +247,8 @@ function computeOverviewFinancials() {
   };
 }
 
-function computeFinancialForecast(totals, now = new Date()) {
+function computeFinancialForecast(totals) {
+  const now = new Date();
   const remainingMonths = 12; // rolling 12-month outlook, independent of calendar-year position
   const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   const isActiveOnDate = (start, end, hasEnd = true) =>
