@@ -109,7 +109,7 @@ body.form-modal-open { overflow:hidden; }
   border-radius:9px;background:#eaf3ec;color:#47805b;font-weight:800;
 }
 .events-empty-state strong { display:block;color:#52645a;font-size:12px;font-weight:700; }
-.events-empty-state small { display:block;margin-top:3px;color:#89968d;font-size:11px; }
+ .events-empty-state small { display:block;margin-top:3px;color:#5f6d64;font-size:11px; }
 
 /* Employer-based salary editor: keep each role / pay revision as a selectable row. */
 .salary-employer-history { padding:13px;border:1px solid #dfe9e1;border-radius:13px;background:#f8fbf8; }
@@ -1842,7 +1842,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 /* Overview refresh: strengthen the page introduction and financial outlook hierarchy. */
 #page-overview .page-header { margin-bottom:20px; }
 #page-overview .page-header h2 { margin-bottom:5px; }
-#page-overview .overview-intro { margin:0;color:#748278;font-size:13px;line-height:1.5;letter-spacing:.005em; }
+#page-overview .overview-intro { margin:0;color:#5f6d64;font-size:13px;line-height:1.5;letter-spacing:.005em; }
 #page-overview .forecast-heading h3 { font-size:19px;letter-spacing:-.45px; }
 #page-overview .forecast-total strong { font-size:clamp(24px,2.4vw,30px); }
 #page-overview .forecast-metrics > div { min-width:0;padding:8px 9px;border:1px solid #e7eee8;border-radius:10px;background:rgba(255,255,255,.72); }

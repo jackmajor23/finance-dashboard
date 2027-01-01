@@ -251,7 +251,7 @@ test('Bills record paid and reopened events and render a payment history table',
 
 test('Forecast deducts plan-based student loan repayments from salary and avoids duplicate debt payment totals', () => {
   assert.match(overviewSource, /const studentLoanRepayments =/);
-  assert.match(overviewSource, /UK_STUDENT_LOAN_RULES\[plan\]/);
+  assert.match(overviewSource, /loanRules\?\.\[plan\]/);
   assert.match(overviewSource, /activeDebts\.filter\(debt =>\s*debt\.type !== 'Student'/);
 });
 
@@ -406,7 +406,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20261231-goal-modal-css-cleanup-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-overview-contrast-2'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -650,19 +650,20 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /First repayment date/);
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
-  assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-gross-pay-ni-forecast-25'));
+  assert.match(htmlSource, /js\/constants\.js\?v=20270101-student-loan-2027-thresholds-1/);
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-deduction-normalization-21/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-global-scope-fix-22/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20270101-salary-dated-bonus-transactions-26/);
 });
 
 test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
-  assert.match(overviewSource, /const personLoans = \(S\.debts \|\| \[\]\)\.filter\(debt => debt\.type === 'Student'/);
+  assert.match(overviewSource, /const personLoans = \(S\.debts \|\| \[\]\)\.filter\(debt =>[\s\S]*?debt\.type === 'Student'/);
   assert.match(overviewSource, /personLoans\.map\(debt => getUKStudentLoanPlan\(debt, sal\.studentLoan\)\)/);
-  assert.match(overviewSource, /plans\.reduce/);
+  assert.match(overviewSource, /plans\.filter\(plan => plan !== 'postgrad'\)/);
+  assert.match(overviewSource, /plans\.includes\('postgrad'\)/);
   assert.match(debtsSourceForStudentLoanTest(), /d\.monthly = 0/);
 });
 
@@ -1012,7 +1013,7 @@ test('Current tax year configuration and salary calculations are shared across p
   assert.match(salary, /getSalaryStudentLoanPlans\(sal\)/);
   assert.match(salary, /Student loan repayments/);
   assert.match(salary, /Tax Code/);
-  assert.match(overview, /const taxConfig = UK_TAX;/);
+  assert.match(overview, /nextTaxYear && typeof UK_TAX_NEXT !== 'undefined' \? UK_TAX_NEXT : UK_TAX/);
   assert.match(tax, /Next Tax Year: \$\{UK_TAX_NEXT_YEAR_LABEL\}/);
 });
 

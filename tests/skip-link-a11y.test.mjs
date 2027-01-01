@@ -10,5 +10,5 @@ test('keyboard users can skip the sidebar and focus the main content landmark', 
   assert.match(html, /<main class="main" id="mainContent" tabindex="-1">/);
   assert.match(css, /\.skip-link\{[^}]*position:fixed[^}]*top:-100px/);
   assert.match(css, /\.skip-link:focus\{top:12px\}/);
-  assert.match(html, /experience\.css\?v=20261231-skip-link-a11y-1/);
+  assert.match(html, /experience\.css\?v=20270101-muted-text-contrast-2/);
 });

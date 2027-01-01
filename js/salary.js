@@ -1,5 +1,3 @@
-let editingSalaryIdx = null;
-
 // ── Salary & UK tax ──────────────────────────────────
 // JS: SALARY (UK tax calculation)
 // ═══════════════════════════════════════════════════

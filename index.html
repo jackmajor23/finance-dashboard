@@ -17,8 +17,8 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
-  <link rel="stylesheet" href="css/experience.css?v=20261231-skip-link-a11y-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20261231-goal-modal-css-cleanup-1">
+  <link rel="stylesheet" href="css/experience.css?v=20270101-muted-text-contrast-2">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-overview-contrast-2">
 </head>
 
 <body>
@@ -1622,6 +1622,7 @@
   <!-- Supabase account and cloud-sync access -->
   <div class="modal-overlay hidden" id="vaultAuthModal" role="dialog" aria-modal="true" aria-labelledby="vaultAuthTitle">
     <div class="modal" style="max-width:440px;">
+      <button type="button" class="modal-close-btn" aria-label="Close cloud sync sign-in" onclick="closeVaultAuth()">×</button>
       <h3 id="vaultAuthTitle">Cloud sync account</h3>
       <p class="text-muted">You are not signed in. Changes are saved on this device only and will not sync to other devices until you sign in.</p>
       <div class="form-grid">
@@ -1648,16 +1649,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 
   <!-- App modules (load order matters - globals must exist before use) -->
-  <script src="js/constants.js?v=20261231-current-tax-year-2"></script>
+  <script src="js/constants.js?v=20270101-student-loan-2027-thresholds-1"></script>
   <script src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
-  <script src="js/overview.js?v=20270101-gross-pay-ni-forecast-25"></script>
+  <script src="js/overview.js?v=20270101-tax-year-aware-forecast-28"></script>
   <script src="js/investments.js?v=20270101-dividend-payment-date-validation-17"></script>
   <script src="js/accounts.js?v=20270101-account-card-color-validation-19"></script>
   <script src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script src="js/properties.js?v=20270101-close-ended-property-tenant-timeline-26"></script>
   <script src="js/personal-assets.js?v=20261231-currency-summary-cards-2"></script>
   <script src="js/premium-bonds.js?v=20261230-first-working-day-draw"></script>
-  <script src="js/salary.js?v=20270101-salary-deduction-normalization-21"></script>
+  <script src="js/salary.js?v=20270101-salary-global-scope-fix-22"></script>
   <script src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
   <script src="js/bills.js?v=20270101-bill-end-date-validation-19"></script>
   <script src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>
@@ -1672,7 +1673,7 @@
   <script src="js/init.js?v=20261231-undo-editable-fields-1"></script>
   <script src="js/form-modals.js?v=20261231-form-modal-focus-trap-1"></script>
   <script type="module" src="core/enhancements.js?v=20270101-safe-restore-conflict-review-1"></script>
-  <script type="module" src="core/init.js?v=20270101-reconnect-sync-1" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
+  <script type="module" src="core/init.js?v=20270101-local-first-auth-dismiss-2" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
 
 </html>

@@ -88,15 +88,15 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
-  assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-overview-contrast-2/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-deduction-normalization-21/);
-  assert.ok(html.includes('js/overview.js?v=20270101-gross-pay-ni-forecast-25'));
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-global-scope-fix-22/);
+  assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
   assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
-  assert.ok(html.includes('js/salary.js?v=20270101-salary-deduction-normalization-21'));
+  assert.ok(html.includes('js/salary.js?v=20270101-salary-global-scope-fix-22'));
 });
 
 
@@ -565,7 +565,7 @@ test('forecast taxes use pension-adjusted taxable pay while NI and student-loan 
   const expectedStudentLoan = (72000 - 29385) * 0.09;
   const expectedMonthlyTakeHome = (72000 - expectedTax - 3000 - expectedStudentLoan) / 12;
   assert.equal(result.annualGrossIncome, 72000);
-  assert.equal(result.studentLoanRepayments, expectedStudentLoan);
+  assert.ok(Math.abs(result.studentLoanRepayments - expectedStudentLoan) < 1e-8);
   assert.ok(Math.abs(result.monthlyIncome - expectedMonthlyTakeHome) < 1e-8);
 });
 
@@ -2638,4 +2638,16 @@ test('recurring bill end dates must be real and cannot predate the schedule anch
   assert.equal(valid({ ...base, endDate: '2027-03-01', paymentDate: '2027-02-01' }), true);
   assert.equal(valid({ ...base, endDate: '', createdDate: '2027-01-01' }), true);
   assert.match(bills, /endDate: document\.getElementById\('eb-end-date'\)/);
+});
+
+
+test('salary editor global is declared once and cloud sign-in does not block local-first startup', () => {
+  const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const coreInit = readFileSync(new URL('../core/init.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(state, /editingSalaryIdx = null/);
+  assert.doesNotMatch(salary, /^let editingSalaryIdx = null;/);
+  assert.doesNotMatch(coreInit, /setTimeout\(\(\) => window\.openVaultAuth/);
+  assert.match(html, /aria-label="Close cloud sync sign-in"/);
 });
