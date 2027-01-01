@@ -356,7 +356,7 @@ function renderTax() {
     const lifetimeUsed = Math.min(12000, Math.max(lifetimeContributed, lifetimeBalance));
     const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000;
     const lifetimePercent = lifetimeReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
-    if (a.type === 'help-to-buy-isa') {
+    if (a.type === 'help-to-buy-isa' && lifetimeReached) {
       return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
         <div style="width:190px;font-size:12px;color:var(--muted2);">Help to Buy ISA · lifetime</div>
         <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${lifetimePercent.toFixed(1)}%;background:#b03070;"></div></div>
