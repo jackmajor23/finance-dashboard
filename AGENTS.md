@@ -64,11 +64,11 @@ A change is complete only when:
 
 These checks are required for every code change; a small diff is not an exemption.
 
-1. Run `npm run check:syntax` to parse every JavaScript file in the repository. A syntax failure blocks the change.
-2. Run `npm test`; add or update regression coverage for the defect being fixed.
+1. Run `npm run verify` as the standard local gate. It runs the repository-wide JavaScript syntax check and the complete automated test suite in sequence; a failure blocks the change. This single command replaces manually remembering and invoking both checks separately.
+2. Add or update regression coverage for the defect being fixed; do not weaken or skip tests to make the gate green.
 3. For UI, navigation, rendering, async-loading, or responsive changes, run the Playwright browser suite (`npx playwright test`) and inspect its report. Exercise the affected page in desktop and mobile viewports.
 4. For script-order or cache-busting changes, verify the final `index.html` script order and query versions against the files actually changed. Search for stale references and duplicate/conflicting globals.
 5. Review the final diff and run the checks again against the exact final tree. Do not push a knowingly failing or unverified change as complete.
 6. If a required check cannot be run, state that explicitly and leave the work marked unverified. Never substitute source inspection for runtime/browser verification.
 
-The Tests workflow runs the repository-wide JavaScript syntax check and unit tests on pushes to `main` and pull requests. The Browser quality workflow runs the Playwright desktop/mobile checks. Treat failures as release blockers; do not dismiss or bypass them without documenting a verified reason.
+For fast local feedback, run the focused test file while iterating, then run `npm run verify` before committing. The Tests workflow runs the repository-wide JavaScript syntax check and unit tests as independent parallel jobs on pushes to `main` and pull requests, reducing CI turnaround without removing either gate. The Browser quality workflow runs the Playwright desktop/mobile checks. Treat failures as release blockers; do not dismiss or bypass them without documenting a verified reason.
