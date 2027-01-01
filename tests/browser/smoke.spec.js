@@ -106,7 +106,10 @@ test('every dashboard page remains navigable, accessible and within the viewport
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     for (const violation of results.violations.filter(item => ['critical', 'serious'].includes(item.impact))) {
-      findings.push(`${pageId}: ${violation.impact} ${violation.id} (${violation.nodes.length} nodes)`);
+      const examples = violation.nodes.slice(0, 8).map(node =>
+        `${node.target.join(' ')} — ${(node.failureSummary || '').replace(/\\s+/g, ' ').slice(0, 180)}`
+      );
+      findings.push(`${pageId}: ${violation.impact} ${violation.id} (${violation.nodes.length} nodes): ${examples.join(' | ')}`);
     }
   }
 
