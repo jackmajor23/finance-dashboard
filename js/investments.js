@@ -1604,7 +1604,7 @@ function updateQuickHoldingFields() {
     renderInvestmentAccountOptions('qhAccountOptions', selectedIds, ['stocks', 'isa', 'etf'].includes(type));
   }
   const show = (id, visible) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !visible); };
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const marketAsset = ['stocks', 'isa', 'etf', 'crypto'].includes(type);
   show('qhTickerField', marketAsset);
   show('qhUnitsField', marketAsset);
   show('qhWrapperField', ['isa', 'pension'].includes(type));
@@ -1717,7 +1717,7 @@ function quickAddHoldingFromModal() {
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
-  if (['stocks', 'etf', 'crypto'].includes(type) && !isValidMarketEntry(ticker, '', units)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
+  if (['stocks', 'isa', 'etf', 'crypto'].includes(type) && !isValidMarketEntry(ticker, '', units)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
   if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
@@ -1789,7 +1789,7 @@ function addHolding() {
   const field = id => document.getElementById(id);
   const name = (field('hName')?.value || '').trim();
   const type = field('hType')?.value || 'stocks';
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const marketAsset = ['stocks', 'isa', 'etf', 'crypto'].includes(type);
   const wrapperAsset = ['isa', 'pension'].includes(type);
   const ticker = marketAsset ? (field('hTicker')?.value || '').trim().toUpperCase() : '';
   const invested = parseMoney(field('hInvested')?.value || '');
@@ -1922,7 +1922,7 @@ function moveHoldingDown(i) {
 function updateEditHoldingFields() {
   const type = document.getElementById('em-type')?.value || 'other';
   const show = (selector, visible) => document.querySelectorAll(selector).forEach(el => el.classList.toggle('hidden', !visible));
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const marketAsset = ['stocks', 'isa', 'etf', 'crypto'].includes(type);
   show('.em-ticker-field', marketAsset);
   show('.em-units-field', marketAsset);
   show('.em-buyprice-field', marketAsset);
