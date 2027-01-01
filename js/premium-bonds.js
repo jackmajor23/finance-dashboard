@@ -76,6 +76,7 @@ function _renderPBHoldingForm(){
   };
 
   // ── Track history form: Amount (£) → Type → Date ──
+  const holdingAtMax = Math.max(0, Number(S.premiumBonds.amount) || 0) >= 50000;
   const historyForm = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
 
@@ -89,7 +90,7 @@ function _renderPBHoldingForm(){
       <div class="ff" style="flex:1;min-width:120px;">
         <label class="form-label">Type</label>
         <select id="pbHistType" class="form-input">
-          <option value="add">Add bonds</option>
+          <option value="add" ${holdingAtMax ? "disabled" : ""}>Add bonds</option>
           <option value="withdraw">Withdraw bonds</option>
         </select>
       </div>
@@ -103,6 +104,7 @@ function _renderPBHoldingForm(){
       <button class="btn btn-primary" onclick="addPBHistoryEntry()" style="margin-bottom:1px;">
         <span class="material-symbols-rounded" style="font-size:15px;vertical-align:-3px;">add</span> Log entry
       </button>
+      ${holdingAtMax ? '<p class="isa-allowance-note">Your £50,000 NS&amp;I holding limit is reached. Further purchases are unavailable; withdrawals can still be recorded.</p>' : ''}
 
     </div>`;
 
@@ -380,21 +382,29 @@ function addPBWin(){
   }
   const year = Number(match[1]), month = Number(match[2]);
   const date = getPBPrizeDrawDate(year, month);
-  const autoAdd = document.getElementById('pbAutoAdd').checked;
+  const autoAddRequested = document.getElementById('pbAutoAdd').checked;
+  const history = Array.isArray(S.premiumBonds.history) ? S.premiumBonds.history : [];
+  const currentHolding = history.length
+    ? history.reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+    : Math.max(0, Number(S.premiumBonds.amount) || 0);
+  let autoAdded = false;
 
-  S.premiumBonds.wins.unshift({ amount: tier, date, month, year, autoAdded: autoAdd });
-
-  if(autoAdd){
-    if(!S.premiumBonds.history) S.premiumBonds.history = [];
-    S.premiumBonds.history.push({ date, amount: tier });
-    const newHolding = S.premiumBonds.history.reduce((s, e) => s + e.amount, 0);
-    S.premiumBonds.amount = Math.min(50000, newHolding);
+  if (autoAddRequested && currentHolding + tier <= 50000) {
+    if (history.length) {
+      history.push({ date, amount: tier });
+      S.premiumBonds.history = history;
+    }
+    S.premiumBonds.amount = currentHolding + tier;
+    autoAdded = true;
+  } else if (autoAddRequested) {
+    toast('Your Premium Bonds holding is at or near the £50,000 limit. This prize will be recorded as paid to your bank.');
   }
 
+  S.premiumBonds.wins.unshift({ amount: tier, date, month, year, autoAdded });
   _addTx({ txtype: 'win', date, desc: 'Premium Bond prize', amount: tier, pnl: tier,
-    notes: `£${tier.toLocaleString()} prize · ${autoAdd ? 'added to bonds' : 'paid to bank'}` });
+    notes: '£' + tier.toLocaleString() + ' prize · ' + (autoAdded ? 'added to bonds' : 'paid to bank') });
 
-  save(); renderPremiumBonds(); toast(`🎉 Logged £${tier.toLocaleString()} win!`);
+  save(); renderPremiumBonds(); toast('🎉 Logged £' + tier.toLocaleString() + ' win!');
 }
 
 // ── Wins filter ───────────────────────────────────
