@@ -81,10 +81,12 @@ function renderOverview() {
       <div class="stat-label">Net worth</div><div class="stat-val val">${fmt(netWorth)}</div>
       <div class="stat-sub">${H.length + A.length + (S.properties || []).length + (S.personalAssets || []).length} assets tracked</div><div class="card-expand-hint">View full breakdown ↗</div>
     </div>
-    <div class="stat-card sc-red clickable-card" data-modal="debts" role="button" tabindex="0">
+    <div class="stat-card sc-red">
       <button type="button" class="student-debt-toggle" onclick="toggleOverviewStudentDebt(event)" aria-pressed="${includeStudentDebt}" title="${includeStudentDebt ? 'Hide' : 'Include'} student debt">${includeStudentDebt ? '− Student debt' : '+ Student debt'}</button>
-      <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(displayedDebtTotal)}</div>
-      <div class="stat-sub">${includeStudentDebt ? 'Including' : 'Excluding'} student debt</div><div class="card-expand-hint">View breakdown ↗</div>
+      <div class="clickable-card" data-modal="debts" role="button" tabindex="0">
+        <div class="stat-label">Total debt</div><div class="stat-val val">${fmt(displayedDebtTotal)}</div>
+        <div class="stat-sub">${includeStudentDebt ? 'Including' : 'Excluding'} student debt</div><div class="card-expand-hint">View breakdown ↗</div>
+      </div>
     </div>`;
   }
 
