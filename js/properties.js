@@ -139,7 +139,7 @@ function calcPropertyMetrics(prop) {
   const mortgageMonthly = prop.mortgageType === 'none' ? 0 : (prop.mortgageMonthly || 0);
   const rentalYield = estValue > 0 && rentalAnnual > 0 ? (rentalAnnual / estValue) * 100 : 0;
   const netRentalMonthly = rentalMonthly - mortgageMonthly;
-  const isNonResidential = prop.type === 'commercial';
+  const isNonResidential = ['commercial', 'land'].includes(prop.type);
   const isAdditional = !isNonResidential && ['buy-to-let', 'holiday-let'].includes(prop.type);
   const sdlt = prop.sdltOverrideEnabled ? Number(prop.sdltOverride || 0) : calcSDLT(purchasePrice, isAdditional, isNonResidential);
 
