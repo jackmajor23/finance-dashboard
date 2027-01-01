@@ -44,6 +44,8 @@ function renderOverview() {
     const monthAgo = hist.filter(h => new Date(h.date) <= cutoff).at(-1) || hist[0];
     const diff = latest - monthAgo.value;
     const pctChange = monthAgo.value ? ((diff / monthAgo.value) * 100).toFixed(1) : 0;
+    const baselineDate = new Date(monthAgo.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const comparisonLabel = new Date(monthAgo.date) < cutoff ? `since ${baselineDate}` : 'over the last 30 days';
     const sign = diff >= 0 ? '+' : '';
     const col = diff >= 0 ? 'var(--green, #0a8f5c)' : 'var(--red, #cc3333)';
     nwChangeHTML = `<div class="nw-change-callout" style="
@@ -54,7 +56,7 @@ function renderOverview() {
       font-size:13px;margin-bottom:12px;">
       <span style="font-size:16px;">${diff >= 0 ? '📈' : '📉'}</span>
       <span style="color:${col};font-variation-settings:'wght' 700;">${sign}${fmt(Math.abs(diff))} (${sign}${pctChange}%)</span>
-      <span style="color:var(--muted);">in the last 30 days</span>
+      <span style="color:var(--muted);">${comparisonLabel}</span>
     </div>`;
   }
   const calloutEl = document.getElementById('nwCalloutWrap');
@@ -169,7 +171,7 @@ function _buildCashForecastChart(forecast, startingCash, startingAssets = foreca
     const value = min + range * (index / 3), yy = y(value);
     return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3 5"/><text x="${left-10}" y="${yy+4}" text-anchor="end" fill="var(--muted)" font-size="10">${fmt(value)}</text>`;
   }).join('');
-  const labels = values.map((value,index) => {
+  const labels = cashValues.map((value,index) => {
     if (months > 8 && index % Math.ceil(months / 6) !== 0 && index !== months) return '';
     const now = new Date(); const date = new Date(now.getFullYear(), now.getMonth() + index, 1);
     return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})}</text>`;
@@ -1219,7 +1221,7 @@ function _renderNWChart() {
   const hist = all.filter(h => new Date(h.date) >= cutoffDate);
 
   const subEl = document.getElementById('nwSub');
-  if (subEl) subEl.textContent = hist.length + ' data points';
+  if (subEl) subEl.textContent = `${hist.length} snapshots · ${new Date(hist[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(hist.at(-1).date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · snapshots are recorded when the dashboard is opened`;
   if (hist.length < 2) return;
 
   const labels = hist.map(h => new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
@@ -1253,8 +1255,8 @@ function _renderNWChart() {
         data: hist.map(h => h.value),
         borderColor: color,
         backgroundColor: change >= 0 ? 'rgba(3,70,148,.1)' : 'rgba(204,51,51,.07)',
-        borderWidth: 2, tension: 0.4, fill: true,
-        pointRadius: 0, pointHitRadius: 20,
+        borderWidth: 2.5, tension: 0.25, fill: true,
+        pointRadius: hist.length <= 30 ? 3 : 1.5, pointHoverRadius: 6, pointHitRadius: 18,
       }]
     },
     options: {
