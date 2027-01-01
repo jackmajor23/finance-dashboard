@@ -823,17 +823,21 @@ function deleteInvestmentHistory(sourceIndex) {
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   if (tx.source === 'investment-account' && tx.accountId != null) {
     const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(tx.accountId));
+    const amount = Math.max(0, Number(tx.amount) || 0);
     if (account) {
-      account.balance = Math.max(0, (Number(account.balance) || 0) - Math.max(0, Number(tx.amount) || 0));
-      if (tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - Math.max(0, Number(tx.amount) || 0));
-      if (tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - Math.max(0, Number(tx.amount) || 0));
+      const reversal = String(tx.txtype || '').toLowerCase() === 'deposit' ? -amount : amount;
+      applyInvestmentCashMovement(account.id, reversal);
+      if (tx.txtype === 'deposit' && tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - amount);
+      if (tx.txtype === 'deposit' && tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
       account.lastUpdated = new Date().toISOString();
     }
   }
   S.transactions.splice(index, 1);
+  if (tx.source === 'investment-account') recordInvestmentPortfolioSnapshot();
   save();
   renderInvestmentHistory();
   if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
+  renderInvestmentCharts();
   if (typeof renderAccounts === 'function') renderAccounts();
   toast('Investment history entry removed');
 }
@@ -1526,7 +1530,8 @@ function deleteHolding(id) {
   if (idx === -1) return;
   const deleted = S.holdings.splice(idx, 1)[0];
   window._lastDeletedHolding = { item: deleted, index: idx };
-  save(); renderHoldings(); renderOverview(); renderStocksHoldings(); renderCryptoHoldings(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); toast('Holding deleted');
+  recordInvestmentPortfolioSnapshot();
+  save(); renderHoldings(); renderOverview(); renderStocksHoldings(); renderCryptoHoldings(); renderOverviewCharts(); renderPortfolioSnapshot(); renderInvestmentCharts(); renderInvestmentAccountsPanel(); renderHeatmap(); toast('Holding deleted');
 }
 
 function deleteClosedHolding(i) {
@@ -1942,6 +1947,30 @@ function openInvestmentAccountSetup() {
   if (type) { type.value = 'stocks-isa'; if (typeof updateAccountContribVisibility === 'function') updateAccountContribVisibility(); }
   document.getElementById('accName')?.focus({ preventScroll: true });
 }
+
+function visibleInvestmentAccountRecords() {
+  const hidden = new Set((Array.isArray(S.hiddenInvestmentAccountIds) ? S.hiddenInvestmentAccountIds : []).map(String));
+  return investmentAccountRecords().filter(account => !hidden.has(String(account.id)));
+}
+
+function setInvestmentAccountVisibility(accountId, visible) {
+  if (accountId == null) return false;
+  if (!Array.isArray(S.hiddenInvestmentAccountIds)) S.hiddenInvestmentAccountIds = [];
+  const id = String(accountId);
+  S.hiddenInvestmentAccountIds = S.hiddenInvestmentAccountIds.map(String).filter(value => value !== id);
+  if (!visible) S.hiddenInvestmentAccountIds.push(id);
+  save();
+  renderInvestmentAccountsPanel();
+  toast(visible ? 'Account added to Investments' : 'Account hidden from Investments');
+  return true;
+}
+
+function handleInvestmentAccountPickerChange(select) {
+  const value = String(select?.value || '');
+  if (select) select.value = '';
+  if (value === '__create__') { openInvestmentAccountSetup(); return; }
+  if (value) setInvestmentAccountVisibility(value, true);
+}
 function toggleInvestmentAccountsArea() {
   const page = document.getElementById('page-investments');
   const panel = document.getElementById('investmentAccountsPanel');
@@ -1985,7 +2014,8 @@ function renderInvestmentAccountsPanel() {
   const list = document.getElementById('investmentAccountsList');
   const select = document.getElementById('investmentDepositAccount');
   if (!list || !select) return;
-  const accounts = investmentAccountRecords();
+  const allAccounts = investmentAccountRecords();
+  const accounts = visibleInvestmentAccountRecords();
   ensureInvestmentAccountCashBalances();
   const previous = select.value;
   const accountLabel = select.closest('label');
@@ -2001,6 +2031,17 @@ function renderInvestmentAccountsPanel() {
     (tx.source === 'investment' && holdings.some(holding => String(holding.id) === String(tx.sourceId) &&
       Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id))))
   )).sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const picker = document.getElementById('investmentAccountPicker');
+  if (picker) {
+    const hidden = allAccounts.filter(account => !accounts.some(visible => String(visible.id) === String(account.id)));
+    picker.innerHTML = '<option value="">＋ Add an account to this view…</option>' +
+      hidden.map(account => '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type || 'Investment account') + '</option>').join('') +
+      '<option value="__create__">＋ Create account…</option>';
+  }
+  list.onclick = event => {
+    const button = event.target?.closest?.('[data-investment-account-action="hide"]');
+    if (button) setInvestmentAccountVisibility(button.dataset.accountId, false);
+  };
   list.innerHTML = accounts.length ? accounts.map(account => {
     const linked = accountHoldings(account);
     const cash = investmentAccountCash(account);
@@ -2024,7 +2065,7 @@ function renderInvestmentAccountsPanel() {
       return '<div class="investment-account-activity-item"><span class="investment-account-activity-dot" aria-hidden="true"></span><div><strong>' + label + '</strong><span>' + (tx.date ? escHtml(fmtDate(tx.date)) : 'Date not set') + (tx.notes ? ' · ' + escHtml(tx.notes) : '') + '</span></div><strong class="' + (positive ? 'positive' : negative ? 'negative' : '') + '">' + (positive ? '+' : negative ? '−' : '') + money(Math.abs(Number(tx.amount) || 0)) + '</strong></div>';
     }).join('') : '<p class="text-muted investment-account-empty">No activity recorded for this account yet.</p>';
     const accountIndex = S.accounts.findIndex(item => String(item.id) === String(account.id));
-    return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div><button type="button" class="btn btn-secondary btn-sm investment-account-edit" onclick="openEditAccount(' + accountIndex + ')">Edit account</button></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><div class="investment-account-section-heading"><strong>Holdings</strong><span>' + linked.length + '</span></div>' + holdingsMarkup + '</section><section><div class="investment-account-section-heading"><strong>Recent activity</strong><span>Last ' + activity.length + '</span></div><div class="investment-account-activity">' + activityMarkup + '</div></section></div></article>';
+    return '<article class="investment-account-card"><div class="investment-account-card-top"><div><span class="investment-account-provider">' + escHtml(account.provider || account.type || 'Investment account') + '</span><h3>' + escHtml(account.name || 'Investment account') + '</h3></div><div class="investment-account-total"><span>Account value</span><strong>' + money(total) + '</strong></div><button type="button" class="btn btn-secondary btn-sm investment-account-edit" onclick="openEditAccount(' + accountIndex + ')">Edit account</button><button type="button" class="btn btn-secondary btn-sm investment-account-hide" data-investment-account-action="hide" data-account-id="' + escHtml(String(account.id)) + '" aria-label="Remove ' + escHtml(account.name || 'account') + ' from Investments">Remove from view</button></div><div class="investment-account-metrics"><div><span>Cash</span><strong>' + money(cash) + '</strong></div><div><span>Investments</span><strong>' + money(investedValue) + '</strong></div><div><span>Unrealised gain/loss</span><strong class="' + (gain >= 0 ? 'positive' : 'negative') + '">' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + '</strong><small>' + (gain >= 0 ? '+' : '') + gainPct.toFixed(2) + '% on invested holdings</small></div></div><div class="investment-account-detail-grid"><section><div class="investment-account-section-heading"><strong>Holdings</strong><span>' + linked.length + '</span></div>' + holdingsMarkup + '</section><section><div class="investment-account-section-heading"><strong>Recent activity</strong><span>Last ' + activity.length + '</span></div><div class="investment-account-activity">' + activityMarkup + '</div></section></div></article>';
   }).join('') : '<p class="text-muted">No investment accounts linked yet. Add an ISA or investment account on Accounts & ISAs, then it will appear here.</p>';
   select.innerHTML = (accounts.length > 1 ? '<option value="">Choose an account</option>' : '') + accounts.map(account =>
     '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
