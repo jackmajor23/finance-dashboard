@@ -84,19 +84,19 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-dividend-payment-date-validation-17/);
-  assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
+  assert.match(html, /js\/investments\.js\?v=20270101-live-refresh-overview-sync-2/);
+  assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-ui-consistency-contrast-8/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-responsive-page-headers-2/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
-  assert.match(html, /js\/salary\.js\?v=20270101-accessible-salary-income-tabs-24/);
-  assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
+  assert.match(html, /js\/salary\.js\?v=20270101-combined-income-strip-26/);
+  assert.ok(html.includes('js/overview.js?v=20270101-live-portfolio-history-3'));
   assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-tax-pension-comment-4'));
-  assert.ok(html.includes('js/salary.js?v=20270101-accessible-salary-income-tabs-24'));
+  assert.ok(html.includes('js/salary.js?v=20270101-combined-income-strip-26'));
 });
 
 
@@ -263,6 +263,22 @@ test('net worth includes personal asset value less finance and shows the asset b
   assert.equal(totals.netWorth, 4000);
   assert.match(overview, /Personal-asset equity is shown net of its associated finance balance/);
   assert.match(overview, /S\.personalAssets \|\| \[\]/);
+});
+
+test('linked personal-asset finance is counted once through its existing debt record', () => {
+  const start = overview.indexOf('function computeOverviewFinancials()');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  const source = overview.slice(start, end);
+  const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', {
+    S: {
+      holdings: [], accounts: [], premiumBonds: { amount: 0 }, properties: [],
+      debts: [{ id: 'car-finance', name: 'Car finance', type: 'Loan', remaining: 5000 }],
+      personalAssets: [{ name: 'Car', currentValue: 10000, financeBalance: 5000, linkedDebtId: 'car-finance' }]
+    }
+  });
+  assert.equal(totals.personalAssetEquity, 10000, 'linked balance stays on the debt side');
+  assert.equal(totals.debtTot, 5000);
+  assert.equal(totals.netWorth, 5000, 'the same finance balance is deducted exactly once');
 });
 
 test('bill monthly totals use full household amounts and split shares on individual tabs', () => {
