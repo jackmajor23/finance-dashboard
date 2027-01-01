@@ -23,21 +23,17 @@ function makeClient(userId, vault = null) {
     },
     from(table) {
       assert.equal(table, 'finance_vaults');
-      return {
-        select() {
-          return {
-            eq() {
-              return {
-                async maybeSingle() { return { data: vault, error: null }; }
-              };
-            }
-          };
-        },
-        async upsert(row, options) {
-          calls.push({ row, options });
-          return { error: null };
-        }
+      const query = { mode: '', payload: null, filters: [] };
+      query.select = function () { if (this.mode !== 'update') this.mode = 'select'; return this; };
+      query.eq = function (column, value) { this.filters.push([column, value]); return this; };
+      query.update = function (row) { this.mode = 'update'; this.payload = row; calls.push({ type: 'update', row }); return this; };
+      query.insert = function (row) { this.mode = 'insert'; this.payload = row; calls.push({ type: 'insert', row }); return Promise.resolve({ error: null }); };
+      query.maybeSingle = async function () {
+        if (this.mode === 'select') return { data: vault, error: null };
+        if (this.mode === 'update') return { data: { version: this.payload.version }, error: null };
+        throw new Error('Unexpected query mode: ' + this.mode);
       };
+      return query;
     }
   };
   return { client, calls };
@@ -103,7 +99,8 @@ test('keeps local cache when cloud upsert fails', async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
   const { client } = makeClient('user-a');
   client.from = () => ({
-    async upsert() { return { error: new Error('network unavailable') }; }
+    select() { return { eq() { return { async maybeSingle() { return { data: null, error: null }; } }; } }; },
+    async insert() { return { error: new Error('network unavailable') }; }
   });
   const engine = createSyncEngine({ getClient: async () => client });
   await assert.rejects(engine.pushCloud(local, { allowUnowned: true }), /network unavailable/);
@@ -163,7 +160,8 @@ test('retries transient Supabase writes and succeeds without losing the local sn
   let attempts = 0;
   const { client } = makeClient('user-retry');
   client.from = () => ({
-    async upsert() {
+    select() { return { eq() { return { async maybeSingle() { return { data: null, error: null }; } }; } }; },
+    async insert() {
       attempts += 1;
       if (attempts < 3) return { error: new Error('temporary network interruption') };
       return { error: null };
@@ -189,12 +187,9 @@ test('clears a stale session when its deleted Auth user violates the vault forei
     return { error: null };
   };
   client.from = () => ({
-    async upsert() {
-      return {
-        error: Object.assign(new Error('insert or update violates foreign key constraint "finance_vaults_user_id_fkey"'), {
-          code: '23503'
-        })
-      };
+    select() { return { eq() { return { async maybeSingle() { return { data: null, error: null }; } }; } }; },
+    async insert() {
+      return { error: Object.assign(new Error('insert or update violates foreign key constraint "finance_vaults_user_id_fkey"'), { code: '23503' }) };
     }
   });
   const statuses = [];
@@ -246,13 +241,10 @@ test('an older in-flight cloud save cannot overwrite a newer local snapshot', as
   const firstWrite = new Promise(resolve => { releaseFirst = resolve; });
   let attempts = 0;
   client.from = () => ({
-    async upsert() {
+    select() { return { eq() { return { async maybeSingle() { return { data: null, error: null }; } }; } }; },
+    async insert() {
       attempts += 1;
-      if (attempts === 1) {
-        signalFirstStarted();
-        await firstWrite;
-        return { error: null };
-      }
+      if (attempts === 1) { signalFirstStarted(); await firstWrite; return { error: null }; }
       return { error: Object.assign(new Error('rejected newer snapshot'), { status: 400 }) };
     }
   });
