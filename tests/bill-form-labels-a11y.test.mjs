@@ -24,5 +24,5 @@ test('the different-first-payment checkbox has an associated visible caption', (
 });
 
 test('the bill form script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/bills\.js\?v=20270101-bill-first-payment-validation-20/);
+  assert.match(html, /js\/bills\.js\?v=20270101-bill-cost-history-amount-validation-22/);
 });
