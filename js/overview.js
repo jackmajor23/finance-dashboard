@@ -1162,7 +1162,7 @@ function _renderDebtTimeline() {
     sliderWrap.dataset.init = 'true';
     sliderWrap.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;">
-        <label style="font-size:12px;color:var(--muted2);">Extra monthly payment:</label>
+        <label for="debtExtraSlider" style="font-size:12px;color:var(--muted2);">Extra monthly payment:</label>
         <input type="range" id="debtExtraSlider" min="0" max="1000" step="50" value="0" style="flex:1;min-width:120px;">
         <span id="debtExtraVal" style="font-size:12px;font-variation-settings:'wght' 700;color:#034694;min-width:50px;">£0</span>
       </div>
