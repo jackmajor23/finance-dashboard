@@ -2937,6 +2937,17 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(html, /historical portfolio values are not invented where snapshots were not recorded/);
 });
 
+test('investment summary includes uninvested account cash in portfolio value but excludes it from holdings P&L', () => {
+  const start = investments.indexOf('function renderInvestmentStats()');
+  const end = investments.indexOf('\nfunction renderOtherStats()', start);
+  const source = investments.slice(start, end);
+  assert.match(source, /const cash = investmentAccountRecords\(\)\.reduce/);
+  assert.match(source, /const portfolioValue = current \+ cash/);
+  assert.match(source, /const pl = current - invested/);
+  assert.match(source, /Holdings P&amp;L/);
+  assert.match(source, /uninvested account cash/);
+});
+
 test('investment summary-card text meets readable contrast on light card surfaces', () => {
   assert.match(qualityCss, /#page-investments #investmentStats \.stat-label,[\s\S]*?#page-investments #investmentStats \.stat-sub\{color:#46534b!important\}/);
   assert.match(qualityCss, /#page-investments #investmentStats \.stat-val\.pos\{color:#1f6b45!important\}/);
