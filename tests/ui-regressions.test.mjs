@@ -1460,7 +1460,7 @@ test('mortgage repayment estimates handle a genuine zero-interest rate', () => {
   const formEnd = properties.indexOf('\n}', formStart) + 2;
   let toastMessage = '';
   let result = null;
-  const form = vm.runInNewContext(properties.slice(formStart, formEnd), {
+  const calculateForm = vm.runInNewContext(properties.slice(formStart, formEnd) + '\ncalcAndFillMonthlyPayment', {
     document: { getElementById: id => ({
       propMortgageBalance: { value: '£120,000' },
       propMortgageRate: { value: '0' },
@@ -1472,7 +1472,7 @@ test('mortgage repayment estimates handle a genuine zero-interest rate', () => {
     toast: message => { toastMessage = message; },
     Date
   });
-  form.calcAndFillMonthlyPayment();
+  calculateForm();
   assert.equal(result, 0);
   assert.match(toastMessage, /£500\/mo/);
 });
