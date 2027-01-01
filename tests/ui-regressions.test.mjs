@@ -3534,3 +3534,13 @@ test('portfolio chart includes exact buy and sell dates without inventing histor
   assert.match(renderer, /id: 'investmentTradeTimeline'/);
   assert.match(renderer, /snapshotValues\.has\(date\) \? snapshotValues\.get\(date\) : null/);
 });
+
+test('portfolio valuation chart reuses its chart instance when refreshed instead of rebuilding it', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /invPortfolioChart\.update\('none'\)/);
+  assert.match(renderer, /\$investmentTradeEvents = tradeEvents/);
+  assert.match(renderer, /if \(invPortfolioChart && invPortfolioChart\.canvas !== canvas\)/);
+  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const snapshots')), /invPortfolioChart\.destroy\(\)/);
+});
