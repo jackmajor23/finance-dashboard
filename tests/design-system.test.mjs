@@ -652,7 +652,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.ok(htmlSource.includes('js/overview.js?v=20261231-overview-stored-content-escaping-1'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
-  assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-balance-edit-validation-2/);
+  assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-rate-payment-validation-3/);
   assert.match(htmlSource, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20270101-future-weekly-anchors-4/);
 });
