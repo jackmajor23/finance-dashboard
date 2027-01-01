@@ -23,3 +23,12 @@
 - Preserve local-first storage, account ownership, explicit backup confirmation, compare-and-swap sync, and conflict preservation. Never add automatic cloud overwrite/upsert to "fix" a sync conflict.
 - Schema tests must assert RLS is enabled, grants are minimal, and ownership predicates exist in both USING and WITH CHECK. Test live RLS with two disposable authenticated users only in an isolated preview/test project; never use production user data as test fixtures.
 - Keep browser performance budgets explicit. Measure decoded JS/CSS resources and page responsiveness before refactoring; do not raise a budget merely to make CI green.
+
+
+## Cross-page reconciliation guardrails
+- A value shown on more than one page must use the same canonical source and selection rules. In particular, mortgage affordability must use the latest active salary record per person, not sum historical jobs.
+- Bill payment history is an event ledger. Accept legacy `date` and canonical `paidDate`, count only paid events in monthly paid totals, and never count reopened events as paid.
+- Preserve legacy paid-state visibility without fabricating a payment date. Only include a legacy paid-state amount in a month when a trustworthy payment date exists.
+- When changing event schemas, support existing saved records and add migration/compatibility tests before changing writers.
+- For prefilled money inputs, run the shared formatter immediately after assigning the value; do not rely on blur or a later user interaction.
+- Profile startup DCL/load timing, decoded JS/CSS, CLS and main-thread long tasks in browser CI before optimising modules or CSS.
