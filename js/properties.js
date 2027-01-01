@@ -1394,8 +1394,7 @@ function syncPropertyTenantTimeline(prop, effectiveDate = new Date().toISOString
       latest.end = entry.end;
     } else {
       if (!latest.end) {
-        const proposedEnd = entry.start && (!latest.start || entry.start >= latest.start) ? entry.start : effectiveDate;
-        latest.end = closeDate(proposedEnd);
+        latest.end = entry.start && (!latest.start || entry.start >= latest.start) ? entry.start : closeDate(latest.start);
       }
       timeline.push(entry);
     }
