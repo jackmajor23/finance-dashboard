@@ -91,7 +91,7 @@ const ISA_INFO = {
   'stocks-isa': { name: 'Stocks & Shares ISA', limit: 20000, color: '#0a8f5c', desc: 'Invest in stocks, funds & ETFs. Tax-free gains. £20k/yr.' },
   'cash-isa': { name: 'Cash ISA', limit: 20000, color: '#1d6fca', desc: 'Tax-free interest on cash savings. £20k/yr.' },
   'lifetime-isa': { name: 'Lifetime ISA (LISA)', limit: 4000, color: '#5046e5', desc: '25% Gov bonus. First home or retirement. £4k/yr. Age 18–39.' },
-  'help-to-buy-isa': { name: 'Help to Buy ISA', limit: 2400, color: '#b03070', desc: 'Max £200 per month (£2,400 over 12 months); £12,000 lifetime contributions. Closed to new applicants Dec 2019.' },
+  'help-to-buy-isa': { name: 'Help to Buy ISA', limit: 2400, color: '#b03070', desc: 'Existing holders only. Maximum £200 monthly contributions (£2,400 per tax year); Help to Buy bonus is capped at £3,000 on £12,000 qualifying savings. Closed to new applicants Dec 2019.' },
   'innovative-isa': { name: 'Innovative Finance ISA', limit: 20000, color: '#0b7a6e', desc: 'P2P lending wrapper. Higher risk. £20k/yr (shared allowance).' },
   'junior-isa': { name: 'Junior ISA', limit: 9000, color: '#b87309', desc: 'Tax-free savings for under 18s. £9k/yr.' },
 };
