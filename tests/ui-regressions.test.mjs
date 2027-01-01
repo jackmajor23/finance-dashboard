@@ -3611,3 +3611,14 @@ test('investment account cash-after reconstruction ignores transactions for othe
   assert.equal(result.get(rows[0]), 1000);
   assert.equal(result.has(rows[1]), false);
 });
+
+test('investment cash reconciles from deposits when a stale deleted holding is no longer linked', () => {
+  const start = investments.indexOf('function ensureInvestmentAccountCashBalances()');
+  const end = investments.indexOf('\nfunction investmentAccountCash(', start);
+  const source = investments.slice(start, end);
+  assert.match(source, /const linkedHoldings = .*filter/);
+  assert.match(source, /const cashTransactions = accountTransactions\.filter/);
+  assert.match(source, /!linkedHoldings\.length && cashTransactions\.length && !hasTradeHistory/);
+  assert.match(source, /account\.investmentCashBalance = ledgerCash/);
+  assert.match(source, /account\.balance = ledgerCash/);
+});
