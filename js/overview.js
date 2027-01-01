@@ -262,6 +262,8 @@ function computeOverviewFinancials() {
   // ordinary bank-account list. They still form part of total assets and net worth.
   const pensionBal = accounts.filter(account => /pension|sipp/i.test(String(account.type || '')))
     .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
+  const investmentAccountBal = accounts.filter(account => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(account.type || '').toLowerCase()))
+    .reduce((sum, account) => sum + accountValueExcludingLinkedHoldings(account), 0);
 
   const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
   // Linked finance is already represented by its Debts record. Only unlinked
@@ -301,11 +303,11 @@ function computeOverviewFinancials() {
   const netWorthDebtTot = otherDebts.filter(debt => !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')))
     .reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0) + unlinkedMortgageDebt;
 
-  const cashAvailable = bankBal + otherAccountBal + pbBal + isaBal;
-  const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity;
+  const cashAvailable = bankBal + otherAccountBal + pbBal + isaBal + investmentAccountBal;
+  const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + investmentAccountBal + propertyEquity + personalAssetEquity;
   const netWorth = totalAssets - creditCardBal - netWorthDebtTot;
   return {
-    totInv, totCur, bankBal, otherAccountBal, creditCardBal, pbBal, isaBal, pensionBal, cashAvailable,
+    totInv, totCur, bankBal, otherAccountBal, creditCardBal, pbBal, isaBal, pensionBal, investmentAccountBal, cashAvailable,
     propertyValue, propertyMortgageTotal, propertyEquity,
     personalAssetValue, personalAssetFinance, personalAssetEquity,
     totalAssets, debtTot, studentDebtTot, netWorthDebtTot, netWorth
@@ -549,7 +551,7 @@ function _openStatModal(type, totals) {
     });
     // Bank and cash accounts. Premium Bonds are shown once as a separate total.
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: Number(a.balance || 0), color: 'neu' });
+      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
     });
     (S.accounts || []).filter(a => a.type === 'other').forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: Number(a.balance || 0), color: 'neu' });
@@ -559,11 +561,14 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${escHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -Math.abs(Number(a.balance || 0)), color: 'neg' });
     });
     // ISAs and pensions are separate account types in the Accounts store.
+    (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
+      rows.push({ label: `${escHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+    });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => /pension|sipp/i.test(String(a.type || ''))).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'neu' });
     // Property equity includes owned and rented-out properties. Mortgage balances
