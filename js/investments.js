@@ -435,7 +435,9 @@ function addDividend() {
     toast('Select a holding and enter a dividend amount greater than zero.');
     return;
   }
-  S.dividends.push({ id: Date.now(), holdingId, date, amount, notes });
+  let id = Date.now();
+  while (S.dividends.some(dividend => String(dividend.id) === String(id))) id += 1;
+  S.dividends.push({ id, holdingId, date, amount, notes });
   holding.dividendsReceived = Number(holding.dividendsReceived || 0) + amount;
   save();
   const amountInput = document.getElementById('divAmount');
@@ -455,17 +457,17 @@ function logDividendForHolding(holdingId) {
   document.getElementById('divAmount')?.focus();
 }
 
-function deleteDividend(id) {
-  const deleted = (S.dividends || []).find(d => String(d.id) === String(id));
-  if (deleted) {
-    const holding = S.holdings.find(h => String(h.id) === String(deleted.holdingId));
-    if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Number(deleted.amount || 0));
-  }
-  S.dividends = (S.dividends || []).filter(d => String(d.id) !== String(id));
+function deleteDividend(sourceIndex) {
+  if (!Array.isArray(S.dividends) || !Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= S.dividends.length) return;
+  const deleted = S.dividends.splice(sourceIndex, 1)[0];
+  if (!deleted) return;
+  const holding = (Array.isArray(S.holdings) ? S.holdings : []).find(h => String(h.id) === String(deleted.holdingId));
+  if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Math.max(0, Number(deleted.amount) || 0));
   save();
   renderDividends();
   renderPortfolioSnapshot();
 }
+
 
 function renderDividends() {
   const el = document.getElementById('dividendsList');
@@ -488,27 +490,26 @@ function renderDividends() {
   }
 
   const totalDiv = divs.reduce((sum, dividend) => sum + (Number(dividend.amount) || 0), 0);
-  const sortedDividends = [...divs].sort((a, b) =>
-    String(b.date || '').localeCompare(String(a.date || ''))
+  const sortedDividends = divs.map((dividend, sourceIndex) => ({ dividend, sourceIndex })).sort((a, b) =>
+    String(b.dividend.date || '').localeCompare(String(a.dividend.date || ''))
   );
   el.innerHTML = `
     <div class="div-row div-head">
       <span>Holding</span><span>Date</span><span>Amount</span><span>Yield</span><span>Notes</span><span></span>
     </div>
-    ${sortedDividends.map(d => {
+    ${sortedDividends.map(({ dividend: d, sourceIndex }) => {
       const h = (Array.isArray(S.holdings) ? S.holdings : []).find(x => String(x.id) === String(d.holdingId));
       const name = h ? (h.ticker || h.name) : (d.holdingName || `Unknown (ID ${d.holdingId})`);
       const invested = h ? Number(h.invested) : 0;
       const amount = Number(d.amount) || 0;
       const yld = invested > 0 ? ((amount / invested) * 100).toFixed(2) : '—';
-      const safeId = escHtml(JSON.stringify(String(d.id)));
       return `<div class="div-row">
         <span style="font-variation-settings:'wght' 600;">${escHtml(name)}</span>
         <span>${escHtml(fmtDate(d.date))}</span>
         <span class="pos">${fmt(amount)}</span>
         <span><span class="div-yield-badge">${yld === '—' ? yld : yld + '%'}</span></span>
         <span style="color:var(--muted);font-size:11px;">${escHtml(d.notes || '—')}</span>
-        <span><button class="icon-btn del" onclick="deleteDividend(${safeId})">✕</button></span>
+        <span><button class="icon-btn del" onclick="deleteDividend(${sourceIndex})">✕</button></span>
       </div>`;
     }).join('')}
     <div class="div-row" style="font-variation-settings:'wght' 700;border-top:2px solid var(--border);margin-top:4px;padding-top:8px;">
