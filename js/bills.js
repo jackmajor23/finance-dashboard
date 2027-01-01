@@ -140,12 +140,18 @@ function ordinal(n) {
 const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-function getNextPaymentDate(bill) {
-  const now = new Date(); now.setHours(0, 0, 0, 0);
+function parseBillScheduleDate(value) {
+  if (!isValidBillScheduleDate(value)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function getNextPaymentDate(bill, now = new Date()) {
+  now = new Date(now); now.setHours(0, 0, 0, 0);
   const o = bill.occurrence || 'monthly';
 
   if (o === 'one-off') {
-    return bill.paymentDate ? new Date(bill.paymentDate) : now;
+    return parseBillScheduleDate(bill.paymentDate) || parseBillScheduleDate(bill.nextPaymentDate) || now;
   }
   if (o === 'weekly') {
     const target = bill.paymentDayOfWeek || 0;
@@ -154,8 +160,10 @@ function getNextPaymentDate(bill) {
     return d;
   }
   if (o === 'fortnightly') {
-    if (bill.paymentDate) {
-      let anchor = new Date(bill.paymentDate);
+    const anchor = parseBillScheduleDate(bill.paymentDate)
+      || parseBillScheduleDate(bill.nextPaymentDate)
+      || parseBillScheduleDate(bill.createdDate);
+    if (anchor) {
       while (anchor <= now) anchor.setDate(anchor.getDate() + 14);
       return anchor;
     }
