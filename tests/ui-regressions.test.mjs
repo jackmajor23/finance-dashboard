@@ -1432,13 +1432,13 @@ test('properties without a mortgage do not retain stale mortgage debt or payment
 
 
 test('rental tenancy end dates must follow a valid start date in add and edit flows', () => {
-  const start = properties.indexOf('function isValidTenancyPeriod(');
+  const start = properties.indexOf('function isValidPropertyDate(');
   const end = properties.indexOf('\nfunction addRentedProperty', start);
-  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidTenancyPeriod', {});
-  assert.equal(valid('2026-01-01', '2026-12-31', true), true);
-  assert.equal(valid('2026-12-31', '2026-01-01', true), false);
-  assert.equal(valid('', '2026-12-31', true), false);
-  assert.equal(valid('', '', false), true);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\n({ isValidPropertyDate, isValidTenancyPeriod })', {});
+  assert.equal(valid.isValidTenancyPeriod('2026-01-01', '2026-12-31', true), true);
+  assert.equal(valid.isValidTenancyPeriod('2026-12-31', '2026-01-01', true), false);
+  assert.equal(valid.isValidTenancyPeriod('', '2026-12-31', true), false);
+  assert.equal(valid.isValidTenancyPeriod('', '', false), true);
   assert.match(properties, /isValidTenancyPeriod\(tenancyStart, tenancyEnd, hasTenancyEnd\)/);
 });
 
