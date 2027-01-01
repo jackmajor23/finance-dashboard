@@ -1381,7 +1381,7 @@ test('Help to Buy ISA limits aggregate across all accounts for the same owner', 
     { type: 'help-to-buy-isa', person: 0, contrib: 2000, lifetimeContrib: 0, contribTaxYear: '2025-2026' }
   ];
   assert.equal(check(data, { person: 0, contrib: 101 }), true);
-  assert.equal(check(data, { person: 1, contrib: 400 }), true);
+  assert.equal(check(data, { person: 1, contrib: 400 }), false);
   assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1100 }), false);
   assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1101 }), true);
   assert.equal(check(data, { person: 0, contrib: 0, lifetime: 4000 }), true);
