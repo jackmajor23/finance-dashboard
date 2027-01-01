@@ -1605,7 +1605,7 @@ function renderAddPropertyFormHTML(personIdx) {
                 <label class="form-label" style="margin-top:10px;" for="propTenancyEnd">Tenancy end</label>
                 <input class="form-input" id="propTenancyEnd" type="date">
               </div>
-              <label class="form-label" for="ep-agentfeestype" style="margin-top:10px;">Agent fees type</label>
+              <label class="form-label" for="propAgentFeesType" style="margin-top:10px;">Agent fees type</label>
               <div style="display:flex;gap:8px;align-items:center;">
                 <select class="form-input" id="propAgentFeesType" onchange="togglePropAgentFeesType()" style="width:80px;">
                   <option value="percent">%</option>
@@ -1620,7 +1620,7 @@ function renderAddPropertyFormHTML(personIdx) {
             </div>
 
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-              <label class="section-label" for="ep-notes" style="margin-top:0;margin-bottom:8px;">Notes</label>
+              <label class="section-label" for="propNotes" style="margin-top:0;margin-bottom:8px;">Notes</label>
               <textarea class="form-input" id="propNotes" rows="3"
                 style="resize:vertical;min-height:70px;"
                 placeholder="Any notes about this property…"></textarea>
