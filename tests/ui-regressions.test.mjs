@@ -1956,3 +1956,18 @@ test('generated recurring, monthly and salary transactions reject invalid amount
   assert.match(transactions, /if \(!_isValidGeneratedAmount\(amount\)\) return payments/);
   assert.match(transactions, /if \(!_isValidGeneratedAmount\(monthlyAmount\)\) return payments/);
 });
+
+
+test('custom salary pay days reject decimals and partially numeric strings', () => {
+  const start = salary.indexOf('function readSalaryPayDayCustom(');
+  const end = salary.indexOf('\nfunction initSalaryAddForm', start);
+  const source = salary.slice(start, end);
+  const read = vm.runInNewContext(source + '\nreadSalaryPayDayCustom', {
+    document: { getElementById: id => ({ value: values[id] }) }
+  });
+  assert.equal(read('add'), null);
+  assert.equal(read('edit'), null);
+  assert.equal(read('add'), 15);
+  assert.equal(read('edit'), 31);
+  assert.match(salary, /Number\.isInteger\(n\) && n >= 1 && n <= 31/);
+});
