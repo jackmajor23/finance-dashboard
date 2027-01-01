@@ -37,3 +37,30 @@ Reviewed the large classic-script modules, their responsibilities, function boun
 6. Only then consider converting classic-script modules to ES modules; doing so requires replacing inline handlers and global call sites deliberately.
 
 This is an audit and implementation plan, not a mandate to split files by line count. Each extraction should be justified by a stable domain boundary and tests for its callers and persisted data contracts.
+
+
+## Follow-up whole-site review — 1 January 2027
+
+### Verified release state
+- The merged UI quality pass is on `main` at commit `018ed90c26677e4d9f64188af9442198682cce17`.
+- The post-merge Tests workflow completed successfully.
+- The post-merge Browser quality workflow completed successfully on desktop and mobile Chromium. Its suite covers startup exceptions, navigation, auth-modal dismissal, viewport overflow across all 14 pages, and serious/critical axe findings.
+
+### Findings and next work
+
+1. **Money-field formatting regex regression.** The delegated formatter used doubled backslashes in two regular expressions. Word-boundary detection therefore did not recognise ordinary labels such as “Amount” or “Balance”, and fallback whitespace cleanup did not match whitespace as intended. The formatter has been corrected on a follow-up branch with regression assertions.
+2. **Large classic-script modules remain the main maintainability/performance cost.** Current largest files are `investments.js` (~164 KB), `properties.js` (~114 KB), `overview.js` (~88 KB), `bills.js` (~76 KB), and `salary.js` (~75 KB). These are not automatically runtime bottlenecks, but they increase parse/maintenance surface and AI context cost. Extract pure domain logic incrementally, retaining global adapters and persisted record shapes.
+3. **Stylesheet cascade is substantial.** `quality-pass.css` is ~172 KB and `main.css` ~85 KB. Measure actual unused rules and cascade overlaps in browser coverage before broad cleanup; remove CSS in small tested batches.
+4. **Market prices rely on an unofficial third-party Yahoo Finance proxy.** Treat quotes as optional external data: retain manual/last-known prices, show source freshness, and make proxy failures/rate limits visible without blocking portfolio use.
+5. **Sync and local persistence are high-impact areas.** The current design includes RLS, local-first storage, backup confirmation, conflict preservation and version compare-and-swap. Keep these contracts protected; add stronger multi-tab and offline/reconnect browser scenarios before changing sync internals.
+6. **Financial correctness needs a dedicated invariant suite.** Add representative fixtures for net worth, property equity, mortgage amortisation/affordability, tax-year boundaries, recurring bill normalisation, portfolio cost basis/returns, and pension compounding. Assert reconciliations across overview and source pages, including zero, negative, fractional and date-boundary cases.
+7. **Performance should be measured before refactoring.** Add repeatable budgets for JS transfer/parse, long tasks, layout shifts and external quote latency; defer non-critical charts and quote refreshes until their page is active.
+
+### Recommended sequence
+- Correct and test the money-formatting regex boundaries.
+- Expand browser scenarios to create/edit/delete representative records and verify persistence after reload, offline use and reconnect.
+- Add deterministic financial invariants and cross-page reconciliation fixtures.
+- Measure bundle and rendering costs; then extract investment market-data parsing/cache and pure calculations from the largest modules.
+- Review Supabase RLS and account isolation with authenticated test users before any schema or sync change.
+
+This review is source- and CI-based. It is not a penetration test, live Supabase account-isolation test, or full manual usability test with populated personal data.
