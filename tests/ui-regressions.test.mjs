@@ -2479,3 +2479,11 @@ test('salary take-home deducts employee pension once and keeps ordinary pension 
   assert.equal(withPension.ni, withoutPension.ni);
   assert.equal(calc(50000, 10, 0, 'plan1').slRepayment, calc(50000, 0, 0, 'plan1').slRepayment);
 });
+
+test('account card colors are restricted to six-digit hex values before HTML rendering', () => {
+  assert.ok(accounts.includes('function _safeAccountCardColor(value, fallback)'));
+  assert.ok(accounts.includes('/^#[0-9a-f]{6}$/i.test(color)'));
+  assert.ok(accounts.includes("const colour1 = _safeAccountCardColor(a.cardColor, '#153c2b')"));
+  assert.ok(accounts.includes("const colour2 = _safeAccountCardColor(a.cardColor2, '#1b6041')"));
+  assert.ok(accounts.includes("value=\"${_safeAccountCardColor(a.cardColor, '#000000')}\""));
+});
