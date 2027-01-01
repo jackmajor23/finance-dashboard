@@ -585,8 +585,29 @@ function addSalary(keepOpen = false) {
   renderSalary();
 }
 
+function remapSalaryEditorIndices(action, index) {
+  const remap = current => {
+    if (!Number.isInteger(current) || current < 0) return null;
+    if (action === 'delete') {
+      if (current === index) return null;
+      return current > index ? current - 1 : current;
+    }
+    if (action === 'restore') return current >= index ? current + 1 : current;
+    return current;
+  };
+  const deletedOpenRecord = action === 'delete' && editingSalaryIdx === index;
+  editingSalaryIdx = remap(editingSalaryIdx);
+  newSalaryEditorIdx = remap(newSalaryEditorIdx);
+  if (deletedOpenRecord) {
+    selectedPerks = [];
+    document.getElementById('editSalaryModal')?.classList.add('hidden');
+  }
+}
+
 function deleteSalary(i) {
+  if (!Number.isInteger(i) || i < 0 || i >= S.salaries.length) return;
   const deleted = S.salaries.splice(i, 1)[0];
+  remapSalaryEditorIndices('delete', i);
   window._lastDeletedSalary = { item: deleted, index: i };
   updateUndoButton('salaryUndoBtn', window._lastDeletedSalary);
   save(); renderSalary(); toast('Deleted');
@@ -596,6 +617,7 @@ function undoLastSalaryDelete() {
   if (!window._lastDeletedSalary) return;
   const { item, index } = window._lastDeletedSalary;
   S.salaries.splice(index, 0, item);
+  remapSalaryEditorIndices('restore', index);
   window._lastDeletedSalary = null;
   updateUndoButton('salaryUndoBtn', null);
   save(); renderSalary(); toast('Restored');
