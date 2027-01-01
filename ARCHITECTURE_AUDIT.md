@@ -39,28 +39,28 @@ Reviewed the large classic-script modules, their responsibilities, function boun
 This is an audit and implementation plan, not a mandate to split files by line count. Each extraction should be justified by a stable domain boundary and tests for its callers and persisted data contracts.
 
 
-## Follow-up whole-site review — 1 January 2027
+## Production-readiness execution — 1 January 2027
 
-### Verified release state
-- The merged UI quality pass is on `main` at commit `018ed90c26677e4d9f64188af9442198682cce17`.
-- The post-merge Tests workflow completed successfully.
-- The post-merge Browser quality workflow completed successfully on desktop and mobile Chromium. Its suite covers startup exceptions, navigation, auth-modal dismissal, viewport overflow across all 14 pages, and serious/critical axe findings.
+### Live Supabase verification
+- Project `Finance Tracker` is active and healthy, running PostgreSQL 17.
+- The public schema currently contains only `finance_vaults`; RLS is enabled.
+- Its only policy is `Users manage own finance vault`, scoped to `authenticated`, with `auth.uid() = user_id` in both USING and WITH CHECK.
+- Table grants observed: authenticated SELECT/INSERT/UPDATE/DELETE; no anon grant. The FK cascades from `auth.users`.
+- The project security advisor reports one warning: **Leaked Password Protection Disabled**. This requires enabling the Auth password-security setting in the Supabase Dashboard (Authentication → Settings / Password Security). The available project/database connector exposes database operations and advisors but not this Auth configuration toggle, so it has not been changed automatically.
+- No live data or account records were modified during this audit. The production vault contains one account row; only row metadata/size was queried, not the finance JSON payload.
 
-### Findings and next work
+### Phase 1 code safeguards
+- Added deterministic financial invariant tests for property equity/LTV/yield, SDLT bands, mortgage repayment, recurring-bill conversions, bill split penny totals, pension projection and UK tax-year realised P/L.
+- Added schema regression tests for RLS, least-privilege grants and owner checks.
+- Added a Playwright budget limiting decoded initial JavaScript + CSS resources to 1.5 MiB. Current repository JS/CSS source total is approximately 1.21 MiB before compression; this is a guardrail, not a claim about real-world transfer time.
+- Expanded AI coding guidance with financial, sync, RLS and performance guardrails.
 
-1. **Money-field formatting regex regression.** The delegated formatter used doubled backslashes in two regular expressions. Word-boundary detection therefore did not recognise ordinary labels such as “Amount” or “Balance”, and fallback whitespace cleanup did not match whitespace as intended. The formatter has been corrected on a follow-up branch with regression assertions.
-2. **Large classic-script modules remain the main maintainability/performance cost.** Current largest files are `investments.js` (~164 KB), `properties.js` (~114 KB), `overview.js` (~88 KB), `bills.js` (~76 KB), and `salary.js` (~75 KB). These are not automatically runtime bottlenecks, but they increase parse/maintenance surface and AI context cost. Extract pure domain logic incrementally, retaining global adapters and persisted record shapes.
-3. **Stylesheet cascade is substantial.** `quality-pass.css` is ~172 KB and `main.css` ~85 KB. Measure actual unused rules and cascade overlaps in browser coverage before broad cleanup; remove CSS in small tested batches.
-4. **Market prices rely on an unofficial third-party Yahoo Finance proxy.** Treat quotes as optional external data: retain manual/last-known prices, show source freshness, and make proxy failures/rate limits visible without blocking portfolio use.
-5. **Sync and local persistence are high-impact areas.** The current design includes RLS, local-first storage, backup confirmation, conflict preservation and version compare-and-swap. Keep these contracts protected; add stronger multi-tab and offline/reconnect browser scenarios before changing sync internals.
-6. **Financial correctness needs a dedicated invariant suite.** Add representative fixtures for net worth, property equity, mortgage amortisation/affordability, tax-year boundaries, recurring bill normalisation, portfolio cost basis/returns, and pension compounding. Assert reconciliations across overview and source pages, including zero, negative, fractional and date-boundary cases.
-7. **Performance should be measured before refactoring.** Add repeatable budgets for JS transfer/parse, long tasks, layout shifts and external quote latency; defer non-critical charts and quote refreshes until their page is active.
+### Remaining work that must be verified in CI or an isolated environment
+- Run the complete unit/syntax and desktop/mobile Playwright workflows for these new tests.
+- Add browser-level create/edit/delete/reload/offline/reconnect flows using disposable fixtures and no production data.
+- Perform a two-user RLS integration test against an isolated Supabase preview database. Do not simulate this by weakening production policies.
+- Enable leaked-password protection in the Auth dashboard and rerun the Supabase security advisor.
+- Profile long tasks, CLS and actual mobile network transfer on representative devices before splitting large classic-script modules or removing CSS.
+- Break large modules into small pure-function modules only after tests lock down the current public globals and persisted data contracts.
 
-### Recommended sequence
-- Correct and test the money-formatting regex boundaries.
-- Expand browser scenarios to create/edit/delete representative records and verify persistence after reload, offline use and reconnect.
-- Add deterministic financial invariants and cross-page reconciliation fixtures.
-- Measure bundle and rendering costs; then extract investment market-data parsing/cache and pure calculations from the largest modules.
-- Review Supabase RLS and account isolation with authenticated test users before any schema or sync change.
-
-This review is source- and CI-based. It is not a penetration test, live Supabase account-isolation test, or full manual usability test with populated personal data.
+This work is incremental by design: no production schema change, no finance data migration, no broad module rewrite, and no CSS deletion was made.
