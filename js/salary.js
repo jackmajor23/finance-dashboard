@@ -18,23 +18,26 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
   const allowanceTaper = Math.min(Number(UK_TAX.personalAllowance || 12570), Math.max(0, totalIncome - 100000) / 2);
   incomeTax += allowanceTaper * 0.40;
 
-  // NI (simplified annual)
-  const ptAnnual = UK_TAX.ni.ptWeekly * 52; // ~12,570
-  const uelAnnual = UK_TAX.ni.uelWeekly * 52; // ~50,270
+  // NI and student-loan deductions use gross pay; ordinary pension contributions
+  // reduce income tax here but do not reduce NI or loanable pay (salary sacrifice
+  // needs its own explicit input before it can be modelled differently).
+  const niIncome = Math.max(0, gross + (bonus || 0));
+  const ptAnnual = UK_TAX.ni.ptWeekly * 52;
+  const uelAnnual = UK_TAX.ni.uelWeekly * 52;
   let ni = 0;
-  if (totalIncome > ptAnnual) ni += Math.min(totalIncome, uelAnnual) - ptAnnual > 0 ? (Math.min(totalIncome, uelAnnual) - ptAnnual) * UK_TAX.ni.mainRate / 100 : 0;
-  if (totalIncome > uelAnnual) ni += (totalIncome - uelAnnual) * UK_TAX.ni.upperRate / 100;
+  if (niIncome > ptAnnual) ni += Math.max(0, Math.min(niIncome, uelAnnual) - ptAnnual) * UK_TAX.ni.mainRate / 100;
+  if (niIncome > uelAnnual) ni += (niIncome - uelAnnual) * UK_TAX.ni.upperRate / 100;
 
   // Student loan repayments are salary deductions, separate from ordinary debt instalments.
   const plans = [...new Set((Array.isArray(studentLoanPlans) ? studentLoanPlans : [studentLoanPlans])
     .filter(plan => plan && plan !== 'none'))];
   const slRepayment = plans.reduce((sum, plan) => {
     const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
-    return rules ? sum + Math.max(0, totalIncome - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : sum;
+    return rules ? sum + Math.max(0, niIncome - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : sum;
   }, 0);
 
   const totalDeductions = incomeTax + ni + pensionAmt + slRepayment;
-  const takeHome = totalIncome - totalDeductions;
+  const takeHome = gross + (bonus || 0) - totalDeductions;
   return { gross, bonus: bonus || 0, totalIncome, pensionAmt, incomeTax, ni, slRepayment, totalDeductions, takeHome, takeHomeMonthly: takeHome / 12 };
 }
 
