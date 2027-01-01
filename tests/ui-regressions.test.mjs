@@ -1519,3 +1519,20 @@ test('freelance invoice entry rejects negative amounts/costs and dates before is
   assert.match(salary, /if \(!invoiceNum \|\| !isValidInvoiceAmounts\(amount, allowableCosts\)\)/);
   assert.match(salary, /if \(!isValidInvoiceDates\(issueDate, dueDate, paymentDate\)\)/);
 });
+
+
+test('generated recurring transaction IDs remain unique for legacy records without IDs', () => {
+  const start = transactions.indexOf('function _generatedSourceKey(');
+  const end = transactions.indexOf('\nfunction _addTx', start);
+  const key = vm.runInNewContext(transactions.slice(start, end) + '\n_generatedSourceKey', {});
+  assert.equal(key('bill-1', 0), 'bill-1');
+  assert.equal(key(undefined, 0), 'legacy-0');
+  assert.equal(key('', 1), 'legacy-1');
+  assert.equal(key(null, 2), 'legacy-2');
+  assert.notEqual(key(undefined, 0), key(undefined, 1));
+  assert.match(transactions, /S\.bills\.forEach\(\(bill, sourceIndex\) =>/);
+  assert.match(transactions, /S\.salaries\.forEach\(\(sal, sourceIndex\) =>/);
+  assert.match(transactions, /S\.debts\.forEach\(\(debt, sourceIndex\) =>/);
+  assert.match(transactions, /S\.properties\.forEach\(\(prop, sourceIndex\) =>/);
+  assert.doesNotMatch(transactions, /Date\.now\(\)\}-\$\{p\.date\}/);
+});
