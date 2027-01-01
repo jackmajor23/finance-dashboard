@@ -354,7 +354,7 @@ function renderTax() {
     const lifetimeContributed = ownerHelpToBuy.reduce((sum, account) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(account) : Math.max(0, Number(account.lifetimeContrib || 0) + Number(account.contrib || 0))), 0);
     const lifetimeBalance = ownerHelpToBuy.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0);
     const lifetimeUsed = Math.min(12000, Math.max(lifetimeContributed, lifetimeBalance));
-    const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000;
+    const lifetimeReached = lifetimeContributed >= 12000;
     const lifetimePercent = lifetimeReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
     if (a.type === 'help-to-buy-isa' && lifetimeReached) {
       return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
