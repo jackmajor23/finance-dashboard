@@ -562,6 +562,8 @@ function addDividend() {
   const date = document.getElementById('divDate')?.value || new Date().toISOString().split('T')[0];
   const amount = parseMoney(document.getElementById('divAmount')?.value || '');
   const notes = (document.getElementById('divNotes')?.value || '').trim();
+  const accountId = String(document.getElementById('divAccount')?.value || '').trim();
+  const account = accountId ? (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === accountId) : null;
   const holding = S.holdings.find(h => String(h.id) === holdingId);
   if (!holding || !Number.isFinite(amount) || amount <= 0) {
     toast('Select a holding and enter a dividend amount greater than zero.');
@@ -570,8 +572,13 @@ function addDividend() {
   if (!isValidDividendDate(date)) { toast('Enter a valid dividend payment date.'); document.getElementById('divDate')?.focus(); return; }
   let id = Date.now();
   while (S.dividends.some(dividend => String(dividend.id) === String(id))) id += 1;
-  S.dividends.push({ id, holdingId, date, amount, notes });
+  S.dividends.push({ id, holdingId, date, amount, notes, ...(account ? { accountId: account.id, accountName: account.name } : {}) });
   holding.dividendsReceived = Number(holding.dividendsReceived || 0) + amount;
+  if (account) {
+    if (investmentAccountRecords().some(item => String(item.id) === String(account.id))) applyInvestmentCashMovement(account.id, amount);
+    else { account.balance = (Number(account.balance) || 0) + amount; account.lastUpdated = new Date().toISOString(); }
+    S.transactions.unshift({ id: 'dividend-' + id, txtype: 'deposit', date, desc: 'Dividend · ' + holding.name, amount, pnl: 0, notes: notes || 'Dividend received', source: 'dividend', sourceId: id, accountId: account.id });
+  }
   save();
   const amountInput = document.getElementById('divAmount');
   const notesInput = document.getElementById('divNotes');
@@ -596,6 +603,13 @@ function deleteDividend(sourceIndex) {
   if (!deleted) return;
   const holding = (Array.isArray(S.holdings) ? S.holdings : []).find(h => String(h.id) === String(deleted.holdingId));
   if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Math.max(0, Number(deleted.amount) || 0));
+  if (deleted.accountId != null) {
+    const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(deleted.accountId));
+    const amount = Math.max(0, Number(deleted.amount) || 0);
+    if (account && investmentAccountRecords().some(item => String(item.id) === String(account.id))) applyInvestmentCashMovement(account.id, -amount);
+    else if (account) { account.balance = (Number(account.balance) || 0) - amount; account.lastUpdated = new Date().toISOString(); }
+    S.transactions = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx => !(tx?.source === 'dividend' && String(tx.sourceId) === String(deleted.id)));
+  }
   save();
   renderDividends();
   renderPortfolioSnapshot();
@@ -607,7 +621,13 @@ function renderDividends() {
   if (!el) return;
   const divs = Array.isArray(S.dividends) ? S.dividends : [];
 
-  // Populate holding select
+  // Populate receiving account select while preserving the current choice.
+  const accountSelect = document.getElementById('divAccount');
+  if (accountSelect) {
+    const previousAccount = accountSelect.value;
+    accountSelect.innerHTML = '<option value="">No account linked</option>' + (Array.isArray(S.accounts) ? S.accounts : []).filter(account => account && account.id != null).map(account => '<option value="' + escHtml(account.id) + '">' + escHtml(account.name || 'Account') + '</option>').join('');
+    if ([...accountSelect.options].some(option => option.value === previousAccount)) accountSelect.value = previousAccount;
+  }
   const sel = document.getElementById('divHolding');
   if (sel) {
     const stockHoldings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
