@@ -1553,7 +1553,7 @@ function quickAddHoldingFromModal() {
   const linkedAccountNames = getLinkedAccountNames(linkedAccountIds);
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
-  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
+  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   consolidateDuplicateMarketHoldings();
   save();
@@ -1573,7 +1573,7 @@ function addSharesToHolding(holdingId) {
   if (!holding || !['stocks', 'etf', 'crypto', 'isa'].includes(holding.type)) { toast('This holding cannot accept additional shares.'); return false; }
   const quantity = Number(window.prompt(`How many additional units of ${holding.name}?`, '1'));
   if (!Number.isFinite(quantity) || quantity <= 0) { if (quantity !== 0 && quantity !== null) toast('Enter a positive unit quantity.'); return false; }
-  const unitPrice = Number(window.prompt('Purchase price per share/unit in its original currency', String(Number(holding.buyPrice || 0) || '')));
+  const unitPrice = Number(window.prompt('Purchase price per share/unit in its original currency', ''));
   if (!Number.isFinite(unitPrice) || unitPrice <= 0) { toast('Enter a valid purchase price greater than zero.'); return false; }
   const currency = String(window.prompt('Purchase currency (GBP, USD or EUR)', 'GBP') || '').trim().toUpperCase();
   if (!['GBP', 'USD', 'EUR'].includes(currency)) { toast('Use GBP, USD or EUR for the purchase currency.'); return false; }
@@ -1641,7 +1641,7 @@ function addHolding() {
   ensureInvestmentAccountCashBalances();
   const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds };
   S.holdings.push(holding);
-  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
+  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   consolidateDuplicateMarketHoldings();
   save();
@@ -1699,7 +1699,7 @@ function addInlineHolding(kind) {
     holding = { id: nextHoldingId(), name, ticker, type: kind, invested, current, shares, buyPrice: Number(shares) > 0 ? invested / Number(shares) : 0, buyDate, wrapper, notes: '', thesis: '', linkedAccountIds };
     S.holdings.push(holding);
   }
-  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
+  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   ['Name', 'Ticker', 'Invested', 'Current', 'Shares', 'Date'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
   save();
