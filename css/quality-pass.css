@@ -1869,3 +1869,68 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .alert-amber { color:#80520f; }
 
 
+
+
+/* Focused follow-up polish: retain the established palette and card language. */
+.forecast-assumptions-disclosure {
+  overflow:hidden;
+  border:1px solid #dfe8e1;
+  border-radius:11px;
+  background:linear-gradient(135deg,#f7faf7,#fff);
+}
+.forecast-assumptions-disclosure > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;padding:0 13px;color:#365443;font-size:12px;font-weight:700;
+  cursor:pointer;list-style:none;
+}
+.forecast-assumptions-disclosure > summary::-webkit-details-marker {display:none;}
+.forecast-assumptions-disclosure .forecast-caveat {padding:0 13px 13px;color:#66766c;font-size:11px;line-height:1.65;}
+.forecast-totals {display:flex;align-items:stretch;justify-content:flex-end;gap:22px;flex:0 1 auto;min-width:0;}
+.forecast-totals .forecast-total {min-width:0;}
+.forecast-liquid-total {padding-left:18px;border-left:1px solid #dce8df;}
+#page-overview .forecast-priority {grid-column:span 2;background:#f0f6f1;border-color:#d5e5d8;}
+#page-overview .forecast-priority strong {color:#174f34;font-size:17px;}
+#page-overview .forecast-chart-legend {display:flex;gap:16px;align-items:center;margin:4px 0 8px;color:var(--muted2);font-size:11px;}
+.forecast-chart-legend span {display:inline-flex;align-items:center;gap:6px;}
+.forecast-chart-legend span::before {content:'';width:17px;height:3px;border-radius:3px;background:#258253;}
+.forecast-chart-legend .assets-key::before {background:#5274a8;}
+.forecast-chart-title > div:last-child {display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+#financeInsights .insight-priority {padding:10px 12px;border:1px solid #dce8df;border-radius:10px;background:#f2f7f3;}
+#financeInsights .insight-priority .stat-val {color:#20372a;font-size:clamp(21px,2vw,27px);font-weight:750;}
+#financeInsights .insight-priority .stat-sub {color:#31523d;font-weight:650;}
+#financeInsights .pension-insight-value {color:#26392e!important;}
+#page-accounts .acc-card .acc-top {align-items:flex-start;gap:10px;min-width:0;}
+#page-accounts .acc-card .account-card-title {flex:1 1 0;min-width:0;}
+#page-accounts .acc-card .acc-name {overflow-wrap:anywhere;word-break:normal;line-height:1.25;}
+#page-accounts .acc-card .acc-type-lbl {overflow-wrap:anywhere;white-space:normal;line-height:1.35;}
+#page-accounts .acc-card .account-card-actions {flex:0 0 auto;max-width:76px;justify-content:flex-end;flex-wrap:wrap;gap:5px;}
+#page-salary, #page-salary #salaryContent {min-width:0;max-width:100%;}
+#page-salary #salaryContent {width:100%;overflow-x:clip;}
+#page-salary .salary-income-tabs {display:flex;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;gap:6px;overflow:hidden;}
+#page-salary .salary-income-tab {flex:1 1 0;min-width:0;max-width:100%;padding:10px 8px;white-space:normal;overflow-wrap:anywhere;text-align:center;}
+#page-salary [role="tabpanel"] {min-width:0;max-width:100%;}
+#page-salary .sal-breakdown-grid,#page-salary .freelance-kpi-grid {min-width:0;max-width:100%;}
+.combined-income-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 13px;padding:12px;border:1px solid #dfe9e1;border-radius:12px;background:#f8fbf8;}
+.combined-income-strip > div {min-width:0;}
+.combined-income-strip span {display:block;color:var(--muted2);font-size:10px;}
+.combined-income-strip strong {display:block;margin-top:4px;color:#26392e;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.combined-income-strip .combined-income-total {padding-left:12px;border-left:1px solid #dce8df;}
+.combined-income-strip .combined-income-total strong {color:#175d3e;font-size:18px;}
+@media(max-width:760px) {
+  .page-header {width:100%;min-width:0;}
+  .page-header > .flex-row-between {align-items:flex-start;gap:10px;min-width:0;}
+  .page-header .flex-row-between > .flex-row {margin-right:48px;max-width:calc(100% - 48px);flex-wrap:wrap;}
+  .forecast-heading {min-width:0;}
+  .forecast-totals {width:100%;justify-content:flex-start;gap:14px;}
+  .forecast-total {text-align:left;}
+  .forecast-liquid-total {padding-left:13px;}
+}
+@media(max-width:620px) {
+  #page-overview .forecast-priority {grid-column:1/-1;}
+  #page-salary .salary-income-tabs {gap:5px;}
+  #page-salary .salary-income-tab {font-size:12px;padding:9px 5px;}
+  .combined-income-strip {grid-template-columns:1fr 1fr;}
+  .combined-income-strip .combined-income-total {grid-column:1/-1;padding:10px 0 0;border-left:0;border-top:1px solid #dce8df;}
+  .combined-income-strip .combined-income-total strong {font-size:20px;}
+  #page-accounts .acc-card .account-card-actions {max-width:68px;gap:4px;}
+}
