@@ -2385,3 +2385,10 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions { padding-right:34px; }
 #page-investments .investment-holding-chart-card.is-expanded .investment-chart-expand { top:14px;right:14px;width:30px;height:30px;font-size:20px; }
 #page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions .investment-chart-value { font-size:18px; }
+
+
+/* Compact editable dates in the investment transaction ledger. */
+#page-investments .investment-history-date { width:132px;min-width:124px;padding:6px 7px;font-size:12px;font-variant-numeric:tabular-nums; }
+@media (max-width:560px) {
+  #page-investments .investment-history-date { width:116px;min-width:110px;padding:5px 4px;font-size:11px; }
+}
