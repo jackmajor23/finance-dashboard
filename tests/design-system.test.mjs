@@ -37,7 +37,7 @@ test('Overview introduction and forecast cards use the refreshed visual hierarch
   assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
   assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
 });
-test('Overview forecast panel and assumptions summary omit the removed styling rules', () => {
+test('Overview forecast panel and assumptions summary use the refined disclosure styling', () => {
   assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
   assert.match(qualityCss, /\.forecast-assumptions-disclosure\s*>\s*summary\s*\{/);
 });
@@ -313,7 +313,7 @@ test('Accounts retain user colour choices with premium layered card backgrounds'
 
 
 test('cash projection graph renders a month-by-month line from the forecast values', () => {
-  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash, startingAssets {');
+  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash, startingAssets = forecast.startingAssets) {');
   const end = overviewSource.indexOf('\n}\n', start);
   assert.ok(start >= 0 && end > start);
   const helper = overviewSource.slice(start, end + 2);
