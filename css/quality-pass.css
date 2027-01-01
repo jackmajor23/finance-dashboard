@@ -2170,3 +2170,36 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 
 @media(max-width:620px){.forecast-heading-copy{flex:0 1 auto;min-height:0;margin:0 0 2px}.forecast-heading-copy p{margin-bottom:0;line-height:1.45}.forecast-heading{gap:10px}}
 #page-investments .investment-area-tabs{display:flex;justify-content:flex-end;gap:5px;margin:0 0 8px}#page-investments .investment-area-tabs button{padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted2);font:inherit;font-size:10px;cursor:pointer}#page-investments .investment-area-tabs button.active{background:var(--surface2);border-color:var(--border2);color:var(--text);font-weight:700}#page-investments .investment-accounts-panel[hidden]{display:none!important}
+
+
+/* Detailed investment account cards */
+.investment-accounts-list{display:grid;gap:16px}
+.investment-account-card{border:1px solid var(--border,#deded8);border-radius:16px;padding:18px;background:var(--surface,#fff);min-width:0}
+.investment-account-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.investment-account-provider{display:block;color:var(--text-muted,#777);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.investment-account-card h3{font-size:17px;margin:5px 0 0;overflow-wrap:anywhere}
+.investment-account-total{text-align:right;flex-shrink:0}
+.investment-account-total span,.investment-account-metrics span{display:block;color:var(--text-muted,#777);font-size:12px}
+.investment-account-total strong{display:block;font-size:23px;letter-spacing:-.03em;margin-top:3px;font-variant-numeric:tabular-nums}
+.investment-account-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;padding:13px 0;border-top:1px solid var(--border,#deded8);border-bottom:1px solid var(--border,#deded8)}
+.investment-account-metrics>div{min-width:0}
+.investment-account-metrics strong{display:block;font-size:15px;margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.investment-account-metrics small{display:block;color:var(--text-muted,#777);font-size:10px;margin-top:3px}
+.investment-account-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.investment-account-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:13px}
+.investment-account-section-heading span{color:var(--text-muted,#777);font-size:11px}
+.investment-account-holding{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border,#deded8)}
+.investment-account-holding-main,.investment-account-holding-values{display:flex;flex-direction:column;gap:4px;min-width:0}
+.investment-account-holding-main strong,.investment-account-holding-values strong{font-size:12px;overflow-wrap:anywhere}
+.investment-account-holding-main span,.investment-account-holding-values span{font-size:10px;color:var(--text-muted,#777)}
+.investment-account-holding-values{text-align:right;flex-shrink:0}
+.investment-account-activity-item{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--border,#deded8)}
+.investment-account-activity-dot{width:7px;height:7px;border-radius:50%;background:var(--text-muted,#888)}
+.investment-account-activity-item>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.investment-account-activity-item>div strong{font-size:12px}
+.investment-account-activity-item>div span{font-size:10px;color:var(--text-muted,#777);overflow-wrap:anywhere}
+.investment-account-activity-item>strong{font-size:12px;font-variant-numeric:tabular-nums}
+.investment-account-empty{font-size:12px;margin:8px 0}
+.investment-account-card .positive{color:var(--green,#21865a)}
+.investment-account-card .negative{color:var(--red,#bb4d49)}
+@media(max-width:680px){.investment-account-card{padding:14px}.investment-account-detail-grid{grid-template-columns:1fr;gap:14px}.investment-account-metrics{gap:7px}.investment-account-metrics strong{font-size:13px}.investment-account-total strong{font-size:20px}}
