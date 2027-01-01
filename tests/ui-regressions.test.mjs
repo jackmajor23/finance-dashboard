@@ -1735,3 +1735,16 @@ test('ISA tax-year boundaries and rollover preserve contribution history without
   assert.equal(helpers.ensureAccountTaxYear(htb, new Date(2027, 3, 7)), false);
   assert.equal(htb.lifetimeContrib, 7800);
 });
+
+
+test('monthly debt history clamps month-end dates without skipping months or drifting', () => {
+  const start = debts.indexOf('function getDebtHistory(');
+  const end = debts.indexOf('\nfunction renderDebts()', start);
+  const source = debts.slice(start, end);
+  const getHistory = vm.runInNewContext(source + '\ngetDebtHistory', {});
+  const history = getHistory({ start: '2027-01-31', end: '2027-04-30', monthly: 250, paymentType: 'direct-debit', contributions: [] }, new Date(2027, 3, 30, 12));
+  assert.deepEqual(Array.from(history, item => item.date).reverse(), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+  const withManual = getHistory({ start: '2027-01-31', end: '2027-04-30', monthly: 250, paymentType: 'direct-debit', contributions: [{ date: '2027-02-10', amount: 300, type: 'regular' }] }, new Date(2027, 3, 30, 12));
+  assert.equal(withManual.filter(item => item.date.slice(0, 7) === '2027-02').length, 1);
+  assert.equal(withManual.find(item => item.date.slice(0, 7) === '2027-02').isManual, true);
+});
