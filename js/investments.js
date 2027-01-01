@@ -13,6 +13,8 @@ let sparkCharts = {};
 let invAllocDoughnut = null, invHoldingsValueBar = null, invPlBar = null;
 let invPortfolioChart = null;
 let invHoldingCharts = {};
+let invHoldingChartPeriods = {};
+let expandedInvestmentHoldingChartId = null;
 let liveInterval = null;
 let fxRate = 1.27;   // Display conversion estimate only; prices are entered manually
 let displayCcy = 'GBP';  // 'GBP' | 'USD'
@@ -329,6 +331,22 @@ function renderInvestmentCharts() {
   const section = document.getElementById('investmentHoldingChartsSection');
   if (section) section.hidden = holdings.length === 0;
   if (!holdings.length) { container.innerHTML = ''; return; }
+  if (!container.dataset.chartControlsBound) {
+    container.addEventListener('click', event => {
+      const button = event.target?.closest?.('[data-chart-action]');
+      if (!button || !container.contains(button)) return;
+      const holdingId = button.getAttribute('data-holding-id');
+      if (button.dataset.chartAction === 'period') {
+        invHoldingChartPeriods[holdingId] = button.dataset.period || '1Y';
+      } else if (button.dataset.chartAction === 'expand') {
+        expandedInvestmentHoldingChartId = expandedInvestmentHoldingChartId === holdingId ? null : holdingId;
+      }
+      renderInvestmentCharts();
+      const chart = invHoldingCharts[holdingId];
+      if (chart) requestAnimationFrame(() => chart.resize());
+    });
+    container.dataset.chartControlsBound = 'true';
+  }
   container.innerHTML = holdings.map((h, i) => {
     const units = Number(h.shares) || 0;
     const live = getLivePrice(h.ticker);
@@ -336,8 +354,11 @@ function renderInvestmentCharts() {
     const last = history[history.length - 1];
     const price = live ? marketPriceInGBP(live) : last ? marketPriceInGBP({ price: last.price, currency: S.marketQuotes?.[h.ticker]?.currency || 'GBP' }) : Number(h.buyPrice) || 0;
     const value = live && units > 0 ? price * units : Number(h.current) || 0;
+    const chartKey = String(h.id ?? i);
     const chartId = 'investmentHoldingChart' + i;
-    return '<article class="investment-holding-chart-card"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><span class="investment-chart-value">' + fmt(value) + '</span></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span><span>' + (price ? fmt(price) + ' / share' : 'Price unavailable') + '</span></div>' + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
+    const period = invHoldingChartPeriods[chartKey] || '1Y';
+    const expanded = expandedInvestmentHoldingChartId === chartKey;
+    return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><span class="investment-chart-value">' + fmt(value) + '</span><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Close expanded chart' : 'Expand chart') + '" title="' + (expanded ? 'Close chart' : 'Expand chart') + '">' + (expanded ? '×' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span><span>' + (price ? fmt(price) + ' / share' : 'Price unavailable') + '</span></div><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y','ALL'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div>' + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
   }).join('');
   if (typeof Chart === 'undefined') return;
   holdings.forEach((h, i) => {
@@ -345,12 +366,38 @@ function renderInvestmentCharts() {
     const chartCanvas = document.getElementById('investmentHoldingChart' + i);
     if (!chartCanvas || history.length < 2) return;
     const currency = S.marketQuotes?.[h.ticker]?.currency || 'GBP';
-    const points = history.filter(point => Number.isFinite(Number(point.price)) && Number(point.price) > 0);
-    invHoldingCharts[h.id ?? i] = new Chart(chartCanvas, { type: 'line', data: { labels: points.map(point => point.date), datasets: [{ label: 'Price per share', data: points.map(point => marketPriceInGBP({ price: Number(point.price), currency })), borderColor: '#4778a8', backgroundColor: 'rgba(71,120,168,.09)', fill: true, tension: .25, pointRadius: 0, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 4 } }, y: { ticks: { callback: value => fmt(value) } } } } });
+    const allPoints = history.filter(point => Number.isFinite(Number(point.price)) && Number(point.price) > 0);
+    const chartKey = String(h.id ?? i);
+    const period = invHoldingChartPeriods[chartKey] || '1Y';
+    const days = ({ '1M': 31, '3M': 92, '6M': 183, '1Y': 366 })[period];
+    const cutoff = days ? Date.now() - days * 86400000 : 0;
+    const points = allPoints.filter(point => !cutoff || new Date(point.date).getTime() >= cutoff);
+    if (points.length < 2) points.splice(0, points.length, ...allPoints.slice(-2));
+    const averageCostPerShare = Number(h.shares) > 0 ? (Number(h.invested) || 0) / Number(h.shares) : null;
+    const datasets = [{
+      label: 'Market price per share',
+      data: points.map(point => marketPriceInGBP({ price: Number(point.price), currency })),
+      borderColor: '#4778a8', backgroundColor: 'rgba(71,120,168,.09)',
+      fill: true, tension: .25, pointRadius: 0, borderWidth: 2
+    }];
+    if (Number.isFinite(averageCostPerShare) && averageCostPerShare > 0) datasets.push({
+      label: 'Average cost per share',
+      data: points.map(() => averageCostPerShare),
+      borderColor: '#c28a32', backgroundColor: 'transparent',
+      borderDash: [6, 4], fill: false, tension: 0, pointRadius: 0, borderWidth: 2
+    });
+    invHoldingCharts[chartKey] = new Chart(chartCanvas, {
+      type: 'line',
+      data: { labels: points.map(point => point.date), datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+        scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: expandedInvestmentHoldingChartId === chartKey ? 9 : 4 } }, y: { ticks: { callback: value => fmt(value) } } }
+      }
+    });
   });
-}
-
-// ─── Portfolio snapshot bar ───────────────────────────────────────
+ar ───────────────────────────────────────
 function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
@@ -702,7 +749,7 @@ function normalizeInvestmentHoldingRecord(holding) {
   };
 }
 
-function safeInvestmentRecords(source) {
+function safeInvestmentRecords(source = S.holdings) {
   return (Array.isArray(source) ? source : [])
     .filter(item => item && typeof item === 'object' && !Array.isArray(item))
     .map(normalizeInvestmentHoldingRecord);
@@ -920,7 +967,7 @@ function renderStocksHoldings() {
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
     const ret = pct(cur, h.invested);
-    const liveTag = live ? `<span class="live-tag">quote</span>` : '';
+    const liveTag = live ? `<span class="live-tag" title="Latest available market quote; it may be delayed">Market</span>` : '';
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
