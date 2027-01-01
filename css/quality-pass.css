@@ -2241,3 +2241,19 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments #investmentStats .stat-val{color:#34483b!important}
 #page-investments #investmentStats .stat-val.pos{color:#1f6b45!important}
 #page-investments #investmentStats .stat-val.neg{color:#963c38!important}
+
+
+/* Investment account disclosure and deposit-entry emphasis. */
+#page-investments .investment-account-toggle-row{justify-content:flex-start;margin:0 0 12px}
+#page-investments .investment-account-toggle{gap:12px;padding:11px 15px;border-radius:12px;font-weight:700}
+#page-investments .investment-account-toggle-arrow{display:inline-block;font-size:19px;line-height:1;transition:transform .18s ease}
+#page-investments .investment-account-toggle[aria-expanded="true"] .investment-account-toggle-arrow{transform:rotate(180deg)}
+#page-investments .investment-account-manage-note{margin:0 0 8px;color:var(--muted2);font-size:11px;line-height:1.5}
+#page-investments .investment-account-manage-actions{margin-bottom:14px}
+#page-investments .investment-deposit-form{margin-top:16px;padding:16px;border:1px solid var(--border2);border-radius:13px;background:var(--surface)}
+#page-investments .investment-deposit-heading{margin-bottom:12px}
+#page-investments .investment-deposit-heading .section-label{margin:0;font-size:14px;font-weight:750;color:var(--text)}
+#page-investments .investment-deposit-heading p{margin:4px 0 0;color:var(--muted2);font-size:11px}
+#page-investments .investment-account-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#page-investments .investment-account-ledger .field-hint{display:none}
+@media(max-width:620px){#page-investments .investment-account-toggle-row{justify-content:stretch}}
