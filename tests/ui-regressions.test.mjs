@@ -1274,7 +1274,7 @@ test('investment subviews skip corrupt legacy records rather than throwing', () 
   assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'stocks'/);
   assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'crypto'\)/);
   assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => !\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)\)/);
-  assert.match(investments, /const closedHoldings = safeInvestmentRecords\(S\.closedHoldings\)/);
+  assert.match(investments, /const closedHoldings = \(Array\.isArray\(S\.closedHoldings\) \? S\.closedHoldings : \[\]\)/);
   assert.match(investments, /w\?\.sym/);
 });
 
