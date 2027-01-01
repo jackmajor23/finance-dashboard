@@ -1212,6 +1212,7 @@ function cancelEditProperty(globalIdx) {
 function saveEditProperty(globalIdx) {
   if (globalIdx === null || globalIdx === undefined) return;
   const p = S.properties[globalIdx];
+  if (!p) return;
   const previousMortgage = {
     lender: p.mortgageLender || '',
     type: p.mortgageType || '',
@@ -1224,7 +1225,6 @@ function saveEditProperty(globalIdx) {
   const gM = id => parseMoney(document.getElementById(id)?.value) || 0;
   const gF = id => parseFloat(document.getElementById(id)?.value) || 0;
   const gC = id => document.getElementById(id)?.checked || false;
-  if (!p) return;
   const mortgageType = gV('ep-morttype');
   const financials = {
     purchasePrice: gM('ep-purchase') || p.purchasePrice,

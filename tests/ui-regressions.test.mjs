@@ -82,7 +82,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-property-financial-validation-5/);
+  assert.match(html, /js\/properties\.js\?v=20270101-property-edit-stale-index-guard-15/);
   assert.match(html, /js\/accounts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
@@ -1747,4 +1747,13 @@ test('monthly debt history clamps month-end dates without skipping months or dri
   const withManual = getHistory({ start: '2027-01-31', end: '2027-04-30', monthly: 250, paymentType: 'direct-debit', contributions: [{ date: '2027-02-10', amount: 300, type: 'regular' }] }, new Date(2027, 3, 30, 12));
   assert.equal(withManual.filter(item => item.date.slice(0, 7) === '2027-02').length, 1);
   assert.equal(withManual.find(item => item.date.slice(0, 7) === '2027-02').isManual, true);
+});
+
+
+test('property edit exits safely when its saved property index is stale', () => {
+  const start = properties.indexOf('function saveEditProperty(globalIdx)');
+  const end = properties.indexOf('\nfunction syncPropertyLedgers', start);
+  const source = properties.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(source, /const p = S\.properties\[globalIdx\];\s*if \(!p\) return;\s*const previousMortgage/);
 });
