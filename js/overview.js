@@ -1127,7 +1127,7 @@ const TC = { stocks: '#3664a9', isa: '#41c99c', crypto: '#b48745', cash: '#2b21b
 
 function _renderDonut() {
   const groups = {};
-  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + h.current; });
+  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + overviewHoldingCurrentValue(h); });
   S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => { groups[a.type] = (groups[a.type] || 0) + a.balance; });
   if (S.premiumBonds.amount) groups['premium bonds'] = (groups['premium bonds'] || 0) + S.premiumBonds.amount;
   const labels = Object.keys(groups), data = labels.map(l => groups[l]), colors = labels.map(l => TC[l] || '#888');
