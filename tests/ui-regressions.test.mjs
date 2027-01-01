@@ -269,7 +269,7 @@ test('linked personal-asset finance is counted once through its existing debt re
   const start = overview.indexOf('function computeOverviewFinancials()');
   const end = overview.indexOf('function computeFinancialForecast', start);
   const source = overview.slice(start, end);
-  const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', {
+  const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
     S: {
       holdings: [], accounts: [], premiumBonds: { amount: 0 }, properties: [],
       debts: [{ id: 'car-finance', name: 'Car finance', type: 'Loan', remaining: 5000 }],
