@@ -766,6 +766,10 @@ function _openStatModal(type, totals) {
       .clickable-card:hover .card-expand-hint { opacity:1; }
       .clickable-card { transition:transform .15s,box-shadow .15s;cursor:pointer; }
       .clickable-card:hover { transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.12); }
+      .stat-card.sc-red:hover { transform:none;box-shadow:none; }
+      .stat-card.sc-red .clickable-card:hover { transform:none;box-shadow:none; }
+      .stat-card.sc-red .card-expand-hint { cursor:pointer;transition:color .15s,opacity .15s; }
+      .stat-card.sc-red .card-expand-hint:hover { opacity:1;color:var(--accent); }
     `;
     document.head.appendChild(s);
   }
