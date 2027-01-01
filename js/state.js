@@ -176,57 +176,100 @@ function normalizePeopleAndLinks() {
  * Called when a person is deleted from settings
  * @param {number} removedIdx - Index of the person being removed
  */
-function removePersonLinkedData(removedIdx) {
+function removePersonLinkedData(removedIdx, removedName = '') {
   const safePerson = (value) => {
     const idx = Number.parseInt(value, 10);
     return Number.isInteger(idx) && idx >= 0 ? idx : 0;
   };
-  // Shift person indices down for people after the removed one
   const shiftPerson = (value) => {
     const idx = safePerson(value);
     return idx > removedIdx ? idx - 1 : idx;
   };
 
-  // Remove or shift salaries
   S.salaries = (S.salaries || [])
-    .filter(s => safePerson(s.person) !== removedIdx)
-    .map(s => ({ ...s, person: shiftPerson(s.person) }));
+    .filter(record => safePerson(record.person) !== removedIdx)
+    .map(record => ({ ...record, person: shiftPerson(record.person) }));
 
-  // Remove or shift debts (handle shared debts)
+  S.invoices = (S.invoices || [])
+    .filter(record => safePerson(record.person) !== removedIdx)
+    .map(record => ({ ...record, person: shiftPerson(record.person) }));
+
   S.debts = (S.debts || [])
-    .filter(d => {
-      if (d.shared) {
-        if (Array.isArray(d.sharedPeople)) {
-          const remainingPeople = d.sharedPeople.filter(idx => idx !== removedIdx);
-          return remainingPeople.length > 0;
-        }
-        return true;
+    .filter(debt => {
+      if (debt.shared && Array.isArray(debt.sharedPeople)) {
+        return debt.sharedPeople.some(person => safePerson(person) !== removedIdx);
       }
-      return safePerson(d.person) !== removedIdx;
+      return debt.shared || safePerson(debt.person) !== removedIdx;
     })
-    .map(d => {
-      if (d.shared) {
-        if (Array.isArray(d.sharedPeople)) {
-          const updatedPeople = d.sharedPeople
-            .filter(idx => idx !== removedIdx)
-            .map(idx => idx > removedIdx ? idx - 1 : idx);
-          // Convert to single-person debt if only one person remains
-          if (updatedPeople.length === 1) {
-            const newD = { ...d, shared: false, person: updatedPeople[0] };
-            delete newD.sharedPeople;
-            return newD;
-          }
-          return { ...d, sharedPeople: updatedPeople };
+    .map(debt => {
+      if (debt.shared && Array.isArray(debt.sharedPeople)) {
+        const people = debt.sharedPeople
+          .map(safePerson)
+          .filter(person => person !== removedIdx)
+          .map(person => person > removedIdx ? person - 1 : person);
+        if (people.length === 1) {
+          const updated = { ...debt, shared: false, person: people[0] };
+          delete updated.sharedPeople;
+          return updated;
         }
-        return { ...d };
+        return { ...debt, sharedPeople: people };
       }
-      return { ...d, person: shiftPerson(d.person) };
+      return debt.shared ? { ...debt } : { ...debt, person: shiftPerson(debt.person) };
     });
 
-  // Remove or shift properties
+  const removeOwned = (S.properties || []).map((property, index) => ({ property, index }))
+    .filter(item => safePerson(item.property.person) === removedIdx)
+    .map(item => item.index);
+  const removeRented = (S.rentedProperties || []).map((property, index) => ({ property, index }))
+    .filter(item => safePerson(item.property.person) === removedIdx)
+    .map(item => item.index);
+
+  const remapBillPropertyIndices = (type, removedIndices) => {
+    const descending = [...removedIndices].sort((a, b) => b - a);
+    (S.bills || []).forEach(bill => {
+      if ((bill.propertyLinkType || 'owned') !== type || bill.propertyIdx == null) return;
+      let index = Number(bill.propertyIdx);
+      if (!Number.isInteger(index) || index < 0) return;
+      for (const removed of descending) {
+        if (index === removed) {
+          bill.propertyIdx = null;
+          bill.propertyLinkType = null;
+          return;
+        }
+        if (index > removed) index--;
+      }
+      bill.propertyIdx = index;
+    });
+  };
+  remapBillPropertyIndices('owned', removeOwned);
+  remapBillPropertyIndices('rented', removeRented);
+
   S.properties = (S.properties || [])
-    .filter(p => safePerson(p.person) !== removedIdx)
-    .map(p => ({ ...p, person: shiftPerson(p.person) }));
+    .filter(property => safePerson(property.person) !== removedIdx)
+    .map(property => ({ ...property, person: shiftPerson(property.person) }));
+  S.rentedProperties = (S.rentedProperties || [])
+    .filter(property => safePerson(property.person) !== removedIdx)
+    .map(property => ({ ...property, person: shiftPerson(property.person) }));
+
+  (S.bills || []).forEach(bill => {
+    if (bill.person !== undefined && bill.person !== null && bill.person !== '') {
+      const person = safePerson(bill.person);
+      bill.person = person === removedIdx ? 0 : (person > removedIdx ? person - 1 : person);
+    }
+    if (Array.isArray(bill.splitParticipants)) {
+      const oldParticipants = bill.splitParticipants;
+      const oldAmounts = Array.isArray(bill.splitAmounts) ? bill.splitAmounts : [];
+      const kept = oldParticipants.map((name, index) => ({ name, amount: oldAmounts[index] }))
+        .filter(item => !removedName || String(item.name || '').trim().toLowerCase() !== String(removedName).trim().toLowerCase());
+      bill.splitParticipants = kept.map(item => item.name);
+      if (Array.isArray(bill.splitAmounts)) bill.splitAmounts = kept.map(item => item.amount);
+      bill.splitCount = Math.max(1, kept.length);
+      if (!kept.length) {
+        delete bill.splitParticipants;
+        delete bill.splitAmounts;
+      }
+    }
+  });
 }
 
 /**
