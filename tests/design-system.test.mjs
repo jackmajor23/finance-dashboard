@@ -655,7 +655,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-gross-validation-14/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20270101-recurring-bill-start-date-anchors-20/);
 });
 
