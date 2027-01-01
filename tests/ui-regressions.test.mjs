@@ -3030,7 +3030,7 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   const context = {
     S: { accounts: [account], transactions: [tx] },
     isIsaType: type => String(type).includes('isa'),
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     currentAccountTaxYear: date => {
       const year = date.getFullYear();
       const start = date.getMonth() > 3 || (date.getMonth() === 3 && date.getDate() >= 6) ? year : year - 1;
