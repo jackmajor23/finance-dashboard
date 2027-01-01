@@ -1012,7 +1012,7 @@ test('Current tax year configuration and salary calculations are shared across p
   assert.match(salary, /getSalaryStudentLoanPlans\(sal\)/);
   assert.match(salary, /Student loan repayments/);
   assert.match(salary, /Tax Code/);
-  assert.match(overview, /const taxConfig = nextTaxYear \? UK_TAX_NEXT : UK_TAX;/);
+  assert.match(overview, /nextTaxYear && typeof UK_TAX_NEXT !== 'undefined' \? UK_TAX_NEXT : UK_TAX/);
   assert.match(tax, /Next Tax Year: \$\{UK_TAX_NEXT_YEAR_LABEL\}/);
 });
 
