@@ -2532,3 +2532,10 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 }
 .bills-history-section { display:block!important;visibility:visible; }
 .bills-history-section tbody td { vertical-align:middle; }
+
+/* Keep the chart expand control pinned to the card's top-right corner. */
+#page-investments .investment-holding-chart-card { position:relative; }
+#page-investments .investment-chart-head-actions { padding-right:36px!important; }
+#page-investments .investment-chart-expand { position:absolute!important;top:10px;right:10px;z-index:2; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions { padding-right:36px!important; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-expand { position:absolute!important;top:14px;right:14px; }
