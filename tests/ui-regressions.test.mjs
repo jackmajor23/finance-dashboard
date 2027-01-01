@@ -1502,3 +1502,20 @@ test('salary creation validates pension percentages, date order and bonus amount
   assert.match(salary, /if \(!isValidSalaryPeriod\(startDate, endDate, ongoing\)\)/);
   assert.match(salary, /if \(!hasValidSalaryBonuses\(bonusRows\)\)/);
 });
+
+
+test('freelance invoice entry rejects negative amounts/costs and dates before issue date', () => {
+  const start = salary.indexOf('function isValidInvoiceAmounts(');
+  const end = salary.indexOf('\nfunction initInvoiceSystem', start);
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
+  assert.equal(helpers.isValidInvoiceAmounts(1000, 100), true);
+  assert.equal(helpers.isValidInvoiceAmounts(0, 0), false);
+  assert.equal(helpers.isValidInvoiceAmounts(-1, 0), false);
+  assert.equal(helpers.isValidInvoiceAmounts(1000, -1), false);
+  assert.equal(helpers.isValidInvoiceAmounts(1000, NaN), false);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2026-02-01', '2026-02-15'), true);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2025-12-31', ''), false);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '', '2025-12-31'), false);
+  assert.match(salary, /if \(!isValidInvoiceAmounts\(amount, allowableCosts\)\)/);
+  assert.match(salary, /if \(!isValidInvoiceDates\(issueDate, dueDate, paymentDate\)\)/);
+});
