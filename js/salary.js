@@ -1120,6 +1120,16 @@ function renderAllowancesInfo(personIdx, grossSalary) {
 
 
 
+function isValidInvoiceAmounts(amount, allowableCosts) {
+  return Number.isFinite(Number(amount)) && Number(amount) > 0
+    && Number.isFinite(Number(allowableCosts)) && Number(allowableCosts) >= 0;
+}
+
+function isValidInvoiceDates(issueDate, dueDate, paymentDate) {
+  return (!dueDate || !issueDate || dueDate >= issueDate)
+    && (!paymentDate || !issueDate || paymentDate >= issueDate);
+}
+
 function initInvoiceSystem() {
   if (!S.invoices) S.invoices = [];
 }
@@ -1138,15 +1148,17 @@ function addInvoice() {
   const invoiceNum = (document.getElementById('invNumber').value || '').trim();
   const poRef = (document.getElementById('invPO').value || '').trim();
   const client = (document.getElementById('invClient').value || '').trim();
-  const amount = parseMoney(document.getElementById('invAmount').value) || 0;
-  const allowableCosts = parseMoney(document.getElementById('invCosts')?.value) || 0;
+  const amount = parseMoney(document.getElementById('invAmount').value);
+  const costsInput = (document.getElementById('invCosts')?.value || '').trim();
+  const allowableCosts = costsInput === '' ? 0 : parseMoney(costsInput);
   const issueDate = document.getElementById('invIssueDate').value;
   const dueDate = document.getElementById('invDueDate').value;
   const paymentDate = document.getElementById('invPaymentDate').value;
   const status = document.getElementById('invStatus').value || 'unpaid';
   const notes = (document.getElementById('invNotes').value || '').trim();
 
-  if (!invoiceNum || !amount) { toast('Invoice number and amount required'); return; }
+  if (!invoiceNum || !isValidInvoiceAmounts(amount, allowableCosts)) { toast('Enter an invoice number, a positive amount and non-negative allowable costs.'); return; }
+  if (!isValidInvoiceDates(issueDate, dueDate, paymentDate)) { toast('Due and payment dates cannot be earlier than the invoice issue date.'); return; }
 
   const invoiceData = {
     person: personIdx, invoiceNum, poRef, client, amount, allowableCosts,
