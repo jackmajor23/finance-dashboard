@@ -211,8 +211,8 @@ test('mortgage planner prefilled money and stock quick-entry currency remain rea
   const plannerToggle = page.locator('#mortgageAffordabilityPanel .mortgage-planner-toggle');
   await expect(plannerToggle).toBeVisible();
   if (await plannerToggle.getAttribute('aria-expanded') !== 'true') await plannerToggle.click();
-  await expect(page.locator('#mortgageApplicantIncome')).toHaveValue(/^£[\\d,]+(?:\\.\\d{1,2})?$/);
-  await expect(page.locator('#mortgageApplicantSavings')).toHaveValue(/^£[\\d,]+(?:\\.\\d{1,2})?$/);
+  await expect(page.locator('#mortgageApplicantIncome')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
+  await expect(page.locator('#mortgageApplicantSavings')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
 
   await page.locator('.nav-item[data-page="investments"]').click();
   await page.getByRole('button', { name: /Stocks/ }).click();
