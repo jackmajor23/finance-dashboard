@@ -445,6 +445,15 @@ function computeFinancialForecast(totals) {
   const projectedSurplus = monthlySurplus * remainingMonths;
   const projectedPensionContributions = monthlyPensionContributions * remainingMonths;
   const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
+  const usesPlan4ThresholdEstimate = [...activeByPerson.entries()].some(([personIdx, sal]) => {
+    const personLoans = (S.debts || []).filter(debt =>
+      debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx
+    );
+    const plans = personLoans.length
+      ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
+      : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
+    return plans.includes('plan4');
+  });
   return {
     annualGrossIncome, monthlyIncome, studentLoanRepayments, monthlyRentalIncome,
     isPersonalForecast, forecastPersonName: isPersonalForecast ? personNames[0] : null,
@@ -453,7 +462,7 @@ function computeFinancialForecast(totals) {
     startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
-    assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and future changes in salary, spending or policy beyond the published 2027/28 thresholds.'
+    assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and future changes in salary, spending or policy beyond the published 2027/28 thresholds.' + (usesPlan4ThresholdEstimate ? ' Plan 4 uses a £35,185 2027/28 figure reported by payroll-industry guidance; treat it as an estimate pending an official public SLC threshold notice.' : '')
   };
 }
 
