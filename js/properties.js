@@ -1044,37 +1044,37 @@ function openEditProperty(globalIdx) {
       <div>
         <div class="section-label" style="margin-top:0;margin-bottom:10px;">Property details</div>
 
-        <label class="form-label">Nickname / label</label>
+        <label class="form-label" for="ep-nickname">Nickname / label</label>
         <input class="form-input" id="ep-nickname" value="${escHtml(p.nickname || '')}" placeholder="e.g. Main Home">
 
-        <label class="form-label" style="margin-top:10px;">Full address</label>
+        <label class="form-label" style="margin-top:10px;" for="ep-address">Full address</label>
         <input class="form-input" id="ep-address" value="${escHtml(p.address || '')}" placeholder="e.g. 12 Oak Lane, Leeds">
 
-        <label class="form-label" style="margin-top:10px;">Property type</label>
+        <label class="form-label" style="margin-top:10px;" for="ep-type">Property type</label>
         <select class="form-input" id="ep-type">${propTypeSel}</select>
 
-        <label class="form-label" style="margin-top:10px;">Tenure</label>
+        <label class="form-label" style="margin-top:10px;" for="ep-tenure">Tenure</label>
         <select class="form-input" id="ep-tenure"
           onchange="toggleInlineEditLeaseFields(${globalIdx})">${tenureSel}</select>
 
         <div id="ep-leaseFields-${globalIdx}" style="display:${p.tenure === 'leasehold' ? '' : 'none'}">
-          <label class="form-label" style="margin-top:10px;">Lease years remaining</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-leaseyears">Lease years remaining</label>
           <input class="form-input" id="ep-leaseyears" type="number" value="${p.leaseYears || ''}" placeholder="e.g. 85">
-          <label class="form-label" style="margin-top:10px;">Service charge /yr (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-servicecharge">Service charge /yr (£)</label>
           <input class="form-input" id="ep-servicecharge" value="${mon(p.serviceCharge)}" placeholder="£ e.g. 2,400">
-          <label class="form-label" style="margin-top:10px;">Ground rent /yr (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-groundrent">Ground rent /yr (£)</label>
           <input class="form-input" id="ep-groundrent" value="${mon(p.groundRent)}" placeholder="£ e.g. 250">
         </div>
 
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
           <div class="section-label" style="margin-top:0;margin-bottom:10px;">Purchase</div>
-          <label class="form-label">Purchase price (£)</label>
+          <label class="form-label" for="ep-purchase">Purchase price (£)</label>
           <input class="form-input" id="ep-purchase" value="${mon(p.purchasePrice)}" placeholder="£ e.g. 350,000">
-          <label class="form-label" style="margin-top:10px;">Deposit paid (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-deposit">Deposit paid (£)</label>
           <input class="form-input" id="ep-deposit" value="${mon(p.depositAmount)}" placeholder="£ e.g. 35,000">
-          <label class="form-label" style="margin-top:10px;">Purchase date</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-purchasedate">Purchase date</label>
           <input class="form-input" id="ep-purchasedate" type="date" value="${p.purchaseDate || ''}">
-          <label class="form-label" style="margin-top:10px;">Current est. value (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-estvalue">Current est. value (£)</label>
           <input class="form-input" id="ep-estvalue" value="${mon(p.estValue)}" placeholder="£ e.g. 420,000">
           <label class="form-label" style="margin-top:10px;display:flex;align-items:center;gap:8px;cursor:pointer;">
             <input type="checkbox" id="ep-sdlt-override-enabled" ${p.sdltOverrideEnabled ? 'checked' : ''} onchange="toggleEditSdltOverride(${globalIdx})">
@@ -1090,25 +1090,25 @@ function openEditProperty(globalIdx) {
       <div>
         <div class="section-label" style="margin-top:0;margin-bottom:10px;">Mortgage</div>
 
-        <label class="form-label">Mortgage type</label>
+        <label class="form-label" for="ep-morttype">Mortgage type</label>
         <select class="form-input" id="ep-morttype"
           onchange="toggleInlineEditMortgageFields(${globalIdx})">${mortTypeSel}</select>
 
         <div id="ep-mortFields-${globalIdx}" style="display:${p.mortgageType === 'none' ? 'none' : ''}">
-          <label class="form-label" style="margin-top:10px;">Lender</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-lender">Lender</label>
           <input class="form-input" id="ep-lender" value="${escHtml(p.mortgageLender || '')}" placeholder="e.g. Nationwide">
 
-          <label class="form-label" style="margin-top:10px;">Outstanding balance (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-balance">Outstanding balance (£)</label>
           <input class="form-input" id="ep-balance" value="${mon(p.mortgageBalance)}" placeholder="£ e.g. 210,000">
 
-          <label class="form-label" style="margin-top:10px;">Interest rate (%)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-rate">Interest rate (%)</label>
           <input class="form-input" id="ep-rate" type="number" step="0.01"
             value="${p.mortgageRate || ''}" placeholder="% e.g. 4.29">
 
-          <label class="form-label" style="margin-top:10px;">Monthly payment (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-monthly">Monthly payment (£)</label>
           <input class="form-input" id="ep-monthly" value="${mon(p.mortgageMonthly)}" placeholder="£ e.g. 1,150">
 
-          <label class="form-label" style="margin-top:10px;">Deal / fix end date</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-mortend">Deal / fix end date</label>
           <input class="form-input" id="ep-mortend" type="date" value="${p.mortgageEndDate || ''}">
 
           <label class="form-label" style="margin-top:10px;">
@@ -1129,16 +1129,16 @@ function openEditProperty(globalIdx) {
         </label>
 
         <div id="ep-rentalFields-${globalIdx}" style="display:${p.isRented ? '' : 'none'}">
-          <label class="form-label" style="margin-top:10px;">Monthly rent received (£)</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-rental">Monthly rent received (£)</label>
           <input class="form-input" id="ep-rental" value="${mon(p.rentalMonthly)}" placeholder="£ e.g. 1,400">
-          <label class="form-label" style="margin-top:10px;">Tenancy start</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-tenancystart">Tenancy start</label>
           <input class="form-input" id="ep-tenancystart" type="date" value="${p.tenancyStart || ''}">
           <label class="form-label" style="margin-top:10px; display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="ep-hastenancyend" ${p.hasTenancyEnd ? 'checked' : ''} onchange="toggleEditTenancyEnd(${globalIdx})">
             ADD TENANCY END DATE
           </label>
           <div id="ep-tenancyenddate-${globalIdx}" style="display:${p.hasTenancyEnd ? '' : 'none'}">
-            <label class="form-label" style="margin-top:10px;">Tenancy end</label>
+            <label class="form-label" style="margin-top:10px;" for="ep-tenancyend">Tenancy end</label>
             <input class="form-input" id="ep-tenancyend" type="date" value="${p.tenancyEnd || ''}">
           </div>
           <label class="form-label" style="margin-top:10px;">Agent fees</label>
@@ -1150,9 +1150,9 @@ function openEditProperty(globalIdx) {
             <input class="form-input" id="ep-agentfees" type="number" step="0.01"
               value="${p.agentFeesPct || ''}" placeholder="${p.agentFeesType === 'percent' ? '% e.g. 10' : '£ e.g. 150'}" style="flex:1;">
           </div>
-          <label class="form-label" style="margin-top:10px;">Tenant names</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-tenantnames">Tenant names</label>
           <input class="form-input" id="ep-tenantnames" value="${escHtml(p.tenantNames || '')}" placeholder="e.g. John Smith, Jane Doe">
-          <label class="form-label" style="margin-top:10px;">Tenant since</label>
+          <label class="form-label" style="margin-top:10px;" for="ep-tenantsince">Tenant since</label>
           <input class="form-input" id="ep-tenantsince" type="date" value="${p.tenantSince || ''}" placeholder="When did they move in?">
         </div>
 
@@ -1165,7 +1165,7 @@ function openEditProperty(globalIdx) {
 
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
           <div class="section-label" style="margin-top:0;margin-bottom:8px;">Moving process</div>
-          <label class="form-label">Perspective</label>
+          <label class="form-label" for="ep-moving-perspective">Perspective</label>
           <select class="form-input" id="ep-moving-perspective" style="margin-bottom:8px;">
             <option value="buying" ${p.movingProcess?.perspective === 'buying' ? 'selected' : ''}>Buying</option>
             <option value="selling" ${p.movingProcess?.perspective === 'selling' ? 'selected' : ''}>Selling</option>
@@ -1188,7 +1188,7 @@ function openEditProperty(globalIdx) {
                 `;
   }).join('')}
             </div>
-            <label class="form-label" style="margin-top:10px;">Moving notes</label>
+            <label class="form-label" style="margin-top:10px;" for="ep-moving-notes">Moving notes</label>
             <textarea class="form-input" id="ep-moving-notes" rows="2"
               style="resize:vertical;min-height:50px;"
               placeholder="Any notes about the moving process…">${escHtml(p.movingProcess?.notes || '')}</textarea>
@@ -1502,39 +1502,39 @@ function renderAddPropertyFormHTML(personIdx) {
             <div class="section-label" style="margin-top:0;margin-bottom:10px;">Property details</div>
 
             ${multiPerson ? `
-            <label class="form-label">Owner</label>
+            <label class="form-label" for="propPerson">Owner</label>
             <select class="form-input" id="propPerson">${personOptions}</select>` :
       `<input type="hidden" id="propPerson" value="${personIdx}">`}
 
-            <label class="form-label" style="margin-top:10px;">Nickname / label</label>
+            <label class="form-label" style="margin-top:10px;" for="propNickname">Nickname / label</label>
             <input class="form-input" id="propNickname" placeholder="e.g. Main Home, The Cottage">
 
-            <label class="form-label" style="margin-top:10px;">Full address</label>
+            <label class="form-label" style="margin-top:10px;" for="propAddress">Full address</label>
             <input class="form-input" id="propAddress" placeholder="e.g. 12 Oak Lane, Leeds, LS1 1AA">
 
-            <label class="form-label" style="margin-top:10px;">Property type</label>
+            <label class="form-label" style="margin-top:10px;" for="propType">Property type</label>
             <select class="form-input" id="propType">${propTypeOptions}</select>
 
-            <label class="form-label" style="margin-top:10px;">Tenure</label>
+            <label class="form-label" style="margin-top:10px;" for="propTenure">Tenure</label>
             <select class="form-input" id="propTenure"
               onchange="togglePropLeaseFields()">${tenureOptions}</select>
 
             <div id="propLeaseFields" style="display:none;">
-              <label class="form-label" style="margin-top:10px;">Lease years remaining</label>
+              <label class="form-label" style="margin-top:10px;" for="propLeaseYears">Lease years remaining</label>
               <input class="form-input" id="propLeaseYears" type="number" placeholder="e.g. 85">
-              <label class="form-label" style="margin-top:10px;">Service charge /yr (£)</label>
+              <label class="form-label" style="margin-top:10px;" for="propServiceCharge">Service charge /yr (£)</label>
               <input class="form-input" id="propServiceCharge" placeholder="e.g. 2,400" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
-              <label class="form-label" style="margin-top:10px;">Ground rent /yr (£)</label>
+              <label class="form-label" style="margin-top:10px;" for="propGroundRent">Ground rent /yr (£)</label>
               <input class="form-input" id="propGroundRent" placeholder="e.g. 250" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
             </div>
 
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
               <div class="section-label" style="margin-top:0;margin-bottom:10px;">Purchase</div>
-              <label class="form-label">Purchase price (£)</label>
+              <label class="form-label" for="propPurchasePrice">Purchase price (£)</label>
               <input class="form-input" id="propPurchasePrice" placeholder="e.g. 350,000" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
-              <label class="form-label" style="margin-top:10px;">Deposit paid (£)</label>
+              <label class="form-label" style="margin-top:10px;" for="propDeposit">Deposit paid (£)</label>
               <input class="form-input" id="propDeposit" placeholder="e.g. 35,000" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
-              <label class="form-label" style="margin-top:10px;">Purchase date</label>
+              <label class="form-label" style="margin-top:10px;" for="propPurchaseDate">Purchase date</label>
               <input class="form-input" id="propPurchaseDate" type="date">
               <label class="form-label" style="margin-top:10px;">
                 Current est. value (£)
@@ -1547,18 +1547,18 @@ function renderAddPropertyFormHTML(personIdx) {
           <!-- Col 2: Mortgage -->
           <div>
             <div class="section-label" style="margin-top:0;margin-bottom:10px;">Mortgage</div>
-            <label class="form-label">Mortgage type</label>
+            <label class="form-label" for="propMortgageType">Mortgage type</label>
             <select class="form-input" id="propMortgageType"
               onchange="togglePropMortgageFields()">${mortTypeOptions}</select>
 
             <div id="propMortgageFields">
-              <label class="form-label" style="margin-top:10px;">Lender</label>
+              <label class="form-label" style="margin-top:10px;" for="propMortgageLender">Lender</label>
               <input class="form-input" id="propMortgageLender" placeholder="e.g. Nationwide">
 
-              <label class="form-label" style="margin-top:10px;">Outstanding balance (£)</label>
+              <label class="form-label" style="margin-top:10px;" for="propMortgageBalance">Outstanding balance (£)</label>
               <input class="form-input" id="propMortgageBalance" placeholder="e.g. 210,000" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
 
-              <label class="form-label" style="margin-top:10px;">Interest rate (%)</label>
+              <label class="form-label" style="margin-top:10px;" for="propMortgageRate">Interest rate (%)</label>
               <input class="form-input" id="propMortgageRate" type="number" step="0.01" placeholder="e.g. 4.29" onfocus="addPercentSuffix(this)" onblur="removePercentSuffix(this)">
 
               <label class="form-label" style="margin-top:10px;">Monthly payment (£)</label>
@@ -1573,7 +1573,7 @@ function renderAddPropertyFormHTML(personIdx) {
                 </button>
               </div>
 
-              <label class="form-label" style="margin-top:10px;">Deal / fix end date</label>
+              <label class="form-label" style="margin-top:10px;" for="propMortgageEndDate">Deal / fix end date</label>
               <input class="form-input" id="propMortgageEndDate" type="date">
 
               <label class="form-label" style="margin-top:10px;">
@@ -1593,16 +1593,16 @@ function renderAddPropertyFormHTML(personIdx) {
             </label>
 
             <div id="propRentalFields" style="display:none;">
-              <label class="form-label" style="margin-top:10px;">Monthly rent received (£)</label>
+              <label class="form-label" style="margin-top:10px;" for="propRentalMonthly">Monthly rent received (£)</label>
               <input class="form-input" id="propRentalMonthly" placeholder="e.g. 1,400" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
-              <label class="form-label" style="margin-top:10px;">Tenancy start</label>
+              <label class="form-label" style="margin-top:10px;" for="propTenancyStart">Tenancy start</label>
               <input class="form-input" id="propTenancyStart" type="date">
               <label class="form-label" style="margin-top:10px; display:flex; align-items:center; gap:8px; cursor:pointer;">
                 <input type="checkbox" id="propHasTenancyEnd" onchange="togglePropTenancyEnd()">
                 ADD TENANCY END DATE
               </label>
               <div id="propTenancyEndDateWrapper" style="display:none;">
-                <label class="form-label" style="margin-top:10px;">Tenancy end</label>
+                <label class="form-label" style="margin-top:10px;" for="propTenancyEnd">Tenancy end</label>
                 <input class="form-input" id="propTenancyEnd" type="date">
               </div>
               <label class="form-label" style="margin-top:10px;">Agent fees</label>
@@ -1613,9 +1613,9 @@ function renderAddPropertyFormHTML(personIdx) {
                 </select>
                 <input class="form-input" id="propAgentFees" type="number" step="0.01" placeholder="e.g. 10" style="flex:1;" onfocus="addPercentSuffix(this)" onblur="removePercentSuffix(this)">
               </div>
-              <label class="form-label" style="margin-top:10px;">Tenant names</label>
+              <label class="form-label" style="margin-top:10px;" for="propTenantNames">Tenant names</label>
               <input class="form-input" id="propTenantNames" placeholder="e.g. John Smith, Jane Doe">
-              <label class="form-label" style="margin-top:10px;">Tenant since</label>
+              <label class="form-label" style="margin-top:10px;" for="propTenantSince">Tenant since</label>
               <input class="form-input" id="propTenantSince" type="date" placeholder="When did they move in?">
             </div>
 
