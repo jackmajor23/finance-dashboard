@@ -1359,7 +1359,7 @@ test('watchlist retains USD and EUR selectors before the first live quote', () =
 
 
 test('property mortgage history records the payoff transition instead of omitting it', () => {
-  const start = properties.indexOf('function syncPropertyLedgers(');
+  const start = properties.indexOf('function syncPropertyTenantTimeline(');
   const end = properties.indexOf('\n// ─── Add property form', start);
   const source = properties.slice(start, end);
   const context = { Date };
