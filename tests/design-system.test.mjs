@@ -128,6 +128,7 @@ test('account and ISA form saves preserve the entered values', () => {
     isIsaType: type => type === 'stocks-isa',
     isValidAccountBalance: () => true,
     isValidAccountInterestRate: () => true,
+    exceedsIsaContributionLimits: () => false,
     parseMoney: value => value === '' ? NaN : Number(String(value).replace(/,/g, '')),
     toast: () => {},
     save: () => {},
