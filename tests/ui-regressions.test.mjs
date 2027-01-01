@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-watchlist-currency-9/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-rental-date-validation-4/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-contribution-overdraft-validation-6/);
