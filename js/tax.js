@@ -362,12 +362,25 @@ function renderTax() {
     const sharedAdult = ['stocks-isa','cash-isa','innovative-isa'].includes(a.type);
     const remainingLabel = sharedAdult ? 'shared allowance' : 'left';
     const remaining = sharedAdult ? null : Math.max(0, info.limit - used);
+    const ownerHelpToBuy = a.type === 'help-to-buy-isa'
+      ? (S.accounts || []).filter(account => account?.type === 'help-to-buy-isa' && Number(account.person || 0) === Number(a.person || 0))
+      : [];
+    const lifetimeContributed = ownerHelpToBuy.reduce((sum, account) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(account) : Math.max(0, Number(account.lifetimeContrib || 0) + Number(account.contrib || 0))), 0);
+    const lifetimeBalance = ownerHelpToBuy.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0);
+    const lifetimeUsed = Math.min(12000, Math.max(lifetimeContributed, lifetimeBalance));
+    const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000;
+    const lifetimePercent = lifetimeReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
       <div style="width:190px;font-size:12px;color:var(--muted2);">${info.name}</div>
       <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
       <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:${info.color};" class="val">${fmt(used)}</div>
       <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${remaining === null ? remainingLabel : '<span class="val">' + fmt(remaining) + '</span> left'}</div>
-    </div>`;
+    </div>${a.type === 'help-to-buy-isa' ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-left:12px;padding-left:10px;border-left:2px solid #b03070;">
+      <div style="width:178px;font-size:12px;color:var(--muted2);">Lifetime qualifying savings cap</div>
+      <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${lifetimePercent.toFixed(1)}%;background:#b03070;"></div></div>
+      <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:#b03070;" class="val">${fmt(lifetimeUsed)}</div>
+      <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${lifetimeReached ? '£12,000 reached' : '<span class="val">' + fmt(Math.max(0, 12000 - lifetimeUsed)) + '</span> left of £12,000'}</div>
+    </div>` : ''}`;
   }).join('');
   el.innerHTML = adultSummary + helpToBuyLifetimeRows + wrapperRows;
 
