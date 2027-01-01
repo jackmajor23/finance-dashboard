@@ -1185,4 +1185,7 @@ test('account and goal funding selectors escape stored account-owner labels', ()
   assert.match(goals, /escHtml\(g\.name \|\| ''\)/);
   assert.match(goals, /escHtml\(c\.date \|\| ''\)/);
   assert.match(goals, /escHtml\(c\.note \|\| ''\)/);
+  assert.match(domHelpers, /isHousehold \? '📊 ' \+ escHtml\(p\) : escHtml\(p\)/);
+  assert.match(domHelpers, /<span style="font-weight:600;font-size:13px;">\$\{escHtml\(p\)\}<\/span>/);
+  assert.match(domHelpers, /escHtml\(String\(type \|\| ''\)/);
 });
