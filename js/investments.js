@@ -559,6 +559,7 @@ function isValidDividendDate(value) {
 
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
+  if (!Array.isArray(S.transactions)) S.transactions = [];
   const holdingId = String(document.getElementById('divHolding')?.value || '').trim();
   const date = document.getElementById('divDate')?.value || new Date().toISOString().split('T')[0];
   const amount = parseMoney(document.getElementById('divAmount')?.value || '');
@@ -1046,6 +1047,8 @@ function editInvestmentHistoryEntry(sourceIndex) {
   if (notes === null) return;
   const delta = nextAmount - oldAmount;
   const type = String(tx.txtype || '').toLowerCase();
+  if (Math.abs(delta) > 1e-9 && !['buy', 'opening', 'sell'].includes(type)) { toast('Only buy, opening and sale amounts can be reconciled from investment history.'); return; }
+  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return; }
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
     const holding = _findHoldingById(tx.sourceId);
     if (!holding) { toast('The linked holding is no longer available; amount cannot be reconciled safely.'); return; }
@@ -2319,6 +2322,7 @@ function toggleInvestmentAccountsArea() {
 function renderInvestmentAccountLedger() {
   const body = document.getElementById('investmentAccountLedgerBody');
   if (!body) return;
+  body.setAttribute?.('aria-busy', 'false');
   const transactions = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx =>
     tx && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase())
     && (tx.source === 'investment-account' || (tx.source === 'investment' && tx.accountId != null))
