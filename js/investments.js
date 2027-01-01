@@ -1185,6 +1185,22 @@ function refreshInvestmentViews() {
   renderDividends();
 }
 
+function isValidMarketEntry(ticker, buyPrice, units) {
+  const symbol = String(ticker || '').trim();
+  if (symbol && !/^[A-Z0-9.^=_-]{1,24}$/.test(symbol)) return false;
+  const priceText = String(buyPrice ?? '').trim();
+  if (priceText) {
+    const price = parseMoney(priceText);
+    if (!Number.isFinite(price) || price <= 0) return false;
+  }
+  const unitsText = String(units ?? '').trim();
+  if (unitsText) {
+    const quantity = Number(unitsText);
+    if (!Number.isFinite(quantity) || quantity <= 0) return false;
+  }
+  return true;
+}
+
 function quickAddHoldingFromModal() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
   const field = id => document.getElementById(id);
@@ -1204,6 +1220,8 @@ function quickAddHoldingFromModal() {
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  if (['stocks', 'etf', 'crypto'].includes(type) && !isValidMarketEntry(ticker, '', units)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
+  if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
@@ -1244,6 +1262,8 @@ function addHolding() {
   if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
   if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid amount invested (zero is allowed).'); field('hInvested')?.focus(); return false; }
   if ((currentRaw.trim() && !Number.isFinite(currentParsed)) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
+  if (marketAsset && !isValidMarketEntry(ticker, buyPrice, shares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return false; }
+  if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   S.holdings.push({ id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds: [] });
   _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
@@ -1272,6 +1292,7 @@ function addInlineHolding(kind) {
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either invested amount or current value.'); field('Invested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  if (!isValidMarketEntry(ticker, '', shares)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const buyDate = new Date().toISOString().slice(0, 10);
@@ -1369,18 +1390,26 @@ function saveEditHolding() {
   const current = parseMoney(document.getElementById('em-current')?.value || '');
   if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
   if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  const nextType = document.getElementById('em-type').value;
+  const marketEntry = ['stocks', 'etf', 'crypto'].includes(nextType);
+  const nextTicker = marketEntry ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
+  const nextBuyPrice = marketEntry ? document.getElementById('em-buyprice')?.value || '' : '';
+  const nextShares = marketEntry ? document.getElementById('em-shares')?.value || '' : '';
+  const nextInterestRate = nextType === 'cash' ? Number(document.getElementById('em-interest')?.value || 0) : 0;
+  if (marketEntry && !isValidMarketEntry(nextTicker, nextBuyPrice, nextShares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return; }
+  if (nextType === 'cash' && (!Number.isFinite(nextInterestRate) || nextInterestRate < 0 || nextInterestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return; }
   h.name = name;
-  h.type = document.getElementById('em-type').value;
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
-  h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
+  h.type = nextType;
+  const marketAsset = marketEntry;
+  h.ticker = nextTicker;
   h.invested = invested;
   h.current = current;
-  h.buyPrice = marketAsset ? document.getElementById('em-buyprice').value : '';
-  h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
+  h.buyPrice = nextBuyPrice;
+  h.shares = nextShares;
   h.buyDate = document.getElementById('em-buydate').value;
   h.wrapper = ['isa', 'pension'].includes(h.type) ? (document.getElementById('em-wrapper')?.value || '') : '';
   h.category = ['property', 'other'].includes(h.type) ? (document.getElementById('em-category')?.value || '') : '';
-  h.interestRate = h.type === 'cash' ? Number(document.getElementById('em-interest')?.value || 0) : 0;
+  h.interestRate = nextInterestRate;
   h.notes = document.getElementById('em-notes').value;
   h.thesis = (document.getElementById('em-thesis') || {}).value || '';
   h.linkedAccountIds = [...document.querySelectorAll('#em-account-options input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
