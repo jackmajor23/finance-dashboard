@@ -5,15 +5,15 @@ import vm from 'node:vm';
 
 const constants = readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8');
 const overview = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
-const start = overview.indexOf('function computeFinancialForecast(totals, now = new Date()) {');
+const start = overview.indexOf('function computeFinancialForecast(totals) {');
 const end = overview.indexOf('function _openStatModal', start);
-const forecastSource = overview.slice(start, end);
+const forecastSource = overview.slice(start, end);\n\nclass FixedDate extends Date {\n  constructor(...args) { super(...(args.length ? args : ['2027-01-01T12:00:00Z'])); }\n}
 
 function forecast(salary, debts = [], date = '2027-01-01') {
   const source = constants + '\n' + forecastSource +
     '\ncomputeFinancialForecast({ totalAssets: 0, netWorth: 0 }, new Date("' + date + 'T12:00:00Z"))';
   return vm.runInNewContext(source, {
-    S: {
+    Date: Fixed,\n    S: {
       settings: { personNames: ['Alex'] },
       salaries: [salary],
       debts,
