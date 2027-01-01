@@ -1324,7 +1324,7 @@ test('investment subviews normalize malformed saved holding fields before render
 
 
 test('investment subview source-index lookups tolerate null legacy array entries', () => {
-  assert.match(investments, /S\.holdings\.findIndex\(x => x && x\.id === h\.id\)/);
+  assert.match(investments, /S\.holdings\.findIndex\(x => x && String\(x\.id\) === String\(h\.id\)\)/);
 });
 
 
