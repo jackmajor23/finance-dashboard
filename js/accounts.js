@@ -8,12 +8,28 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function snapshotGoalAccountReferences() {
+  return (S.goals || []).map(goal => ({
+    goal,
+    linkedAccountId: goal.linkedAccountId,
+    fundingAllocations: Array.isArray(goal.fundingAllocations) ? goal.fundingAllocations.map(item => ({ ...item })) : goal.fundingAllocations
+  }));
+}
+
+function restoreGoalAccountReferences(snapshot) {
+  (snapshot || []).forEach(item => {
+    if (!(S.goals || []).includes(item.goal)) return;
+    item.goal.linkedAccountId = item.linkedAccountId;
+    if (item.fundingAllocations === undefined) delete item.goal.fundingAllocations;
+    else item.goal.fundingAllocations = Array.isArray(item.fundingAllocations) ? item.fundingAllocations.map(value => ({ ...value })) : item.fundingAllocations;
+  });
+}
+
 function remapGoalAccountReferences(action, fromIndex, toIndex = -1) {
   const mapIndex = value => {
     const index = Number(value);
     if (!Number.isInteger(index) || index < 0) return null;
     if (action === 'delete') return index === fromIndex ? null : index > fromIndex ? index - 1 : index;
-    if (action === 'insert') return index >= fromIndex ? index + 1 : index;
     if (action === 'move') {
       if (index === fromIndex) return toIndex;
       if (fromIndex < toIndex && index > fromIndex && index <= toIndex) return index - 1;
@@ -521,10 +537,11 @@ function updateAccountCardColor(i, colour) {
 function deleteAccount(i) {
   const account = S.accounts[i];
   if (!account || (account.type === 'premium-bonds-acc' && account.isSynced)) return;
+  const goalLinkSnapshot = snapshotGoalAccountReferences();
   const deleted = S.accounts.splice(i, 1)[0];
   remapGoalAccountReferences('delete', i);
   document.getElementById('editAccountModal')?.classList.add('hidden');
-  window._lastDeletedAccount = { item: deleted, index: i };
+  window._lastDeletedAccount = { item: deleted, index: i, goalLinkSnapshot };
   updateUndoButton('accountsUndoBtn', window._lastDeletedAccount);
   save();
   renderAccounts();
@@ -533,9 +550,9 @@ function deleteAccount(i) {
 
 function undoLastAccountDelete() {
   if (!window._lastDeletedAccount) return;
-  const { item, index } = window._lastDeletedAccount;
+  const { item, index, goalLinkSnapshot } = window._lastDeletedAccount;
   S.accounts.splice(index, 0, item);
-  remapGoalAccountReferences('insert', index);
+  restoreGoalAccountReferences(goalLinkSnapshot);
   window._lastDeletedAccount = null;
   updateUndoButton('accountsUndoBtn', null);
   save();
