@@ -1388,3 +1388,18 @@ test('Help to Buy ISA limits aggregate across all accounts for the same owner', 
   assert.equal(check(data, { person: 0, contrib: 0, lifetime: 4000 }), true);
   assert.match(accounts, /exceedsHelpToBuyContributionLimits\(S\.accounts, \{ excludeIndex: i, person, contrib, lifetime \}\)/);
 });
+
+
+test('account balance edits respect overdraft limits across quick, full and add flows', () => {
+  const start = accounts.indexOf('function isValidAccountBalance(');
+  const end = accounts.indexOf('\nfunction exceedsHelpToBuyContributionLimits', start);
+  const source = accounts.slice(start, end);
+  const valid = vm.runInNewContext(source + '\nisValidAccountBalance', {});
+  assert.equal(valid('current', -1, 0), false);
+  assert.equal(valid('current', -500, 500), true);
+  assert.equal(valid('savings', -501, 500), false);
+  assert.equal(valid('credit-card', -500, 0), true);
+  assert.equal(valid('current', 100, -1), false);
+  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft\)\)/);
+  assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft\)\)/);
+});
