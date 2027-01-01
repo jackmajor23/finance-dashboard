@@ -114,8 +114,8 @@ function exceedsHelpToBuyContributionLimits(accounts, options = {}) {
 }
 
 function currentAccountTaxYear(date = new Date()) { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; }
-function ensureAccountTaxYear(account) {
-  const year = currentAccountTaxYear();
+function ensureAccountTaxYear(account, date = new Date()) {
+  const year = currentAccountTaxYear(date);
   if (!account.contributionHistory || typeof account.contributionHistory !== 'object') account.contributionHistory = {};
   if (!account.contribTaxYear) { account.contribTaxYear = year; return false; }
   if (account.contribTaxYear === year) return false;
