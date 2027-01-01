@@ -186,7 +186,7 @@ test('captures cross-page startup performance signals for regression review', as
   const metrics = await page.evaluate(() => {
     const navigation = performance.getEntriesByType('navigation')[0];
     const resources = performance.getEntriesByType('resource')
-      .filter(entry => /\\.(?:js|css)(?:[?#]|$)/i.test(entry.name));
+      .filter(entry => /\.(?:js|css)(?:[?#]|$)/i.test(entry.name));
     const profile = window.__financePerformanceProfile || {};
     return {
       domContentLoadedMs: navigation ? Math.round(navigation.domContentLoadedEventEnd) : null,
