@@ -2818,3 +2818,18 @@ test('initial page reveal waits for loaded styles and available fonts to avoid a
   assert.match(html, /document\.fonts\?\.ready\)document\.fonts\.ready\.then\(reveal,reveal\)/);
   assert.doesNotMatch(html, /DOMContentLoaded",\(\)=>document\.documentElement\.classList\.add\("app-ready"\)/);
 });
+
+
+test('Stocks and Shares ISA lifetime contributions persist on create and edit', () => {
+  assert.match(accounts, /lifetimeContrib: \['help-to-buy-isa', 'stocks-isa'\]\.includes\(type\) \? lifetimeContrib : 0/);
+  assert.match(accounts, /lifetimeContrib:\['help-to-buy-isa','stocks-isa'\]\.includes\(type\)\?lifetime:0/);
+  assert.match(accounts, /const showLifetime = \['help-to-buy-isa', 'stocks-isa'\]\.includes\(type\)/);
+});
+test('investment deposits are recorded against linked investment accounts and reverse cleanly when deleted', () => {
+  assert.match(investments, /function addInvestmentDeposit\(\)/);
+  assert.match(investments, /source: 'investment-account', accountId: account\.id/);
+  assert.match(investments, /account\.balance = \(Number\(account\.balance\) \|\| 0\) \+ amount/);
+  assert.match(investments, /tx\.source === 'investment-account'/);
+  assert.match(investments, /function renderInvestmentAccountsPanel\(\)/);
+  assert.match(html, /id="investmentDepositAccount"/);
+});

@@ -242,7 +242,7 @@ function saveEditAccount() {
   const maxCreditLimit = parseMoney(document.getElementById('ea-credit-limit').value) || 0;
   if (!isValidAccountBalance(type, balance, overdraft, maxCreditLimit)) { toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'A negative balance must be covered by the account overdraft limit.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime })) || (type !== 'help-to-buy-isa' && exceedsIsaContributionLimits(S.accounts, { excludeIndex: i, person, type, contrib }))) { toast('Check this owner’s ISA annual and wrapper contribution limits.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit,interestRate,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:['help-to-buy-isa','stocks-isa'].includes(type)?lifetime:0,overdraft,maxCreditLimit,interestRate,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -276,7 +276,7 @@ function updateAccountContribVisibility() {
   if (!show && input) input.value = '';
   const lifetimeField = document.getElementById('accLifetimeContribField');
   const lifetimeInput = document.getElementById('accLifetimeContrib');
-  const showLifetime = type === 'help-to-buy-isa';
+  const showLifetime = ['help-to-buy-isa', 'stocks-isa'].includes(type);
   if (lifetimeField) lifetimeField.style.display = showLifetime ? '' : 'none';
   if (!showLifetime && lifetimeInput) lifetimeInput.value = '';
 
@@ -582,7 +582,7 @@ function addAccount() {
     toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'Set an overdraft limit that covers the negative balance.');
     return;
   }
-  S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, cardColor2, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
+  S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: ['help-to-buy-isa', 'stocks-isa'].includes(type) ? lifetimeContrib : 0, cardColor, cardColor2, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });
   save(); toast(`Added ${name}`);
   ['accName', 'accProvider', 'accBalance', 'accContrib', 'accLifetimeContrib', 'accOverdraft', 'accCreditLimit', 'accInterestRate'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
   const colourInput = document.getElementById('accCardColor'); if (colourInput) colourInput.value = '#e8f1eb';

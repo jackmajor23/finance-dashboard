@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-planning-card-style-2">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-deposits-1">
   <style>html:not(.app-ready) body{visibility:hidden}</style>
   <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");window.addEventListener("load",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState==="complete")reveal();else if(document.fonts?.ready)document.fonts.ready.then(reveal,reveal);})();</script>
 </head>
@@ -357,6 +357,22 @@
         <!-- ── Live status bar ── -->
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
+
+        <section class="investment-accounts-panel card" aria-labelledby="investmentAccountsTitle">
+          <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><span class="text-muted">Linked accounts and deposits</span></div>
+          <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
+          <div class="investment-deposit-form">
+            <div class="section-label">Log a deposit</div>
+            <div class="investment-deposit-fields">
+              <label>Account<select id="investmentDepositAccount"><option value="">Choose an account</option></select></label>
+              <label>Amount (£)<input id="investmentDepositAmount" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)"></label>
+              <label>Date<input id="investmentDepositDate" type="date"></label>
+              <label>Note (optional)<input id="investmentDepositNotes" type="text" placeholder="e.g. Monthly contribution"></label>
+              <button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button>
+            </div>
+            <p class="field-hint">Deposits are added to the selected account balance and saved in Investment history. ISA deposits are assigned to the relevant tax year.</p>
+          </div>
+        </section>
 
         <!-- ── Tab navigation ── -->
         <div class="tab-row" style="flex-wrap:wrap;">
@@ -1631,8 +1647,8 @@
   <script src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script src="js/overview.js?v=20270101-isa-cap-aggregate-3"></script>
-  <script src="js/investments.js?v=20270101-stock-type-normalization-1"></script>
-  <script src="js/accounts.js?v=20270101-isa-lifetime-crash-fix-22"></script>
+  <script src="js/investments.js?v=20270101-investment-deposit-ledger-1"></script>
+  <script src="js/accounts.js?v=20270101-isa-lifetime-crash-fix-23"></script>
   <script src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script src="js/properties.js?v=20270101-close-ended-property-tenant-timeline-26"></script>
   <script src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>

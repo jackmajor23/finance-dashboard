@@ -761,8 +761,17 @@ function deleteInvestmentHistory(sourceIndex) {
   if (!Array.isArray(S.transactions)) return;
   const index = Number(sourceIndex);
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
-  if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment')) return;
+  if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account')) return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
+  if (tx.source === 'investment-account' && tx.accountId != null) {
+    const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(tx.accountId));
+    if (account) {
+      account.balance = Math.max(0, (Number(account.balance) || 0) - Math.max(0, Number(tx.amount) || 0));
+      if (tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - Math.max(0, Number(tx.amount) || 0));
+      if (tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - Math.max(0, Number(tx.amount) || 0));
+      account.lastUpdated = new Date().toISOString();
+    }
+  }
   S.transactions.splice(index, 1);
   save();
   renderInvestmentHistory();
@@ -774,7 +783,7 @@ function renderInvestmentHistory() {
   if (!body) return;
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
     .map((tx, sourceIndex) => ({ tx, sourceIndex }))
-    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
+    .filter(({ tx }) => tx && (['buy', 'sell', 'deposit'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account'))
     .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
@@ -782,7 +791,7 @@ function renderInvestmentHistory() {
   }
   body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
     const type = String(tx.txtype || 'transaction').toLowerCase();
-    const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type.charAt(0).toUpperCase() + type.slice(1);
+    const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type === 'deposit' ? 'Deposit' : type.charAt(0).toUpperCase() + type.slice(1);
     const amount = Number(tx.amount || 0);
     const pnl = tx.pnl == null ? null : Number(tx.pnl);
     return `<tr>
@@ -1147,11 +1156,11 @@ function toggleThesis(id) {
 }
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
-  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}) });
+  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}), ...(accountId != null ? { accountId } : {}), ...(contributionBucket ? { contributionBucket } : {}) });
 }
 
 function openAddHoldingModal(initialType = 'other') {
@@ -1724,4 +1733,61 @@ function initInvestments() {
   // No FX provider or currency selector is configured; render stored GBP values.
   fetchAllLivePrices();
   startLiveRefresh();
+}
+
+function investmentAccountRecords() {
+  const accounts = Array.isArray(S.accounts) ? S.accounts : [];
+  return accounts.filter(account => account && account.id != null
+    && (typeof isIsaType === 'function' && isIsaType(account.type)
+      || ['investment', 'brokerage', 'trading', 'stocks'].includes(String(account.type || '').toLowerCase())));
+}
+
+function renderInvestmentAccountsPanel() {
+  const list = document.getElementById('investmentAccountsList');
+  const select = document.getElementById('investmentDepositAccount');
+  if (!list || !select) return;
+  const accounts = investmentAccountRecords();
+  const previous = select.value;
+  list.innerHTML = accounts.length ? accounts.map(account => {
+    const linkedCount = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
+      Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id))).length;
+    return '<div class="investment-account-row"><div><strong>' + escHtml(account.name || 'Investment account') + '</strong><span>' + escHtml(account.provider || account.type) + ' · ' + linkedCount + ' linked holding' + (linkedCount === 1 ? '' : 's') + '</span></div><strong class="val">' + fmt(Number(account.balance) || 0) + '</strong></div>';
+  }).join('') : '<p class="text-muted">No investment accounts linked yet. Add an ISA or investment account on Accounts & ISAs, then it will appear here.</p>';
+  select.innerHTML = '<option value="">Choose an account</option>' + accounts.map(account =>
+    '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
+  if (accounts.some(account => String(account.id) === previous)) select.value = previous;
+}
+
+function addInvestmentDeposit() {
+  const accountId = document.getElementById('investmentDepositAccount')?.value || '';
+  const amountText = document.getElementById('investmentDepositAmount')?.value || '';
+  const amount = parseMoney(amountText);
+  const date = document.getElementById('investmentDepositDate')?.value || new Date().toISOString().slice(0, 10);
+  const notes = (document.getElementById('investmentDepositNotes')?.value || '').trim();
+  const account = investmentAccountRecords().find(item => String(item.id) === String(accountId));
+  if (!account) { toast('Choose an investment account.'); document.getElementById('investmentDepositAccount')?.focus(); return false; }
+  if (!Number.isFinite(amount) || amount <= 0) { toast('Enter a deposit greater than £0.'); document.getElementById('investmentDepositAmount')?.focus(); return false; }
+  if (!isValidInvestmentDate(date)) { toast('Enter a valid deposit date.'); document.getElementById('investmentDepositDate')?.focus(); return false; }
+  const currentTaxYear = typeof currentAccountTaxYear === 'function' ? currentAccountTaxYear() : '';
+  const depositTaxYear = typeof currentAccountTaxYear === 'function' ? currentAccountTaxYear(new Date(date + 'T12:00:00')) : '';
+  let contributionBucket = '';
+  if (typeof isIsaType === 'function' && isIsaType(account.type)) {
+    if (depositTaxYear === currentTaxYear) {
+      if (typeof ensureAccountTaxYear === 'function') ensureAccountTaxYear(account);
+      account.contrib = (Number(account.contrib) || 0) + amount;
+      contributionBucket = 'current';
+    } else if (depositTaxYear && currentTaxYear && depositTaxYear < currentTaxYear) {
+      account.lifetimeContrib = (Number(account.lifetimeContrib) || 0) + amount;
+      contributionBucket = 'lifetime';
+    }
+  }
+  account.balance = (Number(account.balance) || 0) + amount;
+  account.lastUpdated = new Date().toISOString();
+  _addTx({ txtype: 'deposit', date, desc: 'Deposit · ' + (account.name || account.provider || 'Investment account'), amount, pnl: 0, notes, source: 'investment-account', accountId: account.id, sourceId: account.id, contributionBucket });
+  save();
+  const amountInput = document.getElementById('investmentDepositAmount'); if (amountInput) amountInput.value = '';
+  const notesInput = document.getElementById('investmentDepositNotes'); if (notesInput) notesInput.value = '';
+  refreshInvestmentViews();
+  toast('Deposit logged to ' + (account.name || 'investment account'));
+  return true;
 }

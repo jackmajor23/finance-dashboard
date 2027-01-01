@@ -2130,3 +2130,15 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #financeInsights .insight-grid>div{padding:10px!important}
   #financeInsights .insight-grid .stat-label{min-height:2.5em;font-size:8px}
 }
+
+/* Linked investment accounts and deposit ledger */
+.investment-accounts-panel{margin:0 0 16px;padding:16px}
+.investment-accounts-list{display:grid;gap:8px;margin:0 0 14px}
+.investment-account-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.investment-account-row>div{display:grid;gap:3px;min-width:0}
+.investment-account-row>div span{font-size:11px;color:var(--muted2)}
+.investment-deposit-form{padding-top:12px;border-top:1px solid var(--border)}
+.investment-deposit-fields{display:grid;grid-template-columns:1.2fr .8fr .8fr 1.2fr auto;align-items:end;gap:10px}
+.investment-deposit-fields label{display:grid;gap:5px;font-size:11px;color:var(--muted2)}
+.investment-deposit-fields input,.investment-deposit-fields select{width:100%;min-width:0}
+@media(max-width:760px){.investment-deposit-fields{grid-template-columns:1fr 1fr}.investment-deposit-fields button{grid-column:1/-1}.investment-account-row{align-items:flex-start}}
