@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readRestorePoints, replaceWithRestorePoint } from '../core/recovery.js';
+import { isFinanceSnapshot } from '../core/finance-utils.js';
 
 function storageWith(values = {}) {
   const data = new Map(Object.entries(values));
@@ -54,4 +55,20 @@ test('malformed backup history is reported rather than silently overwritten', ()
   const storage = storageWith({ backups: '{broken' });
   assert.throws(() => readRestorePoints(storage, 'backups'));
   assert.equal(storage.getItem('backups'), '{broken');
+});
+
+test('finance backup validation rejects arbitrary partial JSON and malformed state containers', () => {
+  assert.equal(isFinanceSnapshot({ transactions: [] }), false);
+  assert.equal(isFinanceSnapshot({ holdings: [], accounts: [], debts: [], goals: [], settings: [] }), false);
+  assert.equal(isFinanceSnapshot([]), false);
+  assert.equal(isFinanceSnapshot({
+    settings: { currency: '£' }, holdings: [], closedHoldings: [], accounts: [],
+    debts: [], goals: [], salaries: [], bills: [], properties: [], transactions: []
+  }), true);
+});
+
+test('finance backup validation remains compatible with legacy snapshots without newer collections', () => {
+  assert.equal(isFinanceSnapshot({
+    holdings: [], accounts: [], debts: [], bills: [], transactions: []
+  }), true);
 });
