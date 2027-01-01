@@ -1312,13 +1312,18 @@ function _renderISAMini() {
   if (!el) return;
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added yet. Add them in Accounts &amp; ISAs.</div>'; return; }
   el.innerHTML = relevant.map(a => {
-    const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);
+    const info = ISA_INFO[a.type];
+    const isHelpToBuy = a.type === 'help-to-buy-isa';
+    const used = Math.min(Number(a.contrib || 0), info.limit);
+    const lifetimeUsed = Math.min(12000, Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0)));
+    const lifetimeReached = isHelpToBuy && lifetimeUsed >= 12000;
+    const p = lifetimeReached ? 100 : Math.min((used / info.limit) * 100, 100);
     return `<div>
       <div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div>
       <div class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;">
-        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span>
-        <span style="color:var(--muted);"><span class="val">${fmt(info.limit - used)}</span> left</span>
+      <div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;">
+        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${isHelpToBuy ? fmt(lifetimeReached ? 12000 : lifetimeUsed) + ' lifetime used' : fmt(used) + ' used'}</span>
+        <span style="color:var(--muted);">${lifetimeReached ? 'Lifetime limit reached' : `<span class="val">${fmt(info.limit - used)}</span> ${isHelpToBuy ? 'annual' : ''} left`}</span>
       </div>
     </div>`;
   }).join('');
