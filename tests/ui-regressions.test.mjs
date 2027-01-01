@@ -86,7 +86,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/accounts\.js\?v=20270101-credit-card-limit-validation-7/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-add-validation-3/);
+  assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
 });
 
 
@@ -1501,4 +1501,21 @@ test('salary creation validates pension percentages, date order and bonus amount
   assert.match(salary, /if \(!isValidSalaryPercentages\(pensionPct, employerPension\)\)/);
   assert.match(salary, /if \(!isValidSalaryPeriod\(startDate, endDate, ongoing\)\)/);
   assert.match(salary, /if \(!hasValidSalaryBonuses\(bonusRows\)\)/);
+});
+
+
+test('freelance invoice entry rejects negative amounts/costs and dates before issue date', () => {
+  const start = salary.indexOf('function isValidInvoiceAmounts(');
+  const end = salary.indexOf('\nfunction initInvoiceSystem', start);
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
+  assert.equal(helpers.isValidInvoiceAmounts(1000, 100), true);
+  assert.equal(helpers.isValidInvoiceAmounts(0, 0), false);
+  assert.equal(helpers.isValidInvoiceAmounts(-1, 0), false);
+  assert.equal(helpers.isValidInvoiceAmounts(1000, -1), false);
+  assert.equal(helpers.isValidInvoiceAmounts(1000, NaN), false);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2026-02-01', '2026-02-15'), true);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '2025-12-31', ''), false);
+  assert.equal(helpers.isValidInvoiceDates('2026-01-01', '', '2025-12-31'), false);
+  assert.match(salary, /if \(!invoiceNum \|\| !isValidInvoiceAmounts\(amount, allowableCosts\)\)/);
+  assert.match(salary, /if \(!isValidInvoiceDates\(issueDate, dueDate, paymentDate\)\)/);
 });
