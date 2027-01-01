@@ -13,9 +13,8 @@ function isValidBillScheduleDate(value) {
 function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek }) {
   if (!['one-off', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence)) return false;
   if (paymentDate && !isValidBillScheduleDate(paymentDate)) return false;
-  if (['one-off', 'fortnightly'].includes(occurrence) && !paymentDate) return false;
-  if (['monthly', 'quarterly', 'annually'].includes(occurrence) &&
-      (!Number.isInteger(Number(paymentDay)) || Number(paymentDay) < 1 || Number(paymentDay) > 31)) return false;
+    if (['monthly', 'quarterly', 'annually'].includes(occurrence) &&
+      (!Number.isInteger(Number(paymentDay)) || Number(paymentDay) < 1 || Number(paymentDay) > 28)) return false;
   if (['annually', 'yearly'].includes(occurrence) &&
       (!Number.isInteger(Number(paymentMonth)) || Number(paymentMonth) < 0 || Number(paymentMonth) > 11)) return false;
   if (occurrence === 'weekly' &&
