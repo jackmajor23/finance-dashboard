@@ -5,6 +5,8 @@ let editingSalaryIdx = null;
 // ═══════════════════════════════════════════════════
 
 function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
+  gross = Number(gross) || 0;
+  bonus = Number(bonus) || 0;
   const pensionAmt = gross * (pensionPct || 0) / 100;
   const taxable = Math.max(0, gross - pensionAmt); // simplified: ignoring salary sacrifice nuance
   const totalIncome = taxable + (bonus || 0);
