@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-financial-validation-5/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-custom-salary-payday-generation-12/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-isa-tax-year-rollover-regressions-13/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
@@ -1709,4 +1709,29 @@ test('custom salary pay days generate on the configured day of each month', () =
   assert.equal(endOfMonth[1].date, '2027-01-31');
   const invalid = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 32 }, 4000, now);
   assert.ok(invalid.every(payment => Number(payment.date.slice(8, 10)) === 1));
+});
+
+
+test('ISA tax-year boundaries and rollover preserve contribution history without double counting', () => {
+  const start = accounts.indexOf('function currentAccountTaxYear(');
+  const end = accounts.indexOf('\nfunction openEditAccount', start);
+  const source = accounts.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\n({ currentAccountTaxYear, ensureAccountTaxYear })', {});
+  assert.equal(helpers.currentAccountTaxYear(new Date(2027, 3, 5)), '2026-2027');
+  assert.equal(helpers.currentAccountTaxYear(new Date(2027, 3, 6)), '2027-2028');
+  const isa = { type: 'stocks-isa', contrib: 12500, contribTaxYear: '2026-2027', contributionHistory: { '2025-2026': 9000 } };
+  assert.equal(helpers.ensureAccountTaxYear(isa, new Date(2027, 3, 6)), true);
+  assert.equal(isa.contrib, 0);
+  assert.equal(isa.contribTaxYear, '2027-2028');
+  assert.equal(isa.contributionHistory['2026-2027'], 12500);
+  assert.equal(isa.contributionHistory['2025-2026'], 9000);
+  assert.equal(helpers.ensureAccountTaxYear(isa, new Date(2027, 3, 7)), false);
+  assert.equal(isa.contributionHistory['2026-2027'], 12500);
+  const htb = { type: 'help-to-buy-isa', contrib: 1800, contribTaxYear: '2026-2027', lifetimeContrib: 6000 };
+  assert.equal(helpers.ensureAccountTaxYear(htb, new Date(2027, 3, 6)), true);
+  assert.equal(htb.contrib, 0);
+  assert.equal(htb.lifetimeContrib, 7800);
+  assert.equal(htb.contributionHistory['2026-2027'], 1800);
+  assert.equal(helpers.ensureAccountTaxYear(htb, new Date(2027, 3, 7)), false);
+  assert.equal(htb.lifetimeContrib, 7800);
 });
