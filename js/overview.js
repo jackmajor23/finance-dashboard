@@ -297,7 +297,7 @@ function computeFinancialForecast(totals) {
     const taxConfig = nextTaxYear && typeof UK_TAX_NEXT !== 'undefined' ? UK_TAX_NEXT : UK_TAX;
     const loanRules = nextTaxYear && typeof UK_STUDENT_LOAN_RULES_NEXT !== 'undefined'
       ? UK_STUDENT_LOAN_RULES_NEXT
-      : UK_STUDENT_LOAN_RULES;
+      : (typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES : {});
     let takeHome = 0;
     [...activeByPerson.entries()].forEach(([personIdx, sal]) => {
       const baseGross = positive(sal.gross);
@@ -353,7 +353,7 @@ function computeFinancialForecast(totals) {
     const gross = baseGross + positive(sal.bonus);
     return sum + forecastMonths.reduce((monthSum, payDate) => {
       const rules = payDate >= new Date(2027, 3, 6) && typeof UK_STUDENT_LOAN_RULES_NEXT !== 'undefined'
-        ? UK_STUDENT_LOAN_RULES_NEXT : UK_STUDENT_LOAN_RULES;
+        ? UK_STUDENT_LOAN_RULES_NEXT : (typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES : {});
       const undergraduate = plans.filter(plan => plan !== 'postgrad').map(plan => rules?.[plan]).filter(Boolean);
       const postgraduate = plans.includes('postgrad') ? rules?.postgrad : null;
       const monthlyGross = gross / 12;
