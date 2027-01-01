@@ -303,17 +303,31 @@ function renderTax() {
   }
 
   const el = document.getElementById('taxIsaDetail');
-  const relevant = S.accounts.filter(a => ISA_INFO[a.type]);
+  if (!el) return;
+  const relevant = (Array.isArray(S.accounts) ? S.accounts : []).filter(a => ISA_INFO[a.type]);
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added.</div>'; return; }
-  el.innerHTML = relevant.map(a => {
+  const adultUsed = calculateAdultIsaAllowanceUsage(relevant);
+  const adultLimit = Number(UK_TAX.isaAllowance) || 20000;
+  const adultPercent = Math.min(100, adultUsed / adultLimit * 100);
+  const adultSummary = `<div class="tax-isa-total-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);">
+    <div style="width:190px;font-size:12px;color:var(--text);font-weight:700;">Adult ISA allowance (shared)</div>
+    <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${adultPercent.toFixed(1)}%;background:var(--accent);"></div></div>
+    <div style="font-size:12px;font-weight:700;width:82px;text-align:right;color:var(--accent);" class="val">${fmt(adultUsed)}</div>
+    <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;"><span class="val">${fmt(Math.max(0, adultLimit - adultUsed))}</span> left of ${fmt(adultLimit)}</div>
+  </div><div style="font-size:11px;color:var(--muted);margin:0 2px 4px;">Stocks &amp; Shares, Cash, Innovative Finance and Lifetime ISA contributions all count towards this shared annual limit. Lifetime ISA also has its own £4,000 sub-limit. Help to Buy ISA and Junior ISA have separate limits.</div>`;
+  const wrapperRows = relevant.map(a => {
     const info = ISA_INFO[a.type], used = Math.min(currentIsaContribution(a), info.limit), p = Math.min((used / info.limit) * 100, 100);
+    const sharedAdult = ['stocks-isa','cash-isa','innovative-isa'].includes(a.type);
+    const remainingLabel = sharedAdult ? 'shared allowance' : 'left';
+    const remaining = sharedAdult ? null : Math.max(0, info.limit - used);
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
-      <div style="width:130px;font-size:12px;color:var(--muted2);">${info.name}</div>
-      <div style="flex:1;" class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
-      <div style="font-size:12px;font-variation-settings:'wght' 600;width:70px;text-align:right;color:${info.color};" class="val">${fmt(used)}</div>
-      <div style="font-size:11px;color:var(--muted);width:90px;text-align:right;"><span class="val">${fmt(info.limit - used)}</span> left</div>
+      <div style="width:190px;font-size:12px;color:var(--muted2);">${info.name}</div>
+      <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
+      <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:${info.color};" class="val">${fmt(used)}</div>
+      <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${remaining === null ? remainingLabel : '<span class="val">' + fmt(remaining) + '</span> left'}</div>
     </div>`;
   }).join('');
+  el.innerHTML = adultSummary + wrapperRows;
 
   // Render tax year changes
   renderTaxYearChanges();
