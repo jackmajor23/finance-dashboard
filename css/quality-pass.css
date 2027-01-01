@@ -2309,7 +2309,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   transition:transform .18s ease;
 }
 .forecast-chart-toggle[aria-expanded="true"] .forecast-chart-toggle-arrow,
-#page-investments .investment-account-toggle[aria-expanded="true] .investment-account-toggle-arrow,
+#page-investments .investment-account-toggle[aria-expanded="true"] .investment-account-toggle-arrow,
 #page-investments .investment-account-section-toggle[aria-expanded="true"] .investment-account-toggle-arrow,
 .form-disclosure[open] summary::after,
 .bill-split-details[open] summary::after,
@@ -2319,7 +2319,6 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-goals .goals-quick-add-dropdown[open] > summary::after {
   transform:rotate(225deg);
 }
-#page-investments .investment-deposit-form{margin-bottom:16px}
 #page-investments .investment-account-section-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:38px;padding:7px 0;border:0;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 #page-investments .investment-account-section-toggle strong{font-size:13px;font-weight:700}
 #page-investments .investment-account-section-toggle>span:not(.investment-account-toggle-arrow){color:var(--muted2);font-size:11px}
