@@ -2934,3 +2934,23 @@ test('investment summary-card text meets readable contrast on light card surface
   assert.match(qualityCss, /#page-investments #investmentStats \.stat-label,[\s\S]*?#page-investments #investmentStats \.stat-sub\{color:#46534b!important\}/);
   assert.match(qualityCss, /#page-investments #investmentStats \.stat-val\.pos\{color:#1f6b45!important\}/);
 });
+
+
+test('investment deposits auto-select the sole account, use a currency prefix, and keep withdrawal destructive styling', () => {
+  assert.match(html, /class="ff money-field"><label for="investmentDepositAmount">Amount<\/label>[\s\S]*?<span class="currency">£<\/span>/);
+  assert.doesNotMatch(html, /investment-account-actions[\s\S]*?class="field-hint"/);
+  assert.match(html, /class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal\(\)"/);
+  assert.match(investments, /if \(accounts\.length === 1\) select\.value = String\(accounts\[0\]\.id\)/);
+  assert.match(investments, /accounts\.length === 1 \? String\(accounts\[0\]\.id\)/);
+  assert.match(investments, /function openInvestmentAccountSetup\(\)/);
+  assert.match(investments, /investment-account-edit/);
+});
+
+test('Stocks and Shares ISA setup leaves opening cash and contributions to the Investments ledger', () => {
+  assert.match(accounts, /const balance = isStocksIsa \? 0/);
+  assert.match(accounts, /const contrib = isStocksIsa \? 0/);
+  assert.match(accounts, /const show = isIsaType\(type\) && !isStocksIsa/);
+  assert.match(accounts, /const showLifetime = type === 'help-to-buy-isa'/);
+  assert.match(accounts, /const isStocksIsa = a\.type === 'stocks-isa' \|\| type === 'stocks-isa'/);
+  assert.match(html, /onclick="openInvestmentAccountSetup\(\)"/);
+});
