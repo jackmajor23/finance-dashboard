@@ -2873,3 +2873,50 @@ test('investment account purchases and sales move cash while preserving single-a
   assert.match(investments, /applyInvestmentCashMovement\(linkedAccountId, sellTotal\)/);
   assert.match(investments, /function addInvestmentWithdrawal\(\)/);
 });
+
+
+test('investment page redesign keeps the holdings area primary and uses a single linked-account disclosure', () => {
+  assert.match(html, /id="investmentAccountsToggle"/);
+  assert.match(html, /aria-controls="investmentAccountsPanel"/);
+  assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
+  assert.match(html, /id="investmentPortfolioChart"/);
+  assert.match(html, /id="investmentHoldingCharts"/);
+  assert.match(html, /Investment history/);
+  assert.ok(html.indexOf('id="investmentHistoryBody"') > html.indexOf('id="invtab-dividends"'));
+});
+
+test('investment positions default to the added date and allow editing it after creation', () => {
+  assert.doesNotMatch(html, /id="qhBuyDate"/);
+  assert.doesNotMatch(html, /id="hBuyDate"/);
+  assert.match(investments, /const buyDate = new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+  assert.match(investments, /id="em-buydate"/);
+  assert.match(investments, /function saveEditHolding\(\)/);
+});
+
+test('investment holdings can link to one named account and automatically use a sole account', () => {
+  assert.match(html, /id="qhAccountOptions"/);
+  assert.match(html, /id="hAccountOptions"/);
+  assert.match(html, /id="stockInlineAccount"/);
+  assert.match(investments, /function defaultInvestmentAccountIdsForHolding\(type, selectedIds\)/);
+  assert.match(investments, /const linkedAccountIds = defaultInvestmentAccountIdsForHolding\(type, selectedAccountIds\)/);
+});
+
+test('deposit history shows only net external cash flows and stored account snapshots', () => {
+  assert.match(html, /id="investmentNetDeposits"/);
+  assert.match(html, /Cash after/);
+  assert.match(html, /Investments at record/);
+  assert.match(html, /Account value at record/);
+  assert.match(investments, /function captureInvestmentAccountSnapshot\(account, transaction\)/);
+  assert.match(investments, /accountCashAfter/);
+  assert.match(investments, /accountInvestmentsAtRecord/);
+  assert.match(investments, /accountValueAtRecord/);
+  assert.match(investments, /const netDeposits = transactions\.reduce/);
+  assert.match(investments, /\['deposit', 'withdrawal'\]/);
+});
+
+test('portfolio and holding charts use recorded portfolio snapshots and saved market history', () => {
+  assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
+  assert.match(investments, /function renderInvestmentCharts\(\)/);
+  assert.match(investments, /S\.marketHistory\?\./);
+  assert.match(html, /Older portfolio values are not reconstructed from present-day holdings/);
+});
