@@ -1652,3 +1652,23 @@ test('ISA account contributions enforce shared adult, Lifetime ISA and Junior IS
   assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ person: owner, type, contrib \}\)/);
   assert.match(accounts, /exceedsIsaContributionLimits\(S\.accounts, \{ excludeIndex: i, person, type, contrib \}\)/);
 });
+
+
+test('goal account links remain attached to the same accounts after reorder, delete and undo', () => {
+  const start = accounts.indexOf('function remapGoalAccountReferences(');
+  const end = accounts.indexOf('\nfunction isValidAccountInterestRate', start);
+  const source = accounts.slice(start, end);
+  const context = { S: { goals: [{ linkedAccountId: 2, fundingAllocations: [{ accountId: 0, amount: 10 }, { accountId: 2, amount: 20 }] }] } };
+  vm.runInNewContext(source + '\nremapGoalAccountReferences', context);
+  context.remapGoalAccountReferences('move', 0, 2);
+  assert.equal(context.S.goals[0].linkedAccountId, 1);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [2, 1]);
+  context.remapGoalAccountReferences('delete', 1);
+  assert.equal(context.S.goals[0].linkedAccountId, null);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [1]);
+  context.remapGoalAccountReferences('insert', 1);
+  assert.deepEqual(Array.from(context.S.goals[0].fundingAllocations, x => x.accountId), [2]);
+  assert.match(accounts, /remapGoalAccountReferences\('move', draggedAccountIndex, insertionIndex\)/);
+  assert.match(accounts, /remapGoalAccountReferences\('delete', i\)/);
+  assert.match(accounts, /remapGoalAccountReferences\('insert', index\)/);
+});
