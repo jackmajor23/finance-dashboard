@@ -1947,7 +1947,8 @@ function adjustInvestmentAccountSnapshotsForDeletedCashEntry(accountId, deletedT
   const deletedDate = String(deletedTransaction?.date || '');
   S.transactions.forEach(transaction => {
     if (!transaction || transaction === deletedTransaction
-        || !['deposit', 'withdrawal'].includes(String(transaction.txtype || '').toLowerCase())) return;
+        || !['deposit', 'withdrawal'].includes(String(transaction.txtype || '').toLowerCase())
+        || !['investment-account', 'investment'].includes(transaction.source)) return;
     const linkedAccountId = transaction.accountId ?? (transaction.source === 'investment-account' ? transaction.sourceId : null);
     if (String(linkedAccountId ?? '') !== String(accountId)) return;
     const laterCapture = Date.parse(transaction.snapshotCapturedAt || '');
