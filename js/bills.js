@@ -656,8 +656,8 @@ function _buildBillsPageStructure(pageEl) {
               <label>Icon</label>
               <button type="button" id="editBillEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="event.preventDefault();event.stopPropagation();_openEmojiPicker('edit')" title="Choose emoji" aria-label="Choose bill icon">📋</button>
             </div>
-            <div class="ff"><label>Name</label><input type="text" id="eb-name" required aria-required="true"/></div>
-            <div class="ff"><label>Category</label>
+            <div class="ff"><label for="eb-name">Name</label><input type="text" id="eb-name" required aria-required="true"/></div>
+            <div class="ff"><label for="eb-category">Category</label>
               <select id="eb-category">
                 <option value="Utilities">Utilities</option>
                 <option value="Subscriptions">Subscriptions</option>
@@ -666,19 +666,19 @@ function _buildBillsPageStructure(pageEl) {
                 <option value="Other">Other</option>
               </select>
             </div>
-            <div class="ff"><label>Provider / Company</label><input type="text" id="eb-company" placeholder="e.g. Octopus Energy"/></div>
-            <div class="ff money-field"><label>Amount</label><input type="text" id="eb-amount" required aria-required="true" inputmode="decimal" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-            <div class="ff"><label>Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
+            <div class="ff"><label for="eb-company">Provider / Company</label><input type="text" id="eb-company" placeholder="e.g. Octopus Energy"/></div>
+            <div class="ff money-field"><label for="eb-amount">Amount</label><input type="text" id="eb-amount" required aria-required="true" inputmode="decimal" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+            <div class="ff"><label for="eb-person">Assigned to</label><select id="eb-person"><option value="">Household</option></select></div>
             <details class="form-disclosure full-col">
               <summary>Split this bill <span class="disclosure-hint">Optional · show participants and shares</span></summary>
               <div class="form-grid">
-                <div class="ff"><label>Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
-                <div class="ff"><label>Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
-                <div class="ff"><label>Amounts per person</label><input type="text" id="eb-split-amounts" placeholder="£60, £40"><span class="field-hint">One amount per person, separated by commas; must total the bill.</span></div>
+                <div class="ff"><label for="eb-split-count">Split between (people)</label><input type="number" id="eb-split-count" min="1" max="20" value="1" step="1"></div>
+                <div class="ff"><label for="eb-split-names">Split participants</label><input type="text" id="eb-split-names" placeholder="Alex, Sam"></div>
+                <div class="ff"><label for="eb-split-amounts">Amounts per person</label><input type="text" id="eb-split-amounts" placeholder="£60, £40"><span class="field-hint">One amount per person, separated by commas; must total the bill.</span></div>
               </div>
             </details>
-            <div class="ff"><label>Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
-            <div class="ff"><label>Payment mode</label>
+            <div class="ff"><label for="eb-property">Link to property</label><select id="eb-property"><option value="">— none —</option></select></div>
+            <div class="ff"><label for="eb-paymode">Payment mode</label>
               <select id="eb-paymode">
                 <option value="auto">🔄 Automatic</option>
                 <option value="manual">✋ Manual</option>
@@ -687,7 +687,7 @@ function _buildBillsPageStructure(pageEl) {
           </div>
           <div class="form-section-label">When does it occur?</div>
           <div class="form-grid">
-            <div class="ff"><label>Occurrence</label>
+            <div class="ff"><label for="eb-occurrence">Occurrence</label>
               <select id="eb-occurrence" onchange="_toggleEditBillOccurrenceFields()">
                 <option value="monthly">Monthly</option>
                 <option value="weekly">Weekly</option>
@@ -697,11 +697,11 @@ function _buildBillsPageStructure(pageEl) {
                 <option value="one-off">One-off</option>
               </select>
             </div>
-            <div class="ff" id="editBillDayField"><label>Day of month (1–28)</label><input type="number" id="eb-day" min="1" max="28"/></div>
-            <div class="ff hidden" id="editBillMonthField"><label>Month</label><select id="eb-month">${MONTH_NAMES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></div>
-            <div class="ff hidden" id="editBillWeekdayField"><label>Day of week</label><select id="eb-weekday">${WEEK_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
-            <div class="ff hidden" id="editBillDateField"><label>Date</label><input type="date" id="eb-date"/></div>
-            <div class="ff"><label>Last payment / end date</label><input type="date" id="eb-end-date"/></div>
+            <div class="ff" id="editBillDayField"><label for="eb-day">Day of month (1–28)</label><input type="number" id="eb-day" min="1" max="28"/></div>
+            <div class="ff hidden" id="editBillMonthField"><label for="eb-month">Month</label><select id="eb-month">${MONTH_NAMES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></div>
+            <div class="ff hidden" id="editBillWeekdayField"><label for="eb-weekday">Day of week</label><select id="eb-weekday">${WEEK_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
+            <div class="ff hidden" id="editBillDateField"><label for="eb-date">Date</label><input type="date" id="eb-date"/></div>
+            <div class="ff"><label for="eb-end-date">Last payment / end date</label><input type="date" id="eb-end-date"/></div>
           </div>
           <div class="form-section-label">Amount options</div>
           <div class="form-grid">
@@ -712,7 +712,7 @@ function _buildBillsPageStructure(pageEl) {
               </div>
             </div>
             <div class="ff money-field hidden" id="editFirstPaymentField">
-              <label>First payment amount</label>
+              <label for="eb-first-amount">First payment amount</label>
               <input type="text" id="eb-first-amount" oninput="formatMoney(this)"/>
               <span class="currency">£</span>
             </div>
@@ -722,12 +722,12 @@ function _buildBillsPageStructure(pageEl) {
           <div class="form-section-label">Update cost (log a price change)</div>
           <div class="form-grid">
             <div class="ff money-field">
-              <label>New amount</label>
+              <label for="eb-new-cost">New amount</label>
               <input type="text" id="eb-new-cost" placeholder="new amount" oninput="formatMoney(this)"/>
               <span class="currency">£</span>
             </div>
-            <div class="ff"><label>Effective from</label><input type="date" id="eb-cost-date"/></div>
-            <div class="ff full-col"><label>Reason</label><input type="text" id="eb-cost-reason" placeholder="e.g. Price increased"/></div>
+            <div class="ff"><label for="eb-cost-date">Effective from</label><input type="date" id="eb-cost-date"/></div>
+            <div class="ff full-col"><label for="eb-cost-reason">Reason</label><input type="text" id="eb-cost-reason" placeholder="e.g. Price increased"/></div>
             <div class="ff full-col">
               <button class="btn btn-secondary btn-sm" onclick="_logCostChange()">Log cost change</button>
             </div>
