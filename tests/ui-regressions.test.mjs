@@ -3555,3 +3555,42 @@ test('portfolio valuation chart reuses its chart instance when refreshed instead
   assert.match(renderer, /if \(invPortfolioChart && invPortfolioChart\.canvas !== canvas\)/);
   assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const snapshots')), /invPortfolioChart\.destroy\(\)/);
 });
+
+
+test('investment account cash-after values are reconstructed by transaction date, including intervening trades', () => {
+  const rows = [
+    { txtype: 'deposit', date: '2026-11-01', amount: 5000, source: 'investment-account', accountId: 't212' },
+    { txtype: 'deposit', date: '2026-10-10', amount: 5000, source: 'investment-account', accountId: 't212' },
+    { txtype: 'buy', date: '2026-08-01', amount: 10000, source: 'investment', accountId: 't212' },
+    { txtype: 'deposit', date: '2026-07-20', amount: 4000, source: 'investment-account', accountId: 't212' },
+    { txtype: 'withdrawal', date: '2026-06-01', amount: 1000, source: 'investment-account', accountId: 't212' },
+    { txtype: 'deposit', date: '2026-06-01', amount: 2000, source: 'investment-account', accountId: 't212' }
+  ];
+  const context = {};
+  const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
+  const end = investments.indexOf('\nfunction renderInvestmentAccountLedger()', start);
+  const calculate = vm.runInNewContext(investments.slice(start, end) + '\ninvestmentAccountLedgerCashAfter', context);
+  // Current cash: 5k + 5k - 10k + 4k - 1k + 2k = 5k.
+  const result = calculate(rows, 't212', 5000);
+  assert.equal(result.get(rows[0]), 5000);
+  assert.equal(result.get(rows[1]), 0);
+  assert.equal(result.get(rows[3]), 1000);
+  // Same-day deposit and withdrawal show end-of-day cash for that date.
+  assert.equal(result.get(rows[4]), 3000);
+  assert.equal(result.get(rows[5]), 3000);
+});
+
+test('investment account cash-after reconstruction ignores transactions for other accounts and non-cash transaction types', () => {
+  const rows = [
+    { txtype: 'deposit', date: '2026-01-01', amount: 1000, source: 'investment-account', accountId: 'a' },
+    { txtype: 'deposit', date: '2026-02-01', amount: 9000, source: 'investment-account', accountId: 'b' },
+    { txtype: 'dividend', date: '2026-03-01', amount: 500, source: 'dividend', accountId: 'a' },
+    { txtype: 'interest', date: '2026-04-01', amount: 100, source: 'investment-account', accountId: 'a' }
+  ];
+  const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
+  const end = investments.indexOf('\nfunction renderInvestmentAccountLedger()', start);
+  const calculate = vm.runInNewContext(investments.slice(start, end) + '\ninvestmentAccountLedgerCashAfter');
+  const result = calculate(rows, 'a', 1500);
+  assert.equal(result.get(rows[0]), 1000);
+  assert.equal(result.has(rows[1]), false);
+});

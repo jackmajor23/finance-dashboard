@@ -2413,6 +2413,48 @@ function toggleInvestmentAccountsArea() {
   if (opening) panel.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 
+// Rebuild dated cash balances from the account's current cash and every recorded
+// cash-affecting investment event. Stored accountCashAfter values are capture-time
+// snapshots, so they are not reliable when users enter transactions out of date order.
+function investmentAccountLedgerCashAfter(transactions, accountId, currentCash) {
+  const events = [];
+  (Array.isArray(transactions) ? transactions : []).forEach((tx, index) => {
+    if (!tx || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(tx.date || ''))) return;
+    const source = String(tx.source || '');
+    if (!['investment-account', 'investment', 'dividend'].includes(source)) return;
+    const linkedId = tx.accountId ?? (source === 'investment-account' ? tx.sourceId : null);
+    if (String(linkedId ?? '') !== String(accountId)) return;
+    const type = String(tx.txtype || '').toLowerCase();
+    const amount = Math.abs(Number(tx.amount) || 0);
+    if (!amount) return;
+    let delta = 0;
+    if (type === 'deposit' || type === 'sell') delta = amount;
+    else if (type === 'withdrawal' || type === 'buy' || type === 'opening') delta = -amount;
+    else return;
+    events.push({ tx, index, date: String(tx.date), delta });
+  });
+  const totalMovement = events.reduce((sum, event) => sum + event.delta, 0);
+  let cash = (Number(currentCash) || 0) - totalMovement;
+  const byDate = new Map();
+  events.forEach(event => {
+    if (!byDate.has(event.date)) byDate.set(event.date, []);
+    byDate.get(event.date).push(event);
+  });
+  const result = new Map();
+  [...byDate.keys()].sort().forEach(date => {
+    const dayEvents = byDate.get(date);
+    cash += dayEvents.reduce((sum, event) => sum + event.delta, 0);
+    // Transactions only store a calendar date, not a time. Show end-of-day cash
+    // for every deposit/withdrawal on that date rather than inventing an order.
+    dayEvents.forEach(event => {
+      if (['deposit', 'withdrawal'].includes(String(event.tx.txtype || '').toLowerCase())) {
+        result.set(event.tx, cash);
+      }
+    });
+  });
+  return result;
+}
+
 function renderInvestmentAccountLedger() {
   const body = document.getElementById('investmentAccountLedgerBody');
   if (!body) return;
@@ -2428,11 +2470,19 @@ function renderInvestmentAccountLedger() {
   const netCard = document.getElementById('investmentNetDeposits');
   if (netCard) netCard.innerHTML = '<span class="snap-label">Net deposits</span><strong class="snap-val val">' + fmt(netDeposits) + '</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small>';
   const rows = transactions.slice().sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const cashAfterByTransaction = new Map();
+  const accountIds = [...new Set(rows.map(tx => String(tx.accountId ?? tx.sourceId ?? '')).filter(Boolean))];
+  accountIds.forEach(accountId => {
+    const account = (S.accounts || []).find(item => String(item.id) === accountId);
+    if (!account) return;
+    investmentAccountLedgerCashAfter(S.transactions, accountId, investmentAccountCash(account))
+      .forEach((cashAfter, transaction) => cashAfterByTransaction.set(transaction, cashAfter));
+  });
   body.innerHTML = rows.length ? rows.map(tx => {
     const account = (S.accounts || []).find(item => String(item.id) === String(tx.accountId ?? tx.sourceId));
     const activity = String(tx.txtype || '').toLowerCase();
-    const snapshot = key => tx[key] == null || !Number.isFinite(Number(tx[key])) ? '—' : fmt(Number(tx[key]));
-    return '<tr><td>' + (tx.date ? fmtDate(tx.date) : '—') + '</td><td>' + (activity === 'withdrawal' ? 'Withdrawal' : 'Deposit') + '</td><td>' + escHtml(account?.name || tx.desc || 'Investment account') + '</td><td class="val">' + fmt(Math.abs(Number(tx.amount) || 0)) + '</td><td class="val">' + snapshot('accountCashAfter') + '</td><td>' + escHtml(tx.notes || '—') + '</td></tr>';
+    const cashAfter = cashAfterByTransaction.get(tx);
+    return '<tr><td>' + (tx.date ? fmtDate(tx.date) : '—') + '</td><td>' + (activity === 'withdrawal' ? 'Withdrawal' : 'Deposit') + '</td><td>' + escHtml(account?.name || tx.desc || 'Investment account') + '</td><td class="val">' + fmt(Math.abs(Number(tx.amount) || 0)) + '</td><td class="val">' + (Number.isFinite(cashAfter) ? fmt(cashAfter) : '—') + '</td><td>' + escHtml(tx.notes || '—') + '</td></tr>';
   }).join('') : '<tr><td colspan="6"><span class="text-muted">No deposits or withdrawals recorded yet.</span></td></tr>';
 }
 
