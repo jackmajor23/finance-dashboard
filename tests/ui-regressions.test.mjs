@@ -1432,13 +1432,13 @@ test('properties without a mortgage do not retain stale mortgage debt or payment
 
 
 test('rental tenancy end dates must follow a valid start date in add and edit flows', () => {
-  const start = properties.indexOf('function isValidTenancyPeriod(');
+  const start = properties.indexOf('function isValidPropertyDate(');
   const end = properties.indexOf('\nfunction addRentedProperty', start);
-  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidTenancyPeriod', {});
-  assert.equal(valid('2026-01-01', '2026-12-31', true), true);
-  assert.equal(valid('2026-12-31', '2026-01-01', true), false);
-  assert.equal(valid('', '2026-12-31', true), false);
-  assert.equal(valid('', '', false), true);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\n({ isValidPropertyDate, isValidTenancyPeriod })', {});
+  assert.equal(valid.isValidTenancyPeriod('2026-01-01', '2026-12-31', true), true);
+  assert.equal(valid.isValidTenancyPeriod('2026-12-31', '2026-01-01', true), false);
+  assert.equal(valid.isValidTenancyPeriod('', '2026-12-31', true), false);
+  assert.equal(valid.isValidTenancyPeriod('', '', false), true);
   assert.match(properties, /isValidTenancyPeriod\(tenancyStart, tenancyEnd, hasTenancyEnd\)/);
 });
 
@@ -2394,4 +2394,22 @@ test('bill schedules reject impossible dates and out-of-range calendar values', 
   assert.equal(helpers.isValidBillSchedule({ occurrence: 'weekly', paymentDay: 1, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 7 }), false);
   assert.match(bills, /isValidBillSchedule\(\{ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek \}\)/);
   assert.match(bills, /isValidBillSchedule\(schedule\)/);
+});
+
+
+test('property and rental tenancy dates must be real calendar dates', () => {
+  const start = properties.indexOf('function isValidPropertyDate(');
+  const end = properties.indexOf('\nfunction addRentedProperty', start);
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\n({ isValidPropertyDate, isValidTenancyPeriod })', {});
+  assert.equal(helpers.isValidPropertyDate('2027-01-01'), true);
+  assert.equal(helpers.isValidPropertyDate('2027-02-29'), false);
+  assert.equal(helpers.isValidPropertyDate('2027-04-31'), false);
+  assert.equal(helpers.isValidPropertyDate(''), true);
+  assert.equal(helpers.isValidTenancyPeriod('', '', false), true);
+  assert.equal(helpers.isValidTenancyPeriod('2027-02-31', '', false), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-01-01', '2027-02-31', true), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-02-01', '2027-01-31', true), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-01-01', '2027-01-31', true), true);
+  assert.match(properties, /every\(isValidPropertyDate\)/);
+  assert.match(properties, /isValidTenancyPeriod\(gV\('ep-tenancystart'/);
 });
