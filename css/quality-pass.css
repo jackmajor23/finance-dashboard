@@ -2392,3 +2392,53 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 @media (max-width:560px) {
   #page-investments .investment-history-date { width:116px;min-width:110px;padding:5px 4px;font-size:11px; }
 }
+
+/* Expanded holding charts stay in document flow to avoid a viewport takeover and scroll jump. */
+#page-investments .investment-holding-chart-card.is-expanded { position:relative;inset:auto;z-index:1;grid-column:1/-1;max-height:none;overflow:hidden;padding:14px;background:var(--surface);box-shadow:0 8px 24px rgba(8,20,13,.10); }
+#page-investments .investment-holding-chart-card.is-expanded .investment-holding-chart-canvas { flex:none;min-height:0;height:220px; }
+#page-investments .investment-chart-performance { display:block;font-size:11px;font-weight:700;white-space:nowrap; }
+#page-investments .investment-chart-head-actions { display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;justify-content:flex-end; }
+@media(max-width:620px) { #page-investments .investment-holding-chart-card.is-expanded .investment-holding-chart-canvas { height:180px; } }
+
+/* Dividend account selector and sale controls remain usable at every viewport. */
+#page-investments .div-add-row { grid-template-columns:repeat(4,minmax(0,1fr)) auto; align-items:end; }
+#page-investments .div-add-row .ff { min-width:0; }
+#page-investments .div-add-row input, #page-investments .div-add-row select { min-width:0; width:100%; }
+#editModal #editSellQuantity { width:100%; min-width:0; }
+#page-investments .investment-history-date { min-width:132px; }
+@media(max-width:900px) { #page-investments .div-add-row { grid-template-columns:repeat(2,minmax(0,1fr)); } #page-investments .div-add-row > .btn { width:100%; } }
+@media(max-width:520px) { #page-investments .div-add-row { grid-template-columns:minmax(0,1fr); } }
+
+/* Compact investment ledgers on phones instead of forcing a wide horizontal canvas. */
+@media(max-width:640px) {
+  #page-investments .table-wrap:has(#holdingsBody),
+  #page-investments .table-wrap:has(#stocksBody),
+  #page-investments .table-wrap:has(#cryptoBody),
+  #page-investments .table-wrap:has(#investmentHistoryBody),
+  #page-investments .table-wrap:has(#investmentAccountLedgerBody) { overflow-x:visible; }
+  #page-investments .table-wrap:has(#holdingsBody) table,
+  #page-investments .table-wrap:has(#stocksBody) table,
+  #page-investments .table-wrap:has(#cryptoBody) table,
+  #page-investments .table-wrap:has(#investmentHistoryBody) table,
+  #page-investments .table-wrap:has(#investmentAccountLedgerBody) table { width:100%;min-width:0!important;table-layout:fixed; }
+  #page-investments .table-wrap th, #page-investments .table-wrap td { padding:7px 4px;font-size:10px;white-space:normal;overflow-wrap:anywhere; }
+  #page-investments .table-wrap td.val { white-space:nowrap; }
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(2),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(3),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(4),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(8),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(9),
+  #page-investments .table-wrap:has(#stocksBody) tr > :nth-child(2),
+  #page-investments .table-wrap:has(#stocksBody) tr > :nth-child(3),
+  #page-investments .table-wrap:has(#stocksBody) tr > :nth-child(7),
+  #page-investments .table-wrap:has(#stocksBody) tr > :nth-child(9),
+  #page-investments .table-wrap:has(#cryptoBody) tr > :nth-child(3),
+  #page-investments .table-wrap:has(#cryptoBody) tr > :nth-child(4),
+  #page-investments .table-wrap:has(#cryptoBody) tr > :nth-child(8),
+  #page-investments .table-wrap:has(#investmentHistoryBody) tr > :nth-child(6),
+  #page-investments .table-wrap:has(#investmentAccountLedgerBody) tr > :nth-child(5),
+  #page-investments .table-wrap:has(#investmentAccountLedgerBody) tr > :nth-child(6) { display:none; }
+  #page-investments .table-wrap:has(#holdingsBody) tr > :last-child,
+  #page-investments .table-wrap:has(#stocksBody) tr > :last-child,
+  #page-investments .table-wrap:has(#cryptoBody) tr > :last-child { width:76px; }
+}

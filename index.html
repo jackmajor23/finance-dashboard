@@ -19,13 +19,28 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-transaction-dates-4">
-  <style>html:not(.app-ready) body{visibility:hidden}</style>
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-finance-history-responsive-3">
+  <style>
+    html:not(.app-ready) body{visibility:visible}
+    html:not(.app-ready) .app{visibility:hidden}
+    #appBootSkeleton{display:none}
+    html:not(.app-ready) #appBootSkeleton{display:grid;position:fixed;inset:0;z-index:99999;place-items:center;padding:24px;background:#f5f8f5}
+    .app-boot-inner{width:min(720px,100%);display:grid;gap:16px}
+    .app-boot-brand{width:190px;height:18px;border-radius:8px;background:#dce6de}
+    .app-boot-heading{width:44%;height:28px;border-radius:8px;background:#e3ebe4}
+    .app-boot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .app-boot-card{height:116px;border:1px solid #e1e8e2;border-radius:14px;background:linear-gradient(100deg,#eef3ef 25%,#f9fbf9 45%,#eef3ef 65%);background-size:220% 100%;animation:app-boot-shimmer 1.4s ease-in-out infinite}
+    .app-boot-line{height:12px;width:65%;border-radius:8px;background:#e3ebe4}
+    @keyframes app-boot-shimmer{to{background-position-x:-220%}}
+    @media(prefers-reduced-motion:reduce){.app-boot-card{animation:none}}
+    @media(max-width:480px){.app-boot-grid{grid-template-columns:1fr}.app-boot-card{height:84px}}
+  </style>
   <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");document.addEventListener("DOMContentLoaded",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState!=="loading")reveal();})();</script>
 </head>
 
 <body>
   <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <div id="appBootSkeleton" role="status" aria-label="Loading finance dashboard"><div class="app-boot-inner"><div class="app-boot-brand"></div><div class="app-boot-heading"></div><div class="app-boot-line"></div><div class="app-boot-grid"><div class="app-boot-card"></div><div class="app-boot-card"></div><div class="app-boot-card"></div><div class="app-boot-card"></div></div></div></div>
   <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation"
     aria-controls="sidebar" aria-expanded="false">
     <span class="material-symbols-outlined">menu</span>
@@ -359,7 +374,7 @@
         <section class="investment-accounts-panel card" id="investmentAccountsPanel" aria-labelledby="investmentAccountsTitle" hidden>
           <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><label class="investment-account-picker-label" for="investmentAccountPicker"><span class="sr-only">Add an existing account to this view</span><select id="investmentAccountPicker" onchange="handleInvestmentAccountPickerChange(this)"><option value="">＋ Add an account to this view…</option><option value="__create__">＋ Create account…</option></select></label></div>
           <div class="snap-card snap-green investment-net-deposits" id="investmentNetDeposits"><span class="snap-label">Net deposits</span><strong class="snap-val val">£0.00</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small></div>
-          <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
+          <div id="investmentAccountsList" class="investment-accounts-list" aria-busy="true"><div class="skeleton-card"><div class="skeleton skeleton-line medium"></div><div class="skeleton skeleton-line short"></div></div></div>
           <div class="investment-deposit-form">
             <div class="investment-deposit-heading"><div class="section-label">Log a deposit or withdrawal</div><p>Record money moving into or out of an investment account.</p></div>
             <div class="investment-deposit-fields">
@@ -370,13 +385,13 @@
             </div>
             <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div>
           </div>
-          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="6">Loading account activity…</td></tr></tbody></table></div></section>
+          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody" aria-busy="true"><tr><td colspan="6"><div class="skeleton skeleton-line medium"></div></td></tr></tbody></table></div></section>
         </section>
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
         <section class="investment-charts-section" aria-label="Investment performance charts">
           <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded daily when market prices refresh successfully · includes linked account cash</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Recorded portfolio value over time"></canvas></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Your portfolio trend will build as successful price refreshes record daily snapshots. Older portfolio values are not reconstructed from present-day holdings.</p></article>
-          <section class="investment-holding-charts-section" id="investmentHoldingChartsSection" hidden><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts"><p class="text-muted">Loading position charts…</p></div></section>
+          <section class="investment-holding-charts-section" id="investmentHoldingChartsSection" hidden><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts" aria-busy="true"><div class="skeleton-card"><div class="skeleton skeleton-line medium"></div><div class="skeleton skeleton-line short"></div></div></div></section>
         </section>
         <!-- ── Tab navigation ── -->
         <div class="tab-row" style="flex-wrap:wrap;">
@@ -665,6 +680,10 @@
                 </select>
               </div>
               <div class="ff">
+                <label for="divAccount">Receiving account</label>
+                <select id="divAccount" class="alert-sym-select"><option value="">No account linked</option></select>
+              </div>
+              <div class="ff">
                 <label for="divDate">Date</label>
                 <input type="date" id="divDate" />
               </div>
@@ -816,7 +835,7 @@
             <div class="table-wrap" role="region" aria-label="Investment history table" tabindex="0">
               <table class="inv-table">
                 <thead><tr><th>Date</th><th>Action</th><th>Investment</th><th>Amount</th><th>Gain / loss</th><th>Notes</th><th></th></tr></thead>
-                <tbody id="investmentHistoryBody"><tr><td colspan="7"><span class="text-muted">Loading investment history…</span></td></tr></tbody>
+                <tbody id="investmentHistoryBody" aria-busy="true"><tr><td colspan="7"><div class="skeleton skeleton-line medium"></div></td></tr></tbody>
               </table>
             </div>
           </section>
@@ -838,6 +857,7 @@
           <div class="modal-section">
             <div class="modal-section-title">⚡ Sell / close position</div>
             <div class="form-grid">
+              <div class="ff"><label for="editSellQuantity">Units to sell</label><input type="number" id="editSellQuantity" min="0.00000001" step="any" placeholder="All units" /></div>
               <div class="ff money-field">
                 <label for="editSellPrice">Sell price / unit (£)</label>
                 <input type="text" id="editSellPrice" placeholder="0.00" />
@@ -1651,7 +1671,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
-  <script defer src="js/investments.js?v=20270101-transaction-dates-merged-fx-3"></script>
+  <script defer src="js/investments.js?v=20270101-investment-history-partial-sales-4"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>

@@ -27,7 +27,7 @@ function _generatedSourceKey(id, index, items = []) {
   return duplicates ? `${key}-duplicate-${index}` : key;
 }
 
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
@@ -41,6 +41,7 @@ function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
     notes: notes || '',
     ...(source ? { source } : {}),
     ...(sourceId != null ? { sourceId } : {}),
+    ...(accountId != null ? { accountId } : {}),
   });
 }
 
@@ -124,6 +125,8 @@ function _getManualTransactions() {
   const manual = [];
   (Array.isArray(S.transactions) ? S.transactions : []).forEach((tx, index) => {
     if (_isLegacyAggregateTx(tx)) return;
+    // Share/holding trades are investment-ledger events, not bank-account deposits or payments.
+    if (tx?.source === 'investment') return;
     manual.push({ ...tx, source: 'manual', _sourceIndex: index });
   });
   return manual;

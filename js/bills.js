@@ -408,7 +408,8 @@ function renderBills() {
   _removeLegacyBillCostSummary();
   _renderBillsStats(bills);
   _renderBillsGrid(bills);
-  renderBillsHistory(bills);
+  // Payment history is a ledger: keep it complete when the active bill cards are filtered.
+  renderBillsHistory();
   _renderBillsTicker(bills);
   _renderBillTemplates();
 }
