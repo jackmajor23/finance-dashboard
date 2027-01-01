@@ -3451,3 +3451,29 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
   assert.match(html, /html:not\(\.app-ready\) \.app\{visibility:hidden\}/);
   assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal/);
 });
+
+
+test('editing a buy history amount updates the linked holding cost pool and cash ledger', () => {
+  const holding = { id: 'edit-pool', shares: '10', invested: 100, buyPrice: '10' };
+  const tx = { id: 'buy-edit-1', source: 'investment', sourceId: 'edit-pool', txtype: 'buy', amount: 100, accountId: 'broker-1', desc: 'Bought fund', notes: '' };
+  const S = { holdings: [holding], closedHoldings: [], transactions: [tx] };
+  const prompts = ['150', 'Bought fund adjusted', 'Updated cost basis'];
+  const cashMovements = [];
+  const context = {
+    S, window: { prompt: () => prompts.shift() },
+    _findHoldingById: id => String(id) === holding.id ? holding : null,
+    parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
+    applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
+    save() {}, refreshInvestmentViews() {}, toast() {}
+  };
+  const start = investments.indexOf('function editInvestmentHistoryEntry(sourceIndex)');
+  const end = investments.indexOf('\n}', start) + 2;
+  const edit = vm.runInNewContext(investments.slice(start, end) + '\neditInvestmentHistoryEntry', context);
+  edit(0);
+  assert.equal(tx.amount, 150);
+  assert.equal(tx.desc, 'Bought fund adjusted');
+  assert.equal(tx.notes, 'Updated cost basis');
+  assert.equal(holding.invested, 150);
+  assert.equal(holding.buyPrice, '15');
+  assert.deepEqual(cashMovements, [['broker-1', -50]]);
+});
