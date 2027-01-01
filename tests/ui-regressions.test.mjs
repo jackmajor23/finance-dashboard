@@ -1453,3 +1453,18 @@ test('investment market entries reject unsafe tickers and non-positive prices or
   assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
   assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
 });
+
+
+test('debt creation and editing reject invalid original/current balance combinations', () => {
+  const start = debts.indexOf('function isValidDebtBalance(');
+  const end = debts.indexOf('\nfunction _escapeDebtHtml', start);
+  const valid = vm.runInNewContext(debts.slice(start, end) + '\nisValidDebtBalance', {});
+  assert.equal(valid(1000, 1000), true);
+  assert.equal(valid(1000, 0), true);
+  assert.equal(valid(1000, -1), false);
+  assert.equal(valid(1000, 1001), false);
+  assert.equal(valid(0, 0), false);
+  assert.equal(valid(-100, 50), false);
+  assert.match(debts, /if \(!isValidDebtBalance\(total, remaining\)\)/);
+  assert.match(debts, /if \(!nextName \|\| !isValidDebtBalance\(nextTotal, nextRemaining\)\) \{/);
+});
