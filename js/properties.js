@@ -1276,8 +1276,11 @@ function syncPropertyLedgers(prop, previousMortgage) {
     endDate: prop.mortgageEndDate || '',
   };
   const changed = Object.keys(currentMortgage).some(key => String(currentMortgage[key]) !== String(previousMortgage[key]));
-  if (changed && currentMortgage.type !== 'none') {
-    prop.mortgageLedger.push({ date: new Date().toISOString().split('T')[0], ...currentMortgage });
+  if (changed) {
+    const snapshot = currentMortgage.type === 'none'
+      ? { ...previousMortgage, type: 'none', balance: 0, monthly: 0, endDate: '' }
+      : currentMortgage;
+    prop.mortgageLedger.push({ date: new Date().toISOString().split('T')[0], ...snapshot });
     prop.mortgageLedger = prop.mortgageLedger.slice(-24);
   }
 
