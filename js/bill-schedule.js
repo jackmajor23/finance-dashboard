@@ -50,7 +50,9 @@ function getNextPaymentDate(bill, now = new Date()) {
       next.setDate(next.getDate() + 14);
       return next;
     }
-    const elapsedDays = Math.floor((today - anchor) / 86400000);
+    const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const anchorUtc = Date.UTC(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+    const elapsedDays = Math.floor((todayUtc - anchorUtc) / 86400000);
     const intervals = elapsedDays < 0 ? 0 : Math.floor(elapsedDays / 14) + 1;
     anchor.setDate(anchor.getDate() + intervals * 14);
     return anchor;
