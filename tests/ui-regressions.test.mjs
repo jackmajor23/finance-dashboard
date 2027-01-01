@@ -757,7 +757,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20261231-tax-preview-pension-bonus-1/);
+  assert.match(html, /js\/tax\.js\?v=20270101-isa-taxyear-detail-2/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
