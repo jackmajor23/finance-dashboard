@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>Financial Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..900&display=swap"
     rel="stylesheet">
@@ -20,7 +21,7 @@
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
   <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-account-detail-1">
   <style>html:not(.app-ready) body{visibility:hidden}</style>
-  <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");window.addEventListener("load",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState==="complete")reveal();else if(document.fonts?.ready)document.fonts.ready.then(reveal,reveal);})();</script>
+  <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");document.addEventListener("DOMContentLoaded",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState!=="loading")reveal();})();</script>
 </head>
 
 <body>
@@ -1643,32 +1644,32 @@
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Chart.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 
   <!-- App modules (load order matters - globals must exist before use) -->
-  <script src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
-  <script src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
-  <script src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
-  <script src="js/investments.js?v=20270101-investment-account-detail-1"></script>
-  <script src="js/accounts.js?v=20270101-calculated-investment-balances-1"></script>
-  <script src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
-  <script src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>
-  <script src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
-  <script src="js/premium-bonds.js?v=20270101-premium-bonds-holding-cap-2"></script>
-  <script src="js/salary.js?v=20270101-freelance-summary-dedupe-27"></script>
-  <script src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
-  <script src="js/bills.js?v=20270101-accessible-bills-history-20"></script>
-  <script src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>
-  <script src="js/debts.js?v=20270101-debt-date-period-validation-17"></script>
-  <script src="js/ux-enhancements.js?v=20261230-single-manual-payment-action-1"></script>
-  <script src="js/goals.js?v=20270101-goal-account-option-escaping-3"></script>
-  <script src="js/transactions.js?v=20270101-transaction-history-delete-29"></script>
-  <script src="js/stocks.js?v=20270101-stock-html-escaping-1"></script>
-  <script src="js/tax.js?v=20270101-help-to-buy-limit-5"></script>
-  <script src="js/settings.js?v=20270101-person-removal-linked-data-2"></script>
-  <script src="js/nav.js?v=20270101-navigation-direct-bind-4"></script>
-  <script src="js/init.js?v=20261231-undo-editable-fields-1"></script>
-  <script src="js/form-modals.js?v=20261231-form-modal-focus-trap-1"></script>
+  <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
+  <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
+  <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
+  <script defer src="js/investments.js?v=20270101-investment-account-detail-1"></script>
+  <script defer src="js/accounts.js?v=20270101-calculated-investment-balances-1"></script>
+  <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
+  <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>
+  <script defer src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
+  <script defer src="js/premium-bonds.js?v=20270101-premium-bonds-holding-cap-2"></script>
+  <script defer src="js/salary.js?v=20270101-freelance-summary-dedupe-27"></script>
+  <script defer src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
+  <script defer src="js/bills.js?v=20270101-accessible-bills-history-20"></script>
+  <script defer src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>
+  <script defer src="js/debts.js?v=20270101-debt-date-period-validation-17"></script>
+  <script defer src="js/ux-enhancements.js?v=20261230-single-manual-payment-action-1"></script>
+  <script defer src="js/goals.js?v=20270101-goal-account-option-escaping-3"></script>
+  <script defer src="js/transactions.js?v=20270101-transaction-history-delete-29"></script>
+  <script defer src="js/stocks.js?v=20270101-stock-html-escaping-1"></script>
+  <script defer src="js/tax.js?v=20270101-help-to-buy-limit-5"></script>
+  <script defer src="js/settings.js?v=20270101-person-removal-linked-data-2"></script>
+  <script defer src="js/nav.js?v=20270101-navigation-direct-bind-4"></script>
+  <script defer src="js/init.js?v=20261231-undo-editable-fields-1"></script>
+  <script defer src="js/form-modals.js?v=20261231-form-modal-focus-trap-1"></script>
   <script type="module" src="core/enhancements.js?v=20270101-pension-payoff-overview-2"></script>
   <script type="module" src="core/init.js?v=20270101-local-first-auth-dismiss-2" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
