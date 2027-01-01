@@ -60,13 +60,16 @@ const UK_STUDENT_LOAN_RULES = {
   postgrad: { threshold: 21000, rate: 6, interestRate: 6, writeoffYears: 30 }
 };
 
-// STUDENT LOAN RULES - confirmed thresholds effective 6 April 2027 (2027/28).
-// Sources: SLC announcements (10 Aug and 12 Nov 2026), HMRC payroll
-// constants for Plan 4. Rates remain 9% undergraduate / 6% postgraduate.
+// STUDENT LOAN RULES - 2027/28 forecast assumptions from 6 April 2027.
+// Plan 1: SLC announcement (10 Aug 2026). Plan 2, Plan 5 and Postgraduate:
+// SLC announcement (12 Nov 2026). Plan 4 is an estimate: £33,795 uprated
+// by 4.1% RPI and rounded up to £5; no 2027/28 Plan 4 threshold was found
+// in the published SLC/HMRC guidance at the time of this update.
+// Rates remain 9% undergraduate / 6% postgraduate.
 const UK_STUDENT_LOAN_RULES_NEXT = {
   plan1: { threshold: 28005, rate: 9, interestRate: 4.1, writeoffYears: 25 },
   plan2: { threshold: 29385, rate: 9, interestRate: 4.1, interestRateMax: 6, interestUpperThreshold: 52885, writeoffYears: 30 },
-  plan4: { threshold: 35185, rate: 9, interestRate: 4.1, writeoffYears: 30 },
+  plan4: { threshold: 35185, thresholdEstimated: true, rate: 9, interestRate: 4.1, writeoffYears: 30 },
   plan5: { threshold: 26025, rate: 9, interestRate: 4.1, writeoffYears: 40 },
   postgrad: { threshold: 21000, rate: 6, interestRate: 6, writeoffYears: 30 }
 };
