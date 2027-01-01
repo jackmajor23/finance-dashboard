@@ -340,9 +340,9 @@ function computeFinancialForecast(totals) {
   const activeDebts = debts.filter(debt => appliesToForecastPerson(debt) && isActiveOnDate(debt.start, debt.end) && positive(debt.remaining ?? debt.total) > 0);
   const mortgageDebts = activeDebts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   const forecastProperties = (S.properties || []).filter(appliesToForecastPerson);
-  const propertyMortgagePayments = forecastProperties.filter(property =>
-    isActiveOnDate('', property.mortgageEndDate)
-  ).reduce((sum, property) => sum + positive(property.mortgageMonthly), 0);
+  // The recorded date is the end of the current deal/fix, not the end of the mortgage.
+  // Repayments continue after a fixed-rate deal expires, so keep them in the forecast.
+  const propertyMortgagePayments = forecastProperties.reduce((sum, property) => sum + positive(property.mortgageMonthly), 0);
 
   const billTotals = (S.bills || []).filter(bill =>
     appliesToForecastPerson(bill) && bill.occurrence !== 'one-off' && isActiveOnDate('', bill.endDate)
