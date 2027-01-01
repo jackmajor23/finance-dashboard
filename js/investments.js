@@ -1129,11 +1129,11 @@ function toggleThesis(id) {
 }
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
-function _addTx({ txtype, date, desc, amount, pnl, notes }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
-  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' });
+  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}) });
 }
 
 function openAddHoldingModal(initialType = 'other') {
@@ -1193,6 +1193,39 @@ function refreshInvestmentViews() {
   renderDividends();
 }
 
+function isValidInvestmentDate(value, optional = false) {
+  if (!value && optional) return true;
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function syncInvestmentPurchaseTransaction(holding, previous) {
+  if (!Array.isArray(S.transactions) || !holding || !previous) return false;
+  const matches = S.transactions.filter(tx =>
+    String(tx?.txtype || '').toLowerCase() === 'buy' &&
+    tx.source !== 'investment' &&
+    String(tx?.date || '') === String(previous.buyDate || '') &&
+    Number(tx?.amount) === Number(previous.invested) &&
+    (String(tx?.desc || '') === 'Bought ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : '') ||
+     String(tx?.desc || '') === 'Added ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : ''))
+  );
+  let transaction = S.transactions.find(tx =>
+    String(tx?.txtype || '').toLowerCase() === 'buy' &&
+    tx.source === 'investment' &&
+    String(tx.sourceId) === String(holding.id)
+  );
+  if (!transaction && matches.length === 1) transaction = matches[0];
+  if (!transaction) return false;
+  transaction.source = 'investment';
+  transaction.sourceId = holding.id;
+  transaction.date = holding.buyDate || transaction.date;
+  transaction.desc = 'Bought ' + holding.name + (holding.ticker ? ' (' + holding.ticker + ')' : '');
+  transaction.amount = Number(holding.invested);
+  if (holding.notes) transaction.notes = holding.notes;
+  return true;
+}
+
 function isValidMarketEntry(ticker, buyPrice, units) {
   const symbol = String(ticker || '').trim();
   if (symbol && !/^[A-Z0-9.^=_-]{1,24}$/.test(symbol)) return false;
@@ -1244,7 +1277,7 @@ function quickAddHoldingFromModal() {
   const linkedAccountNames = getLinkedAccountNames(linkedAccountIds);
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
-  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Linked accounts: ' + linkedAccountNames.join(', ') : '' });
+  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Linked accounts: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id });
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
@@ -1277,13 +1310,15 @@ function addHolding() {
   const notes = field('hNotes')?.value || '';
   const thesis = field('hThesis')?.value || '';
   if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
+  if (!isValidInvestmentDate(buyDate)) { toast('Enter a valid purchase date.'); field('hBuyDate')?.focus(); return false; }
   if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid amount invested (zero is allowed).'); field('hInvested')?.focus(); return false; }
   if ((currentRaw.trim() && !Number.isFinite(currentParsed)) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
   if (marketAsset && !isValidMarketEntry(ticker, buyPrice, shares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return false; }
   if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
-  S.holdings.push({ id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds: [] });
-  _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
+  const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds: [] };
+  S.holdings.push(holding);
+  _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id });
   save();
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hCategory', 'hInterest', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
   if (field('hType')) field('hType').value = 'stocks';
@@ -1403,11 +1438,14 @@ function openEditHolding(id) {
 function saveEditHolding() {
   const h = _findHoldingById(editingId);
   if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
+  const previous = { name: h.name, ticker: h.ticker || '', invested: h.invested, buyDate: h.buyDate || '' };
   const name = document.getElementById('em-name')?.value.trim();
   const invested = parseMoney(document.getElementById('em-invested')?.value || '');
   const current = parseMoney(document.getElementById('em-current')?.value || '');
   if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
   if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  const nextBuyDate = document.getElementById('em-buydate')?.value || '';
+  if (!isValidInvestmentDate(nextBuyDate, true)) { toast('Enter a valid purchase date.'); document.getElementById('em-buydate')?.focus(); return; }
   const nextType = document.getElementById('em-type').value;
   const marketEntry = ['stocks', 'etf', 'crypto'].includes(nextType);
   const nextTicker = marketEntry ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
@@ -1424,21 +1462,25 @@ function saveEditHolding() {
   h.current = current;
   h.buyPrice = nextBuyPrice;
   h.shares = nextShares;
-  h.buyDate = document.getElementById('em-buydate').value;
+  h.buyDate = nextBuyDate;
   h.wrapper = ['isa', 'pension'].includes(h.type) ? (document.getElementById('em-wrapper')?.value || '') : '';
   h.category = ['property', 'other'].includes(h.type) ? (document.getElementById('em-category')?.value || '') : '';
   h.interestRate = nextInterestRate;
   h.notes = document.getElementById('em-notes').value;
   h.thesis = (document.getElementById('em-thesis') || {}).value || '';
   h.linkedAccountIds = [...document.querySelectorAll('#em-account-options input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);
+  syncInvestmentPurchaseTransaction(h, previous);
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap(); toast('Saved');
 }
 
 function sellHolding() {
   const h = _findHoldingById(editingId);
   if (!h) return;
-  const sellPrice = document.getElementById('editSellPrice').value;
-  const sellDate = document.getElementById('editSellDate').value || new Date().toISOString().split('T')[0];
+  const sellPriceRaw = document.getElementById('editSellPrice')?.value || '';
+  const sellPrice = sellPriceRaw.trim() ? parseMoney(sellPriceRaw) : '';
+  const sellDate = document.getElementById('editSellDate')?.value || new Date().toISOString().split('T')[0];
+  if (!isValidInvestmentDate(sellDate)) { toast('Enter a valid sale date.'); document.getElementById('editSellDate')?.focus(); return; }
+  if (sellPriceRaw.trim() && (!Number.isFinite(sellPrice) || sellPrice < 0)) { toast('Enter a valid non-negative sell price per unit.'); document.getElementById('editSellPrice')?.focus(); return; }
   const sellTotalInput = document.getElementById('editSellTotal')?.value ?? '';
   const sellTotal = String(sellTotalInput).trim() === '' ? Number(h.current) : parseMoney(sellTotalInput);
   if (!Number.isFinite(sellTotal) || sellTotal < 0) {
@@ -1448,7 +1490,7 @@ function sellHolding() {
   const pl = sellTotal - h.invested;
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
   S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
-  _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}` });
+  _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}`, source: 'investment', sourceId: h.id });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
   renderInvestmentHistory();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
