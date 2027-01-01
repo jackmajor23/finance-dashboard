@@ -3204,7 +3204,7 @@ test('adding units to an existing stock combines quantity and updates weighted a
     refreshInvestmentViews: () => {},
     toast: () => {},
     fmt: value => String(value),
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value)
   };
   vm.runInNewContext(investments.slice(start, end), context);
   assert.equal(context.addSharesToHolding('stock-1'), true);
@@ -3252,7 +3252,7 @@ test('duplicate stock lots merge into one position while their transactions rema
       ],
       dividends: []
     },
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value)
   };
   vm.runInNewContext(investments.slice(start, end) + investments.slice(ensureStart, ensureEnd), context);
   context.ensureInvestmentHoldingIds();
@@ -3278,7 +3278,7 @@ test('investment history transaction dates can be edited without combining the r
   ];
   const context = {
     S: { transactions, holdings: [holding] },
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     _findHoldingById: id => id === holding.id ? holding : null,
     save: () => {},
     refreshInvestmentViews: () => {},
