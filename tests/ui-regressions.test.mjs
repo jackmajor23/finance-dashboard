@@ -3597,6 +3597,27 @@ test('investment account cash-after values are reconstructed by transaction date
   assert.equal(result.get(rows[5]), 1000);
 });
 
+test('deposit-only investment cash history ignores a stale current balance and accumulates deposits chronologically', () => {
+  const rows = [
+    ['2026-11-01', 5000], ['2026-10-10', 5000], ['2026-07-20', 4000],
+    ['2026-03-23', 1000], ['2025-11-11', 5000], ['2025-04-07', 2000],
+    ['2025-01-15', 1000], ['2025-01-12', 2000], ['2024-09-11', 5000],
+    ['2024-07-11', 3000], ['2024-07-10', 2000], ['2024-02-09', 2000],
+    ['2024-02-06', 2000]
+  ].map(([date, amount]) => ({ date, amount, txtype: 'deposit', source: 'investment-account', accountId: 't212' }));
+  const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
+  const end = investments.indexOf('\\nfunction renderInvestmentAccountLedger()', start);
+  const calculate = vm.runInNewContext(investments.slice(start, end) + '\\ninvestmentAccountLedgerCashAfter');
+  const result = calculate(rows, 't212', 28512);
+  const chronological = rows.slice().reverse();
+  let expected = 0;
+  chronological.forEach(tx => {
+    expected += tx.amount;
+    assert.equal(result.get(tx), expected);
+  });
+  assert.equal(expected, 39000);
+});
+
 test('investment account cash-after reconstruction ignores transactions for other accounts and non-cash transaction types', () => {
   const rows = [
     { txtype: 'deposit', date: '2026-01-01', amount: 1000, source: 'investment-account', accountId: 'a' },
