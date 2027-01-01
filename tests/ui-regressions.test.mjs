@@ -2297,3 +2297,30 @@ test('account cards escape legacy account type labels', () => {
   const renderer = accounts.slice(start, end);
   assert.match(renderer, /escHtml\(String\(a\.type \|\| ''\)\.replace\(\/-\/g, ' '\)\)/);
 });
+
+
+test('deleting a dividend removes only the selected source entry even when IDs collide', () => {
+  const start = investments.indexOf('function deleteDividend(sourceIndex)');
+  const end = investments.indexOf('\nfunction renderDividends()', start);
+  const source = investments.slice(start, end);
+  const context = {
+    S: {
+      dividends: [
+        { id: 42, holdingId: 'holding-1', amount: 10 },
+        { id: 42, holdingId: 'holding-1', amount: 20 }
+      ],
+      holdings: [{ id: 1, dividendsReceived: 30 }]
+    },
+    save() {},
+    renderDividends() {},
+    renderPortfolioSnapshot() {}
+  };
+  const remove = vm.runInNewContext(source + '\ndeleteDividend', context);
+  remove(0);
+  assert.equal(context.S.dividends.length, 1);
+  assert.equal(context.S.dividends[0].amount, 20);
+  assert.equal(context.S.holdings[0].dividendsReceived, 20);
+  assert.match(investments, /while \\(S\\.dividends\\.some\\(dividend => String\\(dividend\\.id\\) === String\\(id\\)\\)\\) id \\+= 1/);
+  assert.match(investments, /deleteDividend\\(\\$\\{sourceIndex\\}\\)/);
+  assert.doesNotMatch(investments, /deleteDividend\\(\\$\\{safeId\\}\\)/);
+});
