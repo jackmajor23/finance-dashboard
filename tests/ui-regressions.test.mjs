@@ -82,7 +82,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-property-edit-stale-index-guard-15/);
+  assert.match(html, /js\/properties\.js\?v=20270101-rental-deposit-validation-16/);
   assert.match(html, /js\/accounts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
@@ -1756,4 +1756,25 @@ test('property edit exits safely when its saved property index is stale', () => 
   const source = properties.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(source, /const p = S\.properties\[globalIdx\];\s*if \(!p\) return;\s*const previousMortgage/);
+});
+
+
+test('rental deposits must be non-negative on both add and edit', () => {
+  const start = properties.indexOf('function isValidRentalDeposit(');
+  const end = properties.indexOf('\nfunction isValidPropertyFinancials', start);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidRentalDeposit', {});
+  assert.equal(valid(0), true);
+  assert.equal(valid(1250), true);
+  assert.equal(valid(-0.01), false);
+  assert.equal(valid(Infinity), false);
+  const addStart = properties.indexOf('function addRentedProperty()');
+  const addEnd = properties.indexOf('\nfunction deleteRentedProperty', addStart);
+  const addSource = properties.slice(addStart, addEnd);
+  const editStart = properties.indexOf('function saveRentedPropertyEdit(idx)');
+  const editEnd = properties.indexOf('\n// ─── Inline edit form', editStart);
+  const editSource = properties.slice(editStart, editEnd);
+  assert.match(addSource, /if \(!isValidRentalDeposit\(deposit\)\)/);
+  assert.match(editSource, /if \(!isValidRentalDeposit\(deposit\)\)/);
+  assert.ok(addSource.indexOf('isValidRentalDeposit(deposit)') < addSource.indexOf('S.rentedProperties.push'));
+  assert.ok(editSource.indexOf('isValidRentalDeposit(deposit)') < editSource.indexOf('rental.monthlyRent = amount'));
 });

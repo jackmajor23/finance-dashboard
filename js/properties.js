@@ -1,3 +1,7 @@
+function isValidRentalDeposit(deposit) {
+  return Number.isFinite(Number(deposit)) && Number(deposit) >= 0;
+}
+
 function isValidPropertyFinancials(values) {
   const amounts = ['purchasePrice', 'estValue', 'depositAmount', 'mortgageBalance', 'mortgageRate', 'mortgageMonthly', 'serviceCharge', 'groundRent', 'rentalMonthly', 'leaseYears', 'agentFeesPct'];
   if (!values || amounts.some(key => values[key] != null && (!Number.isFinite(Number(values[key])) || Number(values[key]) < 0))) return false;
@@ -802,11 +806,13 @@ function addRentedProperty() {
   const gC = id => document.getElementById(id)?.checked || false;
 
   const monthlyRent = gM('rentedPropRent');
+  const deposit = gM('rentedPropDeposit');
   const rentDueDay = Number(gV('rentedPropDueDay') || 1);
   const splitRent = gC('rentedPropSplit');
   const peopleCount = splitRent ? Number(gV('rentedPropPeopleCount') || 2) : 1;
   const tenancyStart = gV('rentedPropStart'), tenancyEnd = gV('rentedPropEnd'), hasTenancyEnd = gC('rentedPropHasEnd');
   if (!(monthlyRent > 0)) { window.setFormFieldError?.('rentedPropRent', 'Enter a valid monthly rent.'); toast('Please enter a valid monthly rent.'); return; }
+  if (!isValidRentalDeposit(deposit)) { window.setFormFieldError?.('rentedPropDeposit', 'Deposit cannot be negative.'); toast('Enter a non-negative deposit amount.'); return; }
   if (!Number.isInteger(rentDueDay) || rentDueDay < 1 || rentDueDay > 31) { window.setFormFieldError?.('rentedPropDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
   if (!isValidTenancyPeriod(tenancyStart, tenancyEnd, hasTenancyEnd)) { toast('Enter a valid tenancy end date that is not before the start date.'); return; }
@@ -823,7 +829,7 @@ function addRentedProperty() {
     tenancyStart,
     tenancyEnd,
     hasTenancyEnd,
-    deposit: gM('rentedPropDeposit'),
+    deposit,
     depositScheme: gV('rentedPropDepositScheme'),
     rentDueDay: Math.min(31, Math.max(1, Number(gV('rentedPropDueDay') || 1))),
     notes: gV('rentedPropNotes'),
@@ -880,8 +886,10 @@ function saveRentedPropertyEdit(idx) {
   if (!rental) return;
   const get = id => (document.getElementById(id)?.value || '').trim();
   const amount = parseMoney(get('editRentAmount'));
+  const deposit = parseMoney(get('editRentDeposit')) || 0;
   const dueDay = Number(get('editRentDueDay'));
   if (!(amount > 0)) { window.setFormFieldError?.('editRentAmount', 'Enter a valid monthly rent.'); toast('Enter a valid monthly rent.'); return; }
+  if (!isValidRentalDeposit(deposit)) { window.setFormFieldError?.('editRentDeposit', 'Deposit cannot be negative.'); toast('Enter a non-negative deposit amount.'); return; }
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) { window.setFormFieldError?.('editRentDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   const splitRent = !!document.getElementById('editRentSplit')?.checked;
   const peopleCount = splitRent ? Number(get('editRentPeopleCount') || 2) : 1;
@@ -903,7 +911,7 @@ function saveRentedPropertyEdit(idx) {
   rental.hasTenancyEnd = hasTenancyEnd;
   rental.tenancyEnd = tenancyEnd;
   rental.rentDueDay = dueDay;
-  rental.deposit = parseMoney(get('editRentDeposit')) || 0;
+  rental.deposit = deposit;
   rental.depositScheme = get('editRentDepositScheme');
   rental.notes = get('editRentNotes');
   rental.rentHistory.sort((a,b) => String(a.date || '').localeCompare(String(b.date || '')));
