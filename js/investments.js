@@ -1182,7 +1182,7 @@ function renderInvestmentHistory() {
     const shares = Number(tx.shares);
     const buyPrice = Number(tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     return `<tr>
-      <td><input class="investment-history-date" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
+      <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
       <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
@@ -1965,7 +1965,7 @@ function openEditHolding(id) {
     <div class="ff em-category-field"><label for="em-category">Asset category</label><select id="em-category"><option value="">Choose category</option>${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option value="${v}"${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="ff em-interest-field"><label for="em-interest">Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}" /></div>
     <div class="ff full-col"><label for="em-notes">Notes</label><textarea id="em-notes">${escHtml(h.notes || '')}</textarea></div>
-    <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="em-account-options" class="investment-account-options">${investmentAccountRecords().map(account => `<label class="investment-account-option"><input type="checkbox" onchange="selectSingleInvestmentAccount(this)" value="${escHtml(account.id || '')}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
+    <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="em-account-options" class="investment-account-options">${investmentAccountRecords().map(account => `<label class="investment-account-option"><input type="checkbox" name="linkedInvestmentAccounts[]" onchange="selectSingleInvestmentAccount(this)" value="${escHtml(account.id || '')}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
     <div class="ff full-col"><label for="em-thesis">Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal', 'editSellQuantity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
