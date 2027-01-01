@@ -1971,6 +1971,7 @@ function openEditHolding(id) {
   ['editSellPrice', 'editSellDate', 'editSellTotal', 'editSellQuantity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   openModal('editModal');
   updateEditHoldingFields();
+  updateEditHoldingAverageCost();
 }
 
 function saveEditHolding() {
