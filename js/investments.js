@@ -1339,6 +1339,7 @@ function deleteHolding(id) {
 }
 
 function deleteClosedHolding(i) {
+  if (!Array.isArray(S.closedHoldings) || !Number.isInteger(i) || i < 0 || i >= S.closedHoldings.length) return;
   const deleted = S.closedHoldings.splice(i, 1)[0];
   window._lastDeletedClosedHolding = { item: deleted, index: i };
   save(); renderClosed(); toast('Deleted');
