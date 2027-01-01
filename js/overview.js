@@ -241,7 +241,7 @@ function computeOverviewFinancials() {
   const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
   // Linked finance is already represented by its Debts record. Only unlinked
   // balances reduce personal-asset equity here, preventing a duplicate liability.
-  const personalAssetFinance = personalAssets.filter(asset => !asset.linkedDebtId)
+  const personalAssetFinance = personalAssets.filter(asset => !asset.linkedDebtId || !(debts || []).some(debt => String(debt.id ?? debt._id ?? '') === String(asset.linkedDebtId)))
     .reduce((sum, asset) => sum + (typeof getPersonalAssetFinanceBalance === 'function' ? getPersonalAssetFinanceBalance(asset) : positive(asset.financeBalance)), 0);
   const personalAssetEquity = personalAssetValue - personalAssetFinance;
 
