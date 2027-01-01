@@ -84,8 +84,10 @@ function formatLastUpdated(isoString) {
 }
 
 function calcSDLT(price, isAdditional = false) {
+  // England and Northern Ireland residential rates effective from 1 April 2025.
   const standard = [
-    { from: 0, to: 250000, rate: 0 },
+    { from: 0, to: 125000, rate: 0 },
+    { from: 125000, to: 250000, rate: 2 },
     { from: 250000, to: 925000, rate: 5 },
     { from: 925000, to: 1500000, rate: 10 },
     { from: 1500000, to: Infinity, rate: 12 },
