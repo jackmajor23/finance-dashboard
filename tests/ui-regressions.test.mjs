@@ -2755,7 +2755,7 @@ test('overview page wrapper contains every overview section and does not leak co
 test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12,000 balance cap', () => {
   assert.match(overview, /const groups = new Map\(\)/);
   assert.match(overview, /balance >= 12000 \|\| lifetimeUsed >= 12000/);
-  assert.match(overview, /£12,000 qualifying savings cap reached/);
+  assert.match(overview, /£12,000 qualifying savings/);\n  assert.doesNotMatch(overview, /£12,000 qualifying savings cap reached/);
   assert.match(overview, /qualifying room left/);
 });
 
@@ -2804,4 +2804,16 @@ test('other investment totals exclude stock and ISA holdings shown in their own 
 test('State Pension NI years field links directly to the official HMRC record', () => {
   assert.ok(pension.includes('https://www.gov.uk/check-national-insurance-record'));
   assert.match(pension, /statePensionNiYears/);
+});
+
+
+test('monthly planning insight cards share a single surface, border, spacing and text alignment', () => {
+  assert.match(qualityCss, /#financeInsights \.insight-grid>div\{[\s\S]*?background:var\(--surface\)!important/);
+  assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-val,[\s\S]*?\.pension-insight-value\{/);
+  assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-sub\{[\s\S]*?text-align:left/);
+});
+test('initial page reveal waits for loaded styles and available fonts to avoid a flash of unstyled text', () => {
+  assert.match(html, /window\.addEventListener\("load",reveal/);
+  assert.match(html, /document\.fonts\?\.ready\)document\.fonts\.ready\.then\(reveal,reveal\)/);
+  assert.doesNotMatch(html, /DOMContentLoaded",\(\)=>document\.documentElement\.classList\.add\("app-ready"\)/);
 });
