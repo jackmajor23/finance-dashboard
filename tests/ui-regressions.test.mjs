@@ -3189,7 +3189,7 @@ test('adding units to an existing stock combines quantity and updates weighted a
   const end = investments.indexOf('\nfunction addHolding()', start);
   assert.ok(start >= 0 && end > start);
   const holding = { id: 'stock-1', name: 'Example plc', ticker: 'EXM', type: 'stocks', shares: '2', invested: 20, current: 30, buyPrice: 10, linkedAccountIds: [] };
-  const prompts = ['3', '15', '1', '0'];
+  const prompts = ['3', '15', 'USD', '0.8', '1', '0', '2027-01-01'];
   const transactions = [];
   const context = {
     S: { holdings: [holding] },
@@ -3203,17 +3203,22 @@ test('adding units to an existing stock combines quantity and updates weighted a
     save: () => {},
     refreshInvestmentViews: () => {},
     toast: () => {},
-    fmt: value => String(value)
+    fmt: value => String(value),
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
   };
   vm.runInNewContext(investments.slice(start, end), context);
   assert.equal(context.addSharesToHolding('stock-1'), true);
   assert.equal(holding.shares, '5');
-  assert.equal(holding.invested, 66);
-  assert.equal(Number(holding.buyPrice), 13.2);
-  assert.equal(holding.current, 75);
+  assert.equal(holding.invested, 57);
+  assert.equal(Number(holding.buyPrice), 11.4);
+  assert.equal(holding.current, 66);
   assert.equal(transactions.length, 1, 'the new purchase remains a separate transaction');
-  assert.equal(transactions[0].amount, 46);
+  assert.equal(transactions[0].amount, 37);
   assert.equal(transactions[0].sourceId, 'stock-1');
+  assert.equal(transactions[0].originalCurrency, 'USD');
+  assert.equal(transactions[0].originalAmount, 45);
+  assert.equal(transactions[0].fxRateToGBP, 0.8);
+  assert.equal(transactions[0].date, '2027-01-01');
 });
 
 test('stock holding row actions no longer include buy or dividend shortcuts', () => {
@@ -3225,4 +3230,72 @@ test('stock holding row actions no longer include buy or dividend shortcuts', ()
   assert.doesNotMatch(renderer, /logDividendForHolding\(/);
   assert.match(renderer, /openEditHolding\(/);
   assert.match(renderer, /deleteHolding\(/);
+});
+
+
+test('duplicate stock lots merge into one position while their transactions remain separate', () => {
+  const start = investments.indexOf('function consolidateDuplicateMarketHoldings()');
+  const end = investments.indexOf('\nfunction ensureInvestmentHoldingIds()', start);
+  const ensureStart = end;
+  const ensureEnd = investments.indexOf('\nfunction renderInvestments()', ensureStart);
+  assert.ok(start >= 0 && end > start && ensureEnd > ensureStart);
+  const context = {
+    S: {
+      holdings: [
+        { id: 'lot-a', name: 'SpaceX', ticker: 'SPCX', type: 'stocks', shares: '10', invested: 1500, current: 1700, buyDate: '2027-01-01', linkedAccountIds: ['isa-a'] },
+        { id: 'lot-b', name: 'SpaceX', ticker: 'SPCX', type: 'stocks', shares: '20', invested: 5000, current: 5200, buyDate: '2027-01-03', linkedAccountIds: ['isa-a'] },
+        { id: 'lot-c', name: 'SpaceX', ticker: 'SPCX', type: 'stocks', shares: '5', invested: 1000, current: 1100, buyDate: '2027-01-02', linkedAccountIds: ['isa-b'] }
+      ],
+      transactions: [
+        { id: 1, txtype: 'opening', source: 'investment', sourceId: 'lot-a', amount: 1500, date: '2027-01-01' },
+        { id: 2, txtype: 'opening', source: 'investment', sourceId: 'lot-b', amount: 5000, date: '2027-01-03' }
+      ],
+      dividends: []
+    },
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+  };
+  vm.runInNewContext(investments.slice(start, end) + investments.slice(ensureStart, ensureEnd), context);
+  context.ensureInvestmentHoldingIds();
+  assert.equal(context.S.holdings.length, 2, 'same ticker in different accounts remains separate');
+  const combined = context.S.holdings.find(item => item.id === 'lot-a');
+  assert.equal(combined.shares, '30');
+  assert.equal(combined.invested, 6500);
+  assert.equal(combined.current, 6900);
+  assert.equal(Number(combined.buyPrice), 6500 / 30);
+  assert.equal(combined.buyDate, '2027-01-01');
+  assert.equal(context.S.transactions.length, 2, 'both purchase records remain in the ledger');
+  assert.deepEqual(Array.from(context.S.transactions, tx => tx.sourceId), ['lot-a', 'lot-a']);
+});
+
+test('investment history transaction dates can be edited without combining the rows', () => {
+  const start = investments.indexOf('function updateInvestmentTransactionDate(');
+  const end = investments.indexOf('\nfunction renderInvestmentHistory()', start);
+  assert.ok(start >= 0 && end > start);
+  const holding = { id: 'stock-a', buyDate: '2027-01-01' };
+  const transactions = [
+    { id: 1, txtype: 'buy', date: '2027-01-01', source: 'investment', sourceId: 'stock-a' },
+    { id: 2, txtype: 'buy', date: '2027-01-05', source: 'investment', sourceId: 'stock-a' }
+  ];
+  const context = {
+    S: { transactions, holdings: [holding] },
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    _findHoldingById: id => id === holding.id ? holding : null,
+    save: () => {},
+    refreshInvestmentViews: () => {},
+    toast: () => {}
+  };
+  vm.runInNewContext(investments.slice(start, end), context);
+  assert.equal(context.updateInvestmentTransactionDate(1, '2026-12-20'), true);
+  assert.equal(transactions[1].date, '2026-12-20');
+  assert.equal(holding.buyDate, '2026-12-20');
+  assert.equal(transactions.length, 2);
+});
+
+test('new stock and crypto inline entries expose editable transaction dates', () => {
+  assert.match(html, /id="stockInlineDate" type="date"/);
+  assert.match(html, /id="cryptoInlineDate" type="date"/);
+  assert.match(html, /id="hBuyDate"[^>]*type="date"(?![^>]*readonly)/);
+  assert.match(html, /id="qhBuyDate"[^>]*type="date"(?![^>]*readonly)/);
+  assert.match(investments, /field\('Date'\)\?\.value/);
+  assert.match(investments, /updateInvestmentTransactionDate\(\$\{sourceIndex\}, this\.value\)/);
 });
