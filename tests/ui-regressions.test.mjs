@@ -13,6 +13,7 @@ const overview = read('../js/overview.js');
 const nav = read('../js/nav.js');
 const goals = read('../js/goals.js');
 const properties = read('../js/properties.js');
+const propertyCalculations = read('../js/property-calculations.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
 const billSchedule = read('../js/bill-schedule.js');
@@ -1396,9 +1397,7 @@ test('account balance edits respect overdraft limits across quick, full and add 
 
 
 test('residential SDLT uses the current England and Northern Ireland thresholds', () => {
-  const start = properties.indexOf('function calcSDLT(');
-  const end = properties.indexOf('\nfunction calcMortgageMonthly', start);
-  const calcSDLT = vm.runInNewContext(properties.slice(start, end) + '\ncalcSDLT', {});
+  const { calcSDLT } = vm.runInNewContext(propertyCalculations + '\n({ calcSDLT })', {});
   assert.equal(calcSDLT(125000), 0);
   assert.equal(calcSDLT(250000), 2500);
   assert.equal(calcSDLT(295000), 4750);
@@ -1408,17 +1407,14 @@ test('residential SDLT uses the current England and Northern Ireland thresholds'
   assert.equal(calcSDLT(0), 0);
   assert.equal(calcSDLT(-1000), 0);
 
-  const metricsEnd = properties.indexOf('\n// ─── Person tabs');
-  const calculateMetrics = vm.runInNewContext(properties.slice(start, metricsEnd) + '\ncalcPropertyMetrics', {});
+  const { calcPropertyMetrics: calculateMetrics } = vm.runInNewContext(propertyCalculations + '\n({ calcPropertyMetrics })', {});
   assert.equal(calculateMetrics({ purchasePrice: 275000, type: 'commercial' }).sdlt, 3250);
   assert.equal(calculateMetrics({ purchasePrice: 275000, type: 'land' }).sdlt, 3250);
   assert.equal(calculateMetrics({ purchasePrice: 300000, type: 'buy-to-let' }).sdlt, 20000);
 });
 
 test('mortgage repayment estimates handle a genuine zero-interest rate', () => {
-  const start = properties.indexOf('function calcMortgageMonthly(');
-  const end = properties.indexOf('\nfunction calcPropertyMetrics', start);
-  const calculate = vm.runInNewContext(properties.slice(start, end) + '\ncalcMortgageMonthly', {});
+  const { calcMortgageMonthly: calculate } = vm.runInNewContext(propertyCalculations + '\n({ calcMortgageMonthly })', {});
   assert.equal(calculate(120000, 0, 20), 500);
   assert.equal(calculate(120000, 5, 20), 792);
   assert.equal(calculate(0, 0, 20), 0);
@@ -1447,9 +1443,7 @@ test('mortgage repayment estimates handle a genuine zero-interest rate', () => {
 });
 
 test('properties without a mortgage do not retain stale mortgage debt or payments', () => {
-  const start = properties.indexOf('function calcPropertyMetrics(');
-  const end = properties.indexOf('\n// ─── Person tabs', start);
-  const calc = vm.runInNewContext(properties.slice(start, end) + '\ncalcPropertyMetrics', { calcSDLT: () => 0 });
+  const { calcPropertyMetrics: calc } = vm.runInNewContext(propertyCalculations + '\n({ calcPropertyMetrics })', {});
   const metrics = calc({ purchasePrice: 400000, estValue: 500000, mortgageType: 'none', mortgageBalance: 120000, mortgageMonthly: 800 });
   assert.equal(metrics.mortgageBalance, 0);
   assert.equal(metrics.mortgageMonthly, 0);

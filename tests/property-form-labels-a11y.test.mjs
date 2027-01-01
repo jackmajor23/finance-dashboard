@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+test('property calculation engine loads before the property UI module', () => {
+  const calculationsIndex = html.indexOf('js/property-calculations.js?v=20270101-pure-property-calculations-1');
+  const propertiesIndex = html.indexOf('js/properties.js?v=20270101-close-ended-property-tenant-timeline-26');
+  assert.ok(calculationsIndex >= 0 && propertiesIndex > calculationsIndex);
+});
+
 test('property edit fields have explicit labels across identity, purchase, mortgage and rental sections', () => {
   const controls = [
     'ep-nickname', 'ep-address', 'ep-type', 'ep-tenure', 'ep-leaseyears',
