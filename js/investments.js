@@ -1225,9 +1225,10 @@ function quickAddHoldingFromModal() {
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
+  const linkedAccountNames = getLinkedAccountNames(linkedAccountIds);
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
-  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountIds.length ? 'Linked account IDs: ' + linkedAccountIds.join(', ') : '' });
+  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Linked accounts: ' + linkedAccountNames.join(', ') : '' });
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
