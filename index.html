@@ -1165,7 +1165,7 @@
             </div>
             <div class="ff hidden" id="salEndDateWrap"><label for="salEndDate">End date</label><input type="date" id="salEndDate" /></div>
             <div class="ff full-col">
-              <label>Bonuses (optional)</label>
+              <div class="field-label">Bonuses (optional)</div>
               <div id="salBonusesList" class="sal-bonus-list"></div>
               <button type="button" class="btn btn-secondary btn-sm" onclick="addSalaryBonusRow('add')">+ Add
                 bonus</button>
@@ -1362,7 +1362,7 @@
             <div class="ff"><label for="gDate">Target date (optional)</label><input type="date" id="gDate" /></div>
             <div class="ff money-field"><label for="gMonthly">Monthly contribution</label><input type="text" id="gMonthly"
                 placeholder="500" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-            <div class="ff full-col"><label>Accounts funding this goal (optional)</label><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
+            <div class="ff full-col"><div class="field-label">Accounts funding this goal (optional)</div><div id="gFundingAllocations" class="goal-funding-allocations"></div><button type="button" class="btn btn-secondary btn-sm" onclick="addGoalFundingAllocation('gFundingAllocations')">+ Add account</button><p class="field-hint">Choose one or more accounts and set the amount to allocate from each. You can edit these amounts later.</p><select id="gLinkedAccount" hidden aria-hidden="true"><option value="">No account linked</option></select></div>
             <div class="ff"><label for="gEmoji">Icon / emoji</label><select id="gEmoji">
                 <option value="🎯" selected>🎯 Goal</option>
                 <option value="🏠">🏠 House</option>
@@ -1572,7 +1572,7 @@
     <div class="modal" style="max-width:440px;">
       <h3>Choose icon</h3>
       <div class="ff mb-8">
-        <label>Search</label>
+        <label for="emojiSearch">Search</label>
         <div class="search-wrapper">
           <input type="text" class="search-box" id="emojiSearch" aria-label="Search icons" placeholder="Type to focus the grid…"
             style="width:100%;" oninput="renderEmojiGrid(this.value); toggleSearchClear('emojiSearch')" />
