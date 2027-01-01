@@ -88,15 +88,15 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-card-contrast-3/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-ui-consistency-contrast-8/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
-  assert.match(html, /js\/salary\.js\?v=20270101-gross-total-income-23/);
+  assert.match(html, /js\/salary\.js\?v=20270101-accessible-salary-income-tabs-24/);
   assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
-  assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
+  assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-tax-pension-comment-4'));
-  assert.ok(html.includes('js/salary.js?v=20270101-gross-total-income-23'));
+  assert.ok(html.includes('js/salary.js?v=20270101-accessible-salary-income-tabs-24'));
 });
 
 

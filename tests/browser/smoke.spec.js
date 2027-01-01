@@ -1,6 +1,15 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+async function settlePageAnimations(page, pageId) {
+  await page.locator(`#page-${pageId}`).evaluate(element => {
+    element.getAnimations({ subtree: true }).forEach(animation => {
+      if (animation.effect?.getComputedTiming().iterations === Infinity) return;
+      try { animation.finish(); } catch (_) { /* Ignore non-finishable transitions. */ }
+    });
+  });
+}
+
 async function openDashboard(page) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -9,6 +18,7 @@ async function openDashboard(page) {
   await expect(page.locator('#mainContent')).toBeVisible();
   await expect(page.locator('#overviewGreeting')).toBeVisible();
   await expect(page.locator('#vaultAuthModal')).toHaveClass(/hidden/);
+  await settlePageAnimations(page, 'overview');
   return errors;
 }
 
@@ -68,4 +78,51 @@ test('initial overview does not introduce horizontal page overflow', async ({ pa
     document: document.documentElement.scrollWidth
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+
+const dashboardPages = [
+  'overview', 'investments', 'personal-assets', 'accounts', 'properties',
+  'premium-bonds', 'salary', 'bills', 'pension', 'debts', 'goals',
+  'transactions', 'tax', 'settings'
+];
+
+test('every dashboard page remains navigable, accessible and within the viewport', async ({ page, isMobile }) => {
+  await openDashboard(page);
+  const menu = page.locator('#mobileMenuBtn');
+  const findings = [];
+
+  for (const pageId of dashboardPages) {
+    if (isMobile) {
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    }
+
+    const navItem = page.locator(`.nav-item[data-page="${pageId}"]`);
+    await navItem.click();
+    await expect(page.locator(`#page-${pageId}`)).toHaveClass(/active/);
+    await expect(navItem).toHaveAttribute('aria-current', 'page');
+    await settlePageAnimations(page, pageId);
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth
+    }));
+    if (dimensions.document > dimensions.viewport + 1) {
+      findings.push(`${pageId}: horizontal overflow ${dimensions.document}px > ${dimensions.viewport}px`);
+    }
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    for (const violation of results.violations.filter(item => ['critical', 'serious'].includes(item.impact))) {
+      const examples = violation.nodes.slice(0, 8).map(node =>
+        `${node.target.join(' ')} — ${(node.failureSummary || '').replace(/\\s+/g, ' ').slice(0, 650)}`
+      );
+      findings.push(`${pageId}: ${violation.impact} ${violation.id} (${violation.nodes.length} nodes): ${examples.join(' | ')}`);
+    }
+  }
+
+  expect(findings, 'page-level UI and accessibility findings').toEqual([]);
 });
