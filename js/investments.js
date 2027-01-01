@@ -929,7 +929,11 @@ function renderPriceGrid(filterType) {
     if (!/^[A-Z0-9.^=_-]{1,24}$/.test(sym)) return null;
     const itemType = typeof item === 'object' && item ? item.type : 'stock';
     const type = ['stock', 'etf', 'crypto', 'index'].includes(itemType) ? itemType : 'stock';
-    const currency = typeof item === 'object' && ['GBP', 'USD', 'EUR', '
+    const rawCurrency = typeof item === 'object' && item ? item.currency : 'GBP';
+    const currency = ['GBP', 'USD', 'EUR'].includes(rawCurrency) ? rawCurrency : 'GBP';
+    const name = String((typeof item === 'object' && item?.name) || sym);
+    return { sym, name, type, currency };
+  }).filter(Boolean);
   const allWatched = [...WATCHED_SYMBOLS, ...watchlistSyms.filter(w => !WATCHED_SYMBOLS.find(x => x.sym === w.sym))];
   const filtered = type === 'all' ? allWatched
     : type === 'stocks' ? allWatched.filter(w => w.type === 'stock' || w.type === 'etf')
