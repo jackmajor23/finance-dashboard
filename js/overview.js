@@ -29,9 +29,15 @@ function renderOverview() {
 
   // Snapshot net worth history (once per day)
   const today = now.toISOString().split('T')[0];
-  if (!S.netWorthHistory.length || S.netWorthHistory[S.netWorthHistory.length - 1].date !== today) {
+  const latestSnapshot = S.netWorthHistory[S.netWorthHistory.length - 1];
+  if (!latestSnapshot || latestSnapshot.date !== today) {
     S.netWorthHistory.push({ date: today, value: Math.round(netWorth) });
     if (S.netWorthHistory.length > 730) S.netWorthHistory = S.netWorthHistory.slice(-730);
+    save();
+  } else if (Number(latestSnapshot.value) !== Math.round(netWorth)) {
+    // Refresh today's point when quotes or account balances change, rather than
+    // freezing the first value captured on the day.
+    latestSnapshot.value = Math.round(netWorth);
     save();
   }
 
@@ -1278,7 +1284,8 @@ function _renderNWChart() {
           padding: { x: 12, y: 8 }, cornerRadius: 6,
           callbacks: {
             title: ctx => ctx[0].label,
-            label: ctx => ` £${ctx.raw.toLocaleString('en-GB')}`,
+            label: ctx => `Net worth: ${fmt(ctx.raw)}`,
+            footer: ctx => { const index = ctx[0]?.dataIndex || 0; if (!index) return 'First recorded snapshot'; const delta = Number(hist[index].value) - Number(hist[index - 1].value); return `${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`; },
           }
         }
       },
