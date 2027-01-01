@@ -790,7 +790,7 @@
                 <input type="number" id="hInterest" min="0" step="0.01" placeholder="e.g. 4.5" />
               </div>
               <div class="ff">
-                <label>Added date</label><input type="text" value="Today (set automatically)" readonly aria-label="Holding date defaults to today and can be edited after adding" />
+                <label for="hBuyDate">Added date</label><input type="date" id="hBuyDate" readonly aria-label="Holding date defaults to today and can be edited after adding" />
               </div>
               <div class="ff full-col investment-account-disclosure"><details><summary>Link to an investment account <span class="field-hint">Optional · one account per holding</span></summary><div id="hAccountOptions" class="investment-account-options"></div><p class="field-hint">If you have one investment account it is selected automatically. Choose an account here or change it later using Edit.</p></details></div>
               <div class="ff full-col">
@@ -905,6 +905,7 @@
               <input type="text" id="qhCurrent" placeholder="0" oninput="formatMoney(this)" />
               <span class="currency">£</span>
             </div>
+            <div class="ff"><label for="qhBuyDate">Added date</label><input type="date" id="qhBuyDate" readonly aria-label="Added date defaults to today; edit it after adding the holding" /></div>
             <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Choose one account per holding. If there is only one investment account, it is selected automatically. The added date defaults to today and can be edited later.</p></details>
           </div>
           <div class="modal-actions">
