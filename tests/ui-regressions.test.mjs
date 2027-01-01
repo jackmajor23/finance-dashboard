@@ -3505,7 +3505,7 @@ test('all holdings table shows average cost and reveals every merged purchase da
 });
 
 test('one connected investment account is omitted from holding rows and opening entries are purchases in account activity', () => {
-  assert.match(investments, /if \(availableAccounts\.length <= 1\) return ''/);
+  assert.match(investments, /if \(availableAccounts\.length === 1\) return ''/);
   assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\) \? 'Purchase'/);
   assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\)/);
 });
