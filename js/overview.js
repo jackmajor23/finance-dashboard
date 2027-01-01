@@ -952,9 +952,18 @@ function _renderAllocationChart() {
   const targets = S.settings.allocationTargets || {}; // e.g. {stocks:60, isa:20, cash:10, crypto:5, other:5}
 
   const groups = {};
-  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + overviewHoldingCurrentValue(h); });
-  S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => { groups['cash'] = (groups['cash'] || 0) + a.balance; });
-  if (S.premiumBonds.amount) groups['cash'] = (groups['cash'] || 0) + S.premiumBonds.amount;
+  const add = (key, value) => { const amount = Math.max(0, Number(value) || 0); if (amount > 0) groups[key] = (groups[key] || 0) + amount; };
+  (S.holdings || []).forEach(h => add(h.type || 'investments', overviewHoldingCurrentValue(h)));
+  (S.accounts || []).forEach(account => {
+    const type = String(account.type || '');
+    if (/pension|sipp|credit-card|premium-bonds-acc/i.test(type)) return;
+    if (type.includes('isa')) add('isa', account.balance);
+    else if (['current','savings','joint','cash'].includes(type)) add('cash', account.balance);
+    else if (type === 'other') add('other', account.balance);
+  });
+  const linkedPB = (S.accounts || []).filter(account => account.type === 'premium-bonds-acc')
+    .reduce((sum, account) => sum + Math.max(0, Number(account.balance) || 0), 0);
+  add('premium bonds', Math.max(Math.max(0, Number(S.premiumBonds?.amount) || 0), linkedPB));
 
   const total = Object.values(groups).reduce((s, v) => s + v, 0);
   if (!total) { el.style.display = 'none'; return; }
