@@ -91,12 +91,12 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-deduction-normalization-21/);
-  assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-26'));
+  assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-27'));
   assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
-  assert.ok(html.includes('js/salary.js?v=20270101-salary-deduction-normalization-21'));
+  assert.ok(html.includes('js/salary.js?v=20270101-salary-global-scope-fix-22'));
 });
 
 
@@ -2638,4 +2638,16 @@ test('recurring bill end dates must be real and cannot predate the schedule anch
   assert.equal(valid({ ...base, endDate: '2027-03-01', paymentDate: '2027-02-01' }), true);
   assert.equal(valid({ ...base, endDate: '', createdDate: '2027-01-01' }), true);
   assert.match(bills, /endDate: document\.getElementById\('eb-end-date'\)/);
+});
+
+
+test('salary editor global is declared once and cloud sign-in does not block local-first startup', () => {
+  const state = readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  const salary = readFileSync(new URL('../js/salary.js', import.meta.url), 'utf8');
+  const coreInit = readFileSync(new URL('../core/init.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(state, /editingSalaryIdx = null/);
+  assert.doesNotMatch(salary, /^let editingSalaryIdx = null;/);
+  assert.doesNotMatch(coreInit, /setTimeout\(\(\) => window\.openVaultAuth/);
+  assert.match(html, /aria-label="Close cloud sync sign-in"/);
 });
