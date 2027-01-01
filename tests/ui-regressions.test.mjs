@@ -1692,3 +1692,21 @@ test('weekly and monthly salary payments never predate the salary start date', (
   assert.equal(monthly[0].date, '2027-02-01');
   assert.ok(monthly.every(payment => payment.date >= '2027-02-01'));
 });
+
+
+test('custom salary pay days generate on the configured day of each month', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateSalaryPayments', {});
+  const now = new Date(2027, 0, 1);
+  const payments = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 15 }, 4000, now);
+  assert.ok(payments.length > 0);
+  assert.equal(payments[0].date, '2026-12-15');
+  assert.ok(payments.every(payment => Number(payment.date.slice(8, 10)) === 15));
+  const endOfMonth = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 31 }, 4000, now);
+  assert.equal(endOfMonth[0].date, '2026-12-31');
+  assert.equal(endOfMonth[1].date, '2027-01-31');
+  const invalid = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 32 }, 4000, now);
+  assert.ok(invalid.every(payment => Number(payment.date.slice(8, 10)) === 1));
+});
