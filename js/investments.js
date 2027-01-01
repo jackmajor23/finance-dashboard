@@ -822,15 +822,15 @@ function deleteInvestmentHistory(sourceIndex) {
   if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account')) return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   const transactionType = String(tx.txtype || '').toLowerCase();
-  const accountCashEntry = tx.accountId != null && ['deposit', 'withdrawal'].includes(transactionType);
+  const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
+  const accountCashEntry = accountId != null && ['deposit', 'withdrawal'].includes(transactionType);
   if (accountCashEntry) {
-    const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(tx.accountId));
+    const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(accountId));
     const amount = Math.max(0, Number(tx.amount) || 0);
     if (account) {
       const reversal = transactionType === 'deposit' ? -amount : amount;
       applyInvestmentCashMovement(account.id, reversal);
-      if (transactionType === 'deposit' && tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - amount);
-      if (transactionType === 'deposit' && tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
+      if (transactionType === 'deposit') reverseInvestmentIsaContribution(account, tx, amount);
       account.lastUpdated = new Date().toISOString();
     }
   }
@@ -1933,6 +1933,37 @@ function applyInvestmentCashMovement(accountId, amount) {
   return true;
 }
 
+function reverseInvestmentIsaContribution(account, transaction, amount) {
+  if (!account || !transaction || String(transaction.txtype || '').toLowerCase() !== 'deposit'
+      || typeof isIsaType !== 'function' || !isIsaType(account.type)) return false;
+  const date = isValidInvestmentDate(transaction.date) ? new Date(transaction.date + 'T12:00:00') : new Date();
+  const taxYear = typeof currentAccountTaxYear === 'function' ? currentAccountTaxYear(date) : '';
+  const bucket = String(transaction.contributionBucket || '');
+  if (bucket === 'lifetime') {
+    account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
+    return true;
+  }
+  const history = account.contributionHistory && typeof account.contributionHistory === 'object'
+    ? account.contributionHistory : null;
+  if (history && Object.prototype.hasOwnProperty.call(history, taxYear)
+      && String(account.contribTaxYear || '') !== taxYear) {
+    history[taxYear] = Math.max(0, (Number(history[taxYear]) || 0) - amount);
+    if (account.type === 'help-to-buy-isa') {
+      account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
+    }
+    return true;
+  }
+  if (!account.contribTaxYear || String(account.contribTaxYear) === taxYear) {
+    account.contrib = Math.max(0, (Number(account.contrib) || 0) - amount);
+    return true;
+  }
+  if (bucket === 'current' && account.type === 'help-to-buy-isa') {
+    account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
+    return true;
+  }
+  return false;
+}
+
 function selectSingleInvestmentAccount(input) {
   if (!input?.checked) return;
   const group = input.closest('.investment-account-options');
@@ -2132,8 +2163,10 @@ function addInvestmentDeposit() {
       account.contrib = (Number(account.contrib) || 0) + amount;
       contributionBucket = 'current';
     } else if (depositTaxYear && currentTaxYear && depositTaxYear < currentTaxYear) {
-      account.lifetimeContrib = (Number(account.lifetimeContrib) || 0) + amount;
-      contributionBucket = 'lifetime';
+      if (!account.contributionHistory || typeof account.contributionHistory !== 'object') account.contributionHistory = {};
+      account.contributionHistory[depositTaxYear] = (Number(account.contributionHistory[depositTaxYear]) || 0) + amount;
+      if (account.type === 'help-to-buy-isa') account.lifetimeContrib = (Number(account.lifetimeContrib) || 0) + amount;
+      contributionBucket = 'history';
     }
   }
   applyInvestmentCashMovement(account.id, amount);
