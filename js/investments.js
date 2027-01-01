@@ -396,6 +396,7 @@ function renderInvestmentCharts() {
         scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: expandedInvestmentHoldingChartId === chartKey ? 9 : 4 } }, y: { ticks: { callback: value => fmt(value) } } }
       }
     });
+  });
 }
 
 // ─── Portfolio snapshot bar ───────────────────────────────────────
@@ -1018,7 +1019,7 @@ function renderCryptoHoldings() {
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(4) : '—'}</td>
-      <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toLocaleString() : '—'}</td>
+      <td class="val">${(Number(h.buyPrice) || (Number(h.shares) > 0 ? Number(h.invested) / Number(h.shares) : 0)) > 0 ? CUR() + (Number(h.buyPrice) || Number(h.invested) / Number(h.shares)).toLocaleString() : '—'}</td>
       <td class="val">${liveUnit || '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(cur))} ${liveTag}</td>
