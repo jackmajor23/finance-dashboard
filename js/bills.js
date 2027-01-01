@@ -201,7 +201,7 @@ function fmtOccurrence(bill) {
   if (o === 'monthly') return `Monthly · ${ordinal(bill.paymentDay || 1)}`;
   if (o === 'quarterly') return `Quarterly · ${ordinal(bill.paymentDay || 1)}`;
   if (o === 'annually') return `Annually · ${MONTH_NAMES[bill.paymentMonth || 0]} ${ordinal(bill.paymentDay || 1)}`;
-  return o;
+  return _escapeBillHtml(String(o));
 }
 
 // ── Inject CSS ──────────────────────────────────────
