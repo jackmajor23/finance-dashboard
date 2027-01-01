@@ -394,9 +394,22 @@ function onDebtCardToggle(debtIndex) {
 }
 
 // Compile manual plus auto-generated payments history
-function getDebtHistory(d) {
+function getDebtHistory(d, now = new Date()) {
   const history = [];
-  
+  const parseLocalDate = value => {
+    if (!value) return null;
+    const parts = String(value).slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(part => !Number.isInteger(part))) return null;
+    const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+  const formatLocalDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const addMonthClamped = (date, anchorDay) => {
+    const firstOfNextMonth = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+    const lastDay = new Date(firstOfNextMonth.getFullYear(), firstOfNextMonth.getMonth() + 1, 0).getDate();
+    return new Date(firstOfNextMonth.getFullYear(), firstOfNextMonth.getMonth(), Math.min(anchorDay, lastDay));
+  };
+
   if (Array.isArray(d.contributions)) {
     d.contributions.forEach((c, contributionIndex) => {
       history.push({
@@ -409,19 +422,18 @@ function getDebtHistory(d) {
       });
     });
   }
-  
-  if (d.monthly > 0 && d.start) {
-    const start = new Date(d.start);
-    const now = new Date();
-    const end = d.end ? new Date(d.end) : now;
-    const limit = end < now ? end : now;
-    
-    let curr = new Date(start);
-    if (curr <= limit) {
+
+  if (Number(d.monthly) > 0 && d.start) {
+    const start = parseLocalDate(d.start);
+    const end = parseLocalDate(d.end);
+    const limit = end && end < now ? end : now;
+    if (start && start <= limit) {
+      const anchorDay = start.getDate();
+      let curr = new Date(start);
       let iterations = 0;
       while (curr <= limit && iterations < 360) {
-        const dateStr = curr.toISOString().split('T')[0];
-        const hasManualRegular = history.some(h => h.date.slice(0, 7) === dateStr.slice(0, 7) && h.type === 'regular');
+        const dateStr = formatLocalDate(curr);
+        const hasManualRegular = history.some(h => String(h.date || '').slice(0, 7) === dateStr.slice(0, 7) && h.type === 'regular');
         if (!hasManualRegular) {
           history.push({
             date: dateStr,
@@ -431,16 +443,15 @@ function getDebtHistory(d) {
             isManual: false
           });
         }
-        curr.setMonth(curr.getMonth() + 1);
+        curr = addMonthClamped(curr, anchorDay);
         iterations++;
       }
     }
   }
-  
+
   history.sort((a, b) => new Date(b.date) - new Date(a.date));
   return history;
 }
-
 function renderDebts() {
   renderCreditScores();
   updateUndoButton('creditScoresUndoBtn', window._lastDeletedCreditScore);
