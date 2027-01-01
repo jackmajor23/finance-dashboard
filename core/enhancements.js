@@ -158,7 +158,7 @@ function dashboardInsights(){
  if(!commitmentParts.length&&monthly>0)commitmentParts.push('Bills '+moneyText(monthly));
  const debtRows=(S.debts||[]).filter(d=>d&&Number(d.remaining??d.total)>0);
  const debtRemaining=debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.remaining??d.total)||0),0);
- const debtMonthly=forecast?Math.max(0,Number(forecast.monthlyDebtPayments)||0):debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.monthly)||0),0);
+ const debtMonthly=forecast?Math.max(0,(Number(forecast.monthlyDebtPayments)||0)+(Number(forecast.studentLoanRepayments)||0)/12):debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.monthly)||0),0);
  const debtMonths=debtMonthly>0?Math.ceil(debtRemaining/debtMonthly):null;
  const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||'')));
  const pension=pensionAccounts.reduce((n,a)=>n+Math.max(0,Number(a.balance)||0),0);
