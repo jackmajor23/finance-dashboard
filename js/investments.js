@@ -396,8 +396,9 @@ function renderInvestmentCharts() {
         scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: expandedInvestmentHoldingChartId === chartKey ? 9 : 4 } }, y: { ticks: { callback: value => fmt(value) } } }
       }
     });
-  });
-ar ───────────────────────────────────────
+}
+
+// ─── Portfolio snapshot bar ───────────────────────────────────────
 function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
