@@ -1524,9 +1524,11 @@ test('salary creation validates pension percentages, date order and bonus amount
 
 
 test('freelance invoice entry rejects negative amounts/costs and dates before issue date', () => {
+  const dateStart = salary.indexOf('function isValidSalaryDate(');
+  const dateEnd = salary.indexOf('\nfunction normalizeSalaryRecord', dateStart);
   const start = salary.indexOf('function isValidInvoiceAmounts(');
   const end = salary.indexOf('\nfunction initInvoiceSystem', start);
-  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
+  const helpers = vm.runInNewContext(salary.slice(dateStart, dateEnd) + '\n' + salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
   assert.equal(helpers.isValidInvoiceAmounts(1000, 100), true);
   assert.equal(helpers.isValidInvoiceAmounts(0, 0), false);
   assert.equal(helpers.isValidInvoiceAmounts(-1, 0), false);
