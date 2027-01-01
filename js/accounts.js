@@ -8,10 +8,13 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
-function isValidAccountBalance(type, balance, overdraft) {
-  const amount = Number(balance), limit = Number(overdraft || 0);
-  if (!Number.isFinite(amount) || !Number.isFinite(limit) || limit < 0) return false;
+function isValidAccountBalance(type, balance, overdraft, maxCreditLimit = 0) {
+  const amount = Number(balance), limit = Number(overdraft || 0), creditLimit = Number(maxCreditLimit || 0);
+  if (!Number.isFinite(amount) || !Number.isFinite(limit) || limit < 0 || !Number.isFinite(creditLimit) || creditLimit < 0) return false;
   if (amount < 0 && ['current', 'savings', 'joint'].includes(type)) return limit > 0 && Math.abs(amount) <= limit;
+  // Credit-card balances are stored as the amount owed (positive); a negative
+  // value represents an overpayment/credit and remains valid.
+  if (type === 'credit-card' && amount > 0 && creditLimit > 0) return amount <= creditLimit;
   return true;
 }
 
@@ -70,7 +73,7 @@ function saveQuickAccountBalance(index) {
     editingAccountBalanceIndex = -1; renderAccounts(); toast('Enter a valid account balance.'); return;
   }
   const balance = Number(input.value);
-  if (!isValidAccountBalance(account.type, balance, account.overdraft)) {
+  if (!isValidAccountBalance(account.type, balance, account.overdraft, account.maxCreditLimit)) {
     input.value = Number(account.balance || 0);
     editingAccountBalanceIndex = -1; renderAccounts(); toast('A negative balance must be covered by the account overdraft limit.'); return;
   }
@@ -94,9 +97,10 @@ function saveEditAccount() {
   const person = Number(document.getElementById('ea-person').value);
   const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
   const overdraft = parseMoney(document.getElementById('ea-overdraft').value) || 0;
-  if (!isValidAccountBalance(type, balance, overdraft)) { toast('A negative balance must be covered by the account overdraft limit.'); return; }
+  const maxCreditLimit = parseMoney(document.getElementById('ea-credit-limit').value) || 0;
+  if (!isValidAccountBalance(type, balance, overdraft, maxCreditLimit)) { toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'A negative balance must be covered by the account overdraft limit.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime }))) { toast('Check Help to Buy ISA contribution limits across this owner’s accounts.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -390,12 +394,9 @@ function saveBalance(i) {
   const input = document.getElementById(`accBalValue${i}`);
   const newBalance = parseMoney(input.value) || 0;
   const account = S.accounts[i];
-  if (newBalance < 0 && ['current', 'savings', 'joint'].includes(account.type)) {
-    const overdraft = Number(account.overdraft || 0);
-    if (!overdraft || Math.abs(newBalance) > overdraft) {
-      toast('Negative balance needs an active overdraft limit.');
-      return;
-    }
+  if (!isValidAccountBalance(account.type, newBalance, account.overdraft, account.maxCreditLimit)) {
+    toast(account.type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'Negative balance needs an active overdraft limit.');
+    return;
   }
   if (newBalance !== S.accounts[i].balance) {
     S.accounts[i].balance = newBalance;
@@ -428,8 +429,8 @@ function addAccount() {
     toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
     document.getElementById('accContrib')?.focus(); return;
   }
-  if (!isValidAccountBalance(type, balance, overdraft)) {
-    toast('Set an overdraft limit that covers the negative balance.');
+  if (!isValidAccountBalance(type, balance, overdraft, maxCreditLimit)) {
+    toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'Set an overdraft limit that covers the negative balance.');
     return;
   }
   S.accounts.push({ id: `account-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name, type, provider, balance, contrib: isIsaType(type) ? contrib : 0, contribTaxYear: currentAccountTaxYear(), contributionHistory: {}, lifetimeContrib: type === 'help-to-buy-isa' ? lifetimeContrib : 0, cardColor, cardColor2, overdraft, maxCreditLimit, interestRate, person: owner, lastUpdated: new Date().toISOString() });

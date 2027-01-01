@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-rental-date-validation-4/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-account-contribution-overdraft-validation-6/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-credit-card-limit-validation-7/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-edit-atomic-validation-2/);
@@ -1402,8 +1402,13 @@ test('account balance edits respect overdraft limits across quick, full and add 
   assert.equal(valid('savings', -501, 500), false);
   assert.equal(valid('credit-card', -500, 0), true);
   assert.equal(valid('current', 100, -1), false);
-  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft\)\)/);
-  assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft\)\)/);
+  assert.equal(valid('credit-card', 500, 400, 400), false);
+  assert.equal(valid('credit-card', 400, 0, 400), true);
+  assert.equal(valid('credit-card', 500, 0, 0), true);
+  assert.equal(valid('credit-card', 100, 0, -1), false);
+  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft, account\.maxCreditLimit\)\)/);
+  assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft, maxCreditLimit\)\)/);
+  assert.match(accounts, /isValidAccountBalance\(account\.type, newBalance, account\.overdraft, account\.maxCreditLimit\)/);
 });
 
 
