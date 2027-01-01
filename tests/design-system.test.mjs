@@ -325,7 +325,7 @@ test('cash projection graph renders a month-by-month line from the forecast valu
   assert.match(html, /£1,300/);
   assert.match(html, /12-month outlook/);
   assert.match(html, /Liquid cash/);
-  assert.match(html, /Total assets/);
+  assert.match(html, /Assets/);
 });
 
 test('Goals popup markup keeps modal layers separate from the Goals page wrapper', () => {
