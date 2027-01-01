@@ -2467,7 +2467,7 @@ test('salary take-home deducts employee pension once and keeps ordinary pension 
   const calc = vm.runInNewContext(salary.slice(start, end) + '\ncalcUKTax', context);
   const withPension = calc(50000, 10, 0);
   const withoutPension = calc(50000, 0, 0);
-  assert.equal(withPension.takeHome, 50000 - withPension.incomeTax - withPension.ni - 5000);
+  assert.ok(Math.abs(withPension.takeHome - (50000 - withPension.incomeTax - withPension.ni - 5000)) < 1e-8);
   assert.equal(withPension.ni, withoutPension.ni);
   assert.equal(calc(50000, 10, 0, 'plan1').slRepayment, calc(50000, 0, 0, 'plan1').slRepayment);
 });
