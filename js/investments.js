@@ -325,7 +325,7 @@ function renderInvestmentCharts() {
   if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && snapshots.length > 1);
   const container = document.getElementById('investmentHoldingCharts');
   if (!container) return;
-  container.setAttribute('aria-busy', 'false');
+  container.setAttribute?.('aria-busy', 'false');
   Object.values(invHoldingCharts).forEach(chart => chart && chart.destroy());
   invHoldingCharts = {};
   const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && ['stock', 'stocks', 'isa', 'etf'].includes(String(h.type || '').toLowerCase()) && h.ticker);
@@ -1047,7 +1047,7 @@ function editInvestmentHistoryEntry(sourceIndex) {
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
-  body.setAttribute('aria-busy', 'false');
+  body.setAttribute?.('aria-busy', 'false');
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
     .map((tx, sourceIndex) => ({ tx, sourceIndex }))
     .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || (tx.source === 'investment-account' && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase()))))
@@ -2321,7 +2321,7 @@ function renderInvestmentAccountsPanel() {
   const list = document.getElementById('investmentAccountsList');
   const select = document.getElementById('investmentDepositAccount');
   if (!list || !select) return;
-  list.setAttribute('aria-busy', 'false');
+  list.setAttribute?.('aria-busy', 'false');
   const allAccounts = investmentAccountRecords();
   const accounts = visibleInvestmentAccountRecords();
   ensureInvestmentAccountCashBalances();
