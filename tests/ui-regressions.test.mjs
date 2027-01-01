@@ -1434,6 +1434,8 @@ test('residential SDLT uses the current England and Northern Ireland thresholds'
   assert.equal(calcSDLT(250000), 2500);
   assert.equal(calcSDLT(295000), 4750);
   assert.equal(calcSDLT(300000, true), 20000);
+  assert.equal(calcSDLT(275000, false, true), 3250);
+  assert.equal(calcSDLT(125025), 0);
   assert.equal(calcSDLT(0), 0);
   assert.equal(calcSDLT(-1000), 0);
 });
