@@ -3460,23 +3460,31 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
 });
 
 
-test('editing a buy history amount updates the linked holding cost pool and cash ledger', () => {
+test('editing a buy history amount updates the linked holding cost pool and cash ledger through the edit form', () => {
   const holding = { id: 'edit-pool', shares: '10', invested: 100, buyPrice: '10' };
   const tx = { id: 'buy-edit-1', source: 'investment', sourceId: 'edit-pool', txtype: 'buy', amount: 100, accountId: 'broker-1', desc: 'Bought fund', notes: '' };
   const S = { holdings: [holding], closedHoldings: [], transactions: [tx] };
-  const prompts = ['150', 'Bought fund adjusted', 'Updated cost basis'];
+  const fields = {
+    investmentHistoryEditAmount: { value: '150' },
+    investmentHistoryEditDescription: { value: 'Bought fund adjusted' },
+    investmentHistoryEditNotes: { value: 'Updated cost basis' }
+  };
   const cashMovements = [];
   const context = {
-    S, window: { prompt: () => prompts.shift() },
+    S, editingInvestmentHistoryIndex: 0,
+    document: { getElementById: id => fields[id] || null },
     _findHoldingById: id => String(id) === holding.id ? holding : null,
     parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
-    save() {}, refreshInvestmentViews() {}, toast() {}
+    closeModal() {}, save() {}, refreshInvestmentViews() {}, toast() {}
   };
-  const start = investments.indexOf('function editInvestmentHistoryEntry(sourceIndex)');
-  const end = investments.indexOf('\n}', start) + 2;
-  const edit = vm.runInNewContext(investments.slice(start, end) + '\neditInvestmentHistoryEntry', context);
-  edit(0);
+  const start = investments.indexOf('let editingInvestmentHistoryIndex = null;');
+  const end = investments.indexOf('function renderInvestmentHistory()', start);
+  const editor = vm.runInNewContext(investments.slice(start, end) + '\n({ editInvestmentHistoryEntry, saveInvestmentHistoryEntry })', context);
+  editor.editInvestmentHistoryEntry(0);
+  assert.equal(fields.investmentHistoryEditAmount.value, '100');
+  fields.investmentHistoryEditAmount.value = '150';
+  assert.equal(editor.saveInvestmentHistoryEntry(), true);
   assert.equal(tx.amount, 150);
   assert.equal(tx.desc, 'Bought fund adjusted');
   assert.equal(tx.notes, 'Updated cost basis');
