@@ -1859,6 +1859,7 @@ function initInvestments() {
 function investmentAccountRecords() {
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
   return accounts.filter(account => account && account.id != null
+    && String(account.type || '').toLowerCase() !== 'help-to-buy-isa'
     && (typeof isIsaType === 'function' && isIsaType(account.type)
       || ['investment', 'brokerage', 'trading', 'stocks'].includes(String(account.type || '').toLowerCase())));
 }
@@ -1934,12 +1935,20 @@ function selectSingleInvestmentAccount(input) {
 }
 
 function toggleInvestmentAccountsArea() {
-  const panel = document.querySelector('#page-investments .investment-accounts-panel');
+  const page = document.getElementById('page-investments');
+  const panel = document.getElementById('investmentAccountsPanel');
   const button = document.getElementById('investmentAccountsToggle');
-  if (!panel || !button) return;
-  panel.hidden = !panel.hidden;
-  button.setAttribute('aria-expanded', String(!panel.hidden));
-  if (!panel.hidden) panel.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  const toggleRow = button?.closest('.investment-account-toggle-row');
+  const header = page?.querySelector(':scope > .page-header');
+  if (!page || !panel || !button || !toggleRow) return;
+  const opening = panel.hidden;
+  panel.hidden = !opening;
+  page.querySelectorAll(':scope > *').forEach(element => {
+    if (element === header || element === toggleRow || element === panel) return;
+    element.hidden = opening;
+  });
+  button.setAttribute('aria-expanded', String(opening));
+  if (opening) panel.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 
 function renderInvestmentAccountLedger() {
@@ -1954,7 +1963,7 @@ function renderInvestmentAccountLedger() {
     return total + (String(tx.txtype).toLowerCase() === 'deposit' ? amount : -amount);
   }, 0);
   const netCard = document.getElementById('investmentNetDeposits');
-  if (netCard) netCard.innerHTML = '<span class="snap-label">Net deposits</span><strong class="snap-val val">' + fmt(netDeposits) + '</strong><small class="snap-sub">Deposits less withdrawals · excludes buys, sells and market movements</small>';
+  if (netCard) netCard.innerHTML = '<span class="snap-label">Net deposits</span><strong class="snap-val val">' + fmt(netDeposits) + '</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small>';
   const rows = transactions.slice().sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
   body.innerHTML = rows.length ? rows.map(tx => {
     const account = (S.accounts || []).find(item => String(item.id) === String(tx.accountId ?? tx.sourceId));
