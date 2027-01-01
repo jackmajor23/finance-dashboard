@@ -1352,3 +1352,18 @@ test('closed investment rows retain their original source indexes after corrupt 
 test('watchlist retains USD and EUR selectors before the first live quote', () => {
   assert.match(investments, /w\.currency === String\.fromCharCode\(36\) \|\| w\.currency === 'USD' \? 'USD' : w\.currency === 'EUR' \? 'EUR' : 'GBP'/);
 });
+
+
+test('property mortgage history records the payoff transition instead of omitting it', () => {
+  const start = properties.indexOf('function syncPropertyLedgers(');
+  const end = properties.indexOf('\n// ─── Add property form', start);
+  const source = properties.slice(start, end);
+  const context = { Date };
+  vm.runInNewContext(source, context);
+  const property = { mortgageType: 'none', mortgageLender: '', mortgageBalance: 0, mortgageRate: 0, mortgageMonthly: 0, mortgageEndDate: '' };
+  context.syncPropertyLedgers(property, { lender: 'Example Bank', type: 'repayment', balance: 100000, rate: 4.5, monthly: 600, endDate: '2027-01-01' });
+  assert.equal(property.mortgageLedger.length, 1);
+  assert.equal(property.mortgageLedger[0].type, 'none');
+  assert.equal(property.mortgageLedger[0].balance, 0);
+  assert.equal(property.mortgageLedger[0].lender, 'Example Bank');
+});
