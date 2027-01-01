@@ -109,7 +109,7 @@ body.form-modal-open { overflow:hidden; }
   border-radius:9px;background:#eaf3ec;color:#47805b;font-weight:800;
 }
 .events-empty-state strong { display:block;color:#52645a;font-size:12px;font-weight:700; }
-.events-empty-state small { display:block;margin-top:3px;color:#89968d;font-size:11px; }
+ .events-empty-state small { display:block;margin-top:3px;color:#5f6d64;font-size:11px; }
 
 /* Employer-based salary editor: keep each role / pay revision as a selectable row. */
 .salary-employer-history { padding:13px;border:1px solid #dfe9e1;border-radius:13px;background:#f8fbf8; }
