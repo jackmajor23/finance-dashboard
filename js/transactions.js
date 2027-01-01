@@ -244,7 +244,7 @@ function generateAllTransactions() {
 
       // Mortgage payments
       if (prop.mortgageMonthly > 0 && prop.mortgageType !== 'none' && _hasValidTransactionStartDate(prop.purchaseDate)) {
-        const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate);
+        const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate, prop.mortgageEndDate || null);
         payments.forEach(p => {
           allTxs.push({
             id: `property-mortgage-${_generatedSourceKey(prop.id, sourceIndex, S.properties)}-${p.date}`,
@@ -417,9 +417,9 @@ function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
 /**
  * Generate monthly payments between two dates
  */
-function generateMonthlyPayments(name, amount, startDate, endDate = null) {
+function generateMonthlyPayments(name, amount, startDate, endDate = null, now = new Date()) {
   const payments = [];
-  const { from: windowFrom, to: windowTo } = _transactionWindow();
+  const { from: windowFrom, to: windowTo } = _transactionWindow(now);
   const start = _parseLocalDate(startDate) || windowFrom;
   const end = _parseLocalDate(endDate);
   const from = start > windowFrom ? start : windowFrom;
