@@ -102,8 +102,8 @@ function renderOverview() {
       <span class="eyebrow">12-MONTH OUTLOOK</span><h3>Two estimates, one clear view</h3>
       <p>Based on your recorded income, regular commitments and current assets. These are projections, not guarantees.</p></div>
       <div class="forecast-estimates">
-        <div class="forecast-estimate"><span>Projected liquid cash <small class="forecast-date-label">in 12 months · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div>
-        <div class="forecast-estimate"><span>Projected net worth <small class="forecast-date-label">in 12 months · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
+        <div class="forecast-estimate"><span>Liquid cash <small class="forecast-date-label">12-month · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div>
+        <div class="forecast-estimate"><span>Net worth <small class="forecast-date-label">12-month · ${forecastTargetLabel}</small></span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
       </div></div>
     <div class="forecast-info-line"><span class="forecast-info-icon" aria-hidden="true">i</span><span>Estimated monthly surplus: <strong>${fmtS(forecast.monthlySurplus)}</strong>. Cash and asset estimates use the same monthly outlook; pension contributions are included in projected assets.</span></div>
     <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()"><span class="forecast-chart-toggle-icon">⌁</span><span>View prediction graph</span><span class="forecast-chart-toggle-arrow" aria-hidden="true"></span></button>
@@ -206,6 +206,20 @@ function overviewHoldingCurrentValue(holding) {
   const quote = typeof getLivePrice === 'function' ? getLivePrice(holding?.ticker) : null;
   if (quote && typeof marketPriceInGBP === 'function') return marketPriceInGBP(quote) * (Number.parseFloat(holding.shares) || 1);
   return Number(holding?.current) || 0;
+}
+
+function overviewLinkedInvestmentValues() {
+  const linkedValues = new Map();
+  (Array.isArray(S.holdings) ? S.holdings : []).forEach(holding => {
+    const ids = [...new Set((Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : []).filter(id => id != null).map(String))];
+    if (!ids.length) return;
+    const value = Math.max(0, Number(overviewHoldingCurrentValue(holding)) || 0) / ids.length;
+    ids.forEach(id => linkedValues.set(id, (linkedValues.get(id) || 0) + value));
+  });
+  return linkedValues;
+}
+function overviewAllocationAccountValue(account, linkedValues = overviewLinkedInvestmentValues()) {
+  return Math.max(0, (Number(account?.balance) || 0) - (account?.id == null ? 0 : (linkedValues.get(String(account.id)) || 0)));
 }
 
 function computeOverviewFinancials() {
@@ -996,16 +1010,8 @@ function _renderAllocationChart() {
 
   const groups = {};
   const add = (key, value) => { const amount = Math.max(0, Number(value) || 0); if (amount > 0) groups[key] = (groups[key] || 0) + amount; };
-  const allocationLinkedValues = new Map();
-  (S.holdings || []).forEach(h => {
-    const holdingType = String(h.type || '').toLowerCase();
-    const holdingWrapper = String(h.wrapper || '').toLowerCase();
-    if (/pension|property/.test(holdingType + ' ' + holdingWrapper)) return;
-    add(h.type || 'investments', overviewHoldingCurrentValue(h));
-    const ids = [...new Set((Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds : []).filter(id => id != null).map(String))];
-    if (ids.length) ids.forEach(id => allocationLinkedValues.set(id, (allocationLinkedValues.get(id) || 0) + Math.max(0, overviewHoldingCurrentValue(h)) / ids.length));
-  });
-  const accountAllocationValue = account => Math.max(0, (Number(account.balance) || 0) - (account.id == null ? 0 : (allocationLinkedValues.get(String(account.id)) || 0)));
+  const allocationLinkedValues = overviewLinkedInvestmentValues();
+  const accountAllocationValue = account => overviewAllocationAccountValue(account, allocationLinkedValues);
   (S.accounts || []).forEach(account => {
     const type = String(account.type || '');
     if (/pension|sipp|credit-card|premium-bonds-acc/i.test(type)) return;
@@ -1169,14 +1175,15 @@ function _renderDonut() {
   const groups = {};
   const add = (label,value) => { const amount = Math.max(0,Number(value)||0); if (amount > 0) groups[label] = (groups[label]||0)+amount; };
   (S.holdings||[]).forEach(holding => add('Investments',overviewHoldingCurrentValue(holding)));
+  const linkedValues = overviewLinkedInvestmentValues();
   (S.accounts||[]).forEach(account => {
     const type = String(account.type||'');
     if (/pension|sipp|credit-card|premium-bonds-acc/i.test(type)) return;
-    if (type.includes('isa')) add('ISAs',account.balance);
-    else if (['current','savings','joint','cash'].includes(type)) add('Cash accounts',account.balance);
-    else if (type === 'other') add('Other financial accounts',account.balance);
+    if (type.includes('isa')) add('ISAs',overviewAllocationAccountValue(account,linkedValues));
+    else if (['current','savings','joint','cash'].includes(type)) add('Cash accounts',overviewAllocationAccountValue(account,linkedValues));
+    else if (type === 'other') add('Other financial accounts',overviewAllocationAccountValue(account,linkedValues));
   });
-  const linkedPB = (S.accounts||[]).filter(account=>account.type==='premium-bonds-acc').reduce((sum,account)=>sum+Math.max(0,Number(account.balance)||0),0);
+  const linkedPB = (S.accounts||[]).filter(account=>account.type==='premium-bonds-acc').reduce((sum,account)=>sum+overviewAllocationAccountValue(account,linkedValues),0);
   add('Premium Bonds',Math.max(Math.max(0,Number(S.premiumBonds?.amount)||0),linkedPB));
   const labels=Object.keys(groups),data=labels.map(label=>groups[label]);
   const colors=labels.map(label=>({'Investments':'#3664a9','ISAs':'#41c99c','Cash accounts':'#4477de','Other financial accounts':'#38baa4','Premium Bonds':'#9e5f1f'}[label]||'#888'));
@@ -1278,7 +1285,7 @@ function _renderISAMini() {
     const capReached = balance >= 12000 || lifetimeUsed >= 12000;
     const percent = capReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
     const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy ISA') : accounts.length + ' Help to Buy ISA accounts';
-    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 qualifying savings cap reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? 'Lifetime limit reached' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 qualifying savings cap reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? '<span class="lifetime-limit-label">Lifetime limit reached</span>' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
   });
   const otherCards = relevant.filter(a => a.type !== 'help-to-buy-isa').map(a => {
     const info = ISA_INFO[a.type], used = Math.min(Number(a.contrib || 0), info.limit), percent = Math.min(used / info.limit * 100, 100);

@@ -824,7 +824,7 @@ function renderStocksHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
   const q = (document.getElementById('holdingsSearch') || {}).value || '';
-  let H = safeInvestmentRecords().filter(h => h.type === 'stocks' || h.type === 'isa' || h.type === 'etf');
+  let H = safeInvestmentRecords().filter(h => ['stock', 'stocks', 'isa', 'etf'].includes(String(h.type || '').toLowerCase()));
   if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
   H = sortHoldingsByCols(H, 'stocks');
   const tb = document.getElementById('stocksBody');
@@ -908,7 +908,7 @@ function renderCryptoHoldings() {
 function renderOtherHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
-  let H = safeInvestmentRecords().filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
+  let H = safeInvestmentRecords().filter(h => !['stock', 'stocks', 'isa', 'etf', 'crypto'].includes(String(h.type || '').toLowerCase()));
   H = sortHoldingsByCols(H, 'other');
   const tb = document.getElementById('otherBody');
   if (!tb) return;
@@ -1111,7 +1111,7 @@ function renderOtherStats() {
 }
 
 function renderStocksStats() {
-  const { invested, current } = computeWithLive(S.holdings.filter(h => h.type === 'stocks' || h.type === 'etf'));
+  const { invested, current } = computeWithLive(S.holdings.filter(h => ['stock', 'stocks', 'isa', 'etf'].includes(String(h?.type || '').toLowerCase())));
   const pl = current - invested;
   const ret = pct(current, invested);
   const el = document.getElementById('stocksStats');

@@ -2773,3 +2773,26 @@ test('debt planning hides payoff prompt when no payoff estimate can be calculate
   assert.doesNotMatch(enhancements, /add monthly payments for a payoff estimate/);
   assert.match(enhancements, /debtMonths!==null\?' · approx\. '\+debtMonths\+' months at current payments':''/);
 });
+
+
+test('legacy singular stock holdings appear in Stocks and Stocks totals', () => {
+  assert.match(investments, /\['stock', 'stocks', 'isa', 'etf'\]\.includes/);
+  assert.match(investments, /\['stock', 'stocks', 'isa', 'etf'\]\.includes\(String\(h\?\.type/);
+  assert.match(investments, /!\['stock', 'stocks', 'isa', 'etf', 'crypto'\]\.includes/);
+});
+
+test('both overview allocation charts deduct linked holdings from wrapper accounts', () => {
+  assert.match(overview, /function overviewLinkedInvestmentValues\(\)/);
+  assert.match(overview, /overviewAllocationAccountValue\(account,linkedValues\)/);
+  assert.match(overview, /overviewAllocationAccountValue\(account, allocationLinkedValues\)/);
+});
+
+test('monthly planning insight labels use a shared alignment baseline', () => {
+  assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-label[^{]*\{[^}]*min-height:2\.5em/);
+});
+
+test('overview forecast date labels are compact and the lifetime reached label has room', () => {
+  assert.match(overview, /Liquid cash <small class="forecast-date-label">12-month/);
+  assert.match(overview, /Net worth <small class="forecast-date-label">12-month/);
+  assert.match(overview, /class="lifetime-limit-label"/);
+});
