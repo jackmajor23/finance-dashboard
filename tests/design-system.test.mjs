@@ -662,7 +662,8 @@ test('UK student loan debt records use salary-linked repayments, current plan th
 test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
   assert.match(overviewSource, /const personLoans = \(S\.debts \|\| \[\]\)\.filter\(debt =>[\s\S]*?debt\.type === 'Student'/);
   assert.match(overviewSource, /personLoans\.map\(debt => getUKStudentLoanPlan\(debt, sal\.studentLoan\)\)/);
-  assert.match(overviewSource, /plans\.filter\(plan => plan !== 'postgrad'\)/);\n  assert.match(overviewSource, /plans\.includes\('postgrad'\)/);
+  assert.match(overviewSource, /plans\.filter\(plan => plan !== 'postgrad'\)/);
+  assert.match(overviewSource, /plans\.includes\('postgrad'\)/);
   assert.match(debtsSourceForStudentLoanTest(), /d\.monthly = 0/);
 });
 
