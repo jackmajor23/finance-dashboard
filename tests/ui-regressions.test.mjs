@@ -84,7 +84,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-dividend-delete-exact-entry-17/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-prevent-isa-history-owner-transfer-18/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
@@ -2342,4 +2342,21 @@ test('account type changes cannot erase ISA contribution history or change its a
   const saveEnd = accounts.indexOf('\nfunction ', saveStart + 10);
   const save = accounts.slice(saveStart, saveEnd);
   assert.ok(save.indexOf('canChangeAccountTypeWithContributionHistory(a, type)') < save.indexOf('Object.assign(a,'));
+});
+
+
+test('account ownership cannot be reassigned after ISA contributions are recorded', () => {
+  const start = accounts.indexOf('function hasAccountContributionHistory(');
+  const end = accounts.indexOf('\nfunction saveEditAccount()', start);
+  const source = accounts.slice(start, end);
+  const check = vm.runInNewContext(source + '\ncanChangeAccountOwnerWithContributionHistory', {});
+  assert.equal(check({ person: 0, type: 'stocks-isa', contrib: 100 }, 0), true);
+  assert.equal(check({ person: 0, type: 'stocks-isa', contrib: 100 }, 1), false);
+  assert.equal(check({ person: 0, type: 'help-to-buy-isa', lifetimeContrib: 2500 }, 1), false);
+  assert.equal(check({ person: 0, type: 'cash-isa', contributionHistory: { '2025-2026': 1200 } }, 1), false);
+  assert.equal(check({ person: 0, type: 'current', balance: 1000 }, 1), true);
+  const saveStart = accounts.indexOf('function saveEditAccount()');
+  const saveEnd = accounts.indexOf('\nfunction ', saveStart + 10);
+  const save = accounts.slice(saveStart, saveEnd);
+  assert.ok(save.indexOf('canChangeAccountOwnerWithContributionHistory(a, person)') < save.indexOf('Object.assign(a,'));
 });
