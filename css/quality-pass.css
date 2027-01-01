@@ -1588,6 +1588,17 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 }
 #page-investments #portfolioSnapshot .snap-card :is(.snap-label,.snap-val,.snap-sub){color:#fff!important;}
 
+/* Portfolio value remains green regardless of whether holdings are up or down. */
+#page-investments #portfolioSnapshot .snap-card.snap-portfolio-value {
+  background-color: rgb(21, 60, 43) !important;
+  background-image: linear-gradient(135deg, rgb(21, 60, 43) 0%, rgb(39, 137, 67) 100%) !important;
+  color: rgb(255, 255, 255) !important;
+  border-color: rgb(39, 137, 67) !important;
+}
+#page-investments #portfolioSnapshot .snap-card.snap-portfolio-value :is(.snap-label, .snap-val, .snap-sub) {
+  color: rgb(255, 255, 255) !important;
+}
+
 /* Bills monthly total: deep green-to-red tile with white copy. */
 #page-bills .bills-stats-grid > .stat-card.sc-accent {
   background-color:#153c2b!important;background-image:linear-gradient(135deg,#153c2b 0%,#ff0000 100%)!important;
