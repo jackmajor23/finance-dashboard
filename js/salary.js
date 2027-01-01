@@ -1177,6 +1177,8 @@ function isValidInvoiceAmounts(amount, allowableCosts) {
 }
 
 function isValidInvoiceDates(issueDate, dueDate, paymentDate) {
+  const dates = [issueDate, dueDate, paymentDate];
+  if (dates.some(date => date && !isValidSalaryDate(date))) return false;
   return (!dueDate || !issueDate || dueDate >= issueDate)
     && (!paymentDate || !issueDate || paymentDate >= issueDate);
 }

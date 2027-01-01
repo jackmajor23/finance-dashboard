@@ -1524,9 +1524,11 @@ test('salary creation validates pension percentages, date order and bonus amount
 
 
 test('freelance invoice entry rejects negative amounts/costs and dates before issue date', () => {
+  const dateStart = salary.indexOf('function isValidSalaryDate(');
+  const dateEnd = salary.indexOf('\nfunction normalizeSalaryRecord', dateStart);
   const start = salary.indexOf('function isValidInvoiceAmounts(');
   const end = salary.indexOf('\nfunction initInvoiceSystem', start);
-  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
+  const helpers = vm.runInNewContext(salary.slice(dateStart, dateEnd) + '\n' + salary.slice(start, end) + '\n({ isValidInvoiceAmounts, isValidInvoiceDates })', {});
   assert.equal(helpers.isValidInvoiceAmounts(1000, 100), true);
   assert.equal(helpers.isValidInvoiceAmounts(0, 0), false);
   assert.equal(helpers.isValidInvoiceAmounts(-1, 0), false);
@@ -2587,4 +2589,17 @@ test('dividend entries reject impossible payment dates before changing balances'
   assert.equal(valid('2027-04-31'), false);
   assert.equal(valid('2027-13-01'), false);
   assert.match(investments, /if \(!isValidDividendDate\(date\)\)/);
+});
+
+
+test('invoice dates must be real calendar dates as well as chronological', () => {
+  const start = salary.indexOf('function isValidSalaryDate(');
+  const end = salary.indexOf('\nfunction initInvoiceSystem', start);
+  const valid = vm.runInNewContext(salary.slice(start, end) + '\nisValidInvoiceDates', {});
+  assert.equal(valid('2027-01-01', '2027-01-31', '2027-01-15'), true);
+  assert.equal(valid('2027-02-31', '2027-03-01', ''), false);
+  assert.equal(valid('2027-01-01', '2027-02-29', ''), false);
+  assert.equal(valid('2027-01-01', '', '2027-04-31'), false);
+  assert.equal(valid('2027-01-31', '2027-01-30', ''), false);
+  assert.equal(valid('', '', ''), true);
 });
