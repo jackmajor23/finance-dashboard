@@ -444,12 +444,12 @@ function logDividendForHolding(holdingId) {
 }
 
 function deleteDividend(id) {
-  const deleted = (S.dividends || []).find(d => d.id === id);
+  const deleted = (S.dividends || []).find(d => String(d.id) === String(id));
   if (deleted) {
     const holding = S.holdings.find(h => String(h.id) === String(deleted.holdingId));
     if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Number(deleted.amount || 0));
   }
-  S.dividends = (S.dividends || []).filter(d => d.id !== id);
+  S.dividends = (S.dividends || []).filter(d => String(d.id) !== String(id));
   save();
   renderDividends();
   renderPortfolioSnapshot();
@@ -458,7 +458,7 @@ function deleteDividend(id) {
 function renderDividends() {
   const el = document.getElementById('dividendsList');
   if (!el) return;
-  const divs = S.dividends || [];
+  const divs = Array.isArray(S.dividends) ? S.dividends : [];
 
   // Populate holding select
   const sel = document.getElementById('divHolding');
@@ -475,42 +475,36 @@ function renderDividends() {
     return;
   }
 
-  // Group by holding
-  const byHolding = {};
-  divs.forEach(d => {
-    const h = S.holdings.find(x => String(x.id) === String(d.holdingId));
-    const key = h ? h.name : `ID ${d.holdingId}`;
-    if (!byHolding[key]) byHolding[key] = { total: 0, entries: [], h };
-    byHolding[key].total += d.amount;
-    byHolding[key].entries.push(d);
-  });
-
-  const totalDiv = divs.reduce((s, d) => s + d.amount, 0);
+  const totalDiv = divs.reduce((sum, dividend) => sum + (Number(dividend.amount) || 0), 0);
+  const sortedDividends = [...divs].sort((a, b) =>
+    String(b.date || '').localeCompare(String(a.date || ''))
+  );
   el.innerHTML = `
     <div class="div-row div-head">
       <span>Holding</span><span>Date</span><span>Amount</span><span>Yield</span><span>Notes</span><span></span>
     </div>
-    ${divs.sort((a, b) => b.date.localeCompare(a.date)).map(d => {
-    const h = S.holdings.find(x => x.id === d.holdingId);
-    const name = h ? (h.ticker || h.name) : `Unknown`;
-    const inv = h ? h.invested : 1;
-    const yld = inv ? ((d.amount / inv) * 100).toFixed(2) : '—';
-    return `<div class="div-row">
-        <span style="font-variation-settings:'wght' 600;">${name}</span>
-        <span>${fmtDate(d.date)}</span>
-        <span class="pos">${fmt(d.amount)}</span>
-        <span><span class="div-yield-badge">${yld}%</span></span>
-        <span style="color:var(--muted);font-size:11px;">${d.notes || '—'}</span>
-        <span><button class="icon-btn del" onclick="deleteDividend(${d.id})">✕</button></span>
+    ${sortedDividends.map(d => {
+      const h = (Array.isArray(S.holdings) ? S.holdings : []).find(x => String(x.id) === String(d.holdingId));
+      const name = h ? (h.ticker || h.name) : (d.holdingName || `Unknown (ID ${d.holdingId})`);
+      const invested = h ? Number(h.invested) : 0;
+      const amount = Number(d.amount) || 0;
+      const yld = invested > 0 ? ((amount / invested) * 100).toFixed(2) : '—';
+      const safeId = escHtml(JSON.stringify(String(d.id)));
+      return `<div class="div-row">
+        <span style="font-variation-settings:'wght' 600;">${escHtml(name)}</span>
+        <span>${escHtml(fmtDate(d.date))}</span>
+        <span class="pos">${fmt(amount)}</span>
+        <span><span class="div-yield-badge">${yld === '—' ? yld : yld + '%'}</span></span>
+        <span style="color:var(--muted);font-size:11px;">${escHtml(d.notes || '—')}</span>
+        <span><button class="icon-btn del" onclick="deleteDividend(${safeId})">✕</button></span>
       </div>`;
-  }).join('')}
+    }).join('')}
     <div class="div-row" style="font-variation-settings:'wght' 700;border-top:2px solid var(--border);margin-top:4px;padding-top:8px;">
       <span>Total</span><span></span><span class="pos">${fmt(totalDiv)}</span><span></span><span></span><span></span>
     </div>
   `;
 }
 
-// ─── CSV export ───────────────────────────────────────────────────
 function exportHoldingsCSV() {
   const rows = [['Name', 'Ticker', 'Type', 'Invested', 'Current Value', 'P&L', 'Return %', 'Buy Price', 'Shares', 'Buy Date', 'Wrapper', 'Notes']];
   S.holdings.forEach(h => {
