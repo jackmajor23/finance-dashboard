@@ -1367,7 +1367,7 @@ test('watchlist retains USD and EUR selectors before the first live quote', () =
 
 
 test('property mortgage history records the payoff transition instead of omitting it', () => {
-  const start = properties.indexOf('function syncPropertyLedgers(');
+  const start = properties.indexOf('function syncPropertyTenantTimeline(');
   const end = properties.indexOf('\n// ─── Add property form', start);
   const source = properties.slice(start, end);
   const context = { Date };
@@ -2508,4 +2508,32 @@ test('closed holding deletion ignores invalid or stale source indexes', () => {
   context.deleteClosedHolding(1);
   assert.deepEqual(Array.from(context.S.closedHoldings, h => h.name), ['First']);
   assert.equal(context.window._lastDeletedClosedHolding.index, 1);
+});
+
+
+test('property tenant timeline closes old tenancies when tenants change or renting stops', () => {
+  const start = properties.indexOf('function syncPropertyTenantTimeline(');
+  const end = properties.indexOf('\nfunction syncPropertyLedgers', start);
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\nsyncPropertyTenantTimeline', { Date });
+  const changed = { isRented: true, tenantNames: 'New tenant', rentalMonthly: 1500, tenancyStart: '2027-03-01', tenantTimeline: [{ tenantNames: 'Old tenant', rent: 1200, start: '2026-01-01', end: '' }] };
+  helpers(changed, '2027-06-01');
+  assert.equal(changed.tenantTimeline.length, 2);
+  assert.equal(changed.tenantTimeline[0].end, '2027-03-01');
+  assert.equal(changed.tenantTimeline[1].tenantNames, 'New tenant');
+  assert.equal(changed.tenantTimeline[1].end, '');
+  const stopped = { isRented: false, tenantTimeline: [{ tenantNames: 'Former tenant', rent: 1000, start: '2026-06-01', end: '' }] };
+  helpers(stopped, '2027-01-01');
+  assert.equal(stopped.tenantTimeline[0].end, '2027-01-01');
+  const same = { isRented: true, tenantNames: 'Same tenant', rentalMonthly: 1600, tenancyStart: '2026-05-01', tenantTimeline: [{ tenantNames: 'Same tenant', rent: 1500, start: '2026-05-01', end: '' }] };
+  helpers(same, '2027-01-01');
+  assert.equal(same.tenantTimeline.length, 1);
+  assert.equal(same.tenantTimeline[0].rent, 1600);
+  const ended = { isRented: true, tenantNames: 'Ended tenant', rentalMonthly: 900, tenancyStart: '2026-01-01', hasTenancyEnd: true, tenancyEnd: '2026-12-31', tenantTimeline: [{ tenantNames: 'Ended tenant', rent: 800, start: '2026-01-01', end: '' }] };
+  helpers(ended, '2027-01-01');
+  assert.equal(ended.tenantTimeline[0].end, '2026-12-31');
+  const capped = { isRented: false, tenantTimeline: Array.from({ length: 22 }, (_, i) => ({ tenantNames: String(i), start: '2020-01-01', end: '' })) };
+  helpers(capped, '2027-01-01');
+  assert.equal(capped.tenantTimeline.length, 20);
+  assert.equal(capped.tenantTimeline[19].end, '2027-01-01');
+  assert.match(properties, /syncPropertyTenantTimeline\(prop\)/);
 });
