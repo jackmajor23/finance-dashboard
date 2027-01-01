@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-financial-validation-5/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-account-link-reindexing-10/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-salary-payment-start-anchors-11/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
@@ -1673,4 +1673,22 @@ test('goal account links remain attached after account reorder, delete and undo'
   assert.match(accounts, /remapGoalAccountReferences\('move', draggedAccountIndex, insertionIndex\)/);
   assert.match(accounts, /remapGoalAccountReferences\('delete', i\)/);
   assert.match(accounts, /restoreGoalAccountReferences\(goalLinkSnapshot\)/);
+});
+
+
+test('weekly and monthly salary payments never predate the salary start date', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateSalaryPayments', {});
+  const now = new Date(2027, 0, 1);
+  for (const payDay of ['weekly', 'bi_weekly', 'four_weekly']) {
+    const payments = generate({ startDate: '2027-01-15', ongoing: true, payDay }, 4000, now);
+    assert.ok(payments.length > 0, payDay + ' salary should generate payments in the window');
+    assert.equal(payments[0].date, '2027-01-15', payDay + ' salary must not generate entries before its start date');
+    assert.ok(payments.every(payment => payment.date >= '2027-01-15'));
+  }
+  const monthly = generate({ startDate: '2027-01-15', ongoing: true, payDay: 'first_day' }, 4000, now);
+  assert.equal(monthly[0].date, '2027-02-01');
+  assert.ok(monthly.every(payment => payment.date >= '2027-02-01'));
 });
