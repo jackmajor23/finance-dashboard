@@ -59,3 +59,7 @@ test('multiple undergraduate plans use one lowest-threshold deduction and postgr
     + Math.max(0, 40000 / 12 - 21000 / 12) * 0.06;
   assert.ok(Math.abs(result.studentLoanRepayments - (oldMonth * 3 + newMonth * 9)) < 0.0001);
 });
+
+test('unannounced 2027/28 Plan 4 threshold is explicitly marked as an estimate', () => {
+  assert.match(constants, /plan4:\s*\{\s*threshold:\s*35185,\s*thresholdEstimated:\s*true/);
+});
