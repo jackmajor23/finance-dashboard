@@ -1,5 +1,7 @@
 import { STORAGE_KEY } from './config.js';
 
+const NON_RETRYABLE_CODES = new Set(['23502', '23503', '23505', '23514', '22P02', '42501']);
+
 export function createSyncEngine({ getClient, onStatus = () => {} }) {
   let saveTimer = null;
   let writeQueue = Promise.resolve();
@@ -19,8 +21,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         lastError = error;
         const status = Number(error?.status || error?.statusCode || 0);
         const code = String(error?.code || '');
-        const permanentCodes = ['23502', '23503', '23505', '23514', '22P02', '42501'];
-        const transient = !permanentCodes.includes(code)
+        const transient = !NON_RETRYABLE_CODES.has(code)
           && (!status || status === 408 || status === 429 || status >= 500 || code === 'ECONNRESET' || code === 'ETIMEDOUT');
         if (!transient || attempt === attempts - 1) throw error;
         onStatus(`Sync interrupted — retrying (${attempt + 1}/${attempts - 1})`);
