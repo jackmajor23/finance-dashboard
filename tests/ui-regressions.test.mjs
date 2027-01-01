@@ -2478,6 +2478,7 @@ test('salary take-home deducts employee pension once and keeps ordinary pension 
   assert.ok(Math.abs(withPension.takeHome - (50000 - withPension.incomeTax - withPension.ni - 5000)) < 1e-8);
   assert.equal(withPension.ni, withoutPension.ni);
   assert.equal(calc(50000, 10, 0, 'plan1').slRepayment, calc(50000, 0, 0, 'plan1').slRepayment);
+  assert.equal(calc('50000', 10, '0').takeHome, withPension.takeHome, 'legacy numeric strings are normalised before arithmetic');
 });
 
 test('account card colors are restricted to six-digit hex values before HTML rendering', () => {
