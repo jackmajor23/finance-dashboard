@@ -2150,7 +2150,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-accounts-panel .investment-account-row{padding:7px 9px;background:transparent;border-color:var(--border2)}
 #page-investments .investment-accounts-panel .investment-account-row .val{font-size:12px;color:var(--muted2)}
 #editAccountForm input[readonly],#editAccountForm select:disabled{color:var(--text);font-weight:600;background:var(--surface2);opacity:1}
-#eventsTicker .events-ticker-chip.is-positive,#eventsTicker .events-ticker-chip.is-positive .events-ticker-label{border-color:rgba(10,143,92,.24);background:rgba(10,143,92,.07)}
+#eventsTicker .events-ticker-chip.is-positive{border-color:rgba(10,143,92,.24);background:rgba(10,143,92,.07)}
 #eventsTicker .events-ticker-chip.is-positive strong,#eventsTicker .events-ticker-chip.is-positive .events-ticker-amount{color:var(--green)}
 #eventsTicker .events-ticker-chip.is-outgoing{border-color:rgba(204,51,51,.18);background:rgba(204,51,51,.045)}
 #eventsTicker .events-ticker-chip.is-outgoing strong{color:var(--red)}
@@ -2167,3 +2167,6 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .mortgage-planner-note{margin:12px 0 0}
 @media(max-width:760px){.mortgage-planner-controls,.mortgage-planner-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.mortgage-planner-controls,.mortgage-planner-results{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:620px){.forecast-heading-copy{flex:0 1 auto;min-height:0;margin:0 0 2px}.forecast-heading-copy p{margin-bottom:0;line-height:1.45}.forecast-heading{gap:10px}}
+#page-investments .investment-area-tabs{display:flex;justify-content:flex-end;gap:5px;margin:0 0 8px}#page-investments .investment-area-tabs button{padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted2);font:inherit;font-size:10px;cursor:pointer}#page-investments .investment-area-tabs button.active{background:var(--surface2);border-color:var(--border2);color:var(--text);font-weight:700}#page-investments .investment-accounts-panel[hidden]{display:none!important}
