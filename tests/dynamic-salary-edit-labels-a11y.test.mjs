@@ -22,5 +22,5 @@ test('the ongoing salary editor checkbox keeps its wrapping label', () => {
 });
 
 test('the salary script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/salary\.js\?v=20270101-pension-takehome-ni-basis-20/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-deduction-normalization-21/);
 });
