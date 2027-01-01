@@ -2324,3 +2324,22 @@ test('deleting a dividend removes only the selected source entry even when IDs c
   assert.match(investments, /deleteDividend\(\$\{sourceIndex\}\)/);
   assert.doesNotMatch(investments, /deleteDividend\(\$\{safeId\}\)/);
 });
+
+
+test('account type changes cannot erase ISA contribution history or change its allowance class', () => {
+  const start = accounts.indexOf('function accountIsaAllowanceGroup(');
+  const end = accounts.indexOf('\nfunction saveEditAccount()', start);
+  const source = accounts.slice(start, end);
+  const check = vm.runInNewContext(source + '\ncanChangeAccountTypeWithContributionHistory', {});
+  assert.equal(check({ type: 'stocks-isa', contrib: 500, contributionHistory: { '2025-2026': 1000 } }, 'cash-isa'), true);
+  assert.equal(check({ type: 'stocks-isa', contrib: 500 }, 'other'), false);
+  assert.equal(check({ type: 'lifetime-isa', contrib: 500 }, 'stocks-isa'), false);
+  assert.equal(check({ type: 'junior-isa', contributionHistory: { '2025-2026': 9000 } }, 'cash-isa'), false);
+  assert.equal(check({ type: 'help-to-buy-isa', lifetimeContrib: 3000 }, 'savings'), false);
+  assert.equal(check({ type: 'current', balance: 1000 }, 'stocks-isa'), true);
+  assert.equal(check({ type: 'stocks-isa', contrib: 0 }, 'cash-isa'), true);
+  const saveStart = accounts.indexOf('function saveEditAccount()');
+  const saveEnd = accounts.indexOf('\nfunction ', saveStart + 10);
+  const save = accounts.slice(saveStart, saveEnd);
+  assert.ok(save.indexOf('canChangeAccountTypeWithContributionHistory(a, type)') < save.indexOf('Object.assign(a,'));
+});
