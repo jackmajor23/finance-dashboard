@@ -2543,7 +2543,13 @@ function investmentAccountLedgerCashAfter(transactions, accountId, currentCash) 
     events.push({ tx, index, date: String(tx.date), delta });
   });
   const totalMovement = events.reduce((sum, event) => sum + event.delta, 0);
-  let cash = (Number(currentCash) || 0) - totalMovement;
+  // A deposit/withdrawal-only ledger defines the cash balance from zero.
+  // Do not anchor historical rows to a stale account balance (for example,
+  // one that still includes a deleted holding). Where trades exist, retain
+  // the current-balance back-calculation so intervening buys and sells count.
+  const hasTradeHistory = events.some(event =>
+    ['buy', 'sell', 'opening'].includes(String(event.tx.txtype || '').toLowerCase()));
+  let cash = hasTradeHistory ? (Number(currentCash) || 0) - totalMovement : 0;
   const byDate = new Map();
   events.forEach(event => {
     if (!byDate.has(event.date)) byDate.set(event.date, []);
