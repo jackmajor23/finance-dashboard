@@ -62,3 +62,19 @@ test('mortgage affordability uses only the latest active salary record per perso
   const current = selectCurrentPropertySalaryRecords(salaries, new Date('2027-01-01T12:00:00'));
   assert.deepEqual(Array.from(current, row => row.gross).sort((a,b) => a-b), [30000, 55000]);
 });
+
+
+test('Overview uses stored holding value when units are not recorded, matching Investments', () => {
+  const overviewSource = readFileSync(new URL('../js/overview.js', import.meta.url), 'utf8');
+  const start = overviewSource.indexOf('function overviewHoldingCurrentValue(');
+  const end = overviewSource.indexOf('\\n}', start) + 2;
+  assert.ok(start >= 0 && end > start, 'overview holding valuation helper must exist');
+  const context = {
+    Number,
+    getLivePrice: () => ({ price: 100 }),
+    marketPriceInGBP: quote => quote.price
+  };
+  vm.runInNewContext(overviewSource.slice(start, end) + '\\nglobalThis.value = overviewHoldingCurrentValue;', context);
+  assert.equal(context.value({ ticker: 'ABC', current: 1250, shares: 0 }), 1250);
+  assert.equal(context.value({ ticker: 'ABC', current: 1250, shares: 4 }), 400);
+});
