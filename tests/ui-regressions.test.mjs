@@ -2233,3 +2233,26 @@ test('salary bonus input distinguishes blank rows from invalid non-empty amounts
   assert.equal(helpers.hasValidSalaryBonuses([{ amount: helpers.parseSalaryBonusAmount('invalid') }]), false);
   assert.match(salary, /amount: parseSalaryBonusAmount\(row\.querySelector\('\[data-bonus-amount\]'\)\?\.value\)/);
 });
+
+
+test('salary and bill views escape stored person labels, invoice statuses and bill emojis', () => {
+  const emptySalaryStart = salary.indexOf('function renderPersonSalary(');
+  const emptySalaryEnd = salary.indexOf('\nfunction ', emptySalaryStart + 10);
+  const emptySalary = salary.slice(emptySalaryStart, emptySalaryEnd);
+  assert.match(emptySalary, /escSalaryText\(personName\)/);
+  const householdStart = salary.indexOf('function renderHouseholdSalary(');
+  const householdEnd = salary.indexOf('\nfunction ', householdStart + 10);
+  assert.match(salary.slice(householdStart, householdEnd), /escSalaryText\(bd\.person\)/);
+  const invoiceStart = salary.indexOf('function renderInvoiceList()');
+  const invoiceEnd = salary.indexOf('\nfunction ', invoiceStart + 10);
+  const invoice = salary.slice(invoiceStart, invoiceEnd);
+  assert.match(invoice, /Number\(i\.person \|\| 0\) === Number\(personIdx \|\| 0\)/);
+  assert.match(invoice, /const statusLabel = isPaid \? 'Paid' : isOverdue \? 'Overdue' : 'Unpaid'/);
+  assert.doesNotMatch(invoice, /\$\{inv\.status\}/);
+  const tabsStart = bills.indexOf('function _renderBillsPersonTabs()');
+  const tabsEnd = bills.indexOf('\nfunction ', tabsStart + 10);
+  assert.match(bills.slice(tabsStart, tabsEnd), /_escapeBillHtml\(p\)/);
+  const tickerStart = bills.indexOf('function renderBillsTicker');
+  const tickerEnd = bills.indexOf('\nfunction ', tickerStart + 10);
+  assert.match(bills.slice(tickerStart, tickerEnd), /_escapeBillHtml\(emoji\)/);
+});
