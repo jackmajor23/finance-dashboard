@@ -538,7 +538,7 @@ function renderPropertyCard(prop, globalIdx) {
             <span style="font-size:12px;color:var(--muted2);">✎</span>
           </div>
           <div id="propEstValueInput${globalIdx}" style="display:none;gap:6px;margin-top:4px;">
-            <input type="text" id="propEstValue${globalIdx}" value="${m.estValue.toLocaleString('en-GB')}"
+            <input type="text" id="propEstValue${globalIdx}" aria-label="Estimated value for property ${globalIdx + 1}" value="${m.estValue.toLocaleString('en-GB')}"
                    oninput="formatMoney(this)" style="flex:1;font-size:15px;font-weight:600;padding:4px;border:1px solid var(--blue);border-radius:4px;"/>
             <button class="icon-btn" onclick="savePropEstValue(${globalIdx})" style="color:var(--green);">✓</button>
             <button class="icon-btn" onclick="toggleEditPropEstValue(${globalIdx})" style="color:var(--muted2);">✕</button>
@@ -553,7 +553,7 @@ function renderPropertyCard(prop, globalIdx) {
             <span style="font-size:12px;color:var(--muted2);">✎</span>
           </div>
           <div id="propPurchasePriceInput${globalIdx}" style="display:none;gap:6px;margin-top:4px;">
-            <input type="text" id="propPurchasePrice${globalIdx}" value="${m.purchasePrice.toLocaleString('en-GB')}"
+            <input type="text" id="propPurchasePrice${globalIdx}" aria-label="Purchase price for property ${globalIdx + 1}" value="${m.purchasePrice.toLocaleString('en-GB')}"
                    oninput="formatMoney(this)" style="flex:1;font-size:15px;font-weight:600;padding:4px;border:1px solid var(--blue);border-radius:4px;"/>
             <button class="icon-btn" onclick="savePropPurchasePrice(${globalIdx})" style="color:var(--green);">✓</button>
             <button class="icon-btn" onclick="toggleEditPropPurchasePrice(${globalIdx})" style="color:var(--muted2);">✕</button>
@@ -1081,7 +1081,7 @@ function openEditProperty(globalIdx) {
             Manual stamp duty
           </label>
           <div id="ep-sdlt-override-wrap-${globalIdx}" style="display:${p.sdltOverrideEnabled ? '' : 'none'};">
-            <input class="form-input" id="ep-sdlt-override" value="${mon(p.sdltOverride)}" placeholder="e.g. 0">
+            <input class="form-input" id="ep-sdlt-override" aria-label="Manual stamp duty amount" value="${mon(p.sdltOverride)}" placeholder="e.g. 0">
           </div>
         </div>
       </div>
@@ -1115,7 +1115,7 @@ function openEditProperty(globalIdx) {
             Account number
             <span style="color:var(--muted);font-variation-settings:'wght' 400;"> — optional</span>
           </label>
-          <input class="form-input" id="ep-mortaccno" value="${escHtml(p.mortgageAccountNo || '')}" placeholder="HSBC123456">
+          <input class="form-input" id="ep-mortaccno" aria-label="Mortgage account reference" value="${escHtml(p.mortgageAccountNo || '')}" placeholder="HSBC123456">
         </div>
       </div>
 
@@ -1141,13 +1141,13 @@ function openEditProperty(globalIdx) {
             <label class="form-label" style="margin-top:10px;" for="ep-tenancyend">Tenancy end</label>
             <input class="form-input" id="ep-tenancyend" type="date" value="${p.tenancyEnd || ''}">
           </div>
-          <label class="form-label" style="margin-top:10px;">Agent fees</label>
+          <label class="form-label" for="ep-agentfeestype" style="margin-top:10px;">Agent fees type</label>
           <div style="display:flex;gap:8px;align-items:center;">
             <select class="form-input" id="ep-agentfeestype" onchange="toggleEditAgentFeesType(${globalIdx})" style="width:80px;">
               <option value="percent" ${p.agentFeesType === 'percent' ? 'selected' : ''}>%</option>
               <option value="fixed" ${p.agentFeesType === 'fixed' ? 'selected' : ''}>£</option>
             </select>
-            <input class="form-input" id="ep-agentfees" type="number" step="0.01"
+            <input class="form-input" id="ep-agentfees" aria-label="Agent fees amount" type="number" step="0.01"
               value="${p.agentFeesPct || ''}" placeholder="${p.agentFeesType === 'percent' ? '% e.g. 10' : '£ e.g. 150'}" style="flex:1;">
           </div>
           <label class="form-label" style="margin-top:10px;" for="ep-tenantnames">Tenant names</label>
@@ -1157,7 +1157,7 @@ function openEditProperty(globalIdx) {
         </div>
 
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-          <div class="section-label" style="margin-top:0;margin-bottom:8px;">Notes</div>
+          <label class="section-label" for="ep-notes" style="margin-top:0;margin-bottom:8px;">Notes</label>
           <textarea class="form-input" id="ep-notes" rows="4"
             style="resize:vertical;min-height:80px;"
             placeholder="Any notes about this property…">${escHtml(p.notes || '')}</textarea>
@@ -1540,7 +1540,7 @@ function renderAddPropertyFormHTML(personIdx) {
                 Current est. value (£)
                 <span style="color:var(--muted);font-variation-settings:'wght' 400;"> — optional</span>
               </label>
-              <input class="form-input" id="propEstValue" placeholder="defaults to purchase price" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
+              <input class="form-input" id="propEstValue" aria-label="Estimated property value" placeholder="defaults to purchase price" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)">
             </div>
           </div>
 
@@ -1561,7 +1561,7 @@ function renderAddPropertyFormHTML(personIdx) {
               <label class="form-label" style="margin-top:10px;" for="propMortgageRate">Interest rate (%)</label>
               <input class="form-input" id="propMortgageRate" type="number" step="0.01" placeholder="e.g. 4.29" onfocus="addPercentSuffix(this)" onblur="removePercentSuffix(this)">
 
-              <label class="form-label" style="margin-top:10px;">Monthly payment (£)</label>
+              <label class="form-label" for="propMortgageMonthly" style="margin-top:10px;">Monthly payment (£)</label>
               <div style="display:flex;gap:6px;align-items:stretch;">
                 <input class="form-input" id="propMortgageMonthly" placeholder="e.g. 1,150" onfocus="addCurrencyPrefix(this)" onblur="removeCurrencyPrefix(this)"
                   style="flex:1;margin:0;">
@@ -1580,7 +1580,7 @@ function renderAddPropertyFormHTML(personIdx) {
                 Account number
                 <span style="color:var(--muted);font-variation-settings:'wght' 400;"> — optional</span>
               </label>
-              <input class="form-input" id="propMortgageAccountNo" placeholder="e.g. HSBC123456">
+              <input class="form-input" id="propMortgageAccountNo" aria-label="Mortgage account reference" placeholder="e.g. HSBC123456">
             </div>
           </div>
 
@@ -1605,13 +1605,13 @@ function renderAddPropertyFormHTML(personIdx) {
                 <label class="form-label" style="margin-top:10px;" for="propTenancyEnd">Tenancy end</label>
                 <input class="form-input" id="propTenancyEnd" type="date">
               </div>
-              <label class="form-label" style="margin-top:10px;">Agent fees</label>
+              <label class="form-label" for="ep-agentfeestype" style="margin-top:10px;">Agent fees type</label>
               <div style="display:flex;gap:8px;align-items:center;">
                 <select class="form-input" id="propAgentFeesType" onchange="togglePropAgentFeesType()" style="width:80px;">
                   <option value="percent">%</option>
                   <option value="fixed">£</option>
                 </select>
-                <input class="form-input" id="propAgentFees" type="number" step="0.01" placeholder="e.g. 10" style="flex:1;" onfocus="addPercentSuffix(this)" onblur="removePercentSuffix(this)">
+                <input class="form-input" id="propAgentFees" aria-label="Agent fees amount" type="number" step="0.01" placeholder="e.g. 10" style="flex:1;" onfocus="addPercentSuffix(this)" onblur="removePercentSuffix(this)">
               </div>
               <label class="form-label" style="margin-top:10px;" for="propTenantNames">Tenant names</label>
               <input class="form-input" id="propTenantNames" placeholder="e.g. John Smith, Jane Doe">
@@ -1620,7 +1620,7 @@ function renderAddPropertyFormHTML(personIdx) {
             </div>
 
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-              <div class="section-label" style="margin-top:0;margin-bottom:8px;">Notes</div>
+              <label class="section-label" for="ep-notes" style="margin-top:0;margin-bottom:8px;">Notes</label>
               <textarea class="form-input" id="propNotes" rows="3"
                 style="resize:vertical;min-height:70px;"
                 placeholder="Any notes about this property…"></textarea>
