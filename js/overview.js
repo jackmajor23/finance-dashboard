@@ -764,8 +764,9 @@ function _openStatModal(type, totals) {
       @keyframes slideUpModal { from{opacity:0;transform:translateY(24px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
       .card-expand-hint { font-size:10px;color:var(--muted);margin-top:6px;opacity:.6; }
       .clickable-card:hover .card-expand-hint { opacity:1; }
-      .clickable-card { transition:transform .15s,box-shadow .15s; }
-      .clickable-card:hover { transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.12); }
+      .clickable-card { cursor:pointer; }
+      .clickable-card .card-expand-hint { display:inline-flex;align-items:center;padding:5px 9px;margin-top:8px;border:1px solid transparent;border-radius:7px;transition:border-color .15s,background .15s,opacity .15s; }
+      .clickable-card:hover .card-expand-hint,.clickable-card:focus-visible .card-expand-hint { border-color:var(--border);background:var(--surface);opacity:1; }
     `;
     document.head.appendChild(s);
   }
