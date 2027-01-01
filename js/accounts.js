@@ -191,17 +191,26 @@ function accountIsaAllowanceGroup(type) {
   return 'non-isa';
 }
 
-function canChangeAccountTypeWithContributionHistory(account, nextType) {
-  if (!account || account.type === nextType) return true;
-  const history = account.contributionHistory && typeof account.contributionHistory === 'object'
+function hasAccountContributionHistory(account) {
+  const history = account?.contributionHistory && typeof account.contributionHistory === 'object'
     ? Object.values(account.contributionHistory)
     : [];
-  const hasContributions = Number(account.contrib || 0) > 0
-    || Number(account.lifetimeContrib || 0) > 0
+  return Number(account?.contrib || 0) > 0
+    || Number(account?.lifetimeContrib || 0) > 0
     || history.some(value => Number(value) > 0);
-  return !hasContributions
+}
+
+function canChangeAccountTypeWithContributionHistory(account, nextType) {
+  if (!account || account.type === nextType) return true;
+  return !hasAccountContributionHistory(account)
     || accountIsaAllowanceGroup(account.type) === accountIsaAllowanceGroup(nextType);
 }
+
+function canChangeAccountOwnerWithContributionHistory(account, nextPerson) {
+  if (!account || Number(account.person || 0) === Number(nextPerson || 0)) return true;
+  return !hasAccountContributionHistory(account);
+}
+
 
 function saveEditAccount() {
   const i = Number(document.getElementById('ea-index')?.value), a = S.accounts[i]; if (!a) return;
@@ -215,6 +224,7 @@ function saveEditAccount() {
   if (!canChangeAccountTypeWithContributionHistory(a, type)) { toast('This account has ISA contribution history. Keep it in the same ISA allowance category or create a separate account so past contributions are preserved.'); return; }
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   const person = Number(document.getElementById('ea-person').value);
+  if (!canChangeAccountOwnerWithContributionHistory(a, person)) { toast('This account has ISA contribution history assigned to its current owner. Create a separate account for the new owner so previous contributions stay with the original person.'); return; }
   const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
   const interestRate = Number(document.getElementById('ea-interest').value || 0);
   if (!isValidAccountInterestRate(interestRate)) { toast('Enter a valid non-negative interest rate.'); return; }
