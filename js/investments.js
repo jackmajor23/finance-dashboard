@@ -108,6 +108,7 @@ function fetchAllLivePrices() {
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
+  if (typeof renderOverview === 'function') renderOverview();
 }
 
 let _marketRefreshInProgress = false;
