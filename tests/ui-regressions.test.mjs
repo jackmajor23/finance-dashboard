@@ -2376,3 +2376,21 @@ test('salary employment and bonus dates must be real calendar dates', () => {
   assert.equal(helpers.hasValidSalaryBonuses([{ amount: 500, date: '2027-02-28' }]), true);
   assert.equal(helpers.hasValidSalaryBonuses([{ amount: 500, date: '' }]), true);
 });
+
+
+test('bill schedules reject impossible dates and out-of-range calendar values', () => {
+  const start = bills.indexOf('function isValidBillScheduleDate(');
+  const end = bills.indexOf('\nfunction isValidBillAmount', start);
+  const helpers = vm.runInNewContext(bills.slice(start, end) + '\n({ isValidBillScheduleDate, isValidBillSchedule })', {});
+  assert.equal(helpers.isValidBillScheduleDate('2027-01-01'), true);
+  assert.equal(helpers.isValidBillScheduleDate('2027-02-29'), false);
+  assert.equal(helpers.isValidBillScheduleDate('2027-04-31'), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'one-off', paymentDate: '2027-02-29', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'one-off', paymentDate: '2027-02-28', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), true);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'fortnightly', paymentDate: '', paymentDay: 1, paymentMonth: 0, paymentDayOfWeek: 0 }), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'monthly', paymentDay: 32, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 0 }), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'annually', paymentDay: 15, paymentMonth: 12, paymentDate: '', paymentDayOfWeek: 0 }), false);
+  assert.equal(helpers.isValidBillSchedule({ occurrence: 'weekly', paymentDay: 1, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 7 }), false);
+  assert.match(bills, /isValidBillSchedule\(\{ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek \}\)/);
+  assert.match(bills, /isValidBillSchedule\(schedule\)/);
+});
