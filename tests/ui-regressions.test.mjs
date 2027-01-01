@@ -2833,3 +2833,23 @@ test('investment deposits are recorded against linked investment accounts and re
   assert.match(investments, /function renderInvestmentAccountsPanel\(\)/);
   assert.match(html, /id="investmentDepositAccount"/);
 });
+
+ 
+test('synced Premium Bonds accounts hide the balance pencil and irrelevant contribution fields', () => {
+  assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \? '' :/);
+  assert.ok(accounts.includes("isSyncedPremiumBonds ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
+});
+
+test('events ticker distinguishes positive income events from outgoing bills', () => {
+  assert.match(overview, /kind = 'upcoming'/);
+  assert.match(overview, /'income'/);
+  assert.match(overview, /event\.kind === 'income' \|\| event\.kind === 'positive'/);
+});
+
+test('properties include an individual and joint mortgage affordability planner', () => {
+  assert.match(properties, /function _mortgagePlanningResources\(mode, personIndex\)/);
+  assert.ok(properties.includes('value="household">Joint / household'));
+  assert.match(properties, /help-to-buy-isa/);
+  assert.match(properties, /function calculateMortgageAffordability\(\)/);
+  assert.match(properties, /calcMortgageMonthly\(loanNeeded, rate, term\)/);
+});
