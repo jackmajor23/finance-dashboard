@@ -87,7 +87,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-editor-index-delete-16/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-bonus-input-parsing-17/);
 });
 
 
@@ -1231,7 +1231,9 @@ test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale ta
 test('salary edits validate a draft before mutating saved records', () => {
   const start = salary.indexOf('function saveEditSalary() {');
   const end = salary.indexOf('\nfunction toggleFreelancerMode', start);
-  const source = salary.slice(start, end);
+  const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
+  const helperEnd = salary.indexOf('\\nfunction readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + '\\n' + salary.slice(helperStart, helperEnd);
   assert.match(source, /const draft = \{/);
   assert.match(source, /Object\.assign\(sal, draft\)/);
   assert.ok(source.indexOf('toast(\'Enter employer') < source.indexOf('Object.assign(sal, draft)'));
@@ -2208,4 +2210,26 @@ test('investment views escape legacy holding labels and safely encode identifier
   const grid = investments.slice(gridStart, gridEnd);
   assert.match(grid, /const safeSym = escHtml\(JSON\.stringify\(String\(w\.sym\)\)\)/);
   assert.doesNotMatch(grid, /onclick="(?:removeFromWatchlist|addToWatchlist|saveManualPrice)\('\$\{w\.sym\}'\)"/);
+});
+
+
+test('salary bonus input distinguishes blank rows from invalid non-empty amounts', () => {
+  const start = salary.indexOf('function hasValidSalaryBonuses(');
+  const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
+  const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
+  const helperEnd = salary.indexOf(String.fromCharCode(10) + 'function readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + String.fromCharCode(10) + salary.slice(helperStart, helperEnd);
+  const context = { parseMoney: value => {
+    const cleaned = String(value).replace(/[^0-9.-]/g, '');
+    if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
+    return Number(cleaned);
+  } };
+  const helpers = vm.runInNewContext(source + '\n({ parseSalaryBonusAmount, hasValidSalaryBonuses })', context);
+  assert.equal(helpers.parseSalaryBonusAmount(''), 0);
+  assert.equal(helpers.parseSalaryBonusAmount('£1,250.50'), 1250.5);
+  assert.ok(Number.isNaN(helpers.parseSalaryBonusAmount('not a number')));
+  assert.ok(Number.isNaN(helpers.parseSalaryBonusAmount('£-')));
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 100 }, { amount: 0 }]), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: helpers.parseSalaryBonusAmount('invalid') }]), false);
+  assert.match(salary, /amount: parseSalaryBonusAmount\(row\.querySelector\('\[data-bonus-amount\]'\)\?\.value\)/);
 });

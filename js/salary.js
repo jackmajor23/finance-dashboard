@@ -170,11 +170,18 @@ function removeSalaryBonusRow(mode, idx) {
   renderSalaryBonusRows(mode, current);
 }
 
+function parseSalaryBonusAmount(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return 0;
+  const amount = parseMoney(raw);
+  return Number.isFinite(Number(amount)) ? Number(amount) : NaN;
+}
+
 function readSalaryBonusRows(mode) {
   const list = document.getElementById(_salaryBonusListId(mode));
   if (!list) return [];
   return [...list.querySelectorAll('.sal-bonus-row')].map(row => ({
-    amount: parseMoney(row.querySelector('[data-bonus-amount]')?.value) || 0,
+    amount: parseSalaryBonusAmount(row.querySelector('[data-bonus-amount]')?.value),
     date: row.querySelector('[data-bonus-date]')?.value || '',
     label: (row.querySelector('[data-bonus-label]')?.value || '').trim()
   }));
