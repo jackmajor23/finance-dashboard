@@ -104,7 +104,7 @@ function calcPropertyMetrics(prop) {
   const depositAmount = prop.depositAmount || 0;
   const depositPct = purchasePrice > 0 ? (depositAmount / purchasePrice) * 100 : 0;
   const estValue = prop.estValue || purchasePrice;
-  const mortgageBalance = prop.mortgageBalance || 0;
+  const mortgageBalance = prop.mortgageType === 'none' ? 0 : (prop.mortgageBalance || 0);
   const equity = estValue - mortgageBalance;
   const equityPct = estValue > 0 ? (equity / estValue) * 100 : 0;
   const capitalGain = estValue - purchasePrice;
@@ -112,7 +112,7 @@ function calcPropertyMetrics(prop) {
   const ltv = estValue > 0 ? (mortgageBalance / estValue) * 100 : 0;
   const rentalMonthly = prop.rentalMonthly || 0;
   const rentalAnnual = rentalMonthly * 12;
-  const mortgageMonthly = prop.mortgageMonthly || 0;
+  const mortgageMonthly = prop.mortgageType === 'none' ? 0 : (prop.mortgageMonthly || 0);
   const rentalYield = estValue > 0 && rentalAnnual > 0 ? (rentalAnnual / estValue) * 100 : 0;
   const netRentalMonthly = rentalMonthly - mortgageMonthly;
   const isAdditional = ['buy-to-let', 'holiday-let', 'commercial'].includes(prop.type);
@@ -1218,12 +1218,21 @@ function saveEditProperty(globalIdx) {
   p.sdltOverrideEnabled = gC('ep-sdlt-override-enabled');
   p.sdltOverride = p.sdltOverrideEnabled ? gM('ep-sdlt-override') : null;
   p.mortgageType = gV('ep-morttype');
-  p.mortgageLender = gV('ep-lender');
-  p.mortgageBalance = gM('ep-balance');
-  p.mortgageRate = gF('ep-rate');
-  p.mortgageMonthly = gM('ep-monthly');
-  p.mortgageEndDate = gV('ep-mortend');
-  p.mortgageAccountNo = gV('ep-mortaccno');
+  if (p.mortgageType === 'none') {
+    p.mortgageLender = '';
+    p.mortgageBalance = 0;
+    p.mortgageRate = 0;
+    p.mortgageMonthly = 0;
+    p.mortgageEndDate = '';
+    p.mortgageAccountNo = '';
+  } else {
+    p.mortgageLender = gV('ep-lender');
+    p.mortgageBalance = gM('ep-balance');
+    p.mortgageRate = gF('ep-rate');
+    p.mortgageMonthly = gM('ep-monthly');
+    p.mortgageEndDate = gV('ep-mortend');
+    p.mortgageAccountNo = gV('ep-mortaccno');
+  }
   p.leaseYears = gF('ep-leaseyears') || null;
   p.serviceCharge = gM('ep-servicecharge') || null;
   p.groundRent = gM('ep-groundrent') || null;
@@ -1527,6 +1536,7 @@ function addProperty() {
 
   const purchasePrice = gM('propPurchasePrice');
   const estValue = gM('propEstValue') || purchasePrice;
+  const mortgageType = gV('propMortgageType');
   if (!purchasePrice && !estValue) {
     window.setFormFieldError?.('propPurchasePrice', 'Enter a purchase price or estimated value.');
     window.setFormFieldError?.('propEstValue', 'Enter a purchase price or estimated value.');
@@ -1544,14 +1554,14 @@ function addProperty() {
     purchaseDate: gV('propPurchaseDate'),
     estValue,
     valueHistory: [{ date: new Date().toISOString(), value: estValue }],
-    mortgageType: gV('propMortgageType'),
-    mortgageLender: gV('propMortgageLender'),
-    mortgageBalance: gM('propMortgageBalance'),
-    mortgageRate: gF('propMortgageRate'),
-    mortgageMonthly: gM('propMortgageMonthly'),
-    mortgageEndDate: gV('propMortgageEndDate'),
-    mortgageAccountNo: gV('propMortgageAccountNo'),
-    mortgageLedger: gV('propMortgageType') !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: gV('propMortgageType'), balance: gM('propMortgageBalance'), rate: gF('propMortgageRate'), monthly: gM('propMortgageMonthly'), endDate: gV('propMortgageEndDate') }] : [],
+    mortgageType,
+    mortgageLender: mortgageType === 'none' ? '' : gV('propMortgageLender'),
+    mortgageBalance: mortgageType === 'none' ? 0 : gM('propMortgageBalance'),
+    mortgageRate: mortgageType === 'none' ? 0 : gF('propMortgageRate'),
+    mortgageMonthly: mortgageType === 'none' ? 0 : gM('propMortgageMonthly'),
+    mortgageEndDate: mortgageType === 'none' ? '' : gV('propMortgageEndDate'),
+    mortgageAccountNo: mortgageType === 'none' ? '' : gV('propMortgageAccountNo'),
+    mortgageLedger: mortgageType !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: mortgageType, balance: gM('propMortgageBalance'), rate: gF('propMortgageRate'), monthly: gM('propMortgageMonthly'), endDate: gV('propMortgageEndDate') }] : [],
     leaseYears: gF('propLeaseYears') || null,
     serviceCharge: gM('propServiceCharge') || null,
     groundRent: gM('propGroundRent') || null,
