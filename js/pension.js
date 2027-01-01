@@ -42,9 +42,10 @@ function annualContribs()   { return totalMonthly() * 12; }
 function statePensionAnn(yrs) { return (Math.min(yrs, SP_YRS) / SP_YRS) * SP_FULL; }
 
 function penTypePill(type) {
-  if (type === 'SIPP') return `<span class="pill p-pension">${type}</span>`;
-  if (type === 'Workplace') return `<span class="pill" style="background:var(--blue-dim);color:var(--blue);">${type}</span>`;
-  return `<span class="pill" style="background:var(--slate-dim);color:var(--slate);">${type}</span>`;
+  const label = escHtml(String(type || 'Other'));
+  if (type === 'SIPP') return `<span class="pill p-pension">${label}</span>`;
+  if (type === 'Workplace') return `<span class="pill" style="background:var(--blue-dim);color:var(--blue);">${label}</span>`;
+  return `<span class="pill" style="background:var(--slate-dim);color:var(--slate);">${label}</span>`;
 }
 function penDivider() {
   return '<div style="height:1px;background:var(--border);margin:12px 0;" role="presentation"></div>';
