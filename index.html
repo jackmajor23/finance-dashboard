@@ -457,7 +457,6 @@
             <label class="inline-ingest-field" for="stockInlineName"><span class="inline-ingest-field-label">Stock name</span><input id="stockInlineName" type="text" aria-label="Stock name" placeholder="e.g. Apple" /></label>
             <label class="inline-ingest-field" for="stockInlineTicker"><span class="inline-ingest-field-label">Ticker / symbol</span><input id="stockInlineTicker" type="text" aria-label="Stock ticker" placeholder="e.g. AAPL" style="text-transform:uppercase;" /></label>
             <label class="inline-ingest-money"><span class="inline-ingest-money-label">Amount invested</span><span class="inline-ingest-money-control"><span class="currency" aria-hidden="true">£</span><input id="stockInlineInvested" type="text" inputmode="decimal" aria-label="Stock amount invested in pounds" placeholder="0.00" title="Total GBP cost for these shares, including fees" oninput="formatMoney(this)" /></span></label>
-            <label class="inline-ingest-money"><span class="inline-ingest-money-label">Current value</span><span class="inline-ingest-money-control"><span class="currency" aria-hidden="true">£</span><input id="stockInlineCurrent" type="text" inputmode="decimal" aria-label="Current value of shares in pounds" placeholder="0.00" title="Current GBP market value of the units in this entry" oninput="formatMoney(this)" /></span></label>
             <label class="inline-ingest-field" for="stockInlineShares"><span class="inline-ingest-field-label">No. of shares</span><input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="e.g. 10" step="any" /></label>
             <label class="inline-ingest-field" for="stockInlineDate"><span class="inline-ingest-field-label">Purchase date</span><input id="stockInlineDate" type="date" aria-label="Stock purchase transaction date" title="Date of this purchase" onfocus="if(!this.value)this.value=new Date().toISOString().slice(0,10)" /></label>
             <label class="inline-ingest-field" for="stockInlineAccount"><span class="inline-ingest-field-label">Account</span><select id="stockInlineAccount" aria-label="Link stock to investment account"><option value="">Select account</option></select></label>
@@ -1687,7 +1686,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script defer src="js/overview.js?v=20270101-overview-units-reconcile-7-a11y-1"></script>
-  <script defer src="js/investments.js?v=20270101-dividend-stock-account-fix-4"></script>
+  <script defer src="js/investments.js?v=20270101-stock-inline-live-price-1"></script>
   <script defer src="js/accounts.js?v=20270101-help-to-buy-balance-target-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-salary-reconciliation-2"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-prefill-format-3-a11y-1"></script>
