@@ -11,6 +11,7 @@ function getPersonalAssetFinanceBalance(asset) {
 function populatePersonalAssetDebtOptions(selectedId = '') {
   const select = document.getElementById('paLinkedDebt');
   if (!select) return;
+  (S.debts || []).forEach((debt, index) => { if (debt && !debt.id) debt.id = 'debt-link-' + index + '-' + String(debt.name || 'debt').replace(/[^a-z0-9]/gi, '').slice(0,12); });
   const debts = (S.debts || []).filter(debt => debt && !/student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
   select.innerHTML = '<option value="">Not linked — use amount above</option>' + debts.map(debt => {
     const id = String(debt.id ?? debt._id ?? '');
