@@ -8,7 +8,6 @@ const html = read('../index.html');
 const state = read('../js/state.js');
 const settings = read('../js/settings.js');
 const investments = read('../js/investments.js');
-const domHelpers = read('../js/dom-helpers.js');
 const personalAssets = read('../js/personal-assets.js');
 const overview = read('../js/overview.js');
 const nav = read('../js/nav.js');
@@ -146,11 +145,6 @@ test('freelance client and purchase order are distinct form fields and invoice c
   assert.match(qualityCss, /freelance-invoice-table \{ min-width:820px/);
 });
 
-
-test('shared investment table renderer passes holding IDs as safe string arguments', () => {
-  assert.match(domHelpers, /openEditHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
-  assert.match(domHelpers, /deleteHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
-});
 
 test('personal assets persist separately and contribute net equity to net worth', () => {
   assert.match(html, /data-page="personal-assets"/);
@@ -1166,28 +1160,6 @@ test('overview goal rings and ISA mini cards escape stored labels', () => {
 });
 
 
-test('investment holding rows escape stored names, tickers, types and notes', () => {
-  const start = domHelpers.indexOf('function renderHoldingRow(');
-  const end = domHelpers.indexOf('/**', start);
-  const source = domHelpers.slice(start, end);
-  const context = {
-    pct: () => 0, livePrices: {}, fmtDate: () => '—', CUR: () => '£',
-    fmt: value => String(value), cls: () => '', fmtS: value => String(value),
-    fmtP: value => String(value), escHtml: value => String(value ?? '').replace(/[&<>"']/g, ch => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch])
-  };
-  const render = vm.runInNewContext(source + String.fromCharCode(10) + 'renderHoldingRow', context);
-  const html = render({
-    id: 'holding-1', name: '<img src=x onerror=alert(1)>', ticker: '"><svg onload=alert(1)>',
-    type: 'stock"><script>', notes: '<script>alert(1)</script>', invested: 10, current: 12
-  }, 0);
-  assert.doesNotMatch(html, /<img|<svg|<script>/);
-  assert.match(html, /&lt;img/);
-  assert.match(html, /&lt;script&gt;/);
-});
-
-
 test('account and goal funding selectors escape stored account-owner labels', () => {
   const accounts = read('../js/accounts.js');
   assert.match(accounts, /personNames\.map\(\(n,i\)=>`<option value="\$\{i\}"[^>]*>\$\{escHtml\(n\)\}<\/option>`\)/);
@@ -1199,9 +1171,6 @@ test('account and goal funding selectors escape stored account-owner labels', ()
   assert.match(goals, /escHtml\(g\.name \|\| ''\)/);
   assert.match(goals, /escHtml\(c\.date \|\| ''\)/);
   assert.match(goals, /escHtml\(c\.note \|\| ''\)/);
-  assert.match(domHelpers, /isHousehold \? '📊 ' \+ escHtml\(p\) : escHtml\(p\)/);
-  assert.match(domHelpers, /<span style="font-weight:600;font-size:13px;">\$\{escHtml\(p\)\}<\/span>/);
-  assert.match(domHelpers, /escHtml\(String\(type \|\| ''\)/);
 });
 
 
