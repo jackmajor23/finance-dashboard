@@ -794,7 +794,15 @@ function updateRentedPropSplitPreview(prefix) {
   if (preview) preview.textContent = rent > 0 ? fmt(rent / people) + ' per person each month' : 'Enter rent to see each person’s share.';
 }
 
+function isValidPropertyDate(value) {
+  if (!value) return true;
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function isValidTenancyPeriod(startDate, endDate, hasEnd) {
+  if (!isValidPropertyDate(startDate) || !isValidPropertyDate(endDate)) return false;
   if (!hasEnd) return true;
   return !!startDate && !!endDate && endDate >= startDate;
 }
@@ -1286,6 +1294,7 @@ function saveEditProperty(globalIdx) {
     isRented: gC('ep-rented')
   };
   if (!isValidPropertyFinancials(financials)) { toast('Check property values, deposit, mortgage terms and recurring costs. Amounts must be non-negative, deposit cannot exceed purchase price, and rental income must be positive for a rented property.'); return; }
+  if (![gV('ep-purchasedate'), gV('ep-mortend'), gV('ep-tenancystart'), gV('ep-tenancyend'), gV('ep-tenantsince')].every(isValidPropertyDate) || !isValidTenancyPeriod(gV('ep-tenancystart'), gV('ep-tenancyend'), gC('ep-hastenancyend'))) { toast('Enter valid property, mortgage and tenancy dates.'); return; }
 
   p.nickname = gV('ep-nickname');
   p.address = gV('ep-address');
@@ -1638,6 +1647,7 @@ function addProperty() {
     isRented: gC('propIsRented')
   };
   if (!isValidPropertyFinancials(financials)) { toast('Check property values, deposit, mortgage terms and recurring costs. Amounts must be non-negative, deposit cannot exceed purchase price, and rental income must be positive for a rented property.'); return; }
+  if (![gV('propPurchaseDate'), gV('propMortgageEndDate'), gV('propTenancyStart'), gV('propTenancyEnd'), gV('propTenantSince')].every(isValidPropertyDate) || !isValidTenancyPeriod(gV('propTenancyStart'), gV('propTenancyEnd'), gC('propHasTenancyEnd'))) { toast('Enter valid property, mortgage and tenancy dates.'); return; }
 
   const prop = {
     person: parseInt(gV('propPerson')) || 0,
