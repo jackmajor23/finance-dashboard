@@ -1919,6 +1919,16 @@ function moveHoldingDown(i) {
   save(); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); toast('Moved down');
 }
 
+function updateEditHoldingAverageCost() {
+  const invested = parseMoney(document.getElementById('em-invested')?.value || '');
+  const units = Number(document.getElementById('em-shares')?.value || 0);
+  const price = document.getElementById('em-buyprice');
+  if (!price) return;
+  price.value = Number.isFinite(invested) && invested >= 0 && Number.isFinite(units) && units > 0
+    ? (invested / units).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+    : '';
+}
+
 function updateEditHoldingFields() {
   const type = document.getElementById('em-type')?.value || 'other';
   const show = (selector, visible) => document.querySelectorAll(selector).forEach(el => el.classList.toggle('hidden', !visible));
@@ -1945,10 +1955,9 @@ function openEditHolding(id) {
         ${[['stocks','Stocks'],['isa','ISA / ETF'],['etf','ETF'],['crypto','Crypto'],['cash','Cash investment'],['pension','Pension'],['property','Property'],['other','Other']].map(([value,label]) => `<option value="${value}"${h.type === value ? ' selected' : ''}>${label}</option>`).join('')}
       </select>
     </div>
-    <div class="ff em-units-field"><label for="em-shares">Units / shares</label><input type="number" id="em-shares" value="${escHtml(h.shares || '')}" min="0" step="any" /></div>
-    <div class="ff money-field"><label for="em-invested">Invested (£)</label><input type="text" id="em-invested" value="${Number(h.invested || 0).toLocaleString('en-GB')}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-    <div class="ff money-field"><label for="em-current">Current value (£)</label><input type="text" id="em-current" value="${Number(h.current || 0).toLocaleString('en-GB')}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
-    <div class="ff money-field em-buyprice-field"><label for="em-buyprice">Buy price / unit (£)</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+    <div class="ff em-units-field"><label for="em-shares">Units / shares</label><input type="number" id="em-shares" value="${escHtml(h.shares || '')}" min="0" step="any" oninput="updateEditHoldingAverageCost()" /></div>
+    <div class="ff money-field"><label for="em-invested">Invested (£)</label><input type="text" id="em-invested" value="${Number(h.invested || 0).toLocaleString('en-GB')}" oninput="formatMoney(this); updateEditHoldingAverageCost();" /><span class="currency">£</span></div>
+    <div class="ff money-field em-buyprice-field"><label for="em-buyprice">Average cost per share / unit (£)</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" readonly aria-describedby="em-buyprice-hint" /><span class="currency">£</span><small id="em-buyprice-hint" class="field-hint">Calculated from total invested ÷ units / shares.</small></div>
     <div class="ff"><label for="em-buydate">Added date</label><input type="date" id="em-buydate" value="${escHtml(h.buyDate || '')}" /></div>
     <div class="ff em-wrapper-field"><label for="em-wrapper">Wrapper</label>
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
@@ -1970,9 +1979,8 @@ function saveEditHolding() {
   const previous = { name: h.name, ticker: h.ticker || '', invested: h.invested, current: h.current, buyDate: h.buyDate || '', linkedAccountIds: [...(h.linkedAccountIds || [])] };
   const name = document.getElementById('em-name')?.value.trim();
   const invested = parseMoney(document.getElementById('em-invested')?.value || '');
-  const current = parseMoney(document.getElementById('em-current')?.value || '');
   if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
-  if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid non-negative invested amount.'); return; }
   const nextBuyDate = document.getElementById('em-buydate')?.value || '';
   if (!isValidInvestmentDate(nextBuyDate, true)) { toast('Enter a valid purchase date.'); document.getElementById('em-buydate')?.focus(); return; }
   const nextType = document.getElementById('em-type').value;
@@ -1988,7 +1996,8 @@ function saveEditHolding() {
   const marketAsset = marketEntry;
   h.ticker = nextTicker;
   h.invested = invested;
-  h.current = current;
+  // Current market value is maintained by live pricing / the existing holding record,
+  // not manually edited in this form.
   h.buyPrice = nextBuyPrice;
   h.shares = nextShares;
   h.buyDate = nextBuyDate;
