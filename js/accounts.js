@@ -155,9 +155,9 @@ function openEditAccount(index) {
   const safe = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
   const types = [...new Set([...Object.keys(ACC_COL).filter(t => t !== 'premium-bonds-acc'), 'other'])].map(t => `<option value="${t}" ${a.type === t ? 'selected' : ''}>${ISA_INFO[t]?.name || t.replace(/-/g,' ')}</option>`).join('');
   const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
-  const isInvestmentAccount = Object.prototype.hasOwnProperty.call(a, 'investmentCashBalance');
+  const isInvestmentAccount = Object.prototype.hasOwnProperty.call(a, 'investmentCashBalance') || a.type === 'stocks-isa';
   const displayedBalance = isInvestmentAccount && typeof investmentAccountTotalValue === 'function' ? investmentAccountTotalValue(a) : Number(a.balance || 0);
-  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${escHtml(a.name)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Type</label><select id="ea-type" ${isSyncedPremiumBonds ? 'disabled' : ''}>${types}${isSyncedPremiumBonds ? '<option value="premium-bonds-acc" selected>Premium Bonds (synced)</option>' : ''}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Owner</label><select id="ea-person" ${isSyncedPremiumBonds ? 'disabled' : ''}>${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''} >${escHtml(n)}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${displayedBalance.toLocaleString('en-GB')}" oninput="formatMoney(this)" ${isSyncedPremiumBonds || isInvestmentAccount ? 'readonly' : ''}><span class="currency">£</span></div>${isSyncedPremiumBonds ? '' : `<div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Lifetime contributions paid in before this tax year</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div>`}<div class="ff"><label>Card gradient colour 1</label><input id="ea-colour" type="color" value="${_safeAccountCardColor(a.cardColor, '#000000')}"></div><div class="ff"><label>Card gradient colour 2</label><input id="ea-colour-2" type="color" value="${_safeAccountCardColor(a.cardColor2, '#b9d7c5')}"></div></div>${isSyncedPremiumBonds ? '<p class="account-sync-note">This account is linked to Premium Bonds. Its balance updates automatically from your Premium Bonds holding.</p>' : ''}`;
+  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${escHtml(a.name)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Type</label><select id="ea-type" ${isSyncedPremiumBonds ? 'disabled' : ''}>${types}${isSyncedPremiumBonds ? '<option value="premium-bonds-acc" selected>Premium Bonds (synced)</option>' : ''}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Owner</label><select id="ea-person" ${isSyncedPremiumBonds ? 'disabled' : ''}>${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''} >${escHtml(n)}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${displayedBalance.toLocaleString('en-GB')}" oninput="formatMoney(this)" ${isSyncedPremiumBonds || isInvestmentAccount ? 'readonly' : ''}><span class="currency">£</span></div>${(isSyncedPremiumBonds || a.type === 'stocks-isa') ? '' : `<div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Lifetime contributions paid in before this tax year</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div>`}<div class="ff"><label>Card gradient colour 1</label><input id="ea-colour" type="color" value="${_safeAccountCardColor(a.cardColor, '#000000')}"></div><div class="ff"><label>Card gradient colour 2</label><input id="ea-colour-2" type="color" value="${_safeAccountCardColor(a.cardColor2, '#b9d7c5')}"></div></div>${isSyncedPremiumBonds ? '<p class="account-sync-note">This account is linked to Premium Bonds. Its balance updates automatically from your Premium Bonds holding.</p>' : ''}`;
   const remove = document.getElementById('editAccountRemove');
   if (remove) { remove.classList.toggle('hidden', !!isSyncedPremiumBonds); remove.dataset.accountIndex = String(index); }
   const saveButton = document.getElementById('editAccountSave');
@@ -233,16 +233,19 @@ function saveEditAccount() {
     a.cardColor2 = document.getElementById('ea-colour-2')?.value || a.cardColor2 || '#1b6041';
     save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Premium Bonds card colours updated'); return;
   }
-  const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
+  const type = document.getElementById('ea-type').value;
+  const isStocksIsa = a.type === 'stocks-isa' || type === 'stocks-isa';
+  const contrib = isStocksIsa ? (Number(a.contrib) || 0) : (parseMoney(document.getElementById('ea-contrib')?.value)||0);
+  const lifetime = isStocksIsa ? (Number(a.lifetimeContrib) || 0) : (parseMoney(document.getElementById('ea-lifetime')?.value)||0);
   if (!canChangeAccountTypeWithContributionHistory(a, type)) { toast('This account has ISA contribution history. Keep it in the same ISA allowance category or create a separate account so past contributions are preserved.'); return; }
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   const person = Number(document.getElementById('ea-person').value);
   if (!canChangeAccountOwnerWithContributionHistory(a, person)) { toast('This account has ISA contribution history assigned to its current owner. Create a separate account for the new owner so previous contributions stay with the original person.'); return; }
-  const balance = Object.prototype.hasOwnProperty.call(a, 'investmentCashBalance') && typeof investmentAccountTotalValue === 'function' ? investmentAccountTotalValue(a) : (parseMoney(document.getElementById('ea-balance').value) || 0);
-  const interestRate = Number(document.getElementById('ea-interest').value || 0);
+  const balance = (Object.prototype.hasOwnProperty.call(a, 'investmentCashBalance') || isStocksIsa) && typeof investmentAccountTotalValue === 'function' ? investmentAccountTotalValue(a) : (parseMoney(document.getElementById('ea-balance')?.value) || 0);
+  const interestRate = Number(document.getElementById('ea-interest')?.value || 0);
   if (!isValidAccountInterestRate(interestRate)) { toast('Enter a valid non-negative interest rate.'); return; }
-  const overdraft = parseMoney(document.getElementById('ea-overdraft').value) || 0;
-  const maxCreditLimit = parseMoney(document.getElementById('ea-credit-limit').value) || 0;
+  const overdraft = parseMoney(document.getElementById('ea-overdraft')?.value) || 0;
+  const maxCreditLimit = parseMoney(document.getElementById('ea-credit-limit')?.value) || 0;
   if (!isValidAccountBalance(type, balance, overdraft, maxCreditLimit)) { toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'A negative balance must be covered by the account overdraft limit.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime })) || (type !== 'help-to-buy-isa' && exceedsIsaContributionLimits(S.accounts, { excludeIndex: i, person, type, contrib }))) { toast('Check this owner’s ISA annual and wrapper contribution limits.'); return; }
   Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:['help-to-buy-isa','stocks-isa'].includes(type)?lifetime:0,overdraft,maxCreditLimit,interestRate,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
@@ -274,12 +277,15 @@ function updateAccountContribVisibility() {
   const type = document.getElementById('accType')?.value || '';
   const field = document.getElementById('accContribField');
   const input = document.getElementById('accContrib');
-  const show = isIsaType(type);
+  const isStocksIsa = type === 'stocks-isa';
+  const balanceField = document.getElementById('accBalance')?.closest('.ff');
+  if (balanceField) balanceField.style.display = isStocksIsa ? 'none' : '';
+  const show = isIsaType(type) && !isStocksIsa;
   if (field) field.style.display = show ? '' : 'none';
   if (!show && input) input.value = '';
   const lifetimeField = document.getElementById('accLifetimeContribField');
   const lifetimeInput = document.getElementById('accLifetimeContrib');
-  const showLifetime = ['help-to-buy-isa', 'stocks-isa'].includes(type);
+  const showLifetime = type === 'help-to-buy-isa';
   if (lifetimeField) lifetimeField.style.display = showLifetime ? '' : 'none';
   if (!showLifetime && lifetimeInput) lifetimeInput.value = '';
 
@@ -566,8 +572,9 @@ function addAccount() {
   const name = (document.getElementById('accName').value || '').trim();
   const type = document.getElementById('accType').value;
   const provider = (document.getElementById('accProvider').value || '').trim();
-  const balance = parseMoney(document.getElementById('accBalance').value) || 0;
-  const contrib = parseMoney(document.getElementById('accContrib').value) || 0;
+  const isStocksIsa = type === 'stocks-isa';
+  const balance = isStocksIsa ? 0 : (parseMoney(document.getElementById('accBalance').value) || 0);
+  const contrib = isStocksIsa ? 0 : (parseMoney(document.getElementById('accContrib').value) || 0);
   const overdraft = parseMoney(document.getElementById('accOverdraft').value) || 0;
   const lifetimeContrib = parseMoney(document.getElementById('accLifetimeContrib')?.value) || 0;
   const cardColor = document.getElementById('accCardColor')?.value || '#e8f1eb';
