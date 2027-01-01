@@ -2270,3 +2270,12 @@ test('salary pay-day fallback and bonus editor labels are escaped', () => {
   assert.match(bonus, /escSalaryAttr\(b\.date \|\| ''\)/);
   assert.doesNotMatch(bonus, /replace\(\/"\/g, '&quot;'\)/);
 });
+
+
+test('unknown legacy bill occurrence labels are escaped before rendering', () => {
+  const start = bills.indexOf('function fmtOccurrence(bill)');
+  const end = bills.indexOf('\nfunction ', start + 10);
+  const source = bills.slice(start, end);
+  assert.match(source, /return _escapeBillHtml\(String\(o\)\)/);
+  assert.doesNotMatch(source, /return o;/);
+});

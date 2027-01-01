@@ -1132,3 +1132,8 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
   assert.match(qualityCss, /investment-account-disclosure > summary::after \{\s*content:''/);
   assert.match(qualityCss, /#page-salary > \.page-header \{padding-right:50px/);
 });
+
+// Bill recurrence label rendering cache key.
+test('bill script cache key reflects recurrence label safety', () => {
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-bill-occurrence-label-escaping-20'));
+});
