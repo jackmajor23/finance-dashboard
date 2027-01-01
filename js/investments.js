@@ -319,8 +319,51 @@ function renderInvestmentCharts() {
   const empty = document.getElementById('investmentPortfolioChartEmpty');
   if (invPortfolioChart) { invPortfolioChart.destroy(); invPortfolioChart = null; }
   const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : []).filter(item => item && Number.isFinite(Number(item.totalValue)) && item.date);
+  const tradeEvents = (Array.isArray(S.transactions) ? S.transactions : [])
+    .filter(tx => tx && tx.source === 'investment' && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase()) && isValidInvestmentDate(String(tx.date || '')))
+    .map(tx => ({ date: String(tx.date), type: String(tx.txtype).toLowerCase() === 'sell' ? 'sell' : 'buy', desc: String(tx.desc || ''), amount: Number(tx.amount) || 0 }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const chartLabels = [...new Set([...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
+  const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
+  const eventDates = new Set(tradeEvents.map(event => event.date));
+  const eventList = document.getElementById('investmentPortfolioTradeEvents');
+  if (eventList) eventList.innerHTML = tradeEvents.length
+    ? '<span class="investment-trade-events-label">Trade dates</span>' + tradeEvents.map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
+    : '';
   if (canvas && typeof Chart !== 'undefined' && snapshots.length) {
-    invPortfolioChart = new Chart(canvas, { type: 'line', data: { labels: snapshots.map(item => item.date), datasets: [{ label: 'Portfolio value', data: snapshots.map(item => Number(item.totalValue)), borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, pointRadius: snapshots.length > 1 ? 1.5 : 4, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } }, y: { ticks: { callback: value => fmt(value) } } } } });
+    const tradeMarkerPlugin = {
+      id: 'investmentTradeTimeline',
+      afterDraw(chart) {
+        const xScale = chart.scales?.x, area = chart.chartArea;
+        if (!xScale || !area || !tradeEvents.length) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        tradeEvents.forEach(event => {
+          const index = chartLabels.indexOf(event.date);
+          if (index < 0) return;
+          const x = xScale.getPixelForValue(index), y = area.bottom - 4;
+          ctx.strokeStyle = event.type === 'sell' ? '#c44b4b' : '#21865a';
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, area.bottom - 13);
+          ctx.lineTo(x, y - 3);
+          ctx.stroke();
+          ctx.beginPath();
+          if (event.type === 'sell') { ctx.moveTo(x, y + 3); ctx.lineTo(x - 4, y - 3); ctx.lineTo(x + 4, y - 3); }
+          else { ctx.moveTo(x, y - 4); ctx.lineTo(x - 4, y + 2); ctx.lineTo(x + 4, y + 2); }
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+    };
+    invPortfolioChart = new Chart(canvas, {
+      type: 'line',
+      data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartLabels.map(date => snapshotValues.has(date) ? snapshotValues.get(date) : null), borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, spanGaps: true, pointRadius: chartLabels.map(date => snapshotValues.has(date) ? (snapshots.length > 1 ? 1.5 : 4) : 0), borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: value => fmt(value) } } },
+      plugins: [tradeMarkerPlugin]
+    });
   }
   if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && snapshots.length > 1);
   const container = document.getElementById('investmentHoldingCharts');
