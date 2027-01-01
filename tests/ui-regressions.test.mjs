@@ -1984,3 +1984,21 @@ test('dated salary bonuses generate separate net-pay transactions without monthl
   assert.match(transactions, /generateSalaryBonusPayments\(sal, fullCalc\.takeHome - baseCalc\.takeHome\)/);
   assert.match(transactions, /desc: `Bonus: \$\{sal\.employer \|\| 'Employer'\}`/);
 });
+
+
+test('custom salary pay days reject decimals and partially numeric strings', () => {
+  const start = salary.indexOf('function readSalaryPayDayCustom(');
+  const end = salary.indexOf('\nfunction initSalaryAddForm', start);
+  const values = { salPayDayCustom: '1.5', esPayDayCustom: '2abc' };
+  const read = vm.runInNewContext(salary.slice(start, end) + '\nreadSalaryPayDayCustom', {
+    values,
+    document: { getElementById: id => ({ value: values[id] }) }
+  });
+  assert.equal(read('add'), null);
+  assert.equal(read('edit'), null);
+  values.salPayDayCustom = '15';
+  values.esPayDayCustom = '31';
+  assert.equal(read('add'), 15);
+  assert.equal(read('edit'), 31);
+  assert.match(salary, /Number\.isInteger\(n\) && n >= 1 && n <= 31/);
+});
