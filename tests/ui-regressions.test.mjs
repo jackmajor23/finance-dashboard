@@ -2894,9 +2894,10 @@ test('investment page redesign keeps the holdings area primary and uses a single
 });
 
 test('investment positions default to the added date and allow editing it after creation', () => {
-  assert.match(html, /id="qhBuyDate"[^>]*readonly/);
-  assert.match(html, /id="hBuyDate"[^>]*readonly/);
-  assert.match(investments, /const buyDate = new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+  assert.match(html, /<input type="date" id="qhBuyDate"(?![^>]*readonly)/);
+  assert.match(html, /<input type="date" id="hBuyDate"(?![^>]*readonly)/);
+  assert.match(investments, /const buyDate = field\('hBuyDate'\)\?\.value/);
+  assert.match(investments, /const buyDate = field\('qhBuyDate'\)\?\.value/);
   assert.match(investments, /id="em-buydate"/);
   assert.match(investments, /function saveEditHolding\(\)/);
 });
