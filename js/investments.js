@@ -491,7 +491,7 @@ function renderPortfolioSnapshot() {
       <div class="snap-label">Total invested</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(invested))}</div>
     </div>
-    <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}">
+    <div class="snap-card snap-portfolio-value">
       <div class="snap-label">Portfolio value</div>
       <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div>
       <div class="snap-sub">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% holdings return · includes ${sym}${fmt2(toDisplayCcy(cash))} account cash</div>
