@@ -1850,6 +1850,7 @@ function renderInvestmentAccountsPanel() {
   select.innerHTML = '<option value="">Choose an account</option>' + accounts.map(account =>
     '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
   if (accounts.some(account => String(account.id) === previous)) select.value = previous;
+  renderInvestmentAccountLedger();
 }
 
 function addInvestmentWithdrawal() {
