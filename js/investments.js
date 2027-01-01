@@ -617,8 +617,12 @@ function isValidDividendDate(value) {
 }
 
 function dividendHoldingRecords() {
-  const current = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
-  const previous = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).filter(h => h && h.id != null);
+  // Older saved portfolios may not have IDs until the main holdings view is rendered.
+  // Ensure IDs here as well so the dividend selector works independently.
+  if (typeof ensureInvestmentHoldingIds === 'function') ensureInvestmentHoldingIds();
+
+  const current = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && typeof h === 'object' && h.id != null);
+  const previous = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).filter(h => h && typeof h === 'object' && h.id != null);
   return { current, previous, all: [...current, ...previous] };
 }
 
