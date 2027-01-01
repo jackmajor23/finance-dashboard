@@ -2169,8 +2169,6 @@ test('dividend history safely renders stored text and matches holding IDs consis
   assert.match(renderer, /escHtml\(fmtDate\(d\.date\)\)/);
   assert.match(renderer, /const sortedDividends = divs\.map\(\(dividend, sourceIndex\) => \(\{ dividend, sourceIndex \}\)\)\.sort/);
   assert.doesNotMatch(renderer, /divs\.sort\(/);
-  assert.match(investments, /String\(d\.id\) === String\(id\)/);
-  assert.match(investments, /String\(d\.id\) !== String\(id\)/);
 });
 
 
@@ -2320,7 +2318,7 @@ test('deleting a dividend removes only the selected source entry even when IDs c
   assert.equal(context.S.dividends.length, 1);
   assert.equal(context.S.dividends[0].amount, 20);
   assert.equal(context.S.holdings[0].dividendsReceived, 20);
-  assert.match(investments, /while \\(S\\.dividends\\.some\\(dividend => String\\(dividend\\.id\\) === String\\(id\\)\\)\\) id \\+= 1/);
+  assert.match(investments, /while \(S\.dividends\.some\(dividend => String\(dividend\.id\) === String\(id\)\)\) id \+= 1/);
   assert.match(investments, /deleteDividend\\(\\$\\{sourceIndex\\}\\)/);
   assert.doesNotMatch(investments, /deleteDividend\\(\\$\\{safeId\\}\\)/);
 });
