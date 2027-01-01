@@ -3576,8 +3576,8 @@ test('investment account cash-after values are reconstructed by transaction date
   assert.equal(result.get(rows[1]), 0);
   assert.equal(result.get(rows[3]), 1000);
   // Same-day deposit and withdrawal show end-of-day cash for that date.
-  assert.equal(result.get(rows[4]), 3000);
-  assert.equal(result.get(rows[5]), 3000);
+  assert.equal(result.get(rows[4]), 1000);
+  assert.equal(result.get(rows[5]), 1000);
 });
 
 test('investment account cash-after reconstruction ignores transactions for other accounts and non-cash transaction types', () => {
