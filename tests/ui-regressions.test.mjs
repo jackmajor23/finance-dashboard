@@ -2928,7 +2928,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /Older portfolio values are not reconstructed from present-day holdings/);
+  assert.match(html, /historical portfolio values are not invented where snapshots were not recorded/);
 });
 
 test('investment summary-card text meets readable contrast on light card surfaces', () => {
@@ -3173,16 +3173,17 @@ test('additional investment purchases record broker and FX fees in cost basis an
 });
 
 
-test('holding chart cards keep controls and price legend inside the expanded popup', () => {
+test('holding chart cards align value, P&L and a compact collapse control', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('function renderPortfolioSnapshot()', start);
   const renderer = investments.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(renderer, /expanded \? '<div class="investment-chart-expanded-tools"/);
-  assert.match(renderer, /display: expandedInvestmentHoldingChartId === chartKey/);
-  assert.match(renderer, /data-chart-action="buy"/);
-  assert.match(qualityCss, /investment-holding-chart-card:not\(\.is-expanded\) \.investment-chart-periods/);
-  assert.match(qualityCss, /investment-chart-expand \{ position:absolute;top:10px;right:10px/);
+  assert.match(renderer, /investment-chart-value-block/);
+  assert.match(renderer, /investment-chart-performance/);
+  assert.match(renderer, /expanded \? '−' : '⤢'/);
+  assert.doesNotMatch(renderer, /data-chart-action="buy"/);
+  assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
+  assert.match(qualityCss, /investment-chart-expand \{ position:static!important/);
 });
 
 test('adding units to an existing stock combines quantity and updates weighted average cost', () => {
@@ -3364,12 +3365,14 @@ test('investment share trades are excluded from bank transaction activity', () =
   assert.match(manual, /investment-ledger events/);
 });
 
-test('investment history only treats investment-account cash movements as deposits or withdrawals', () => {
+test('investment history contains share purchases and sales, not account cash movements', () => {
   const start = investments.indexOf('function renderInvestmentHistory()');
   const end = investments.indexOf('\nfunction renderStockTrend', start);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /tx\.source === 'investment-account'.*\['deposit', 'withdrawal'\]/);
-  assert.doesNotMatch(renderer, /\['buy', 'sell', 'deposit'\]/);
+  assert.match(renderer, /\['buy', 'sell'\]\.includes/);
+  assert.match(renderer, /tx\.source === 'investment'.*opening/s);
+  assert.doesNotMatch(renderer, /investment-account/);
+  assert.match(renderer, /type === 'sell' && pnl != null \? fmtS\(pnl\) : '—'/);
 });
 
 test('holding chart shows live profit and loss and expands in normal document flow', () => {
