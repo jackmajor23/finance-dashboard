@@ -2392,3 +2392,10 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 @media (max-width:560px) {
   #page-investments .investment-history-date { width:116px;min-width:110px;padding:5px 4px;font-size:11px; }
 }
+
+/* Expanded holding charts stay in document flow to avoid a viewport takeover and scroll jump. */
+#page-investments .investment-holding-chart-card.is-expanded { position:relative;inset:auto;z-index:1;grid-column:1/-1;max-height:none;overflow:hidden;padding:14px;background:var(--surface);box-shadow:0 8px 24px rgba(8,20,13,.10); }
+#page-investments .investment-holding-chart-card.is-expanded .investment-holding-chart-canvas { flex:none;min-height:0;height:220px; }
+#page-investments .investment-chart-performance { display:block;font-size:11px;font-weight:700;white-space:nowrap; }
+#page-investments .investment-chart-head-actions { display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;justify-content:flex-end; }
+@media(max-width:620px) { #page-investments .investment-holding-chart-card.is-expanded .investment-holding-chart-canvas { height:180px; } }
