@@ -378,10 +378,10 @@
           <div class="investment-deposit-form">
             <div class="investment-deposit-heading"><div class="section-label">Log a deposit or withdrawal</div><p>Record money moving into or out of an investment account.</p></div>
             <div class="investment-deposit-fields">
-              <label>Account<select id="investmentDepositAccount"><option value="">Choose an account</option></select></label>
+              <label>Account<select id="investmentDepositAccount" name="investmentDepositAccount"><option value="">Choose an account</option></select></label>
               <div class="ff money-field"><label for="investmentDepositAmount">Amount</label><input id="investmentDepositAmount" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)"><span class="currency">£</span></div>
-              <label>Date<input id="investmentDepositDate" type="date"></label>
-              <label>Note (optional)<input id="investmentDepositNotes" type="text" placeholder="e.g. Monthly contribution"></label>
+              <label>Date<input id="investmentDepositDate" name="investmentDepositDate" type="date"></label>
+              <label>Note (optional)<input id="investmentDepositNotes" name="investmentDepositNotes" type="text" placeholder="e.g. Monthly contribution"></label>
             </div>
             <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div>
           </div>
@@ -1160,7 +1160,7 @@
             </div>
             <div class="ff"><label for="salStartDate">Start date</label><input type="date" id="salStartDate" /></div>
             <div class="ff salary-ongoing-option">
-              <label class="cb-row"><input type="checkbox" id="salOngoing" checked
+              <label class="cb-row"><input type="checkbox" id="salOngoing" name="salOngoing" checked
                   onchange="toggleSalaryOngoing('add')"> Ongoing (no end date)</label>
             </div>
             <div class="ff hidden" id="salEndDateWrap"><label for="salEndDate">End date</label><input type="date" id="salEndDate" /></div>
