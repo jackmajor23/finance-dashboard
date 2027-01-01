@@ -8,6 +8,13 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function isValidAccountBalance(type, balance, overdraft) {
+  const amount = Number(balance), limit = Number(overdraft || 0);
+  if (!Number.isFinite(amount) || !Number.isFinite(limit) || limit < 0) return false;
+  if (amount < 0 && ['current', 'savings', 'joint'].includes(type)) return limit > 0 && Math.abs(amount) <= limit;
+  return true;
+}
+
 function exceedsHelpToBuyContributionLimits(accounts, options = {}) {
   const list = Array.isArray(accounts) ? accounts : [];
   const person = Number(options.person || 0);
@@ -62,6 +69,10 @@ function saveQuickAccountBalance(index) {
     editingAccountBalanceIndex = -1; renderAccounts(); toast('Enter a valid account balance.'); return;
   }
   const balance = Number(input.value);
+  if (!isValidAccountBalance(account.type, balance, account.overdraft)) {
+    input.value = Number(account.balance || 0);
+    editingAccountBalanceIndex = -1; renderAccounts(); toast('A negative balance must be covered by the account overdraft limit.'); return;
+  }
   if (balance === Number(account.balance || 0)) { editingAccountBalanceIndex = -1; renderAccounts(); return; }
   account.balance = balance; account.lastUpdated = new Date().toISOString();
   editingAccountBalanceIndex = -1;
@@ -80,8 +91,11 @@ function saveEditAccount() {
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   const person = Number(document.getElementById('ea-person').value);
+  const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
+  const overdraft = parseMoney(document.getElementById('ea-overdraft').value) || 0;
+  if (!isValidAccountBalance(type, balance, overdraft)) { toast('A negative balance must be covered by the account overdraft limit.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime }))) { toast('Check Help to Buy ISA contribution limits across this owner’s accounts.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -413,7 +427,7 @@ function addAccount() {
     toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
     document.getElementById('accContrib')?.focus(); return;
   }
-  if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
+  if (!isValidAccountBalance(type, balance, overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }
