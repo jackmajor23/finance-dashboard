@@ -2289,3 +2289,11 @@ test('goal creation account options escape stored account names and types', () =
   assert.match(renderer, /escHtml\(a\.type \|\| ''\)/);
   assert.doesNotMatch(renderer, /">\$\{a\.name\} \(\$\{a\.type\}\)/);
 });
+
+
+test('account cards escape legacy account type labels', () => {
+  const start = accounts.indexOf('function renderAccounts()');
+  const end = accounts.indexOf('\nlet draggedAccountIndex', start);
+  const renderer = accounts.slice(start, end);
+  assert.match(renderer, /escHtml\(String\(a\.type \|\| ''\)\.replace\(\/-\/g, ' '\)\)/);
+});
