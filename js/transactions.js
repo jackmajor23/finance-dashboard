@@ -284,9 +284,9 @@ function generateAllTransactions() {
 /**
  * Generate recurring payments based on occurrence pattern
  */
-function generateRecurringPayments(item, occurrence, amount, startDate) {
+function generateRecurringPayments(item, occurrence, amount, startDate, now = new Date()) {
   const payments = [];
-  const { from, to: windowTo } = _transactionWindow();
+  const { from, to: windowTo } = _transactionWindow(now);
   const billEndDate = _parseLocalDate(item.endDate);
   const to = billEndDate && billEndDate < windowTo ? billEndDate : windowTo;
   if (from > to) return payments;
@@ -299,7 +299,7 @@ function generateRecurringPayments(item, occurrence, amount, startDate) {
     const target = Number.isFinite(parsedWeekday) && parsedWeekday >= 0 && parsedWeekday <= 6 ? parsedWeekday : 0;
     let currentDate = explicitAnchor ? new Date(explicitAnchor) : new Date(from);
     if (!explicitAnchor) currentDate.setDate(currentDate.getDate() + ((target - currentDate.getDay() + 7) % 7));
-    while (currentDate > from) currentDate.setDate(currentDate.getDate() - 7);
+    while (currentDate < from) currentDate.setDate(currentDate.getDate() + 7);
     while (currentDate <= to) {
       _addGeneratedPayment(payments, currentDate, amount, from, to);
       currentDate.setDate(currentDate.getDate() + 7);
@@ -309,7 +309,7 @@ function generateRecurringPayments(item, occurrence, amount, startDate) {
 
   if (occurrence === 'fortnightly') {
     let currentDate = explicitAnchor ? new Date(explicitAnchor) : new Date(from);
-    while (currentDate > from) currentDate.setDate(currentDate.getDate() - 14);
+    while (currentDate < from) currentDate.setDate(currentDate.getDate() + 14);
     while (currentDate <= to) {
       _addGeneratedPayment(payments, currentDate, amount, from, to);
       currentDate.setDate(currentDate.getDate() + 14);
