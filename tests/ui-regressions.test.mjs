@@ -1641,7 +1641,7 @@ test('ISA account contributions enforce shared adult, Lifetime ISA and Junior IS
     { type: 'lifetime-isa', person: 2, contrib: 3500, contribTaxYear: '2026-2027' },
     { type: 'stocks-isa', person: 0, contrib: 20000, contribTaxYear: '2025-2026' }
   ];
-  assert.equal(helper(existing, { person: 0, type: 'innovative-isa', contrib: 2000 }), true);
+  assert.equal(helper(existing, { person: 0, type: 'innovative-isa', contrib: 2001 }), true);
   assert.equal(helper(existing, { person: 0, type: 'cash-isa', contrib: 1000 }), false);
   assert.equal(helper(existing, { person: 2, type: 'lifetime-isa', contrib: 501 }), true);
   assert.equal(helper(existing, { person: 2, type: 'lifetime-isa', contrib: 500 }), false);
