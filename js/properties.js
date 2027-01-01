@@ -634,18 +634,7 @@ function renderPropertyCard(prop, globalIdx) {
 function renderMortgageLedger(prop) {
   const ledger = Array.isArray(prop.mortgageLedger) ? prop.mortgageLedger : [];
   if (!ledger.length) return '';
-  return `<details class="prop-ledger" style="margin-top:10px;">
-    <summary>Mortgage history</summary>
-    <div class="prop-ledger-list">
-      ${ledger.slice().reverse().map(entry => `
-        <div class="prop-ledger-row">
-          <span>${fmtDate(entry.date)}</span>
-          <span>${escHtml(entry.lender || '—')}</span>
-          <span class="val">${fmt(entry.balance || 0)}</span>
-          <span>${Number(entry.rate || 0).toFixed(2)}%</span>
-        </div>`).join('')}
-    </div>
-  </details>`;
+  return `<details class="prop-ledger" style="margin-top:10px;">\n    <summary>Mortgage history</summary>\n    <div class="prop-ledger-list"><table class="prop-ledger-table"><thead><tr><th>Date</th><th>Lender</th><th>Balance</th><th>Rate</th></tr></thead><tbody>\n      ${ledger.slice().reverse().map(entry => `\n        <tr><td>${fmtDate(entry.date)}</td><td>${escHtml(entry.lender || '—')}</td><td class="val">${fmt(entry.balance || 0)}</td><td>${Number(entry.rate || 0).toFixed(2)}%</td></tr>`).join('')}\n    </tbody></table></div>\n  </details>`;
 }
 
 function renderTenantTimeline(prop) {
