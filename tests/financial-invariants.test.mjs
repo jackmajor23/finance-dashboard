@@ -93,5 +93,5 @@ test('realised capital gains respect UK tax-year boundaries and exclude tax-shel
   assert.equal(result.startYear, 2026);
   assert.equal(result.gains, 260);
   assert.equal(result.losses, 50);
-  assert.equal(result.netGain, 110);
+  assert.equal(result.netGain, 210);
 });
