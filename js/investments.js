@@ -110,7 +110,7 @@ function fetchAllLivePrices() {
   renderStocksStats();
   renderCryptoStats();
   renderPortfolioSnapshot();
-  renderInvestmentCharts();
+  if (!_marketRefreshInProgress) renderInvestmentCharts();
   if (typeof renderOverview === 'function') renderOverview();
 }
 
@@ -320,7 +320,7 @@ function renderInvestmentCharts() {
   if (canvas && typeof Chart !== 'undefined' && snapshots.length) {
     invPortfolioChart = new Chart(canvas, { type: 'line', data: { labels: snapshots.map(item => item.date), datasets: [{ label: 'Portfolio value', data: snapshots.map(item => Number(item.totalValue)), borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, pointRadius: snapshots.length > 1 ? 1.5 : 4, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } }, y: { ticks: { callback: value => fmt(value) } } } } });
   }
-  if (empty) empty.hidden = snapshots.length > 1;
+  if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && snapshots.length > 1);
   const container = document.getElementById('investmentHoldingCharts');
   if (!container) return;
   Object.values(invHoldingCharts).forEach(chart => chart && chart.destroy());
@@ -800,6 +800,7 @@ function renderInvestments() {
   catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
   renderInvestmentHistory();
   if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
+  renderInvestmentCharts();
   maybeAnnualMarketRefresh();
 }
 
