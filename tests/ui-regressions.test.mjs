@@ -2882,7 +2882,8 @@ test('investment page redesign keeps the holdings area primary and uses a single
   assert.match(html, /Investment value then/);
   assert.doesNotMatch(html, /Cash and investment values are snapshots captured/);
   assert.match(html, /Log a deposit or withdrawal/);
-  assert.match(html, /id="investmentAccountPicker"/);\n  assert.match(html, /value="__create__">＋ Create account/);
+  assert.match(html, /id="investmentAccountPicker"/);
+  assert.match(html, /value="__create__">＋ Create account/);
   assert.match(investments, /investment-account-edit/);
   assert.match(html, /aria-controls="investmentAccountsPanel"/);
   assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
