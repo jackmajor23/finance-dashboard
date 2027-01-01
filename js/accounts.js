@@ -8,6 +8,29 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function snapshotHoldingAccountReferences(accountId) {
+  const id = String(accountId ?? '');
+  return (S.holdings || []).filter(holding => Array.isArray(holding.linkedAccountIds)
+    && holding.linkedAccountIds.some(linkedId => String(linkedId) === id))
+    .map(holding => ({ holding, linkedAccountIds: [...holding.linkedAccountIds] }));
+}
+
+function removeHoldingAccountReferences(accountId) {
+  const id = String(accountId ?? '');
+  (S.holdings || []).forEach(holding => {
+    if (Array.isArray(holding.linkedAccountIds)) {
+      holding.linkedAccountIds = holding.linkedAccountIds.filter(linkedId => String(linkedId) !== id);
+    }
+  });
+}
+
+function restoreHoldingAccountReferences(snapshot) {
+  (snapshot || []).forEach(item => {
+    if (!(S.holdings || []).includes(item.holding)) return;
+    item.holding.linkedAccountIds = [...item.linkedAccountIds];
+  });
+}
+
 function snapshotGoalAccountReferences() {
   return (S.goals || []).map(goal => ({
     goal,
@@ -538,10 +561,12 @@ function deleteAccount(i) {
   const account = S.accounts[i];
   if (!account || (account.type === 'premium-bonds-acc' && account.isSynced)) return;
   const goalLinkSnapshot = snapshotGoalAccountReferences();
+  const holdingLinkSnapshot = snapshotHoldingAccountReferences(account.id);
   const deleted = S.accounts.splice(i, 1)[0];
   remapGoalAccountReferences('delete', i);
+  removeHoldingAccountReferences(account.id);
   document.getElementById('editAccountModal')?.classList.add('hidden');
-  window._lastDeletedAccount = { item: deleted, index: i, goalLinkSnapshot };
+  window._lastDeletedAccount = { item: deleted, index: i, goalLinkSnapshot, holdingLinkSnapshot };
   updateUndoButton('accountsUndoBtn', window._lastDeletedAccount);
   save();
   renderAccounts();
@@ -550,9 +575,10 @@ function deleteAccount(i) {
 
 function undoLastAccountDelete() {
   if (!window._lastDeletedAccount) return;
-  const { item, index, goalLinkSnapshot } = window._lastDeletedAccount;
+  const { item, index, goalLinkSnapshot, holdingLinkSnapshot } = window._lastDeletedAccount;
   S.accounts.splice(index, 0, item);
   restoreGoalAccountReferences(goalLinkSnapshot);
+  restoreHoldingAccountReferences(holdingLinkSnapshot);
   window._lastDeletedAccount = null;
   updateUndoButton('accountsUndoBtn', null);
   save();
