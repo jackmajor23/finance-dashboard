@@ -410,7 +410,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-responsive-page-headers-2'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-mobile-header-system-final-4'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -655,7 +655,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-student-loan-2027-thresholds-1/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-live-portfolio-history-3'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-forecast-graph-and-valuation-history-4'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
