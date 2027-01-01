@@ -84,7 +84,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-account-type-label-escaping-16/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
@@ -2288,4 +2288,12 @@ test('goal creation account options escape stored account names and types', () =
   assert.match(renderer, /escHtml\(a\.name \|\| ''\)/);
   assert.match(renderer, /escHtml\(a\.type \|\| ''\)/);
   assert.doesNotMatch(renderer, /">\$\{a\.name\} \(\$\{a\.type\}\)/);
+});
+
+
+test('account cards escape legacy account type labels', () => {
+  const start = accounts.indexOf('function renderAccounts()');
+  const end = accounts.indexOf('\nlet draggedAccountIndex', start);
+  const renderer = accounts.slice(start, end);
+  assert.match(renderer, /escHtml\(String\(a\.type \|\| ''\)\.replace\(\/-\/g, ' '\)\)/);
 });
