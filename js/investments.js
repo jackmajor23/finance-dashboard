@@ -414,11 +414,11 @@ function renderAlertsList() {
 // ─── Dividend tracker ─────────────────────────────────────────────
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
-  const holdingId = Number.parseInt(document.getElementById('divHolding')?.value || '0', 10);
+  const holdingId = String(document.getElementById('divHolding')?.value || '').trim();
   const date = document.getElementById('divDate')?.value || new Date().toISOString().split('T')[0];
   const amount = parseMoney(document.getElementById('divAmount')?.value || '');
   const notes = (document.getElementById('divNotes')?.value || '').trim();
-  const holding = S.holdings.find(h => Number(h.id) === holdingId);
+  const holding = S.holdings.find(h => String(h.id) === holdingId);
   if (!holding || !Number.isFinite(amount) || amount <= 0) {
     toast('Select a holding and enter a dividend amount greater than zero.');
     return;
@@ -446,7 +446,7 @@ function logDividendForHolding(holdingId) {
 function deleteDividend(id) {
   const deleted = (S.dividends || []).find(d => d.id === id);
   if (deleted) {
-    const holding = S.holdings.find(h => h.id === deleted.holdingId);
+    const holding = S.holdings.find(h => String(h.id) === String(deleted.holdingId));
     if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Number(deleted.amount || 0));
   }
   S.dividends = (S.dividends || []).filter(d => d.id !== id);
@@ -478,7 +478,7 @@ function renderDividends() {
   // Group by holding
   const byHolding = {};
   divs.forEach(d => {
-    const h = S.holdings.find(x => x.id === d.holdingId);
+    const h = S.holdings.find(x => String(x.id) === String(d.holdingId));
     const key = h ? h.name : `ID ${d.holdingId}`;
     if (!byHolding[key]) byHolding[key] = { total: 0, entries: [], h };
     byHolding[key].total += d.amount;
