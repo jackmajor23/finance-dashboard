@@ -151,7 +151,7 @@ test('every dashboard page remains navigable, accessible and within the viewport
 test('initial JavaScript and CSS payload stays within the mobile-friendly resource budget', async ({ page }) => {
   await openDashboard(page);
   const resources = await page.evaluate(() => performance.getEntriesByType('resource')
-    .filter(entry => /\\.(?:js|css)(?:[?#]|$)/i.test(entry.name))
+    .filter(entry => /\.(?:js|css)(?:[?#]|$)/i.test(entry.name))
     .map(entry => ({ name: entry.name, bytes: entry.decodedBodySize || entry.transferSize || 0 })));
   const totalBytes = resources.reduce((total, resource) => total + resource.bytes, 0);
   expect(resources.length, 'the app should load its expected JS/CSS assets').toBeGreaterThan(0);
