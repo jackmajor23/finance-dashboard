@@ -3183,7 +3183,7 @@ test('holding chart cards align value, P&L and a compact collapse control', () =
   assert.match(renderer, /expanded \? '−' : '⤢'/);
   assert.doesNotMatch(renderer, /data-chart-action="buy"/);
   assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
-  assert.match(qualityCss, /investment-chart-expand \{ position:static!important/);
+  assert.match(qualityCss, /investment-chart-expand \{ position:absolute!important;top:10px;right:10px/);
 });
 
 test('adding units to an existing stock combines quantity and updates weighted average cost', () => {
