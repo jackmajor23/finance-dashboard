@@ -59,5 +59,5 @@ test('the initial Overview navigation item is announced as the current page', ()
 });
 
 test('the updated navigation script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/nav\.js\?v=20270101-navigation-direct-bind-2/);
+  assert.match(html, /js\/nav\.js\?v=20270101-navigation-direct-bind-4/);
 });
