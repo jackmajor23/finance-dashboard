@@ -2224,7 +2224,7 @@ test('investment transaction notes use readable linked account names instead of 
   const context = { S: { accounts: [{ id: 'acc-1', name: 'Main current account' }, { id: 'acc-2', name: 'Savings pot' }] } };
   const names = vm.runInNewContext(investments.slice(start, end) + '\ngetLinkedAccountNames', context);
   assert.deepEqual(Array.from(names(['acc-2', 'missing', 'acc-1'])), ['Savings pot', 'Main current account']);
-  assert.match(investments, /notes: linkedAccountNames\.length \? 'Linked accounts: ' \+ linkedAccountNames\.join\(', '\) : ''/);
+  assert.match(investments, /notes: linkedAccountNames\.length \? 'Existing holding linked to: ' \+ linkedAccountNames\.join\(', '\) : ''/);
 });
 
 
