@@ -31,7 +31,7 @@ export function isFinanceSnapshot(value) {
  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
  if (value.settings != null && (typeof value.settings !== 'object' || Array.isArray(value.settings))) return false;
  if (value.premiumBonds != null && (typeof value.premiumBonds !== 'object' || Array.isArray(value.premiumBonds))) return false;
- return FINANCE_COLLECTIONS.filter(key => Array.isArray(value[key])).length >= 4;
+ return FINANCE_COLLECTIONS.filter(key => Array.isArray(value[key])).length >= 2;
 }
 
 export function selectCurrentSalaries(records = [], date = new Date()) {
