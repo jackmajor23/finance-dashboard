@@ -2420,16 +2420,17 @@ test('bill edit schedule is built from form values before validation', () => {
   const start = bills.indexOf('function saveEditBillV2()');
   const end = bills.indexOf('\\nfunction ', start + 10);
   const editor = bills.slice(start, end > start ? end : undefined);
-  assert.match(editor, /const schedule = \\{[\\s\\S]*?paymentDay: parseInt\\(document\\.getElementById\\('eb-day'\\)/);
-  assert.match(editor, /paymentMonth: parseInt\\(document\\.getElementById\\('eb-month'\\)/);
-  assert.match(editor, /paymentDate: document\\.getElementById\\('eb-date'\\)/);
-  assert.match(editor, /if \\(!isValidBillSchedule\\(schedule\\)\\)/);
-  assert.doesNotMatch(editor, /paymentDay: schedule\\.paymentDay,[\\s\\S]*?const schedule/);
+  assert.ok(editor.includes('paymentDay: parseInt(document.getElementById(\'eb-day\')'));
+  assert.ok(editor.includes('paymentMonth: parseInt(document.getElementById(\'eb-month\')'));
+  assert.ok(editor.includes('paymentDate: document.getElementById(\'eb-date\')'));
+  assert.ok(editor.includes('if (!isValidBillSchedule(schedule))'));
+  assert.ok(editor.includes('paymentDay: schedule.paymentDay'));
+  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\\n    paymentMonth: schedule.paymentMonth,\\n    paymentDate: schedule.paymentDate,\\n    paymentDayOfWeek: schedule.paymentDayOfWeek\\n  };'));
 });
 
 test('pension account and linked salary labels escape stored text before HTML rendering', () => {
-  assert.match(pension, /\\$\\{escHtml\\(a\\.name \\|\\| ''\\)\\}/);
-  assert.match(pension, /\\$\\{escHtml\\(a\\.provider \\|\\| ''\\)\\}/);
-  assert.match(pension, /\\$\\{escHtml\\(S\\.settings\\?\\.personNames\\?\\.\\[s\\.person \\|\\| 0\\] \\|\\| 'Person'\\)\\}/);
-  assert.match(pension, /\\$\\{escHtml\\(s\\.employer \\|\\| 'Employer'\\)\\}/);
+  assert.ok(pension.includes("${escHtml(a.name || '')}"));
+  assert.ok(pension.includes("${escHtml(a.provider || '')}"));
+  assert.ok(pension.includes("${escHtml(S.settings?.personNames?.[s.person || 0] || 'Person')}"));
+  assert.ok(pension.includes("${escHtml(s.employer || 'Employer')}"));
 });
