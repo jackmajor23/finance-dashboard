@@ -1040,6 +1040,10 @@ function editInvestmentHistoryEntry(sourceIndex) {
   if (amountText === null) return;
   const nextAmount = parseMoney(amountText);
   if (!Number.isFinite(nextAmount) || nextAmount < 0) { toast('Enter a valid non-negative transaction amount.'); return; }
+  const description = window.prompt('Edit investment description', String(tx.desc || ''));
+  if (description === null) return;
+  const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
+  if (notes === null) return;
   const delta = nextAmount - oldAmount;
   const type = String(tx.txtype || '').toLowerCase();
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
@@ -1056,10 +1060,6 @@ function editInvestmentHistoryEntry(sourceIndex) {
     tx.pnl = nextAmount - (Number(closed.invested) || 0);
     if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, delta);
   }
-  const description = window.prompt('Edit investment description', String(tx.desc || ''));
-  if (description === null) return;
-  const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
-  if (notes === null) return;
   tx.amount = nextAmount; tx.desc = description.trim(); tx.notes = notes.trim();
   save(); refreshInvestmentViews();
   if (typeof renderTransactions === 'function') renderTransactions();
