@@ -846,6 +846,8 @@ function deleteInvestmentHistory(sourceIndex) {
   if (typeof renderPortfolioSnapshot === 'function') renderPortfolioSnapshot();
   if (typeof renderInvestmentCharts === 'function') renderInvestmentCharts();
   if (typeof renderAccounts === 'function') renderAccounts();
+  if (typeof renderOverview === 'function') renderOverview();
+  if (typeof renderOverviewCharts === 'function') renderOverviewCharts();
   toast('Investment history entry removed');
 }
 
