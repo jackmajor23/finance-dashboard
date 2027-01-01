@@ -361,6 +361,13 @@ function getTaxCodeCard() {
   return `<div class="sal-card"><div class="sal-label">Tax Code</div><div class="sal-val val" style="color:var(--accent);">${estimatedCode}</div><div class="sal-sub">HMRC · ${UK_TAX_YEAR_LABEL}</div></div>`;
 }
 
+function getFreelanceProfitThisTaxYear(personIdx) {
+  const now = new Date();
+  const taxYearStart = new Date(now.getFullYear() - (now.getMonth() < 3 ? 1 : 0), 3, 6).toISOString().slice(0, 10);
+  return (S.invoices || []).filter(inv => Number(inv.person || 0) === Number(personIdx) && inv.status === 'paid' && (inv.paymentDate || inv.dueDate || inv.issueDate || inv.createdDate || '') >= taxYearStart)
+    .reduce((sum, inv) => sum + Number(inv.amount || 0) - Number(inv.allowableCosts || 0), 0);
+}
+
 function renderPersonSalary(el, personIdx) {
   const personSals = S.salaries.filter(s => (s.person || 0) === personIdx).sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
 
@@ -386,7 +393,10 @@ function renderPersonSalary(el, personIdx) {
     ).join('') : '';
 
   const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
+  const freelanceProfit = getFreelanceProfitThisTaxYear(personIdx);
+  const combinedIncomeGross = calc.grossTotalIncome + freelanceProfit;
   el.innerHTML = `
+    <div class="combined-income-strip" aria-label="Combined PAYE and freelance income"><div><span>PAYE gross income</span><strong class="val">${fmt(calc.grossTotalIncome)}</strong></div><div><span>Freelance profit this tax year</span><strong class="val">${fmt(freelanceProfit)}</strong></div><div class="combined-income-total"><span>Combined income</span><strong class="val">${fmt(combinedIncomeGross)}</strong></div></div>
     ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
     <div class="salary-income-tabs" role="tablist" aria-label="Salary income sections"><button type="button" id="salaryEmploymentTab" class="salary-income-tab active" role="tab" aria-selected="true" aria-controls="salaryEmploymentContent" tabindex="0" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" id="salaryFreelanceTab" class="salary-income-tab" role="tab" aria-selected="false" aria-controls="salaryFreelanceContent" tabindex="-1" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent" role="tabpanel" aria-labelledby="salaryEmploymentTab" tabindex="0"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
       <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${escSalaryText(sal.employer || '—')}</div></div>
