@@ -1244,11 +1244,15 @@ function openAddHoldingModal(initialType = 'other') {
   const typeSelect = document.getElementById('qhType');
   if (typeSelect) typeSelect.value = initialType;
   if (typeof updateQuickHoldingFields === 'function') updateQuickHoldingFields();
+  const addedDate = document.getElementById('qhBuyDate');
+  if (addedDate) addedDate.value = new Date().toISOString().slice(0, 10);
   renderInvestmentAccountOptions('qhAccountOptions', [], ['stocks', 'isa', 'etf'].includes(initialType));
   return openModal('addHoldingModal');
 }
 
 function updateMainHoldingFields() {
+  const addedDate = document.getElementById('hBuyDate');
+  if (addedDate && !addedDate.value) addedDate.value = new Date().toISOString().slice(0, 10);
   const type = document.getElementById('hType')?.value || 'stocks';
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
   const wrapperAsset = ['isa', 'pension'].includes(type);
