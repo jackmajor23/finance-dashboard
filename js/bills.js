@@ -653,7 +653,7 @@ function _buildBillsPageStructure(pageEl) {
           <div class="form-section-label" style="border-top:none;padding-top:0;margin-top:0;">Basic details</div>
           <div class="form-grid">
             <div class="ff">
-              <label>Icon</label>
+              <span class="field-label">Icon</span>
               <button type="button" id="editBillEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="event.preventDefault();event.stopPropagation();_openEmojiPicker('edit')" title="Choose emoji" aria-label="Choose bill icon">📋</button>
             </div>
             <div class="ff"><label for="eb-name">Name</label><input type="text" id="eb-name" required aria-required="true"/></div>
