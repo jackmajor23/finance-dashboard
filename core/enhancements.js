@@ -136,20 +136,40 @@ function safetyPanel(){
  } else if(conflictBox) conflictBox.remove();
 }
 function dashboardInsights(){
- const page=document.getElementById('page-overview'),summary=document.getElementById('summarycards');if(!page||!summary||typeof S === 'undefined')return;
+ const page=document.getElementById('page-overview'),summary=document.getElementById('summarycards');
+ if(!page||!summary||typeof S==='undefined')return;
  let panel=document.getElementById('financeInsights');
  if(!panel){panel=document.createElement('section');panel.id='financeInsights';panel.className='card';panel.style.margin='0 0 16px';summary.insertAdjacentElement('afterend',panel);}
- const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off'),monthly=recurring.reduce((n,b)=>n+monthlyBillCost(b),0),annual=recurring.reduce((n,b)=>n+annualBillCost(b),0);
- const activeSalaries=selectCurrentSalaries(S.salaries||[]);
- const net=activeSalaries.reduce((sum,sal)=>sum+(typeof window.calcUKTax==='function'?window.calcUKTax(Number(sal.gross||sal.salary||0),Number(sal.pensionPct||0),Number(sal.bonus||0)).takeHomeMonthly:0),0);
- const overviewForecast=typeof window.computeFinancialForecast==='function'&&typeof window.computeOverviewFinancials==='function'?window.computeFinancialForecast(window.computeOverviewFinancials()):null;
- const ratio=overviewForecast?Math.round(overviewForecast.billsVsTakeHomePct):(net?Math.round(monthly/net*100):null);
- const afterBills=overviewForecast?overviewForecast.afterBills:net-monthly;
- const pensionAccounts=(S.accounts||[]).filter(a=>a.type==='pension');
- const pension=pensionAccounts.reduce((n,a)=>n+Number(a.balance||0),0);
+ const recurring=(S.bills||[]).filter(b=>b&&b.occurrence!=='one-off');
+ const monthly=recurring.reduce((n,b)=>n+monthlyBillCost(b),0);
+ const annual=recurring.reduce((n,b)=>n+annualBillCost(b),0);
+ const forecast=typeof window.computeFinancialForecast==='function'&&typeof window.computeOverviewFinancials==='function'?window.computeFinancialForecast(window.computeOverviewFinancials()):null;
+ const takeHome=forecast?Number(forecast.monthlyIncome)||0:0;
+ const committed=forecast?Number(forecast.monthlyCommittedOutgoings)||0:monthly;
+ const ratio=takeHome>0?committed/takeHome*100:null;
+ const after=takeHome-committed;
+ const moneyText=value=>money(Math.max(0,Number(value)||0));
+ const commitmentParts=[];
+ const billsOnly=Math.max(0,(Number(forecast?.monthlyBills)||monthly)-(Number(forecast?.monthlyRentPaid)||0));
+ if(billsOnly>0)commitmentParts.push('Bills '+moneyText(billsOnly));
+ if(Number(forecast?.monthlyRentPaid)>0)commitmentParts.push('Rent '+moneyText(forecast.monthlyRentPaid));
+ if(Number(forecast?.monthlyMortgagePayments)>0)commitmentParts.push('Mortgage '+moneyText(forecast.monthlyMortgagePayments));
+ if(Number(forecast?.monthlyPropertyCosts)>0)commitmentParts.push('Property charges '+moneyText(forecast.monthlyPropertyCosts));
+ if(!commitmentParts.length&&monthly>0)commitmentParts.push('Bills '+moneyText(monthly));
+ const debtRows=(S.debts||[]).filter(d=>d&&Number(d.remaining??d.total)>0);
+ const debtRemaining=debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.remaining??d.total)||0),0);
+ const debtMonthly=forecast?Math.max(0,Number(forecast.monthlyDebtPayments)||0):debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.monthly)||0),0);
+ const debtMonths=debtMonthly>0?Math.ceil(debtRemaining/debtMonthly):null;
+ const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||'')));
+ const pension=pensionAccounts.reduce((n,a)=>n+Math.max(0,Number(a.balance)||0),0);
  const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary)?Number(a.salary)*(Number(a.empP||0)+Number(a.erP||0))/1200:((Number(a.contrib)||0)/12)),0);
  const projection=pension?projectPensionPot(pension,pensionMonthly,10,5):0;
- panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments & planning</span></div><div class="summary-grid" style="margin:0"><div class="insight-priority"><div class="stat-label">Bills vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':money(afterBills)+' after bills')+'</div></div><div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div><div><div class="stat-label">Pension balances in accounts</div><div class="stat-val pension-insight-value">'+money(pension)+'</div><div class="stat-sub">'+(pension?'10-year estimate incl. current contributions at 5%: '+money(projection):'Add pension accounts to include them')+'</div></div></div><p class="text-xs text-muted2" style="margin:10px 0 0">Estimates only. Pension projection assumes no further contributions and steady nominal growth; fees, inflation and tax are excluded.</p>';
+ const cards=[];
+ cards.push('<div class="insight-priority"><div class="stat-label">Costs vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio.toFixed(1)+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':moneyText(committed)+' per month · '+moneyText(after)+' remaining')+'</div><div class="insight-detail">'+(commitmentParts.length?commitmentParts.join(' · '):'No recurring bills, rent or mortgage recorded')+'</div></div>');
+ cards.push('<div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div>');
+ if(debtRows.length||debtMonthly>0)cards.push('<div><div class="stat-label">Debt payments</div><div class="stat-val val">'+money(debtMonthly)+'/mo</div><div class="stat-sub">'+money(debtRemaining)+' remaining'+(debtMonths!==null?' · approx. '+debtMonths+' months at current payments':' · add monthly payments for a payoff estimate')+'</div></div>');
+ if(pensionAccounts.length)cards.push('<div class="pension-insight-card"><div class="stat-label">Pension balances</div><div class="stat-val pension-insight-value">'+money(pension)+'</div><div class="stat-sub">'+(pension?'10-year estimate incl. current contributions at 5%: '+money(projection):'No pension balance recorded')+'</div></div>');
+ panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments &amp; planning</span></div><div class="summary-grid insight-grid" style="margin:0">'+cards.join('')+'</div><p class="text-xs text-muted2" style="margin:10px 0 0">Monthly costs use active recurring bills and your recorded personal share of shared commitments. Debt payoff months are a simple estimate and exclude future interest changes.</p>';
 }
 function billSummary(){
  const root=document.getElementById('billsPageStructure');if(!root)return;
