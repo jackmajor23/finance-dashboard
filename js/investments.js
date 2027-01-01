@@ -2354,6 +2354,28 @@ function ensureInvestmentAccountCashBalances() {
       account.investmentCashBalance = (Number(account.balance) || 0) - investmentAccountLinkedValue(account.id);
       account.investmentCashInitializedAt = new Date().toISOString();
     }
+
+    // When no holdings or trade records remain, dated deposits and withdrawals
+    // are the reliable cash source, not a stale wrapper balance from a deleted holding.
+    const accountId = String(account.id);
+    const linkedHoldings = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
+      Array.isArray(holding?.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === accountId));
+    const accountTransactions = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx =>
+      tx && String(tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : '')) === accountId);
+    const cashTransactions = accountTransactions.filter(tx =>
+      tx.source === 'investment-account' && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase()));
+    const hasTradeHistory = accountTransactions.some(tx =>
+      ['buy', 'sell', 'opening'].includes(String(tx.txtype || '').toLowerCase()));
+    if (!linkedHoldings.length && cashTransactions.length && !hasTradeHistory) {
+      const ledgerCash = cashTransactions.reduce((total, tx) => {
+        const amount = Math.max(0, Number(tx.amount) || 0);
+        return total + (String(tx.txtype).toLowerCase() === 'deposit' ? amount : -amount);
+      }, 0);
+      if (Number.isFinite(ledgerCash) && ledgerCash >= 0) {
+        account.investmentCashBalance = ledgerCash;
+        account.balance = ledgerCash;
+      }
+    }
   });
 }
 
