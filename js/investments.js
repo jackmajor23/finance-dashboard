@@ -799,7 +799,7 @@ function renderStocksHoldings() {
   if (!H.length) { tb.innerHTML = emptyRow(10, 'No stock holdings yet.'); return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x.id === h.id);
+    const idx = S.holdings.findIndex(x => x && x.id === h.id);
     const live = getLivePrice(h.ticker);
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
