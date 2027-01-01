@@ -1757,3 +1757,24 @@ test('property edit exits safely when its saved property index is stale', () => 
   assert.ok(start >= 0 && end > start);
   assert.match(source, /const p = S\.properties\[globalIdx\];\s*if \(!p\) return;\s*const previousMortgage/);
 });
+
+
+test('rental deposits must be non-negative on both add and edit', () => {
+  const start = properties.indexOf('function isValidRentalDeposit(');
+  const end = properties.indexOf('\nfunction isValidPropertyFinancials', start);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidRentalDeposit', {});
+  assert.equal(valid(0), true);
+  assert.equal(valid(1250), true);
+  assert.equal(valid(-0.01), false);
+  assert.equal(valid(Infinity), false);
+  const addStart = properties.indexOf('function addRentedProperty()');
+  const addEnd = properties.indexOf('\nfunction deleteRentedProperty', addStart);
+  const addSource = properties.slice(addStart, addEnd);
+  const editStart = properties.indexOf('function saveRentedPropertyEdit(idx)');
+  const editEnd = properties.indexOf('\n// ─── Inline edit form', editStart);
+  const editSource = properties.slice(editStart, editEnd);
+  assert.match(addSource, /if \(!isValidRentalDeposit\(deposit\)\)/);
+  assert.match(editSource, /if \(!isValidRentalDeposit\(deposit\)\)/);
+  assert.ok(addSource.indexOf('isValidRentalDeposit(deposit)') < addSource.indexOf('S.rentedProperties.push'));
+  assert.ok(editSource.indexOf('isValidRentalDeposit(deposit)') < editSource.indexOf('rental.monthlyRent = amount'));
+});
