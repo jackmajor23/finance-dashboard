@@ -156,14 +156,13 @@ window.vaultSignOut = async () => {
   try {
     const client = await getSupabaseClient();
     if (!client) {
+      // Keep the local-first dashboard usable without an account; sign-in is user-initiated.
       updateSyncBadge('Local only · not syncing');
-      window.setTimeout(() => window.openVaultAuth?.(), 250);
       return;
     }
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     window.vaultUser = data.session?.user || null;
-    if (!window.vaultUser) window.setTimeout(() => window.openVaultAuth?.(), 250);
     client.auth.onAuthStateChange((event, session) => {
       window.vaultUser = session?.user || null;
       if (event === 'SIGNED_OUT') updateSyncBadge('Signed out — saved locally');
