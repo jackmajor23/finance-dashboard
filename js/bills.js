@@ -366,7 +366,7 @@ function _selectEmoji(emoji) {
     if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; }
   } else if (_emojiPickerTarget === 'edit') {
     const btn = document.getElementById('editBillEmojiTrigger');
-    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; btn.setAttribute('aria-label', 'Selected bill icon ' + emoji); }
+    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-label', 'Selected bill icon ' + emoji); }
   }
   _closeEmojiPicker();
 }
