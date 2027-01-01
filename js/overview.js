@@ -168,8 +168,8 @@ function _buildCashForecastChart(forecast, startingCash, startingAssets = foreca
   const endCash = cashValues.at(-1) || 0, endAssets = assetValues.at(-1) || 0;
   return `<div class="forecast-chart-title"><div><strong>12-month outlook</strong><span>Monthly projected values · hover or focus a point for details</span></div><div>${visibility.cash ? `<strong class="val">${fmt(endCash)} cash</strong>` : ''}${visibility.assets ? `<strong class="val">${fmt(endAssets)} assets</strong>` : ''}</div></div>
     <div class="forecast-chart-controls" role="group" aria-label="Show projected series">
-      <label><input type="checkbox" ${visibility.cash ? 'checked' : ''} onchange="toggleForecastSeries('cash',this.checked)"><span class="cash-key">Liquid cash</span></label>
-      <label><input type="checkbox" ${visibility.assets ? 'checked' : ''} onchange="toggleForecastSeries('assets',this.checked)"><span class="assets-key">Assets</span></label>
+      <label><input type="checkbox" name="forecastSeries[]" value="cash" ${visibility.cash ? 'checked' : ''} onchange="toggleForecastSeries('cash',this.checked)"><span class="cash-key">Liquid cash</span></label>
+      <label><input type="checkbox" name="forecastSeries[]" value="assets" ${visibility.assets ? 'checked' : ''} onchange="toggleForecastSeries('assets',this.checked)"><span class="assets-key">Assets</span></label>
     </div>
     ${visibleValues.length ? `<div class="forecast-chart-plot"><svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Projected liquid cash and assets over the next 12 months">${grid}${assetSeries}${cashSeries}${labels}</svg><div class="forecast-hover-tooltip" id="cashForecastHoverTooltip" role="status" aria-live="polite"></div></div>` : '<p class="forecast-chart-empty">Select Cash or Assets to display a projection.</p>'}
     <p class="forecast-chart-note">Illustrative estimates based on the current recorded monthly surplus. Asset projections include estimated pension contributions. Pension balances are excluded from the allocation chart.</p>`;
