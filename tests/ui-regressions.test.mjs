@@ -1172,3 +1172,13 @@ test('investment holding rows escape stored names, tickers, types and notes', ()
   assert.match(html, /&lt;img/);
   assert.match(html, /&lt;script&gt;/);
 });
+
+
+test('account and goal funding selectors escape stored account-owner labels', () => {
+  const accounts = read('../js/accounts.js');
+  assert.match(accounts, /personNames\.map\(\(n,i\)=>`<option value="\$\{i\}"[^>]*>\$\{escHtml\(n\)\}<\/option>`\)/);
+  assert.match(accounts, /personNames\.map\(\(p, i\) => `<option value="\$\{i\}">\$\{escHtml\(p\)\}<\/option>`\)/);
+  assert.match(accounts, /escHtml\(S\.settings\.personNames\[index\]\)/);
+  assert.match(goals, /<option value="\$\{accountIdx\}"[^>]*>\$\{escHtml\(account\.name \|\| ''\)\}<\/option>/);
+  assert.match(goals, /goal-funding-chip">\$\{escHtml\(acc\.name \|\| ''\)\}/);
+});
