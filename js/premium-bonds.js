@@ -81,14 +81,14 @@ function _renderPBHoldingForm(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
 
       <div class="ff money-field" style="flex:1;min-width:120px;">
-        <label class="form-label">Amount</label>
+        <label class="form-label" for="pbHistAmount">Amount</label>
         <input id="pbHistAmount" class="form-input" type="text"
           placeholder="1,000" oninput="formatMoney(this)" />
         <span class="currency">£</span>
       </div>
 
       <div class="ff" style="flex:1;min-width:120px;">
-        <label class="form-label">Type</label>
+        <label class="form-label" for="pbHistType">Type</label>
         <select id="pbHistType" class="form-input">
           <option value="add" ${holdingAtMax ? "disabled" : ""}>Add bonds</option>
           <option value="withdraw">Withdraw bonds</option>
@@ -96,7 +96,7 @@ function _renderPBHoldingForm(){
       </div>
 
       <div class="ff" style="flex:1;min-width:120px;">
-        <label class="form-label">Date</label>
+        <label class="form-label" for="pbHistDate">Date</label>
         <input id="pbHistDate" class="form-input" type="date"
           value="${new Date().toISOString().slice(0,10)}">
       </div>
@@ -126,14 +126,14 @@ function _renderPBHoldingForm(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
 
       <div class="ff money-field" style="flex:1;min-width:130px;">
-        <label class="form-label">Total bonds held</label>
+        <label class="form-label" for="pbQuickAmount">Total bonds held</label>
         <input id="pbQuickAmount" class="form-input" type="text"
           placeholder="50,000" oninput="formatMoney(this)" />
         <span class="currency">£</span>
       </div>
 
       <div class="ff" style="flex:1;min-width:120px;">
-        <label class="form-label">Date</label>
+        <label class="form-label" for="pbQuickDate">Date</label>
         <input id="pbQuickDate" class="form-input" type="date"
           value="${new Date().toISOString().slice(0,10)}">
       </div>
