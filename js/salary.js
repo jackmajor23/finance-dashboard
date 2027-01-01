@@ -148,10 +148,10 @@ function _salaryBonusRowHtml(mode, b, i) {
   const label = escSalaryAttr(b.label || '');
   return `
     <div class="sal-bonus-row" data-bonus-idx="${i}">
-      <div class="ff money-field"><label>Amount</label>
-        <input type="text" data-bonus-amount value="${amt}" placeholder="0" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-      <div class="ff"><label>Payment date</label><input type="date" data-bonus-date value="${escSalaryAttr(b.date || '')}"/></div>
-      <div class="ff"><label>Label</label><input type="text" data-bonus-label value="${label}" placeholder="e.g. Q1 bonus"/></div>
+      <div class="ff money-field"><label for="${mode}-bonus-amount-${i}">Amount</label>
+        <input type="text" id="${mode}-bonus-amount-${i}" name="${mode}BonusAmount[]" data-bonus-amount value="${amt}" placeholder="0" oninput="formatMoney(this)"/><span class="currency">£</span></div>
+      <div class="ff"><label for="${mode}-bonus-date-${i}">Payment date</label><input type="date" id="${mode}-bonus-date-${i}" name="${mode}BonusDate[]" data-bonus-date value="${escSalaryAttr(b.date || '')}"/></div>
+      <div class="ff"><label for="${mode}-bonus-label-${i}">Label</label><input type="text" id="${mode}-bonus-label-${i}" name="${mode}BonusLabel[]" data-bonus-label value="${label}" placeholder="e.g. Q1 bonus"/></div>
       <button type="button" class="icon-btn del sal-bonus-remove" onclick="removeSalaryBonusRow('${mode}', ${i})" title="Remove">✕</button>
     </div>`;
 }
@@ -228,7 +228,7 @@ function renderPerksSelector() {
   if (!container) return;
   container.innerHTML = SALARY_PERKS.map(perk => `
     <label class="perk-chip ${selectedPerks.includes(perk.value) ? 'selected' : ''}">
-      <input type="checkbox" value="${perk.value}"
+      <input type="checkbox" name="salaryPerks[]" value="${perk.value}"
         ${selectedPerks.includes(perk.value) ? 'checked' : ''}
         onchange="togglePerk('${perk.value}', 'add')">
       <span>${perk.value === 'other' ? perk.label : `${perk.icon} ${perk.label}`}</span>
@@ -712,7 +712,7 @@ function openEditSalary(i) {
     </div>
     <div class="ff"><label for="es-start">Start date</label><input type="date" id="es-start" value="${sal.startDate || ''}"/></div>
     <div class="ff full-col flex-row" style="align-items:center;gap:10px;margin-top:2px;">
-      <label class="cb-row"><input type="checkbox" id="es-ongoing" ${ongoing ? 'checked' : ''} onchange="toggleSalaryOngoing('edit')"> Ongoing (no end date)</label>
+      <label class="cb-row"><input type="checkbox" id="es-ongoing" name="editSalaryOngoing" ${ongoing ? 'checked' : ''} onchange="toggleSalaryOngoing('edit')"> Ongoing (no end date)</label>
     </div>
     <div class="ff${ongoing ? ' is-muted' : ''}" id="esEndDateWrap"><label for="es-end">End date</label><input type="date" id="es-end" value="${sal.endDate || ''}"/></div>
     <div class="ff full-col">
@@ -738,7 +738,7 @@ function renderEditPerksSelector() {
   if (!container) return;
   container.innerHTML = SALARY_PERKS.map(perk => `
     <label class="perk-chip ${selectedPerks.includes(perk.value) ? 'selected' : ''}">
-      <input type="checkbox" value="${perk.value}" 
+      <input type="checkbox" name="salaryPerks[]" value="${perk.value}" 
         ${selectedPerks.includes(perk.value) ? 'checked' : ''}
         onchange="togglePerk('${perk.value}', 'edit');">
       <span>${perk.value === 'other' ? perk.label : `${perk.icon} ${perk.label}`}</span>
