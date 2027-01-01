@@ -967,7 +967,7 @@ function renderInvestments() {
     }
   } catch (error) {
     console.error('Investments holdings table failed to render:', error);
-    tb.innerHTML = emptyRow(10, 'Your saved holdings could not be displayed. Please refresh; if this continues, contact support with the browser console error.');
+    tb.innerHTML = emptyRow(9, 'Your saved holdings could not be displayed. Please refresh; if this continues, contact support with the browser console error.');
   }
 
   // Stats are supplementary: never let a summary-card error prevent the holdings list.
