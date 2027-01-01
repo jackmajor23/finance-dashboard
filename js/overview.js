@@ -100,13 +100,13 @@ function renderOverview() {
   if (forecastPanel) forecastPanel.innerHTML = `
     <div class="forecast-heading">
       <div><span class="eyebrow">CASH &amp; ASSET OUTLOOK</span><h3>How could your cash and assets change?</h3><p>Starting recorded assets plus estimated monthly surplus and pension contributions over the next 12 months.</p></div>
-      <div class="forecast-total"><span>Estimated total assets in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div>
+      <div class="forecast-totals"><div class="forecast-total"><span>Estimated total assets in 12 months</span><strong class="val">${fmt(forecast.predictedCashAssets)}</strong></div><div class="forecast-total forecast-liquid-total"><span>Estimated liquid cash in 12 months</span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div></div>
     </div>
     <div class="forecast-metrics">
       <div><span>Cash available today</span><strong class="val">${fmt(cashAvailable)}</strong></div>
       <div><span>Estimated take-home / month</span><strong class="val">${fmt(forecast.monthlyIncome)}</strong></div>
       <div><span>Rental income / month</span><strong class="val">${fmt(forecast.monthlyRentalIncome)}</strong></div>
-      <div><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
+      <div class="forecast-priority"><span>Bills, rent &amp; mortgage vs take-home</span><strong class="val">${forecast.billsVsTakeHomePct.toFixed(0)}% · ${fmt(forecast.afterBills)} after bills</strong></div>
       <div><span>Bills and rent paid / month</span><strong class="val">${fmt(forecast.monthlyBills)}</strong></div>
       <div><span>Property charges / month</span><strong class="val">${fmt(forecast.monthlyPropertyCosts)}</strong></div>
       <div><span>Debt and mortgage payments / month</span><strong class="val">${fmt(forecast.monthlyDebtPayments)}</strong></div>
@@ -119,7 +119,7 @@ function renderOverview() {
       <span class="forecast-chart-toggle-arrow" aria-hidden="true"></span>
     </button>
     <div class="forecast-chart-wrap hidden" id="cashForecastChart">
-      ${_buildCashForecastChart(forecast, cashAvailable)}
+      ${_buildCashForecastChart(forecast, cashAvailable, totals.totalAssets)}
     </div>`;
 
   document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
@@ -148,18 +148,23 @@ function toggleCashForecastChart() {
   button.setAttribute('aria-expanded', String(opening));
 }
 
-function _buildCashForecastChart(forecast, startingCash) {
+function _buildCashForecastChart(forecast, startingCash, startingAssets = forecast.startingAssets) {
   const months = Math.max(0, Number(forecast.remainingMonths || 0));
-  const values = Array.from({ length: months + 1 }, (_, index) =>
+  const cashValues = Array.from({ length: months + 1 }, (_, index) =>
     Number(startingCash || 0) + Number(forecast.monthlySurplus || 0) * index
   );
+  const assetValues = Array.from({ length: months + 1 }, (_, index) =>
+    Number(startingAssets || 0) + (Number(forecast.monthlySurplus || 0) + Number(forecast.monthlyPensionContributions || 0)) * index
+  );
+  const values = [...cashValues, ...assetValues];
   const width = 760, height = 250, left = 76, right = 18, top = 20, bottom = 42;
   const min = Math.min(0, ...values), max = Math.max(1, ...values);
   const range = Math.max(1, max - min);
   const x = index => left + (months ? index / months : 0) * (width - left - right);
   const y = value => top + (max - value) / range * (height - top - bottom);
-  const path = values.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
-  const area = `${path} L ${x(months).toFixed(1)} ${height-bottom} L ${x(0).toFixed(1)} ${height-bottom} Z`;
+  const cashPath = cashValues.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const assetPath = assetValues.map((value, index) => `${index ? 'L' : 'M'} ${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const area = `${cashPath} L ${x(months).toFixed(1)} ${height-bottom} L ${x(0).toFixed(1)} ${height-bottom} Z`;
   const grid = [0,1,2,3].map(index => {
     const value = min + range * (index / 3), yy = y(value);
     return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3 5"/><text x="${left-10}" y="${yy+4}" text-anchor="end" fill="var(--muted)" font-size="10">${fmt(value)}</text>`;
@@ -169,15 +174,18 @@ function _buildCashForecastChart(forecast, startingCash) {
     const now = new Date(); const date = new Date(now.getFullYear(), now.getMonth() + index, 1);
     return `<text x="${x(index)}" y="${height-14}" text-anchor="middle" fill="var(--muted)" font-size="10">${date.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})}</text>`;
   }).join('');
-  const endValue = values[values.length-1] || 0;
-  return `<div class="forecast-chart-title"><div><strong>Projected cash balance</strong><span>Illustrative month-by-month estimate</span></div><strong class="val">${fmt(endValue)}</strong></div>
-    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected cash balance from today over the next 12 months">
-      ${grid}<path d="${area}" fill="rgba(35,126,79,.10)"/>
-      <path d="${path}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      ${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
+  const endCash = cashValues[cashValues.length-1] || 0, endAssets = assetValues[assetValues.length-1] || 0;
+  return `<div class="forecast-chart-title"><div><strong>12-month outlook</strong><span>Projected liquid cash and total assets</span></div><div><strong class="val">${fmt(endCash)} cash</strong><strong class="val">${fmt(endAssets)} assets</strong></div></div>
+    <div class="forecast-chart-legend"><span class="cash-key">Liquid cash</span><span class="assets-key">Total assets</span></div>
+    <svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected liquid cash and total assets from today over the next 12 months">
+      ${grid}<path d="${area}" fill="rgba(35,126,79,.08)"/>
+      <path d="${assetPath}" fill="none" stroke="#5274a8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${cashPath}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${cashValues.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#258253" stroke="white" stroke-width="2"><title>Liquid cash · ${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
+      ${assetValues.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3}" fill="#5274a8" stroke="white" stroke-width="2"><title>Total assets · ${index===0?'Today':new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}: ${fmt(value)}</title></circle>`).join('')}
       ${labels}
     </svg>
-    <p class="forecast-chart-note">The line assumes the current estimated monthly surplus stays unchanged. It is a projection, not a guaranteed balance.</p>`;
+    <p class="forecast-chart-note">Liquid cash assumes the current monthly surplus is retained. Total assets also include estimated pension contributions. Both lines are illustrative, not guaranteed balances.</p>`;
 }
 
 function toggleOverviewStudentDebt(event) {
@@ -217,7 +225,10 @@ function computeOverviewFinancials() {
     .reduce((sum, account) => sum + amount(account.balance), 0);
 
   const personalAssetValue = personalAssets.reduce((sum, asset) => sum + positive(asset.currentValue), 0);
-  const personalAssetFinance = personalAssets.reduce((sum, asset) => sum + positive(asset.financeBalance), 0);
+  // Linked finance is already represented by its Debts record. Only unlinked
+  // balances reduce personal-asset equity here, preventing a duplicate liability.
+  const personalAssetFinance = personalAssets.filter(asset => !asset.linkedDebtId)
+    .reduce((sum, asset) => sum + (typeof getPersonalAssetFinanceBalance === 'function' ? getPersonalAssetFinanceBalance(asset) : positive(asset.financeBalance)), 0);
   const personalAssetEquity = personalAssetValue - personalAssetFinance;
 
   const propertyValue = properties.reduce((sum, property) =>
@@ -445,6 +456,7 @@ function computeFinancialForecast(totals) {
   const projectedSurplus = monthlySurplus * remainingMonths;
   const projectedPensionContributions = monthlyPensionContributions * remainingMonths;
   const predictedCashAssets = startingAssets + projectedSurplus + projectedPensionContributions;
+  const predictedLiquidCash = Number(totals.cashAvailable || 0) + projectedSurplus;
   const usesPlan4ThresholdEstimate = [...activeByPerson.entries()].some(([personIdx, sal]) => {
     const personLoans = (S.debts || []).filter(debt =>
       debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx
@@ -459,7 +471,7 @@ function computeFinancialForecast(totals) {
     isPersonalForecast, forecastPersonName: isPersonalForecast ? personNames[0] : null,
     monthlyRentPaid, monthlyPropertyCosts, monthlyMortgagePayments, monthlyBills, monthlyDebtPayments,
     monthlyCommittedOutgoings, afterBills, billsVsTakeHomePct, monthlySurplus,
-    startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
+    startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets, predictedLiquidCash,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
     assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and future changes in salary, spending or policy beyond the published 2027/28 thresholds.' + (usesPlan4ThresholdEstimate ? ' Plan 4 uses a £35,185 2027/28 figure reported by payroll-industry guidance; treat it as an estimate pending an official public SLC threshold notice.' : '')
