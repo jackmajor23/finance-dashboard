@@ -4,6 +4,10 @@
 
 // ── Constants ──────────────────────────────────────
 
+function isValidBillAmount(amount) {
+  return Number.isFinite(Number(amount)) && Number(amount) > 0;
+}
+
 function _escapeBillHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -1056,7 +1060,7 @@ function addBill() {
   const { propertyIdx, propertyLinkType } = propertyLink;
   const splitInputCount = document.getElementById('billSplitCount')?.value;
   let split;
-  if (!name || !Number.isFinite(amount) || amount <= 0) {
+  if (!name || !isValidBillAmount(amount)) {
     if (!name) window.setFormFieldError?.('billName', 'Enter a bill name.');
     if (!Number.isFinite(amount) || amount <= 0) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
     toast('Please complete the highlighted bill fields.');
@@ -1268,7 +1272,7 @@ function _logCostChange() {
   const date = document.getElementById('eb-cost-date')?.value || new Date().toISOString().split('T')[0];
   const reason = (document.getElementById('eb-cost-reason')?.value || '').trim();
 
-  if (isNaN(newAmt) || !newAmt) { toast('Please enter a new amount'); return; }
+  if (!isValidBillAmount(newAmt)) { toast('Please enter a new amount greater than zero.'); return; }
 
   if (!b.costHistory) b.costHistory = [];
   b.costHistory.push({ date, amount: newAmt, reason, previousAmount: b.amount });
