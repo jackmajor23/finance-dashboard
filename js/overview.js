@@ -801,10 +801,12 @@ function _renderEventsTicker(now = new Date()) {
   if (isaReset < today) isaReset.setFullYear(isaReset.getFullYear() + 1);
   if (daysDiff(isaReset) <= 60) addEvent('🏦', 'ISA year resets', isaReset);
 
-  // Premium Bond draw: first working day of the next month.
+  // Premium Bond draw: show this month's draw if it is still upcoming, otherwise next month's.
   if (S.premiumBonds?.amount && typeof getPBPrizeDrawDate === 'function') {
-    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    const drawDate = getPBPrizeDrawDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1);
+    const thisMonthDraw = getPBPrizeDrawDate(today.getFullYear(), today.getMonth() + 1);
+    const drawDate = daysDiff(thisMonthDraw) >= 0
+      ? thisMonthDraw
+      : getPBPrizeDrawDate(today.getFullYear(), today.getMonth() + 2);
     addEvent('🎟️', 'Premium Bonds prize draw', drawDate, 0, 'positive');
   }
 
