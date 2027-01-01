@@ -3320,7 +3320,7 @@ test('adding a second inline lot updates the existing stock position and keeps a
   const transactions = [{ id: 1, txtype: 'buy', date: '2027-01-01', desc: 'Bought SpaceX (SPCX)', amount: 1500, source: 'investment', sourceId: 'space-x' }];
   const fields = {
     stockInlineName: { value: 'SpaceX' }, stockInlineTicker: { value: 'SPCX' },
-    stockInlineInvested: { value: '5000' }, stockInlineCurrent: { value: '5200' },
+    stockInlineInvested: { value: '5000' },
     stockInlineShares: { value: '20' }, stockInlineDate: { value: '2027-01-03' }
   };
   const context = {
@@ -3347,7 +3347,7 @@ test('adding a second inline lot updates the existing stock position and keeps a
   assert.equal(context.S.holdings.length, 1);
   assert.equal(holding.shares, '30');
   assert.equal(holding.invested, 6500);
-  assert.equal(holding.current, 6900);
+  assert.equal(holding.current, 6700);
   assert.equal(Number(holding.buyPrice), 6500 / 30);
   assert.equal(transactions.length, 2);
   assert.deepEqual(Array.from(transactions, tx => tx.date).sort(), ['2027-01-01', '2027-01-03']);
