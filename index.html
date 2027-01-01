@@ -357,8 +357,9 @@
         <!-- ── Live status bar ── -->
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
+        <div class="investment-area-tabs salary-income-tabs" role="tablist" aria-label="Investment areas"><button type="button" class="active" role="tab" aria-selected="true" onclick="toggleInvestmentAccountsArea(false,this)">Holdings</button><button type="button" role="tab" aria-selected="false" onclick="toggleInvestmentAccountsArea(true,this)">Linked accounts &amp; activity</button></div>
 
-        <section class="investment-accounts-panel card" aria-labelledby="investmentAccountsTitle">
+        <section class="investment-accounts-panel card" aria-labelledby="investmentAccountsTitle" hidden>
           <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><span class="text-muted">Linked accounts and deposits</span></div>
           <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
           <div class="investment-deposit-form">
