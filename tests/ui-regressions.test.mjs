@@ -2343,3 +2343,20 @@ test('account type changes cannot erase ISA contribution history or change its a
   const save = accounts.slice(saveStart, saveEnd);
   assert.ok(save.indexOf('canChangeAccountTypeWithContributionHistory(a, type)') < save.indexOf('Object.assign(a,'));
 });
+
+
+test('account ownership cannot be reassigned after ISA contributions are recorded', () => {
+  const start = accounts.indexOf('function hasAccountContributionHistory(');
+  const end = accounts.indexOf('\nfunction saveEditAccount()', start);
+  const source = accounts.slice(start, end);
+  const check = vm.runInNewContext(source + '\ncanChangeAccountOwnerWithContributionHistory', {});
+  assert.equal(check({ person: 0, type: 'stocks-isa', contrib: 100 }, 0), true);
+  assert.equal(check({ person: 0, type: 'stocks-isa', contrib: 100 }, 1), false);
+  assert.equal(check({ person: 0, type: 'help-to-buy-isa', lifetimeContrib: 2500 }, 1), false);
+  assert.equal(check({ person: 0, type: 'cash-isa', contributionHistory: { '2025-2026': 1200 } }, 1), false);
+  assert.equal(check({ person: 0, type: 'current', balance: 1000 }, 1), true);
+  const saveStart = accounts.indexOf('function saveEditAccount()');
+  const saveEnd = accounts.indexOf('\nfunction ', saveStart + 10);
+  const save = accounts.slice(saveStart, saveEnd);
+  assert.ok(save.indexOf('canChangeAccountOwnerWithContributionHistory(a, person)') < save.indexOf('Object.assign(a,'));
+});
