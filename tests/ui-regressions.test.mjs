@@ -90,6 +90,12 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
+  assert.ok(html.includes('js/overview.js?v=20270101-gross-pay-ni-forecast-25'));
+  assert.ok(html.includes('js/bills.js?v=20270101-bill-schedule-edit-fix-21'));
+  assert.ok(html.includes('js/pension.js?v=20270101-pension-html-escaping-3'));
+  assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
+  assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
+  assert.ok(html.includes('js/salary.js?v=20270101-pension-takehome-ni-basis-20'));
 });
 
 
