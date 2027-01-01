@@ -2203,3 +2203,33 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .investment-account-card .positive{color:var(--green,#21865a)}
 .investment-account-card .negative{color:var(--red,#bb4d49)}
 @media(max-width:680px){.investment-account-card{padding:14px}.investment-account-detail-grid{grid-template-columns:1fr;gap:14px}.investment-account-metrics{gap:7px}.investment-account-metrics strong{font-size:13px}.investment-account-total strong{font-size:20px}}
+
+
+/* Investments redesign: chart-led positions, single account disclosure and cash-flow history. */
+#page-investments .investment-charts-section{display:grid;gap:14px;margin:12px 0 18px}
+#page-investments .investment-portfolio-chart-card,#page-investments .investment-holding-chart-card{min-width:0;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+#page-investments .investment-chart-section-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+#page-investments .investment-chart-section-head h3{margin:0;font-size:14px;font-weight:700}
+#page-investments .investment-chart-section-head p{margin:4px 0 0;color:var(--muted2);font-size:11px;line-height:1.45}
+#page-investments .investment-portfolio-chart-canvas{height:230px;position:relative}
+#page-investments .investment-holding-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#page-investments .investment-holding-chart-card{padding:12px}
+#page-investments .investment-holding-chart-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#page-investments .investment-holding-chart-head>div{display:grid;gap:3px;min-width:0}
+#page-investments .investment-holding-chart-head strong{font-size:12px;overflow-wrap:anywhere}
+#page-investments .investment-holding-chart-head span,.investment-holding-chart-meta{font-size:10px;color:var(--muted2)}
+#page-investments .investment-chart-value{font-size:13px!important;font-weight:700;color:var(--text)!important;white-space:nowrap}
+#page-investments .investment-holding-chart-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+#page-investments .investment-holding-chart-canvas{height:112px;position:relative;margin-top:8px}
+#page-investments .investment-chart-empty{margin:8px 0 0;color:var(--muted2);font-size:11px;line-height:1.5}
+#page-investments .investment-chart-empty[hidden]{display:none}
+#page-investments .investment-account-toggle-row{display:flex;justify-content:flex-end;margin:4px 0 10px}
+#page-investments .investment-account-toggle{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border:1px solid var(--border2);border-radius:10px;background:var(--surface2);color:var(--text);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+#page-investments .investment-account-toggle:hover{border-color:var(--accent)}
+#page-investments .investment-account-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#page-investments .investment-net-deposits{display:grid;gap:4px;width:min(100%,280px);margin:10px 0 12px;padding:12px 14px}
+#page-investments .investment-net-deposits .snap-val{font-size:22px}
+#page-investments .investment-net-deposits .snap-sub{font-size:10px;color:var(--muted2)}
+#page-investments .investment-account-ledger .table-wrap{margin-top:8px}
+#page-investments .investment-account-ledger table{min-width:850px}
+@media(max-width:680px){#page-investments .investment-holding-charts{grid-template-columns:1fr}#page-investments .investment-portfolio-chart-canvas{height:190px}#page-investments .investment-account-toggle-row{justify-content:stretch}#page-investments .investment-account-toggle{width:100%;justify-content:space-between}}
