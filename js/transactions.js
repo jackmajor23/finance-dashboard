@@ -124,6 +124,8 @@ function _getManualTransactions() {
   const manual = [];
   (Array.isArray(S.transactions) ? S.transactions : []).forEach((tx, index) => {
     if (_isLegacyAggregateTx(tx)) return;
+    // Share/holding trades are investment-ledger events, not bank-account deposits or payments.
+    if (tx?.source === 'investment') return;
     manual.push({ ...tx, source: 'manual', _sourceIndex: index });
   });
   return manual;
