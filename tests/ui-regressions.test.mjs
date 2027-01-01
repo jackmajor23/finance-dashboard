@@ -3346,3 +3346,35 @@ test('adding a second inline lot updates the existing stock position and keeps a
   assert.deepEqual(Array.from(transactions, tx => tx.date).sort(), ['2027-01-01', '2027-01-03']);
   assert.ok(transactions.every(tx => tx.sourceId === 'space-x'));
 });
+
+
+test('bill payment history remains complete when person or category filters are active', () => {
+  const renderStart = bills.indexOf('function renderBills()');
+  const renderEnd = bills.indexOf('\nlet _billPersonIdx', renderStart);
+  const render = bills.slice(renderStart, renderEnd);
+  assert.match(render, /renderBillsHistory\(\)/);
+  assert.doesNotMatch(render, /renderBillsHistory\(bills\)/);
+});
+
+test('investment share trades are excluded from bank transaction activity', () => {
+  const start = transactions.indexOf('function _getManualTransactions()');
+  const end = transactions.indexOf('\nfunction generateAllTransactions()', start);
+  const manual = transactions.slice(start, end);
+  assert.match(manual, /tx\?\.source === 'investment'/);
+  assert.match(manual, /investment-ledger events/);
+});
+
+test('investment history only treats investment-account cash movements as deposits or withdrawals', () => {
+  const start = investments.indexOf('function renderInvestmentHistory()');
+  const end = investments.indexOf('\nfunction renderStockTrend', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /tx\.source === 'investment-account'.*\['deposit', 'withdrawal'\]/);
+  assert.doesNotMatch(renderer, /\['buy', 'sell', 'deposit'\]/);
+});
+
+test('holding chart shows live profit and loss and expands in normal document flow', () => {
+  assert.match(investments, /const holdingPnl = value - invested/);
+  assert.match(investments, /holdingPnlPct\.toFixed\(2\)/);
+  assert.match(qualityCss, /investment-holding-chart-card\.is-expanded \{ position:relative;inset:auto/);
+  assert.match(qualityCss, /investment-chart-performance/);
+});
