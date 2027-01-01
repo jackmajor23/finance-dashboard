@@ -773,7 +773,8 @@ function consolidateDuplicateMarketHoldings() {
     if (!['stock', 'stocks', 'etf', 'isa'].includes(type) || !ticker || units <= 0) { result.push(holding); return; }
     const accountId = Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.length ? String(holding.linkedAccountIds[0]) : '';
     const wrapper = String(holding.wrapper || '').toLowerCase();
-    const key = [type === 'stock' ? 'stocks' : type, ticker, accountId, wrapper].join('|');
+    const ownershipKey = accountId ? 'account:' + accountId : 'wrapper:' + wrapper;
+    const key = [type === 'stock' ? 'stocks' : type, ticker, ownershipKey].join('|');
     const primary = grouped.get(key);
     if (!primary) { grouped.set(key, holding); result.push(holding); return; }
     const oldUnits = Number(primary.shares) || 0;
@@ -1532,7 +1533,7 @@ function quickAddHoldingFromModal() {
   const currentRaw = field('qhCurrent')?.value || '';
   const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
-  const buyDate = new Date().toISOString().slice(0, 10);
+  const buyDate = field('qhBuyDate')?.value || new Date().toISOString().slice(0, 10);
   const units = field('qhUnits')?.value || '';
   const wrapper = ['isa', 'pension'].includes(type) ? (field('qhWrapper')?.value || '') : '';
   const category = ['property', 'other'].includes(type) ? (field('qhCategory')?.value || '') : '';
@@ -1554,6 +1555,7 @@ function quickAddHoldingFromModal() {
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  consolidateDuplicateMarketHoldings();
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
@@ -1574,9 +1576,8 @@ function addSharesToHolding(holdingId) {
   const unitPrice = Number(window.prompt('Purchase price per share/unit in its original currency', String(Number(holding.buyPrice || 0) || '')));
   if (!Number.isFinite(unitPrice) || unitPrice <= 0) { toast('Enter a valid purchase price greater than zero.'); return false; }
   const currency = String(window.prompt('Purchase currency (GBP, USD or EUR)', 'GBP') || '').trim().toUpperCase();
-  const rates = { GBP: 1 };
   if (!['GBP', 'USD', 'EUR'].includes(currency)) { toast('Use GBP, USD or EUR for the purchase currency.'); return false; }
-  const fxRate = currency === 'GBP' ? 1 : Number(window.prompt(`GBP received for 1 ${currency} (the actual broker exchange rate)`, currency === 'USD' ? '0.8' : '0.85'));
+  const fxRate = currency === 'GBP' ? 1 : Number(window.prompt(`GBP received for 1 ${currency} (the actual broker exchange rate)`, ''));
   if (!Number.isFinite(fxRate) || fxRate <= 0) { toast('Enter a valid positive GBP exchange rate.'); return false; }
   const dealingFeeRaw = window.prompt('Broker / dealing fee in GBP (£), or 0 if none', '0');
   if (dealingFeeRaw === null) return false;
@@ -1621,7 +1622,7 @@ function addHolding() {
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const buyPrice = marketAsset ? (field('hBuyPrice')?.value || '') : '';
   const shares = marketAsset ? (field('hShares')?.value || '') : '';
-  const buyDate = new Date().toISOString().slice(0, 10);
+  const buyDate = field('hBuyDate')?.value || new Date().toISOString().slice(0, 10);
   const wrapper = wrapperAsset ? (field('hWrapper')?.value || '') : '';
   const category = ['property', 'other'].includes(type) ? (field('hCategory')?.value || '') : '';
   const interestRate = type === 'cash' ? Number(field('hInterest')?.value || 0) : 0;
@@ -1642,6 +1643,7 @@ function addHolding() {
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  consolidateDuplicateMarketHoldings();
   save();
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hCategory', 'hInterest', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
   if (field('hType')) field('hType').value = 'stocks';
@@ -1655,6 +1657,7 @@ function addHolding() {
 
 function addInlineHolding(kind) {
   if (!Array.isArray(S.holdings)) S.holdings = [];
+  ensureInvestmentHoldingIds();
   const prefix = kind === 'crypto' ? 'cryptoInline' : 'stockInline';
   const field = suffix => document.getElementById(prefix + suffix);
   const name = (field('Name')?.value || '').trim();
@@ -1664,7 +1667,7 @@ function addInlineHolding(kind) {
   const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const shares = field('Shares')?.value || '';
-  const buyDate = kind === 'stocks' ? (field('Date')?.value || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10);
+  const buyDate = ['stocks', 'crypto'].includes(kind) ? (field('Date')?.value || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10);
   if (!name) { toast(`Enter a ${kind === 'crypto' ? 'token' : 'stock'} name.`); field('Name')?.focus(); return false; }
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either invested amount or current value.'); field('Invested')?.focus(); return false; }
@@ -1678,9 +1681,9 @@ function addInlineHolding(kind) {
   const wrapper = kind === 'stocks' ? 'GIA' : '';
   const key = kind === 'stocks' ? ticker : '';
   const existing = key ? S.holdings.find(item =>
-    String(item.type || '').toLowerCase() === kind && String(item.ticker || '').trim().toUpperCase() === key &&
+    ['stock', 'stocks'].includes(String(item.type || '').toLowerCase()) && String(item.ticker || '').trim().toUpperCase() === key &&
     String((item.linkedAccountIds || [])[0] || '') === String(linkedAccountIds[0] || '') &&
-    String(item.wrapper || '').toLowerCase() === wrapper.toLowerCase()
+    (linkedAccountIds.length > 0 || String(item.wrapper || '').toLowerCase() === wrapper.toLowerCase())
   ) : null;
   let holding;
   if (existing) {
