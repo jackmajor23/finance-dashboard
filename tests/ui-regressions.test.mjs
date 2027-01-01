@@ -3443,3 +3443,11 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
 test('editing a sale date keeps the closed-position record in sync', () => {
   assert.match(investments, /closed\.sellDate = nextDate/);
 });
+
+
+test('global boot skeleton hides uninitialized app content until DOM readiness', () => {
+  assert.match(html, /id="appBootSkeleton" role="status"/);
+  assert.match(html, /html:not\(\.app-ready\) #appBootSkeleton/);
+  assert.match(html, /html:not\(\.app-ready\) \.app\{visibility:hidden\}/);
+  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal/);
+});
