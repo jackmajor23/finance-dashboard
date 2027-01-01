@@ -1291,7 +1291,7 @@ function _renderNWChart() {
           callbacks: {
             title: ctx => ctx[0].label,
             label: ctx => `Net worth: ${fmt(ctx.raw)}`,
-            footer: ctx => { const index = ctx[0]?.dataIndex || 0; if (!index) return 'First recorded snapshot'; const delta = Number(hist[index].value) - Number(hist[index - 1].value); return `${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`; },
+            footer: ctx => { const index = ctx[0]?.dataIndex || 0; const point = hist[index] || {}; const dateNote = `Valuation date: ${point.effectiveDate || point.date}`; const recordedNote = point.recordedAt ? `Recorded: ${new Date(point.recordedAt).toLocaleString('en-GB')}` : 'Recorded timestamp not available for this older snapshot'; if (!index) return [dateNote, recordedNote, 'First recorded snapshot']; const delta = Number(point.value) - Number(hist[index - 1].value); return [`${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`, dateNote, recordedNote]; },
           }
         }
       },
