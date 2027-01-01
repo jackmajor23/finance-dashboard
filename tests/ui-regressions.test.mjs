@@ -17,6 +17,7 @@ const properties = read('../js/properties.js');
 const salary = read('../js/salary.js');
 const bills = read('../js/bills.js');
 const pension = read('../js/pension.js');
+const stocks = read('../js/stocks.js');
 const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
@@ -2432,4 +2433,12 @@ test('pension account and linked salary labels escape stored text before HTML re
   assert.ok(pension.includes("${escHtml(a.provider || '')}"));
   assert.ok(pension.includes("${escHtml(S.settings?.personNames?.[s.person || 0] || 'Person')}"));
   assert.ok(pension.includes("${escHtml(s.employer || 'Employer')}"));
+});
+
+test('stock ticker and provider labels are escaped in rendered cards and handlers', () => {
+  assert.ok(stocks.includes("${escHtml(t)}"));
+  assert.ok(stocks.includes("${escHtml(p?.name || 'Manual price')}"));
+  assert.ok(stocks.includes('const tickerArg = escHtml(JSON.stringify(String(t)))'));
+  assert.ok(stocks.includes('removeWatch(${tickerArg})'));
+  assert.ok(stocks.includes('saveStockManualPrice(${tickerArg})'));
 });
