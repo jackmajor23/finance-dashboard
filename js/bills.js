@@ -4,26 +4,6 @@
 
 // ── Constants ──────────────────────────────────────
 
-function isValidBillScheduleDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek, endDate, createdDate, nextPaymentDate }) {
-  if (!['one-off', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence)) return false;
-  if (paymentDate && !isValidBillScheduleDate(paymentDate)) return false;
-  if (endDate && !isValidBillScheduleDate(endDate)) return false;
-  const startAnchor = paymentDate || nextPaymentDate || createdDate || '';
-  if (endDate && startAnchor && endDate < startAnchor) return false;
-  if (['monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence) &&
-      (!Number.isInteger(Number(paymentDay)) || Number(paymentDay) < 1 || Number(paymentDay) > 28)) return false;
-  if (['annually', 'yearly'].includes(occurrence) &&
-      (!Number.isInteger(Number(paymentMonth)) || Number(paymentMonth) < 0 || Number(paymentMonth) > 11)) return false;
-  if (occurrence === 'weekly' &&
-      (!Number.isInteger(Number(paymentDayOfWeek)) || Number(paymentDayOfWeek) < 0 || Number(paymentDayOfWeek) > 6)) return false;
-  return true;
-}
 function isValidBillAmount(amount) {
   return Number.isFinite(Number(amount)) && Number(amount) > 0;
 }
@@ -141,66 +121,6 @@ function ordinal(n) {
 
 const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-function parseBillScheduleDate(value) {
-  if (!isValidBillScheduleDate(value)) return null;
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function getNextPaymentDate(bill, now = new Date()) {
-  now = new Date(now); now.setHours(0, 0, 0, 0);
-  const o = bill.occurrence || 'monthly';
-
-  if (o === 'one-off') {
-    return parseBillScheduleDate(bill.paymentDate) || parseBillScheduleDate(bill.nextPaymentDate) || now;
-  }
-  if (o === 'weekly') {
-    const target = bill.paymentDayOfWeek || 0;
-    const diff = ((target - now.getDay() + 7) % 7) || 7;
-    const d = new Date(now); d.setDate(d.getDate() + diff);
-    return d;
-  }
-  if (o === 'fortnightly') {
-    const anchor = parseBillScheduleDate(bill.paymentDate)
-      || parseBillScheduleDate(bill.nextPaymentDate)
-      || parseBillScheduleDate(bill.createdDate);
-    if (anchor) {
-      while (anchor <= now) anchor.setDate(anchor.getDate() + 14);
-      return anchor;
-    }
-    const d = new Date(now); d.setDate(d.getDate() + 14);
-    return d;
-  }
-  const day = Math.min(bill.paymentDay || 1, 28);
-  if (o === 'monthly') {
-    let d = new Date(now.getFullYear(), now.getMonth(), day);
-    if (d <= now) d = new Date(now.getFullYear(), now.getMonth() + 1, day);
-    return d;
-  }
-  if (o === 'quarterly') {
-    // Quarterly bills recur every three months from their creation month.
-    // Older records without a creation date use calendar-quarter months.
-    const created = bill.createdDate ? new Date(bill.createdDate + 'T00:00:00') : null;
-    const hasValidAnchor = created && Number.isFinite(created.getTime());
-    const anchorMonth = hasValidAnchor ? created.getMonth() : Math.floor(now.getMonth() / 3) * 3;
-    const anchorYear = hasValidAnchor ? created.getFullYear() : now.getFullYear();
-    for (let i = 0; i < 40; i++) {
-      const monthIndex = anchorMonth + i * 3;
-      const d = new Date(anchorYear + Math.floor(monthIndex / 12), monthIndex % 12, day);
-      if (d > now) return d;
-    }
-  }
-  if (o === 'annually' || o === 'yearly') {
-    const month = Number.isInteger(Number(bill.paymentMonth)) ? Number(bill.paymentMonth) : 0;
-    let d = new Date(now.getFullYear(), month, day);
-    if (d <= now) d = new Date(now.getFullYear() + 1, month, day);
-    return d;
-  }
-  let d = new Date(now.getFullYear(), now.getMonth(), day);
-  if (d <= now) d = new Date(now.getFullYear(), now.getMonth() + 1, day);
-  return d;
-}
 
 function billShareForPerson(bill, personIdx) {
   const total = Number(bill.amount) || 0;
