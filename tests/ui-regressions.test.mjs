@@ -2149,7 +2149,7 @@ test('property deletion reindexes and restores bills waiting in the bill undo bu
 
 test('investment transaction notes use readable linked account names instead of account IDs', () => {
   const start = investments.indexOf('function getLinkedAccountNames(');
-  const end = investments.indexOf('\nfunction quickAddHolding', start);
+  const end = investments.indexOf('\nfunction quickAddHoldingFromModal', start);
   const context = { S: { accounts: [{ id: 'acc-1', name: 'Main current account' }, { id: 'acc-2', name: 'Savings pot' }] } };
   const names = vm.runInNewContext(investments.slice(start, end) + '\ngetLinkedAccountNames', context);
   assert.deepEqual(Array.from(names(['acc-2', 'missing', 'acc-1'])), ['Savings pot', 'Main current account']);
