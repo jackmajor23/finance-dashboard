@@ -893,8 +893,8 @@ function _renderBillsGrid(bills) {
     const history = b.costHistory || [];
     const histHTML = history.length ? `
       <div class="cost-history-section">
-        <button class="cost-history-toggle" onclick="_toggleCostHistory(${origIdx})">
-          <span id="chev-${origIdx}">▶</span>
+        <button type="button" class="cost-history-toggle" aria-expanded="false" aria-controls="cost-hist-${origIdx}" onclick="_toggleCostHistory(${origIdx})">
+          <span class="shared-toggle-chevron" aria-hidden="true"></span>
           ${history.length} cost change${history.length !== 1 ? 's' : ''}
         </button>
         <div id="cost-hist-${origIdx}" class="cost-history-list" style="display:none;">
@@ -948,12 +948,12 @@ function _renderBillsGrid(bills) {
 
 function _toggleCostHistory(idx) {
   const el = document.getElementById(`cost-hist-${idx}`);
-  const chev = document.getElementById(`chev-${idx}`);
   if (!el) return;
   const open = el.style.display === 'none';
   el.style.display = open ? 'flex' : 'none';
   el.style.flexDirection = 'column';
-  if (chev) chev.textContent = open ? '▼' : '▶';
+  const button = document.querySelector(`.cost-history-toggle[aria-controls="cost-hist-${idx}"]`);
+  if (button) button.setAttribute('aria-expanded', String(open));
 }
 
 // ── Add bill ─────────────────────────────────────────
