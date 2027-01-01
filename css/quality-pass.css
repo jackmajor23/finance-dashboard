@@ -1880,3 +1880,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-settings .gradient-toggle { color:#52665a; }
 #financeDataSafety .text-muted2.text-sm,
 #ftBackupMeta { color:#59675e; }
+
+/* State-pension estimate card uses a pale surface, so retain readable muted text. */
+#topM .sc-purple .stat-label,
+#topM .sc-purple .stat-sub { color:#59675e; }
