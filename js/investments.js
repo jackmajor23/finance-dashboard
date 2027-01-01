@@ -1590,7 +1590,7 @@ function updateMainHoldingFields() {
     const selectedIds = [...accountOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value));
     renderInvestmentAccountOptions('hAccountOptions', selectedIds, ['stocks', 'isa', 'etf'].includes(type));
   }
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
+  const marketAsset = ['stocks', 'isa', 'etf', 'crypto'].includes(type);
   const wrapperAsset = ['isa', 'pension'].includes(type);
   [['hTickerField', marketAsset], ['hBuyPriceField', marketAsset], ['hSharesField', marketAsset], ['hWrapperField', wrapperAsset], ['hCategoryField', ['property', 'other'].includes(type)], ['hInterestField', type === 'cash']]
     .forEach(([id, visible]) => document.getElementById(id)?.classList.toggle('hidden', !visible));
@@ -1938,24 +1938,26 @@ function openEditHolding(id) {
   const editGrid = document.getElementById('editFormGrid');
   if (!editGrid) { toast('The holding editor is unavailable. Please refresh the page.'); return; }
   editGrid.innerHTML = `
-    <div class="ff"><label>Name</label><input type="text" id="em-name" value="${escHtml(h.name)}"/></div>
-    <div class="ff em-ticker-field"><label>Ticker / symbol</label><input type="text" id="em-ticker" value="${escHtml(h.ticker || '')}"/></div>
-    <div class="ff"><label>Type</label>
-      <select id="em-type" onchange="updateEditHoldingFields()">${['stocks', 'isa', 'etf', 'crypto', 'cash', 'pension', 'property', 'other'].map(t => `<option value="${t}"${h.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <div class="ff"><label for="em-name">Name</label><input type="text" id="em-name" value="${escHtml(h.name)}" required /></div>
+    <div class="ff em-ticker-field"><label for="em-ticker">Ticker / symbol</label><input type="text" id="em-ticker" value="${escHtml(h.ticker || '')}" style="text-transform:uppercase;" /></div>
+    <div class="ff"><label for="em-type">Type</label>
+      <select id="em-type" onchange="updateEditHoldingFields()">
+        ${[['stocks','Stocks'],['isa','ISA / ETF'],['etf','ETF'],['crypto','Crypto'],['cash','Cash investment'],['pension','Pension'],['property','Property'],['other','Other']].map(([value,label]) => `<option value="${value}"${h.type === value ? ' selected' : ''}>${label}</option>`).join('')}
+      </select>
     </div>
-    <div class="ff money-field"><label>Invested</label><input type="text" id="em-invested" value="${h.invested.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff money-field"><label>Current value</label><input type="text" id="em-current" value="${h.current.toLocaleString('en-GB')}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff money-field"><label>Buy price / unit</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-    <div class="ff em-units-field"><label>Shares / units</label><input type="number" id="em-shares" value="${h.shares || ''}" step="any"/></div>
-    <div class="ff"><label>Buy date</label><input type="date" id="em-buydate" value="${h.buyDate || ''}"/></div>
-    <div class="ff em-wrapper-field"><label>Wrapper</label>
+    <div class="ff em-units-field"><label for="em-shares">Units / shares</label><input type="number" id="em-shares" value="${escHtml(h.shares || '')}" min="0" step="any" /></div>
+    <div class="ff money-field"><label for="em-invested">Invested (£)</label><input type="text" id="em-invested" value="${Number(h.invested || 0).toLocaleString('en-GB')}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+    <div class="ff money-field"><label for="em-current">Current value (£)</label><input type="text" id="em-current" value="${Number(h.current || 0).toLocaleString('en-GB')}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+    <div class="ff money-field em-buyprice-field"><label for="em-buyprice">Buy price / unit (£)</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" oninput="formatMoney(this)" /><span class="currency">£</span></div>
+    <div class="ff"><label for="em-buydate">Added date</label><input type="date" id="em-buydate" value="${escHtml(h.buyDate || '')}" /></div>
+    <div class="ff em-wrapper-field"><label for="em-wrapper">Wrapper</label>
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
     </div>
-    <div class="ff em-category-field"><label>Asset category</label><select id="em-category"><option value="">Choose category</option>${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option value="${v}"${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
-    <div class="ff em-interest-field"><label>Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}"/></div>
-    <div class="ff full-col"><label>Notes</label><textarea id="em-notes">${escHtml(h.notes || '')}</textarea></div>
-    <details class="ff full-col investment-account-disclosure"><summary>Investment account <span class="field-hint">Optional · expand to manage</span></summary><div id="em-account-options" class="investment-account-options">${investmentAccountRecords().map(account => `<label class="investment-account-option"><input type="checkbox" onchange="selectSingleInvestmentAccount(this)" value="${account.id || ''}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
-    <div class="ff full-col"><label>Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
+    <div class="ff em-category-field"><label for="em-category">Asset category</label><select id="em-category"><option value="">Choose category</option>${['Property','Vehicle','Art','Collectible','Business','Other'].map(v => `<option value="${v}"${(h.category || (h.type === 'property' ? 'Property' : '')) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="ff em-interest-field"><label for="em-interest">Interest rate (%)</label><input type="number" id="em-interest" min="0" step="0.01" value="${h.interestRate || ''}" /></div>
+    <div class="ff full-col"><label for="em-notes">Notes</label><textarea id="em-notes">${escHtml(h.notes || '')}</textarea></div>
+    <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="em-account-options" class="investment-account-options">${investmentAccountRecords().map(account => `<label class="investment-account-option"><input type="checkbox" onchange="selectSingleInvestmentAccount(this)" value="${escHtml(account.id || '')}" ${(h.linkedAccountIds || []).includes(String(account.id || '')) ? 'checked' : ''}><span>${escHtml(account.name)} · ${escHtml(account.provider || account.type)}</span></label>`).join('')}</div></details>
+    <div class="ff full-col"><label for="em-thesis">Investment thesis</label><textarea id="em-thesis" placeholder="Why do you hold this? Target price, catalyst…">${escHtml(h.thesis || '')}</textarea></div>
   `;
   ['editSellPrice', 'editSellDate', 'editSellTotal', 'editSellQuantity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   openModal('editModal');
@@ -1974,7 +1976,7 @@ function saveEditHolding() {
   const nextBuyDate = document.getElementById('em-buydate')?.value || '';
   if (!isValidInvestmentDate(nextBuyDate, true)) { toast('Enter a valid purchase date.'); document.getElementById('em-buydate')?.focus(); return; }
   const nextType = document.getElementById('em-type').value;
-  const marketEntry = ['stocks', 'etf', 'crypto'].includes(nextType);
+  const marketEntry = ['stocks', 'isa', 'etf', 'crypto'].includes(nextType);
   const nextTicker = marketEntry ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
   const nextBuyPrice = marketEntry ? document.getElementById('em-buyprice')?.value || '' : '';
   const nextShares = marketEntry ? document.getElementById('em-shares')?.value || '' : '';
