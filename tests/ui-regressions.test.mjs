@@ -2493,3 +2493,19 @@ test('legacy pension type labels are escaped before rendering', () => {
   assert.ok(pension.includes('const label = escHtml(String(type || \'Other\'))'));
   assert.ok(pension.includes('${label}</span>'));
 });
+
+
+test('closed holding deletion ignores invalid or stale source indexes', () => {
+  const start = investments.indexOf('function deleteClosedHolding(i)');
+  const end = investments.indexOf('\nfunction moveHoldingUp', start);
+  const source = investments.slice(start, end);
+  const context = { S: { closedHoldings: [{ name: 'First' }, { name: 'Second' }] }, window: {}, save() {}, renderClosed() {}, toast() {} };
+  vm.runInNewContext(source + '\ndeleteClosedHolding', context);
+  context.deleteClosedHolding(-1);
+  context.deleteClosedHolding(2);
+  context.deleteClosedHolding(0.5);
+  assert.deepEqual(Array.from(context.S.closedHoldings, h => h.name), ['First', 'Second']);
+  context.deleteClosedHolding(1);
+  assert.deepEqual(Array.from(context.S.closedHoldings, h => h.name), ['First']);
+  assert.equal(context.window._lastDeletedClosedHolding.index, 1);
+});
