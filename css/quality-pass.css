@@ -1884,3 +1884,11 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 /* State-pension estimate card uses a pale surface, so retain readable muted text. */
 #topM .sc-purple .stat-label,
 #topM .sc-purple .stat-sub { color:#59675e; }
+
+/* Remaining pale green/purple summary surfaces on Bills and Pension. */
+#page-bills #billsStatsGrid .sc-green .stat-label,
+#page-bills #billsStatsGrid .sc-green .stat-sub,
+#page-bills .ux-bill-status-stat .stat-label,
+#page-bills .ux-bill-status-stat .stat-sub,
+#page-pension .sc-purple .stat-label,
+#page-pension .sc-purple .stat-sub { color:#59675e; }
