@@ -2488,3 +2488,8 @@ test('account card colors are restricted to six-digit hex values before HTML ren
   assert.ok(accounts.includes("const colour2 = _safeAccountCardColor(a.cardColor2, '#1b6041')"));
   assert.ok(accounts.includes("value=\"${_safeAccountCardColor(a.cardColor, '#000000')}\""));
 });
+
+test('legacy pension type labels are escaped before rendering', () => {
+  assert.ok(pension.includes('const label = escHtml(String(type || \'Other\'))'));
+  assert.ok(pension.includes('${label}</span>'));
+});
