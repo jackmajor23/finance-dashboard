@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-stock-type-normalization-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-deposit-ledger-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-isa-lifetime-crash-fix-22/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-planning-card-style-2/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-isa-lifetime-crash-fix-23/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-deposits-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-isa-cap-aggregate-3'));
