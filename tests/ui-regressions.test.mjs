@@ -2802,6 +2802,6 @@ test('other investment totals exclude stock and ISA holdings shown in their own 
   assert.ok(investments.includes("S.holdings.filter(h => !['stock','stocks','isa','etf','crypto'].includes"));
 });
 test('State Pension NI years field links directly to the official HMRC record', () => {
-  assert.match(pension, /gov\\.uk\\/check-national-insurance-record/);
+  assert.ok(pension.includes('https://www.gov.uk/check-national-insurance-record'));
   assert.match(pension, /statePensionNiYears/);
 });
