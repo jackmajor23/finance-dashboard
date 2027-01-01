@@ -326,7 +326,9 @@ function renderInvestmentCharts() {
   Object.values(invHoldingCharts).forEach(chart => chart && chart.destroy());
   invHoldingCharts = {};
   const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && ['stock', 'stocks', 'isa', 'etf'].includes(String(h.type || '').toLowerCase()) && h.ticker);
-  if (!holdings.length) { container.innerHTML = '<p class="text-muted investment-chart-empty">Add a stock or ETF with a ticker to see its price chart.</p>'; return; }
+  const section = document.getElementById('investmentHoldingChartsSection');
+  if (section) section.hidden = holdings.length === 0;
+  if (!holdings.length) { container.innerHTML = ''; return; }
   container.innerHTML = holdings.map((h, i) => {
     const units = Number(h.shares) || 0;
     const live = getLivePrice(h.ticker);
@@ -353,6 +355,8 @@ function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
   const { invested, current } = computeWithLive(S.holdings);
+  const cash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
+  const portfolioValue = current + cash;
   const pl = current - invested;
   const ret = invested ? ((current / invested - 1) * 100) : 0;
   const dayPL = S.holdings.reduce((sum, h) => {
@@ -371,8 +375,8 @@ function renderPortfolioSnapshot() {
     </div>
     <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}">
       <div class="snap-label">Portfolio value</div>
-      <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${sym}${fmt2(toDisplayCcy(current))}</div>
-      <div class="snap-sub">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% total</div>
+      <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div>
+      <div class="snap-sub">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% holdings return · includes ${sym}${fmt2(toDisplayCcy(cash))} account cash</div>
     </div>
     <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}">
       <div class="snap-label">Unrealised P&amp;L</div>
