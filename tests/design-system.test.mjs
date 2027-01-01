@@ -449,6 +449,7 @@ test('investment quick-add accepts one supplied value, defaults the other, and s
     parseMoney: value => Number(String(value).replace(/,/g, '')),
     save: () => {},
     ensureInvestmentAccountCashBalances: () => {},
+    defaultInvestmentAccountIdsForHolding: (type, selectedIds) => (selectedIds || []).slice(0, 1),
     applyInvestmentCashMovement: () => {},
     closeModal: () => {},
     _addTx: () => {},
