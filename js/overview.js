@@ -1172,13 +1172,34 @@ function _renderBar() {
   });
 }
 
+function recordNetWorthSnapshot() {
+  const totals = computeOverviewFinancials();
+  const now = new Date();
+  const effectiveDate = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  S.netWorthHistory = Array.isArray(S.netWorthHistory) ? S.netWorthHistory : [];
+  const existing = S.netWorthHistory.find(point => String(point.effectiveDate || point.date || '').slice(0,10) === effectiveDate);
+  if (existing) {
+    existing.value = Math.round(totals.netWorth);
+    existing.effectiveDate = effectiveDate;
+    existing.recordedAt = now.toISOString();
+    existing.source = 'manual-valuation';
+  } else {
+    S.netWorthHistory.push({ date: effectiveDate, effectiveDate, recordedAt: now.toISOString(), source: 'manual-valuation', value: Math.round(totals.netWorth) });
+  }
+  S.netWorthHistory.sort((left,right) => String(left.effectiveDate || left.date || '').localeCompare(String(right.effectiveDate || right.date || '')));
+  if (S.netWorthHistory.length > 730) S.netWorthHistory = S.netWorthHistory.slice(-730);
+  save();
+  renderOverview();
+  toast('Net worth valuation recorded for today.');
+}
+
 function _renderNWChart() {
   if (nwChart && typeof nwChart.destroy === 'function') nwChart.destroy();
 
   const all = S.netWorthHistory || [];
   if (all.length < 2 || typeof Chart === 'undefined' || !document.getElementById('nwChart')) {
     const el = document.getElementById('nwSub');
-    if (el) el.textContent = 'building history…';
+    if (el) el.textContent = 'Record a valuation snapshot. Historical values are shown only where a valuation was actually recorded.';
     return;
   }
 
