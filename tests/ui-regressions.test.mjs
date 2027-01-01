@@ -86,7 +86,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/accounts\.js\?v=20270101-credit-card-limit-validation-7/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-edit-atomic-validation-2/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-add-validation-3/);
 });
 
 
@@ -1483,4 +1483,22 @@ test('new goals reject invalid target, saved and monthly amounts', () => {
   assert.equal(valid(NaN, 0, 0), false);
   assert.match(goals, /if \(!isValidGoalAmounts\(target, saved, monthly\)\)/);
   assert.match(goals, /if \(date && date < startDate\)/);
+});
+
+
+test('salary creation validates pension percentages, date order and bonus amounts', () => {
+  const start = salary.indexOf('function isValidSalaryPercentages(');
+  const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryPercentages, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
+  assert.equal(helpers.isValidSalaryPercentages(5, 3), true);
+  assert.equal(helpers.isValidSalaryPercentages(-1, 3), false);
+  assert.equal(helpers.isValidSalaryPercentages(5, 101), false);
+  assert.equal(helpers.isValidSalaryPeriod('2026-01-01', '2026-12-31', false), true);
+  assert.equal(helpers.isValidSalaryPeriod('2026-12-31', '2026-01-01', false), false);
+  assert.equal(helpers.isValidSalaryPeriod('2026-01-01', null, true), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 100 }, { amount: 0 }]), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: -1 }]), false);
+  assert.match(salary, /if \(!isValidSalaryPercentages\(pensionPct, employerPension\)\)/);
+  assert.match(salary, /if \(!isValidSalaryPeriod\(startDate, endDate, ongoing\)\)/);
+  assert.match(salary, /if \(!hasValidSalaryBonuses\(bonusRows\)\)/);
 });
