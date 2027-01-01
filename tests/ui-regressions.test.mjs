@@ -82,7 +82,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-property-add-financials-init-23/);
+  assert.match(html, /js\/properties\.js\?v=20270101-property-delete-bill-links-24/);
   assert.match(html, /js\/accounts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
@@ -2027,4 +2027,31 @@ test('salary editor indexes stay aligned when a different salary record is delet
   assert.deepEqual(Array.from(context.selectedPerks), []);
   assert.match(salary, /remapSalaryEditorIndices\('delete', i\)/);
   assert.match(salary, /remapSalaryEditorIndices\('restore', index\)/);
+});
+
+
+test('deleting a property never retargets linked bills and undo restores their exact links', () => {
+  const start = properties.indexOf('function snapshotBillPropertyReferences(');
+  const end = properties.indexOf('\nfunction deleteRentedProperty', start);
+  const source = properties.slice(start, end);
+  const owned = { propertyIdx: 1, propertyLinkType: 'owned' };
+  const later = { propertyIdx: 2, propertyLinkType: 'owned' };
+  const rented = { propertyIdx: 2, propertyLinkType: 'rented' };
+  const context = { S: { bills: [owned, later, rented] } };
+  const helpers = vm.runInNewContext(source + '\n({ snapshotBillPropertyReferences, remapBillPropertyReferences })', context);
+  const snapshot = helpers.snapshotBillPropertyReferences('owned');
+  helpers.remapBillPropertyReferences('owned', 'delete', 1);
+  assert.equal(owned.propertyIdx, null);
+  assert.equal(owned.propertyLinkType, null);
+  assert.equal(later.propertyIdx, 1);
+  assert.equal(rented.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('owned', 'restore', 1, snapshot);
+  assert.equal(owned.propertyIdx, 1);
+  assert.equal(owned.propertyLinkType, 'owned');
+  assert.equal(later.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('rented', 'delete', 1);
+  assert.equal(rented.propertyIdx, 1);
+  assert.match(properties, /remapBillPropertyReferences\('owned', 'delete', i\)/);
+  assert.match(properties, /remapBillPropertyReferences\('owned', 'restore', index, billLinkSnapshot\)/);
+  assert.match(properties, /remapBillPropertyReferences\('rented', 'delete', i\)/);
 });
