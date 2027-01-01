@@ -198,6 +198,12 @@ function toggleOverviewStudentDebt(event) {
   renderOverview();
 }
 
+function overviewHoldingCurrentValue(holding) {
+  const quote = typeof getLivePrice === 'function' ? getLivePrice(holding?.ticker) : null;
+  if (quote && typeof marketPriceInGBP === 'function') return marketPriceInGBP(quote) * (Number.parseFloat(holding.shares) || 1);
+  return Number(holding?.current) || 0;
+}
+
 function computeOverviewFinancials() {
   const holdings = Array.isArray(S.holdings) ? S.holdings : [];
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
@@ -208,7 +214,7 @@ function computeOverviewFinancials() {
   const positive = value => Math.max(0, amount(value));
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
-  const totCur = holdings.reduce((sum, holding) => sum + amount(holding.current), 0);
+  const totCur = holdings.reduce((sum, holding) => sum + overviewHoldingCurrentValue(holding), 0);
   const liquidTypes = ['current', 'savings', 'joint', 'cash'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
     .reduce((sum, account) => sum + amount(account.balance), 0);
@@ -495,7 +501,7 @@ function _openStatModal(type, totals) {
     title = 'Net Worth Breakdown';
     // Holdings
     S.holdings.forEach(h => {
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: h.current, sub: `invested ${fmt(h.invested)}`, color: h.current >= h.invested ? 'pos' : 'neg' });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: overviewHoldingCurrentValue(h), sub: `invested ${fmt(h.invested)}`, color: overviewHoldingCurrentValue(h) >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts. Premium Bonds are shown once as a separate total.
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
@@ -558,11 +564,11 @@ function _openStatModal(type, totals) {
 
   else if (type === 'pl') {
     title = 'Unrealised P&L by Holding';
-    const sorted = [...S.holdings].sort((a, b) => (b.current - b.invested) - (a.current - a.invested));
+    const sorted = [...S.holdings].sort((a, b) => (overviewHoldingCurrentValue(b) - b.invested) - (overviewHoldingCurrentValue(a) - a.invested));
     sorted.forEach(h => {
-      const pl = h.current - h.invested;
+      const current = overviewHoldingCurrentValue(h), pl = current - h.invested;
       const pctVal = h.invested ? ((pl / h.invested) * 100).toFixed(1) : 0;
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(h.current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
+      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
     });
     rows.push({ divider: true });
     const totalPl = totals.totCur - totals.totInv;
@@ -961,7 +967,7 @@ function _renderAllocationChart() {
   const targets = S.settings.allocationTargets || {}; // e.g. {stocks:60, isa:20, cash:10, crypto:5, other:5}
 
   const groups = {};
-  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + h.current; });
+  S.holdings.forEach(h => { groups[h.type] = (groups[h.type] || 0) + overviewHoldingCurrentValue(h); });
   S.accounts.filter(a => ['current', 'savings', 'joint'].includes(a.type)).forEach(a => { groups['cash'] = (groups['cash'] || 0) + a.balance; });
   if (S.premiumBonds.amount) groups['cash'] = (groups['cash'] || 0) + S.premiumBonds.amount;
 
@@ -1160,7 +1166,7 @@ function _renderBar() {
   wrap?.querySelector('.investment-empty-skeleton')?.remove();
   if (typeof Chart === 'undefined' || !chartCanvas) return;
   const labels = H.map(h => h.ticker || String(h.name || 'Holding').substring(0, 8));
-  const pls = H.map(h => Math.round(h.current - h.invested));
+  const pls = H.map(h => Math.round(overviewHoldingCurrentValue(h) - h.invested));
   barChart = new Chart(document.getElementById('barChart'), {
     type: 'bar',
     data: { labels, datasets: [{ data: pls, backgroundColor: pls.map(v => v >= 0 ? 'rgba(10,143,92,.18)' : 'rgba(204,51,51,.14)'), borderColor: pls.map(v => v >= 0 ? '#0a8f5c' : '#cc3333'), borderWidth: 1.5, borderRadius: 4 }] },
