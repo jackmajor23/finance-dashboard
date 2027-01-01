@@ -68,7 +68,7 @@ function renderOverview() {
     summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
       <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(cashAvailable)}</div>
-      <div class="stat-sub">Bank cash, other accounts, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
+      <div class="stat-sub">Bank cash, other accounts, investment account cash, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
@@ -554,7 +554,7 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
     });
     (S.accounts || []).filter(a => a.type === 'other').forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: Number(a.balance || 0), color: 'neu' });
+      rows.push({ label: `${escHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
     });
     // Credit cards are liabilities and are displayed as negative balances.
     S.accounts.filter(a => a.type === 'credit-card').forEach(a => {
@@ -627,14 +627,17 @@ function _openStatModal(type, totals) {
   else if (type === 'liquid') {
     title = 'Liquid Assets';
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type || '')}</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
       rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
+    (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
+      rows.push({ label: `${escHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+    });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
     rows.push({ divider: true });
-    rows.push({ label: '<strong>Total Cash Available</strong>', value: totals.bankBal + totals.pbBal + totals.isaBal, color: 'pos', bold: true });
+    rows.push({ label: '<strong>Total Cash Available</strong>', value: totals.cashAvailable, color: 'pos', bold: true });
   }
 
   else if (type === 'isa') {
@@ -644,7 +647,7 @@ function _openStatModal(type, totals) {
       const info = (typeof ISA_INFO !== 'undefined' && ISA_INFO[a.type]) || {};
       const used = Math.min(a.contrib || 0, info.limit || 20000);
       const limit = info.limit || 20000;
-      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type.replace('-', ' ').toUpperCase())}</span>`, value: a.balance, sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
+      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type.replace('-', ' ').toUpperCase())}</span>`, value: overviewAllocationAccountValue(a), sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
     });
     rows.push({ divider: true });
     rows.push({ label: '<strong>Total ISA Value</strong>', value: totals.isaTot, color: 'pos', bold: true });
