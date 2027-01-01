@@ -1189,3 +1189,20 @@ test('account and goal funding selectors escape stored account-owner labels', ()
   assert.match(domHelpers, /<span style="font-weight:600;font-size:13px;">\$\{escHtml\(p\)\}<\/span>/);
   assert.match(domHelpers, /escHtml\(String\(type \|\| ''\)/);
 });
+
+
+test('debt history preserves exact source indexes for duplicate manual payments', () => {
+  const start = debts.indexOf('function getDebtHistory(');
+  const end = debts.indexOf(String.fromCharCode(10) + 'function renderDebts(', start);
+  const source = debts.slice(start, end);
+  const getHistory = vm.runInNewContext(source + String.fromCharCode(10) + 'getDebtHistory');
+  const history = getHistory({
+    contributions: [
+      { date: '2026-12-01', amount: 50, type: 'extra', method: 'manual' },
+      { date: '2026-12-01', amount: 50, type: 'extra', method: 'manual' }
+    ]
+  });
+  assert.deepEqual(Array.from(history, item => item.contributionIndex), [0, 1]);
+  assert.match(debts, /Payment cannot exceed the remaining debt/);
+  assert.match(debts, /Math\.min\(total, remaining \+ Math\.max\(0, Number\(removed\.amount\)/);
+});
