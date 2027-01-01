@@ -2266,7 +2266,7 @@ test('investment views escape legacy holding labels and safely encode identifier
   const stockEnd = investments.indexOf('\nfunction renderCryptoHoldings', stockStart);
   const stocks = investments.slice(stockStart, stockEnd);
   assert.match(stocks, /escHtml\(h\.wrapper\)/);
-  assert.match(stocks, /logDividendForHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+  assert.doesNotMatch(stocks, /(?:addSharesToHolding|logDividendForHolding)\(/);
   assert.match(stocks, /String\(x\.id\) === String\(h\.id\)/);
   const cryptoStart = investments.indexOf('function renderCryptoHoldings()');
   const cryptoEnd = investments.indexOf('\nfunction renderOtherHoldings', cryptoStart);
