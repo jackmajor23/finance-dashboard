@@ -24,7 +24,7 @@ test('the different-first-payment checkbox has an associated visible caption', (
 });
 
 test('the bill form script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/bills\.js\?v=20270101-accessible-bills-history-21/);
+  assert.match(html, /js\/bills\.js\?v=20270101-bill-history-reconcile-22/);
 });
 
 test('the bill recurrence engine loads before the Bills UI that consumes it', () => {
