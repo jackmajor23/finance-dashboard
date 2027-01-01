@@ -45,8 +45,9 @@ function calculateTaxImpact(salary) {
   const totalIncome = Math.max(0, gross - gross * pensionPct / 100) + bonus;
   const currentTax = calculateIncomeTax(totalIncome, UK_TAX);
   const nextTax = calculateIncomeTax(totalIncome, UK_TAX_NEXT);
-  const currentNI = calculateNI(totalIncome, UK_TAX.ni);
-  const nextNI = calculateNI(totalIncome, UK_TAX_NEXT.ni);
+  const niIncome = gross + bonus;
+  const currentNI = calculateNI(niIncome, UK_TAX.ni);
+  const nextNI = calculateNI(niIncome, UK_TAX_NEXT.ni);
 
   const currentTotal = currentTax + currentNI;
   const nextTotal = nextTax + nextNI;
