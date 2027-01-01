@@ -1933,14 +1933,18 @@ function moveHoldingDown(i) {
   save(); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); toast('Moved down');
 }
 
-function updateEditHoldingAverageCost() {
+function updateEditHoldingAverageCost(force = false) {
   const invested = parseMoney(document.getElementById('em-invested')?.value || '');
   const units = Number(document.getElementById('em-shares')?.value || 0);
   const price = document.getElementById('em-buyprice');
-  if (!price) return;
-  price.value = Number.isFinite(invested) && invested >= 0 && Number.isFinite(units) && units > 0
-    ? (invested / units).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+  if (!price || (!force && price.dataset.autoCalculated !== 'true')) return;
+  const calculated = Number.isFinite(invested) && invested >= 0 && Number.isFinite(units) && units > 0
+    ? invested / units
+    : null;
+  price.value = calculated != null
+    ? calculated.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
     : '';
+  price.dataset.autoCalculated = 'true';
 }
 
 function updateEditHoldingFields() {
@@ -1971,7 +1975,7 @@ function openEditHolding(id) {
     </div>
     <div class="ff em-units-field"><label for="em-shares">Units / shares</label><input type="number" id="em-shares" value="${escHtml(h.shares || '')}" min="0" step="any" oninput="updateEditHoldingAverageCost()" /></div>
     <div class="ff money-field"><label for="em-invested">Invested (£)</label><input type="text" id="em-invested" value="${Number(h.invested || 0).toLocaleString('en-GB')}" oninput="formatMoney(this); updateEditHoldingAverageCost();" /><span class="currency">£</span></div>
-    <div class="ff money-field em-buyprice-field"><label for="em-buyprice">Average cost per share / unit (£)</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" readonly aria-describedby="em-buyprice-hint" /><span class="currency">£</span><small id="em-buyprice-hint" class="field-hint">Calculated from total invested ÷ units / shares.</small></div>
+    <div class="ff money-field em-buyprice-field"><label for="em-buyprice">Average cost per share / unit (£)</label><input type="text" id="em-buyprice" value="${h.buyPrice ? parseFloat(h.buyPrice).toLocaleString('en-GB') : ''}" placeholder="Auto-calculate if blank" aria-describedby="em-buyprice-hint" oninput="this.dataset.autoCalculated='false';" /><span class="currency">£</span><small id="em-buyprice-hint" class="field-hint">Optional. Leave blank to calculate from invested amount ÷ units / shares.</small></div>
     <div class="ff"><label for="em-buydate">Added date</label><input type="date" id="em-buydate" value="${escHtml(h.buyDate || '')}" /></div>
     <div class="ff em-wrapper-field"><label for="em-wrapper">Wrapper</label>
       <select id="em-wrapper">${['', 'ISA', 'SIPP', 'GIA', 'LISA'].map(w => `<option value="${w}"${h.wrapper === w ? ' selected' : ''}>${w || 'None'}</option>`).join('')}</select>
@@ -1985,7 +1989,9 @@ function openEditHolding(id) {
   ['editSellPrice', 'editSellDate', 'editSellTotal', 'editSellQuantity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   openModal('editModal');
   updateEditHoldingFields();
-  updateEditHoldingAverageCost();
+  const averageCostInput = document.getElementById('em-buyprice');
+  if (averageCostInput) averageCostInput.dataset.autoCalculated = averageCostInput.value.trim() ? 'false' : 'true';
+  updateEditHoldingAverageCost(true);
 }
 
 function saveEditHolding() {
@@ -2001,10 +2007,19 @@ function saveEditHolding() {
   const nextType = document.getElementById('em-type').value;
   const marketEntry = ['stocks', 'isa', 'etf', 'crypto'].includes(nextType);
   const nextTicker = marketEntry ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
-  const nextBuyPrice = marketEntry ? document.getElementById('em-buyprice')?.value || '' : '';
+  const buyPriceInput = document.getElementById('em-buyprice');
+  const enteredBuyPrice = buyPriceInput?.value.trim() || '';
   const nextShares = marketEntry ? document.getElementById('em-shares')?.value || '' : '';
+  const units = Number(nextShares);
+  const calculatedBuyPrice = units > 0 && invested >= 0 ? invested / units : 0;
+  const nextBuyPrice = marketEntry
+    ? (enteredBuyPrice ? String(parseMoney(enteredBuyPrice)) : (calculatedBuyPrice > 0 ? String(calculatedBuyPrice) : ''))
+    : '';
   const nextInterestRate = nextType === 'cash' ? Number(document.getElementById('em-interest')?.value || 0) : 0;
-  if (marketEntry && !isValidMarketEntry(nextTicker, nextBuyPrice, nextShares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return; }
+  if (marketEntry && (!nextTicker || !Number.isFinite(units) || units <= 0 || !Number.isFinite(Number(nextBuyPrice)) || Number(nextBuyPrice) <= 0)) {
+    toast('Enter a valid ticker and positive share/unit quantity. Add a cost per share or leave it blank to calculate automatically.');
+    return;
+  }
   if (nextType === 'cash' && (!Number.isFinite(nextInterestRate) || nextInterestRate < 0 || nextInterestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return; }
   h.name = name;
   h.type = nextType;
