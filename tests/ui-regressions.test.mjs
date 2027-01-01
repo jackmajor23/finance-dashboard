@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-record-guards-2/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-history-index-delete-3/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1276,4 +1276,29 @@ test('investment subviews skip corrupt legacy records rather than throwing', () 
   assert.match(investments, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
   assert.match(investments, /const closedHoldings = Array\.isArray\(S\.closedHoldings\)/);
   assert.match(investments, /w\?\.sym/);
+});
+
+
+test('investment history deletes the exact source row when transaction IDs collide', () => {
+  const start = investments.indexOf('function deleteInvestmentHistory(');
+  const end = investments.indexOf('\nfunction renderStockTrend', start);
+  const source = investments.slice(start, end);
+  const body = { innerHTML: '' };
+  const context = {
+    S: { transactions: [
+      { id: 'duplicate', txtype: 'buy', date: '2026-12-01', desc: 'First', amount: 10 },
+      { id: 'duplicate', txtype: 'sell', date: '2026-12-02', desc: 'Second', amount: 20 }
+    ] },
+    document: { getElementById: id => id === 'investmentHistoryBody' ? body : null },
+    confirm: () => true, save() {}, toast() {}, renderInvestmentHistoryNotes: () => '',
+    fmtDate: value => value, fmt: value => String(value), fmtS: value => String(value),
+    cls: () => '', escHtml: value => String(value)
+  };
+  vm.runInNewContext(source, context);
+  context.renderInvestmentHistory();
+  assert.match(body.innerHTML, /deleteInvestmentHistory\(0\)/);
+  assert.match(body.innerHTML, /deleteInvestmentHistory\(1\)/);
+  context.deleteInvestmentHistory(0);
+  assert.equal(context.S.transactions.length, 1);
+  assert.equal(context.S.transactions[0].desc, 'Second');
 });
