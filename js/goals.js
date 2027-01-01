@@ -21,6 +21,12 @@ const GOAL_TEMPLATES = [
 
 let _goalDragSrc = null;
 
+function isValidGoalAmounts(target, saved, monthly) {
+  return Number.isFinite(Number(target)) && Number(target) > 0
+    && Number.isFinite(Number(saved)) && Number(saved) >= 0
+    && Number.isFinite(Number(monthly)) && Number(monthly) >= 0;
+}
+
 // ── Schedule Calculator ────────────────────────────────
 // Returns null if both start+end dates aren't set.
 // Otherwise compares actual saved vs. what should have been
@@ -332,9 +338,11 @@ function _gdEnd(e) {
 function addGoal() {
   const name = (document.getElementById('gName').value || '').trim();
   const target = parseMoney(document.getElementById('gTarget').value);
-  const saved = parseMoney(document.getElementById('gSaved').value) || 0;
+  const savedInput = document.getElementById('gSaved').value.trim();
+  const saved = savedInput === '' ? 0 : parseMoney(savedInput);
   const date = document.getElementById('gDate').value || '';
-  const monthly = parseMoney(document.getElementById('gMonthly').value) || 0;
+  const monthlyInput = document.getElementById('gMonthly').value.trim();
+  const monthly = monthlyInput === '' ? 0 : parseMoney(monthlyInput);
   const emoji = document.getElementById('gEmoji').value || '◐';
   const linkedAccountId = document.getElementById('gLinkedAccount')?.value || '';
   const fundingAllocations = readGoalFundingAllocations('gFundingAllocations');
@@ -348,6 +356,8 @@ function addGoal() {
     'gName',
     { id: 'gTarget', type: 'money' },
   ], 'Please fill in a name and target amount.')) return;
+  if (!isValidGoalAmounts(target, saved, monthly)) { toast('Target must be above £0; saved and monthly amounts must be valid non-negative values.'); return; }
+  if (date && date < startDate) { toast('The target date must be on or after the start date.'); return; }
 
   const contributions = saved > 0
     ? [{ date: new Date().toLocaleDateString(), amount: saved, note: 'Initial amount' }]
