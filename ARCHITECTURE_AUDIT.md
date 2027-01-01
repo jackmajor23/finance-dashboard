@@ -37,3 +37,30 @@ Reviewed the large classic-script modules, their responsibilities, function boun
 6. Only then consider converting classic-script modules to ES modules; doing so requires replacing inline handlers and global call sites deliberately.
 
 This is an audit and implementation plan, not a mandate to split files by line count. Each extraction should be justified by a stable domain boundary and tests for its callers and persisted data contracts.
+
+
+## Production-readiness execution — 1 January 2027
+
+### Live Supabase verification
+- Project `Finance Tracker` is active and healthy, running PostgreSQL 17.
+- The public schema currently contains only `finance_vaults`; RLS is enabled.
+- Its only policy is `Users manage own finance vault`, scoped to `authenticated`, with `auth.uid() = user_id` in both USING and WITH CHECK.
+- Table grants observed: authenticated SELECT/INSERT/UPDATE/DELETE; no anon grant. The FK cascades from `auth.users`.
+- The project security advisor reports one warning: **Leaked Password Protection Disabled**. This requires enabling the Auth password-security setting in the Supabase Dashboard (Authentication → Settings / Password Security). The available project/database connector exposes database operations and advisors but not this Auth configuration toggle, so it has not been changed automatically.
+- No live data or account records were modified during this audit. The production vault contains one account row; only row metadata/size was queried, not the finance JSON payload.
+
+### Phase 1 code safeguards
+- Added deterministic financial invariant tests for property equity/LTV/yield, SDLT bands, mortgage repayment, recurring-bill conversions, bill split penny totals, pension projection and UK tax-year realised P/L.
+- Added schema regression tests for RLS, least-privilege grants and owner checks.
+- Added a Playwright budget limiting decoded initial JavaScript + CSS resources to 1.5 MiB. Current repository JS/CSS source total is approximately 1.21 MiB before compression; this is a guardrail, not a claim about real-world transfer time.
+- Expanded AI coding guidance with financial, sync, RLS and performance guardrails.
+
+### Remaining work that must be verified in CI or an isolated environment
+- Run the complete unit/syntax and desktop/mobile Playwright workflows for these new tests.
+- Add browser-level create/edit/delete/reload/offline/reconnect flows using disposable fixtures and no production data.
+- Perform a two-user RLS integration test against an isolated Supabase preview database. Do not simulate this by weakening production policies.
+- Enable leaked-password protection in the Auth dashboard and rerun the Supabase security advisor.
+- Profile long tasks, CLS and actual mobile network transfer on representative devices before splitting large classic-script modules or removing CSS.
+- Break large modules into small pure-function modules only after tests lock down the current public globals and persisted data contracts.
+
+This work is incremental by design: no production schema change, no finance data migration, no broad module rewrite, and no CSS deletion was made.
