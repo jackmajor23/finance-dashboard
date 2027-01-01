@@ -325,3 +325,25 @@
     wrapped.__modalWrapped = true; window.toggleAddRentedPropertyForm = wrapped;
   }
 })();
+
+// Shared inline validation feedback for native form constraints.
+(() => {
+  const clearError = field => {
+    field.removeAttribute("aria-invalid");
+    const id = field.getAttribute("aria-describedby");
+    if (id) { const error = document.getElementById(id); if (error?.classList.contains("form-field-error")) error.remove(); }
+  };
+  const showError = field => {
+    if (!field || !field.willValidate || field.validity.valid) { if (field) clearError(field); return; }
+    field.setAttribute("aria-invalid","true");
+    const id = field.id ? field.id + "-validation-error" : "field-error-" + Math.random().toString(36).slice(2);
+    let error = document.getElementById(id);
+    if (!error) { error = document.createElement("small"); error.id = id; error.className = "form-field-error"; field.insertAdjacentElement("afterend",error); }
+    error.textContent = field.validationMessage || "Check this value and try again.";
+    const described = new Set((field.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean)); described.add(id); field.setAttribute("aria-describedby",[...described].join(" "));
+  };
+  document.addEventListener("invalid",event => showError(event.target),true);
+  document.addEventListener("focusout",event => { const field=event.target; if(field?.matches?.("input,select,textarea")) { field.dataset.validationTouched="true"; showError(field); } },true);
+  document.addEventListener("input",event => { const field=event.target; if(field?.dataset?.validationTouched==="true" && field.checkValidity()) clearError(field); else if(field?.dataset?.validationTouched==="true") showError(field); },true);
+  document.addEventListener("change",event => { const field=event.target; if(field?.dataset?.validationTouched==="true") showError(field); },true);
+})();

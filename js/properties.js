@@ -65,6 +65,7 @@ let currentPropPersonIdx = 0;
 let addPropertyFormOpen = false;
 let propSort = { col: 'value', dir: 'desc' };
 let addRentedPropertyFormOpen = false;
+let mortgagePlannerVisible = false;
 
 // ─── Calculations ─────────────────────────────────────────────────
 
@@ -177,23 +178,41 @@ function _renderMortgageAffordabilityPanel(el) {
   panel.id = 'mortgageAffordabilityPanel';
   panel.className = 'card mortgage-affordability-panel';
   panel.innerHTML = `
-    <div class="card-header"><span class="card-title">Mortgage affordability planner</span><span class="text-muted">Indicative estimates only</span></div>
+    <div class="mortgage-planner-heading"><span class="card-title">Mortgage affordability planner</span><button type="button" class="btn btn-secondary mortgage-planner-toggle" aria-expanded="${mortgagePlannerVisible}" onclick="toggleMortgageAffordabilityPlanner()">${mortgagePlannerVisible ? "Hide planner" : "Show planner"}</button></div>
+    <div id="mortgagePlannerBody" ${mortgagePlannerVisible ? "" : "hidden"}>
     <p class="mortgage-planner-intro">Explore a property budget using recorded income and savings. Choose one applicant or combine the household; figures can be adjusted for scenarios.</p>
     <div class="mortgage-planner-controls">
       <label>Applicants<select id="mortgageApplicantMode" onchange="resetMortgageApplicantResources()"><option value="individual">One person</option><option value="household">Joint / household</option></select></label>
       <label id="mortgagePersonField">Person<select id="mortgageApplicantPerson" onchange="resetMortgageApplicantResources()">${names.map((name,index)=>`<option value="${index}">${escHtml(name)}</option>`).join('')}</select></label>
-      <label>Property price (£)<input id="mortgageTargetPrice" type="number" min="0" step="1000" value="300000" oninput="calculateMortgageAffordability()"></label>
-      <label>Annual gross income (£)<input id="mortgageApplicantIncome" type="number" min="0" step="1000" value="0" oninput="calculateMortgageAffordability()"></label>
-      <label>Available deposit savings (£)<input id="mortgageApplicantSavings" type="number" min="0" step="500" value="0" oninput="calculateMortgageAffordability()"></label>
+      <label>Property price (£)<input id="mortgageTargetPrice" class="money-input" type="text" inputmode="decimal" value="£300,000" oninput="calculateMortgageAffordability()" onblur="formatMortgagePlannerMoney(this)"></label>
+      <label>Annual gross income (£)<input id="mortgageApplicantIncome" class="money-input" type="text" inputmode="decimal" value="£0" oninput="calculateMortgageAffordability()" onblur="formatMortgagePlannerMoney(this)"></label>
+      <label>Available deposit savings (£)<input id="mortgageApplicantSavings" class="money-input" type="text" inputmode="decimal" value="£0" oninput="calculateMortgageAffordability()" onblur="formatMortgagePlannerMoney(this)"></label>
+      <label>Deposit percentage (%)<input id="mortgagePlannerDepositPercent" type="number" min="0" max="100" step="0.5" value="10" oninput="calculateMortgageAffordability()"></label>
       <label>Mortgage rate (%)<input id="mortgagePlannerRate" type="number" min="0" max="30" step="0.1" value="5" oninput="calculateMortgageAffordability()"></label>
       <label>Term (years)<input id="mortgagePlannerTerm" type="number" min="5" max="40" step="1" value="25" oninput="calculateMortgageAffordability()"></label>
       <label>Income multiple<input id="mortgagePlannerMultiple" type="number" min="1" max="6" step="0.1" value="4.5" oninput="calculateMortgageAffordability()"></label>
     </div>
     <div id="mortgageAffordabilityResults" class="mortgage-planner-results" aria-live="polite"></div>
     <p class="mortgage-planner-note">Recorded cash, savings, cash ISAs, Lifetime ISAs, existing Help to Buy ISAs and Premium Bonds are included for the selected applicant(s). Joint accounts are included in either view. Investments and pensions are excluded. Help to Buy / Lifetime ISA bonuses are not assumed or added.</p>
+    </div>
   `;
   el.appendChild(panel);
   calculateMortgageAffordability();
+}
+
+function toggleMortgageAffordabilityPlanner() {
+  mortgagePlannerVisible = !mortgagePlannerVisible;
+  const body = document.getElementById("mortgagePlannerBody");
+  const button = document.querySelector("#mortgageAffordabilityPanel .mortgage-planner-toggle");
+  if (body) body.hidden = !mortgagePlannerVisible;
+  if (button) { button.textContent = mortgagePlannerVisible ? "Hide planner" : "Show planner"; button.setAttribute("aria-expanded", String(mortgagePlannerVisible)); }
+  if (mortgagePlannerVisible) calculateMortgageAffordability();
+}
+
+function formatMortgagePlannerMoney(input) {
+  if (!input) return;
+  const amount = parseMoney(input.value);
+  input.value = Number.isFinite(amount) ? "£" + Math.round(amount).toLocaleString("en-GB") : "";
 }
 
 function resetMortgageApplicantResources() {
@@ -220,16 +239,18 @@ function calculateMortgageAffordability() {
       input.dataset.tracked = 'true';
     }
   });
-  const income = Math.max(0, Number(incomeInput?.value) || 0);
-  const savings = Math.max(0, Number(savingsInput?.value) || 0);
-  const price = Math.max(0, Number(document.getElementById('mortgageTargetPrice')?.value) || 0);
+  const income = Math.max(0, parseMoney(incomeInput?.value) || 0);
+  const savings = Math.max(0, parseMoney(savingsInput?.value) || 0);
+  const price = Math.max(0, parseMoney(document.getElementById('mortgageTargetPrice')?.value) || 0);
+  const depositPercent = Math.max(0, Math.min(100, Number(document.getElementById('mortgagePlannerDepositPercent')?.value) || 0));
+  const selectedDeposit = price * depositPercent / 100;
   const rate = Math.max(0, Number(document.getElementById('mortgagePlannerRate')?.value) || 0);
   const term = Math.max(5, Math.min(40, Number(document.getElementById('mortgagePlannerTerm')?.value) || 25));
   const multiple = Math.max(1, Math.min(6, Number(document.getElementById('mortgagePlannerMultiple')?.value) || 4.5));
   const maxLoan = income * multiple;
   const deposit5 = price * .05;
   const deposit10 = price * .10;
-  const loanNeeded = Math.max(0, price - savings);
+  const loanNeeded = Math.max(0, price - selectedDeposit);
   const monthly = typeof calcMortgageMonthly === 'function' ? calcMortgageMonthly(loanNeeded, rate, term) : 0;
   const maxBudget = maxLoan + savings;
   const fmtMoney = value => fmt(Math.round(Number(value) || 0));
@@ -241,6 +262,7 @@ function calculateMortgageAffordability() {
     <div><span>Indicative total budget</span><strong>${fmtMoney(maxBudget)}</strong><small>Borrowing + savings</small></div>
     <div><span>5% deposit target</span><strong>${fmtMoney(deposit5)}</strong><small class="${savings >= deposit5 ? 'pos' : 'neg'}">${savings >= deposit5 ? 'Covered' : 'Short by ' + fmtMoney(deposit5 - savings)}</small></div>
     <div><span>10% deposit target</span><strong>${fmtMoney(deposit10)}</strong><small class="${savings >= deposit10 ? 'pos' : 'neg'}">${savings >= deposit10 ? 'Covered' : 'Short by ' + fmtMoney(deposit10 - savings)}</small></div>
+    <div><span>Selected deposit (${depositPercent.toFixed(1)}%)</span><strong>${fmtMoney(selectedDeposit)}</strong><small class="${savings >= selectedDeposit ? "pos" : "neg"}">${savings >= selectedDeposit ? "Covered by savings" : "Short by " + fmtMoney(selectedDeposit - savings)}</small></div>
     <div><span>Loan needed at target price</span><strong>${fmtMoney(loanNeeded)}</strong></div>
     <div><span>Estimated monthly repayment</span><strong>${monthly ? fmtMoney(monthly) : '—'}</strong><small>${term} years at ${rate.toFixed(2)}% repayment rate</small></div>
     <p class="mortgage-planner-assessment">${price > maxBudget ? 'The target price is above this simple income-and-deposit estimate.' : 'The target price is within this simple income-and-deposit estimate.'} This is not a lender decision and excludes credit commitments, stress testing, fees, taxes and lender-specific criteria.</p>

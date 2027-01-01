@@ -18,8 +18,8 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
-  <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-ledger-chart-polish-1">
+  <link rel="stylesheet" href="css/experience.css?v=20270101-final-ui-quality-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-final-ui-quality-1">
   <style>
     html:not(.app-ready) body{visibility:visible}
     html:not(.app-ready) .app{visibility:hidden}
@@ -35,7 +35,7 @@
     @media(prefers-reduced-motion:reduce){.app-boot-card{animation:none}}
     @media(max-width:480px){.app-boot-grid{grid-template-columns:1fr}.app-boot-card{height:84px}}
   </style>
-  <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");document.addEventListener("DOMContentLoaded",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState!=="loading")reveal();})();</script>
+  <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");window.addEventListener("finance:app-ready",reveal,{once:true});window.addEventListener("pageshow",()=>{if(document.documentElement.classList.contains("app-ready"))reveal();});window.setTimeout(reveal,12000);})();</script>
 </head>
 
 <body>
@@ -1690,7 +1690,7 @@
   <script defer src="js/investments.js?v=20270101-investment-ledger-chart-polish-3"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
-  <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>
+  <script defer src="js/properties.js?v=20270101-mortgage-planner-deposit-toggle-2"></script>
   <script defer src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
   <script defer src="js/premium-bonds.js?v=20270101-premium-bonds-holding-cap-2"></script>
   <script defer src="js/salary.js?v=20270101-freelance-summary-dedupe-27"></script>
@@ -1706,7 +1706,7 @@
   <script defer src="js/settings.js?v=20270101-person-removal-linked-data-2"></script>
   <script defer src="js/nav.js?v=20270101-navigation-direct-bind-4"></script>
   <script defer src="js/init.js?v=20261231-undo-editable-fields-1"></script>
-  <script defer src="js/form-modals.js?v=20261231-form-modal-focus-trap-1"></script>
+  <script defer src="js/form-modals.js?v=20270101-shared-inline-validation-1"></script>
   <script type="module" src="core/enhancements.js?v=20270101-pension-payoff-overview-2"></script>
   <script type="module" src="core/init.js?v=20270101-local-first-auth-dismiss-2" onerror="document.getElementById('syncStatusBadge').textContent='Cloud sync module failed to load — refresh the page'; document.getElementById('vaultAuthButton').textContent='Sync unavailable';"></script>
 </body>
