@@ -220,7 +220,7 @@ function computeOverviewFinancials() {
   const positive = value => Math.max(0, amount(value));
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
-  const totCur = holdings.reduce((sum, holding) => sum + overviewHoldingCurrentValue(holding), 0);
+  const totCur = holdings.reduce((sum, holding) => sum + (typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : amount(holding.current)), 0);
   const liquidTypes = ['current', 'savings', 'joint', 'cash'];
   const bankBal = accounts.filter(account => liquidTypes.includes(account.type))
     .reduce((sum, account) => sum + amount(account.balance), 0);
