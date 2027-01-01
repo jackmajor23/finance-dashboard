@@ -84,7 +84,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-account-type-label-escaping-16/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-dividend-delete-exact-entry-17/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
@@ -2167,7 +2167,7 @@ test('dividend history safely renders stored text and matches holding IDs consis
   assert.match(renderer, /escHtml\(name\)/);
   assert.match(renderer, /escHtml\(d\.notes \|\| '—'\)/);
   assert.match(renderer, /escHtml\(fmtDate\(d\.date\)\)/);
-  assert.match(renderer, /const sortedDividends = \[\.\.\.divs\]\.sort/);
+  assert.match(renderer, /const sortedDividends = divs\.map\(\(dividend, sourceIndex\) => \(\{ dividend, sourceIndex \}\)\)\.sort/);
   assert.doesNotMatch(renderer, /divs\.sort\(/);
   assert.match(investments, /String\(d\.id\) === String\(id\)/);
   assert.match(investments, /String\(d\.id\) !== String\(id\)/);
@@ -2306,8 +2306,8 @@ test('deleting a dividend removes only the selected source entry even when IDs c
   const context = {
     S: {
       dividends: [
-        { id: 42, holdingId: 'holding-1', amount: 10 },
-        { id: 42, holdingId: 'holding-1', amount: 20 }
+        { id: 42, holdingId: '1', amount: 10 },
+        { id: 42, holdingId: '1', amount: 20 }
       ],
       holdings: [{ id: 1, dividendsReceived: 30 }]
     },
