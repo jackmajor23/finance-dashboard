@@ -348,7 +348,7 @@ function renderPersonSalary(el, personIdx) {
 
   if (!personSals.length) {
     const personName = S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'this person';
-    el.innerHTML = `<div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="empty"><div class="ei">◈</div><p>No salary added for ${personName}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
+    el.innerHTML = `<div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="empty"><div class="ei">◈</div><p>No salary added for ${escSalaryText(personName)}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
     setTimeout(() => renderInvoiceList(), 0);
     return;
   }
@@ -527,7 +527,7 @@ function renderHouseholdSalary(el) {
         <thead><tr><th>Person</th><th>Gross</th><th>Take-home/mo</th></tr></thead>
         <tbody>
           ${breakdowns.map(bd => `<tr>
-            <td style="font-variation-settings:'wght' 600;">${bd.person}</td>
+            <td style="font-variation-settings:'wght' 600;">${escSalaryText(bd.person)}</td>
             <td class="val">${fmt(bd.calc.gross)}</td>
             <td class="pos val">${fmt(bd.calc.takeHomeMonthly)}</td>
           </tr>`).join('')}
@@ -1236,7 +1236,7 @@ function renderInvoiceList() {
   const personIdx = currentPersonIdx;
   const personInvoices = (S.invoices || [])
     .map((invoice, originalIndex) => ({ ...invoice, originalIndex }))
-    .filter(i => i.person === personIdx)
+    .filter(i => Number(i.person || 0) === Number(personIdx || 0))
     .sort((a, b) => new Date(b.paymentDate || b.dueDate || b.createdDate) - new Date(a.paymentDate || a.dueDate || a.createdDate));
 
   if (!personInvoices.length) {
@@ -1248,6 +1248,7 @@ function renderInvoiceList() {
 
     const isOverdue = inv.dueDate && new Date(inv.dueDate) < new Date() && inv.status === 'unpaid';
     const isPaid = inv.status === 'paid';
+    const statusLabel = isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Unpaid';
 
     return `
       <tr style="border-bottom:1px solid var(--border);">
@@ -1257,7 +1258,7 @@ function renderInvoiceList() {
         <td style="padding:10px;text-align:right;color:var(--green);">${fmt(inv.amount)}</td>
         <td style="padding:10px;text-align:right;">${fmt(inv.allowableCosts || 0)}</td>
         <td style="padding:10px;font-size:12px;color:var(--muted);">${fmtDate(inv.paymentDate || inv.dueDate || inv.issueDate)}</td>
-        <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${inv.status}${isOverdue ? ' (overdue)' : ''}</span></td>
+        <td style="padding:10px;"><span class="pill ${isPaid ? 'p-income' : isOverdue ? 'p-payment' : 'p-warn'}" style="font-size:11px;">${statusLabel}</span></td>
         <td style="padding:10px;white-space:nowrap;">
           <button class="icon-btn" onclick="editInvoice(${inv.originalIndex})" title="Edit invoice" aria-label="Edit invoice">✎</button>
           <button class="icon-btn invoice-status-btn ${isPaid ? 'is-paid' : 'is-unpaid'}" onclick="toggleInvoiceStatus(${inv.originalIndex})" title="${isPaid ? 'Mark as unpaid' : 'Mark as paid'}" aria-label="${isPaid ? 'Mark invoice as unpaid' : 'Mark invoice as paid'}">${isPaid ? '↶' : '✓'}</button>
