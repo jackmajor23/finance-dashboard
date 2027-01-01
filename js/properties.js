@@ -1548,6 +1548,7 @@ function addProperty() {
     mortgageMonthly: gM('propMortgageMonthly'),
     mortgageEndDate: gV('propMortgageEndDate'),
     mortgageAccountNo: gV('propMortgageAccountNo'),
+    mortgageLedger: gV('propMortgageType') !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: gV('propMortgageType'), balance: gM('propMortgageBalance'), rate: gF('propMortgageRate'), monthly: gM('propMortgageMonthly'), endDate: gV('propMortgageEndDate') }] : [],
     leaseYears: gF('propLeaseYears') || null,
     serviceCharge: gM('propServiceCharge') || null,
     groundRent: gM('propGroundRent') || null,
