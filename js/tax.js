@@ -269,6 +269,10 @@ function renderTax() {
   const cgtRemaining = Math.max(0, CGT_ALLOWANCE - cgtUsed);
   const cgtUtil = Math.min(100, (cgtUsed / CGT_ALLOWANCE) * 100);
   const pbWins = S.premiumBonds.wins.reduce((s, w) => s + w.amount, 0);
+  const helpToBuyAccounts = (S.accounts || []).filter(account => account?.type === 'help-to-buy-isa');
+  const helpToBuyLifetimeUsed = helpToBuyAccounts.reduce((sum, account) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(account) : Math.max(0, Number(account.lifetimeContrib || 0) + Number(account.contrib || 0))), 0);
+  const helpToBuyBalance = helpToBuyAccounts.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0);
+  const helpToBuyLimitUsed = Math.min(12000, Math.max(helpToBuyLifetimeUsed, helpToBuyBalance));
   const sal = S.salaries.length ? S.salaries[S.salaries.length - 1] : null;
 
   // The UK tax year runs from 6 April to 5 April.
@@ -281,6 +285,7 @@ function renderTax() {
     <div class="stat-card"><div class="stat-label">Realised P&amp;L (total)</div><div class="stat-val ${cls(netGain)} val">${fmtS(netGain)}</div><div class="stat-sub val">Gains: ${fmt(realisedGains)} · Losses: ${fmt(realisedLosses)}</div></div>
     <div class="stat-card"><div class="stat-label">CGT allowance ${taxYearStr} <span class="info-icon" data-tooltip="Estimate from dated investment disposals in this tax year. Excludes ISA, LISA and pension wrappers, property disposals and carried-forward losses.">i</span></div><div class="stat-val val">${fmt(CGT_ALLOWANCE)}</div><div class="stat-sub ${cgtLiable > 0 ? 'neg' : 'pos'}">${fmt(cgtRemaining)} remaining · ${cgtLiable > 0 ? fmt(cgtLiable) + ' liable' : 'Within allowance'}</div><div class="stat-sub">Investment gains: ${fmt(taxYearPnl.gains)} · losses: ${fmt(taxYearPnl.losses)}</div><div class="allowance-gauge"><span style="width:${cgtUtil.toFixed(1)}%;"></span></div></div>
     <div class="stat-card"><div class="stat-label">ISA allowance left</div><div class="stat-val val" style="color:${isaLeft === 0 ? '#212433' : 'var(--green)'};">${fmt(isaLeft)}</div><div class="stat-sub">of <span class="val">${fmt(isaLimit)}</span> · <span class="val">${fmt(isaUsed)}</span> used</div></div>
+    ${helpToBuyAccounts.length ? `<div class="stat-card"><div class="stat-label">Help to Buy ISA limit</div><div class="stat-val val">${fmt(Math.max(0, 12000 - helpToBuyLimitUsed))}</div><div class="stat-sub">of £12,000 lifetime limit · ${fmt(helpToBuyLimitUsed)} used</div></div>` : ''}
     <div class="stat-card"><div class="stat-label">Premium bond wins</div><div class="stat-val pos val">${fmt(pbWins)}</div><div class="stat-sub">Tax-free ✓</div></div>
     <div class="stat-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-val ${cls(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))} val">${fmtS(S.holdings.reduce((s, h) => s + (h.current - h.invested), 0))}</div><div class="stat-sub">Not yet taxable</div></div>
     <div class="stat-card"><div class="stat-label">Gross salary</div><div class="stat-val val">${sal ? fmt(sal.gross) : '—'}</div><div class="stat-sub">Personal allowance (${UK_TAX_YEAR_LABEL}): ${fmt(UK_TAX.personalAllowance)}</div></div>`;
