@@ -2413,3 +2413,24 @@ test('property and rental tenancy dates must be real calendar dates', () => {
   assert.match(properties, /every\(isValidPropertyDate\)/);
   assert.match(properties, /isValidTenancyPeriod\(gV\('ep-tenancystart'/);
 });
+
+
+test('property tenant timeline closes old tenancies when tenants change or renting stops', () => {
+  const start = properties.indexOf('function syncPropertyTenantTimeline(');
+  const end = properties.indexOf('\nfunction syncPropertyLedgers', start);
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\nsyncPropertyTenantTimeline', { Date });
+  const changed = { isRented: true, tenantNames: 'New tenant', rentalMonthly: 1500, tenancyStart: '2027-03-01', tenantTimeline: [{ tenantNames: 'Old tenant', rent: 1200, start: '2026-01-01', end: '' }] };
+  helpers(changed, '2027-03-01');
+  assert.equal(changed.tenantTimeline.length, 2);
+  assert.equal(changed.tenantTimeline[0].end, '2027-03-01');
+  assert.equal(changed.tenantTimeline[1].tenantNames, 'New tenant');
+  assert.equal(changed.tenantTimeline[1].end, '');
+  const stopped = { isRented: false, tenantTimeline: [{ tenantNames: 'Former tenant', rent: 1000, start: '2026-06-01', end: '' }] };
+  helpers(stopped, '2027-01-01');
+  assert.equal(stopped.tenantTimeline[0].end, '2027-01-01');
+  const same = { isRented: true, tenantNames: 'Same tenant', rentalMonthly: 1600, tenancyStart: '2026-05-01', tenantTimeline: [{ tenantNames: 'Same tenant', rent: 1500, start: '2026-05-01', end: '' }] };
+  helpers(same, '2027-01-01');
+  assert.equal(same.tenantTimeline.length, 1);
+  assert.equal(same.tenantTimeline[0].rent, 1600);
+  assert.match(properties, /syncPropertyTenantTimeline\(prop\)/);
+});
