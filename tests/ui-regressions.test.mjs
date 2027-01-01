@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-account-autoselect-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-account-visibility-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-affordability-planner-1/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-deposit-form-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-account-picker-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
@@ -2882,7 +2882,7 @@ test('investment page redesign keeps the holdings area primary and uses a single
   assert.match(html, /Investment value then/);
   assert.doesNotMatch(html, /Cash and investment values are snapshots captured/);
   assert.match(html, /Log a deposit or withdrawal/);
-  assert.match(html, /onclick="openInvestmentAccountSetup\(\)">＋ Add investment account/);
+  assert.match(html, /id="investmentAccountPicker"/);\n  assert.match(html, /value="__create__">＋ Create account/);
   assert.match(investments, /investment-account-edit/);
   assert.match(html, /aria-controls="investmentAccountsPanel"/);
   assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
@@ -2954,7 +2954,7 @@ test('Stocks and Shares ISA setup leaves opening cash and contributions to the I
   assert.match(accounts, /const show = isIsaType\(type\) && !isStocksIsa/);
   assert.match(accounts, /const showLifetime = type === 'help-to-buy-isa'/);
   assert.match(accounts, /const isStocksIsa = a\.type === 'stocks-isa' \|\| type === 'stocks-isa'/);
-  assert.match(html, /onclick="openInvestmentAccountSetup\(\)"/);
+  assert.match(html, /id="investmentAccountPicker"/);
 });
 
 
