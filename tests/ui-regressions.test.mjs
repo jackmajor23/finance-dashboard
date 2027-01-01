@@ -2761,6 +2761,11 @@ test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12
 
 test('monthly planning pension estimate uses the same annual contribution and 5% compounding as pension page', () => {
   assert.match(enhancements, /proj\(pension,pensionMonthly\*12,10,5\)\.at\(-1\)/);
+  assert.match(enhancements, /a\.type==='pension'/);
+  assert.match(enhancements, /S\.salaries\|\|\[\]/);
+  assert.match(enhancements, /linked\.pensionPct/);
+  assert.match(enhancements, /linked\.employerPension/);
+  assert.doesNotMatch(enhancements, /Number\(a\.contrib\)\/12/);
   assert.doesNotMatch(enhancements, /projectPensionPot\(pension,pensionMonthly,10,5\)/);
 });
 

@@ -174,9 +174,15 @@ function dashboardInsights(){
  const debtRemaining=debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.remaining??d.total)||0),0);
  const debtMonthly=forecast?Math.max(0,Number(forecast.monthlyDebtPayments)||0):debtRows.reduce((sum,d)=>sum+Math.max(0,Number(d.monthly)||0),0);
  const debtMonths=debtMonthly>0?Math.ceil(debtRemaining/debtMonthly):null;
- const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||''))&&(!isSinglePerson||Number(a.person||0)===0));
+ const pensionAccounts=(S.accounts||[]).filter(a=>a.type==='pension'&&(!isSinglePerson||Number(a.person||0)===0));
  const pension=pensionAccounts.reduce((n,a)=>n+Math.max(0,Number(a.balance)||0),0);
- const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary)?Number(a.salary)*(Number(a.empP||0)+Number(a.erP||0))/1200:((Number(a.contrib)||0)/12)),0);
+ const pensionMonthly=pensionAccounts.reduce((n,a)=>{
+  const linked=a.salaryId?(S.salaries||[]).find(s=>String(s.id??`${s.person||0}|${s.employer||''}|${s.startDate||''}`)===String(a.salaryId)):null;
+  const salary=linked?Number(linked.gross)||0:Number(a.salary)||0;
+  const empP=linked?Number(linked.pensionPct)||0:Number(a.empP)||0;
+  const erP=linked?Number(linked.employerPension)||0:Number(a.erP)||0;
+  return n+(Number(a.fixedM)||0)+(salary?salary*(empP+erP)/1200:0);
+ },0);
  const projection=pension
   ? (typeof proj==='function' ? proj(pension,pensionMonthly*12,10,5).at(-1) : (()=>{let pot=pension;for(let year=0;year<10;year++)pot=pot*1.05+pensionMonthly*12;return Math.round(pot);})())
   : 0;
