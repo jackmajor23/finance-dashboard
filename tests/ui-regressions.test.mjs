@@ -1192,7 +1192,7 @@ test('overview modal and upcoming event ticker escape stored financial labels', 
   assert.match(overview, /escHtml\(d\.name \|\| 'Debt'\)/);
   assert.match(overview, /escHtml\(d\.type \|\| 'debt'\)/);
   assert.match(overview, /_escapeOverviewText\(event\.label \|\| ''\)/);
-  assert.match(overview, /escHtml\(event\.emoji \|\| ''\)/);
+  assert.match(overview, /_escapeOverviewText\(event\.emoji \|\| ''\)/);
 });
 
 
@@ -2755,7 +2755,7 @@ test('overview page wrapper contains every overview section and does not leak co
 test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12,000 balance cap', () => {
   assert.match(overview, /const groups = new Map\(\)/);
   assert.match(overview, /const capReached = balance >= 12000 \|\| lifetimeUsed >= 12000/);
-  assert.match(overview, /£12,000 qualifying savings/);
+  assert.match(overview, /£12,000 limit reached/);
   assert.doesNotMatch(overview, /£12,000 qualifying savings cap reached/);
   assert.match(overview, /qualifying room left/);
 });
