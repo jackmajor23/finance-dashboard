@@ -3168,7 +3168,7 @@ test('additional investment purchases record broker and FX fees in cost basis an
   assert.equal(context.S.transactions[0].fxFeeAmount, 1);
   assert.match(investments, /Broker \/ dealing fee in GBP/);
   assert.match(investments, /FX conversion fee in GBP/);
-  assert.match(investments, /const addedCost = purchaseValueGBP \\+ dealingFee \\+ fxFee/);
+  assert.match(investments, /const addedCost = purchaseValueGBP \+ dealingFee \+ fxFee/);
   assert.match(html, /Net proceeds after fees/);
 });
 
