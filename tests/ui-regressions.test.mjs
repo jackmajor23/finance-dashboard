@@ -1433,3 +1433,18 @@ test('rental tenancy end dates must follow a valid start date in add and edit fl
   assert.equal(valid('', '', false), true);
   assert.match(properties, /isValidTenancyPeriod\(tenancyStart, tenancyEnd, hasTenancyEnd\)/);
 });
+
+
+test('investment market entries reject unsafe tickers and non-positive prices or units', () => {
+  const start = investments.indexOf('function isValidMarketEntry(');
+  const end = investments.indexOf('\nfunction quickAddHoldingFromModal', start);
+  const source = investments.slice(start, end);
+  const valid = vm.runInNewContext(source + '\nisValidMarketEntry', { parseMoney: value => Number(String(value).replace(/,/g, '')) });
+  assert.equal(valid('VUSA.L', '100', '2.5'), true);
+  assert.equal(valid('BAD"TICKER', '100', '2'), false);
+  assert.equal(valid('ABC', '0', '2'), false);
+  assert.equal(valid('ABC', '100', '-2'), false);
+  assert.equal(valid('ABC', '', ''), true);
+  assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
+  assert.match(investments, /if \(!isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
+});
