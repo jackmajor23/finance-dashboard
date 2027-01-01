@@ -180,7 +180,7 @@ function readSalaryBonusRows(mode) {
 
 function readSalaryPayDayCustom(mode) {
   const el = document.getElementById(mode === 'add' ? 'salPayDayCustom' : 'esPayDayCustom');
-  const n = parseInt(el?.value, 10);
+  const n = Number(el?.value);
   return Number.isInteger(n) && n >= 1 && n <= 31 ? n : null;
 }
 
