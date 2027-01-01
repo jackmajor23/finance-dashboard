@@ -78,3 +78,38 @@ test('a stale device write is rejected and both versions are preserved for revie
   assert.deepEqual(conflict.cloud, remote);
   assert.equal(localStorage.getItem('wealth-dashboard-v4'), null);
 });
+
+test('does not retry a unique-key race before reading the winning first vault insert', async () => {
+  globalThis.localStorage = makeStorage();
+  localStorage.setItem('wealth-dashboard-v4:owner', 'user-1');
+  const local = { value: 'device-first-copy' };
+  const cloud = { value: 'other-device-first-copy' };
+  let insertCalls = 0;
+  let reads = 0;
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'user-1' } } }, error: null }) },
+    from() {
+      const query = {
+        select() { return this; },
+        eq() { return this; },
+        async maybeSingle() {
+          reads += 1;
+          return { data: reads === 1 ? null : {
+            data: cloud, updated_at: '2027-01-01T00:01:00.000Z', version: 1
+          }, error: null };
+        },
+        async insert() {
+          insertCalls += 1;
+          return { error: Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' }) };
+        }
+      };
+      return query;
+    }
+  };
+  const engine = createSyncEngine({ getClient: async () => client });
+  const result = await engine.pushCloud(local);
+  assert.deepEqual(result, { saved: false, reason: 'version-conflict' });
+  assert.equal(insertCalls, 1);
+  assert.deepEqual(engine.readPendingConflict().local, local);
+  assert.deepEqual(engine.readPendingConflict().cloud, cloud);
+});

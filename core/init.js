@@ -2,6 +2,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase-client.js';
 import { createSyncEngine } from './sync.js?v=20261231-backup-failure-protection-1';
 import { registerModule } from './registry.js';
 import { store } from './store.js';
+import { registerReconnectSync } from './reconnect.js';
 import customTrackers from '../features/custom-trackers/index.js';
 
 registerModule(customTrackers);
@@ -41,6 +42,11 @@ const sync = createSyncEngine({
 
 window.vaultSync = sync;
 window.vaultStore = store;
+
+registerReconnectSync(window, sync, error => {
+  console.warn('Reconnect sync failed; local finance data remains available:', error);
+  updateSyncBadge('Reconnect failed — local data kept');
+});
 
 function hydrateFinanceState() {
   if (typeof window.loadState === 'function') {
