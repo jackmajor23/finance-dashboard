@@ -2978,7 +2978,7 @@ test('removing investment deposit or withdrawal history reverses the cash ledger
   const start = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
   const end = investments.indexOf('\n}', start) + 2;
   const fn = investments.slice(start, end);
-  assert.match(fn, /const reversal = String\(tx\.txtype \|\| ''\)\.toLowerCase\(\) === 'deposit' \? -amount : amount/);
+  assert.match(fn, /const accountCashEntry = tx\.accountId != null && \['deposit', 'withdrawal'\]\.includes\(transactionType\)/);
   assert.match(fn, /applyInvestmentCashMovement\(account\.id, reversal\)/);
   assert.match(fn, /if \(accountCashEntry\) recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(fn, /renderInvestmentCharts\(\)/);
