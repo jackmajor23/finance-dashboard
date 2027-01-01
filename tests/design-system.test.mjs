@@ -222,7 +222,7 @@ test('Overview preserves its pastel summary gradients and exposes the cash proje
   assert.doesNotMatch(htmlSource, /Use gradient card backgrounds/);
   assert.match(overviewSource, /function toggleCashForecastChart\(\)/);
   assert.match(overviewSource, /function _buildCashForecastChart\(forecast, startingCash, startingAssets/);
-  assert.match(overviewSource, /View cash prediction graph/);
+  assert.match(overviewSource, /View prediction graph/);
   assert.match(overviewSource, /cash-forecast-svg/);
 });
 
@@ -1120,9 +1120,13 @@ test('Quality-pass CSS does not duplicate superseded global declarations', () =>
 });
 
 
-test('Overview forecast assumptions are click-to-expand and pension pot uses the requested green gradient', () => {
-  assert.match(overviewSource, /<details class="forecast-assumptions-disclosure">/);
-  assert.match(overviewSource, /<summary>Forecast assumptions and exclusions<\/summary>/);
+test('Forecast is graph-first with independently toggleable cash and asset projections', () => {
+  assert.match(overviewSource, /View prediction graph/);
+  assert.match(overviewSource, /toggleForecastSeries\('cash',this\.checked\)/);
+  assert.match(overviewSource, /toggleForecastSeries\('assets',this\.checked\)/);
+  assert.match(overviewSource, /fill="rgba\(82,116,168,\.13\)"/);
+  assert.doesNotMatch(overviewSource, /forecast-assumptions-disclosure/);
+  assert.doesNotMatch(overviewSource, /<div class="forecast-metrics">/);
   assert.match(qualityCss, /#page-pension #topM > \.stat-card:first-child/);
   assert.match(qualityCss, /linear-gradient\(135deg,#153c2b 0%,#278943 100%\)!important/);
 });
