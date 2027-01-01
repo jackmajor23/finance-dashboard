@@ -1801,7 +1801,7 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   border-color:#b44141!important;color:#fff!important;
 }
 #page-personal-assets #personalAssetsSummary > .finance-outstanding-card .stat-label {color:#fff!important;}
-#page-personal-assets #personalAssetsSummary > .finance-outstanding-card .stat-val {color:#000!important;}
+#page-personal-assets #personalAssetsSummary > .finance-outstanding-card .stat-val {color:#fff!important;}
 #page-personal-assets #personalAssetsSummary > .personal-asset-equity-card {
   background-color:#153c2b!important;
   background-image:linear-gradient(135deg,#153c2b 0%,#278943 100%)!important;
