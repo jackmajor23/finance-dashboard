@@ -3485,6 +3485,8 @@ test('editing a buy history amount updates the linked holding cost pool and cash
   editor.editInvestmentHistoryEntry(0);
   assert.equal(fields.investmentHistoryEditAmount.value, '100');
   fields.investmentHistoryEditAmount.value = '150';
+  fields.investmentHistoryEditDescription.value = 'Bought fund adjusted';
+  fields.investmentHistoryEditNotes.value = 'Updated cost basis';
   assert.equal(editor.saveInvestmentHistoryEntry(), true);
   assert.equal(tx.amount, 150);
   assert.equal(tx.desc, 'Bought fund adjusted');
