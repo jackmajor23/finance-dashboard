@@ -80,10 +80,9 @@ function safetyPanel(){
   if(anchor?.parentNode)anchor.parentNode.insertBefore(panel,anchor.nextSibling);else page.appendChild(panel);
   panel.querySelector('#ftExport').onclick=exportBackup;panel.querySelector('#ftImport').onchange=e=>importBackup(e.target.files?.[0]);panel.querySelector('#ftRestore').onclick=restorePrevious;
  }
- let list = [];
  const meta = panel.querySelector('#ftBackupMeta');
  try {
-  list = readRestorePoints(localStorage, BACKUPS);
+  const list = readRestorePoints(localStorage, BACKUPS);
   if (meta) meta.textContent = list.length
    ? `${list.length} restore point(s); latest ${new Date(list[0].savedAt).toLocaleString('en-GB')}`
    : 'No automatic restore point yet — one is created after your next save.';
