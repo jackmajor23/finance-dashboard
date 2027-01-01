@@ -3606,8 +3606,8 @@ test('deposit-only investment cash history ignores a stale current balance and a
     ['2024-02-06', 2000]
   ].map(([date, amount]) => ({ date, amount, txtype: 'deposit', source: 'investment-account', accountId: 't212' }));
   const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
-  const end = investments.indexOf('\\nfunction renderInvestmentAccountLedger()', start);
-  const calculate = vm.runInNewContext(investments.slice(start, end) + '\\ninvestmentAccountLedgerCashAfter');
+  const end = investments.indexOf('\nfunction renderInvestmentAccountLedger()', start);
+  const calculate = vm.runInNewContext(investments.slice(start, end) + '\ninvestmentAccountLedgerCashAfter');
   const result = calculate(rows, 't212', 28512);
   const chronological = rows.slice().reverse();
   let expected = 0;
