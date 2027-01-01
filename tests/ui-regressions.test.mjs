@@ -3477,3 +3477,53 @@ test('editing a buy history amount updates the linked holding cost pool and cash
   assert.equal(holding.buyPrice, '15');
   assert.deepEqual(cashMovements, [['broker-1', -50]]);
 });
+
+
+test('investment history is limited to individual share purchases and sales', () => {
+  const start = investments.indexOf('function renderInvestmentHistory()');
+  const end = investments.indexOf('\nfunction renderStockTrend', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /\['buy', 'sell'\]\.includes/);
+  assert.match(renderer, /tx\.source === 'investment'.*opening/s);
+  assert.doesNotMatch(renderer, /investment-account/);
+  assert.match(renderer, /type === 'sell' && pnl != null \? fmtS\(pnl\) : '—'/);
+});
+
+test('all holdings table shows average cost and reveals every merged purchase date on demand', () => {
+  const start = investments.indexOf('function renderInvestments()');
+  const end = investments.indexOf('function renderInvestmentHistoryNotes', start);
+  const renderer = investments.slice(start, end);
+  assert.match(html, /<th>Avg\. buy price \(£\)<\/th>/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="holdingsBody"') - 1400, html.indexOf('id="holdingsBody"')), /Buy date/);
+  assert.match(renderer, /holdingPurchaseDatesMarkup\(h\)/);
+  assert.match(investments, /function holdingPurchaseDatesMarkup\(holding\)/);
+  assert.match(investments, /purchases\.length < 2/);
+  assert.match(investments, /'buy', 'opening'/);
+});
+
+test('one connected investment account is omitted from holding rows and opening entries are purchases in account activity', () => {
+  assert.match(investments, /if \(availableAccounts\.length <= 1\) return ''/);
+  assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\) \? 'Purchase'/);
+  assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\)/);
+});
+
+test('holding chart uses its P&L summary, compact collapse icon and line-style legend', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /investment-chart-value-block/);
+  assert.match(renderer, /investment-chart-performance/);
+  assert.match(renderer, /expanded \? '−' : '⤢'/);
+  assert.doesNotMatch(renderer, /data-chart-action="buy"/);
+  assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
+});
+
+test('portfolio chart includes exact buy and sell dates without inventing historical valuations', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /investmentPortfolioTradeEvents/);
+  assert.match(renderer, /tradeEvents\.map\(event => event\.date\)/);
+  assert.match(renderer, /id: 'investmentTradeTimeline'/);
+  assert.match(renderer, /snapshotValues\.has\(date\) \? snapshotValues\.get\(date\) : null/);
+});
