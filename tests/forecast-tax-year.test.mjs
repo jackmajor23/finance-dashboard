@@ -63,3 +63,9 @@ test('multiple undergraduate plans use one lowest-threshold deduction and postgr
 test('unannounced 2027/28 Plan 4 threshold is explicitly marked as an estimate', () => {
   assert.match(constants, /plan4:\s*\{\s*threshold:\s*35185,\s*thresholdEstimated:\s*true/);
 });
+
+
+test('Plan 4 forecast explicitly labels its 2027/28 threshold as an estimate', () => {
+  const result = forecast({ person: 0, gross: 40000, studentLoan: 'plan4', startDate: '2020-01-01' });
+  assert.match(result.assumptions, /Plan 4 uses a £35,185 2027\/28 figure reported by payroll-industry guidance/);
+});
