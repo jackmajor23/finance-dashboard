@@ -1888,7 +1888,8 @@ function addInlineHolding(kind) {
   const name = (field('Name')?.value || '').trim();
   const ticker = (field('Ticker')?.value || '').trim().toUpperCase();
   const investedRaw = field('Invested')?.value || '';
-  const currentRaw = field('Current')?.value || '';
+  // Stock inline entries derive current value from live quotes; crypto retains its manual value field.
+  const currentRaw = kind === 'stocks' ? '' : (field('Current')?.value || '');
   const investedParsed = investedRaw.trim() ? parseMoney(investedRaw) : NaN;
   const currentParsed = currentRaw.trim() ? parseMoney(currentRaw) : NaN;
   const shares = field('Shares')?.value || '';
@@ -1926,7 +1927,7 @@ function addInlineHolding(kind) {
   }
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, shares: Number(shares), buyPrice: Number(shares) > 0 ? invested / Number(shares) : null, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
-  ['Name', 'Ticker', 'Invested', 'Current', 'Shares', 'Date'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
+  ['Name', 'Ticker', 'Invested', ...(kind === 'crypto' ? ['Current'] : []), 'Shares', 'Date'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
   save();
   refreshInvestmentViews();
   toast(existing ? `Added to ${name}` : `Added ${name}`);
