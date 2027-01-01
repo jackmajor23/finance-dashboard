@@ -95,8 +95,8 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
-  assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
-  assert.ok(html.includes('js/salary.js?v=20270101-salary-global-scope-fix-22'));
+  assert.ok(html.includes('js/tax.js?v=20270101-tax-pension-comment-4'));
+  assert.ok(html.includes('js/salary.js?v=20270101-gross-total-income-23'));
 });
 
 
