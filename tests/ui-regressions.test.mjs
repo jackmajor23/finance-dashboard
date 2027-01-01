@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-identity-index-7/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-watchlist-currency-8/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1346,4 +1346,9 @@ test('legacy duplicate holding IDs are migrated to unique stable IDs', () => {
 test('closed investment rows retain their original source indexes after corrupt entries are skipped', () => {
   assert.match(investments, /\.map\(\(holding, sourceIndex\) => \(\{ holding:/);
   assert.match(investments, /deleteClosedHolding\(\$\{sourceIndex\}\)/);
+});
+
+
+test('watchlist retains USD and EUR selectors before the first live quote', () => {
+  assert.match(investments, /w\.currency === '\$' \|\| w\.currency === 'USD' \? 'USD' : w\.currency === 'EUR' \? 'EUR' : 'GBP'/);
 });
