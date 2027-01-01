@@ -1560,7 +1560,7 @@ function renderInvestmentAccountOptions(containerId, selectedIds, defaultToSingl
   const selected = new Set((Array.isArray(selectedIds) ? selectedIds : []).map(String));
   if (defaultToSingle && accounts.length === 1 && !selected.size) selected.add(String(accounts[0].id));
   options.innerHTML = accounts.length ? accounts.map(account =>
-    '<label class="investment-account-option"><input type="checkbox" onchange="selectSingleInvestmentAccount(this)" value="' + escHtml(String(account.id)) + '"' + (selected.has(String(account.id)) ? ' checked' : '') + '><span>' + escHtml(account.name || 'Investment account') + ' · ' + escHtml(account.provider || account.type) + '</span></label>'
+    '<label class="investment-account-option"><input type="checkbox" name="linkedInvestmentAccounts[]" onchange="selectSingleInvestmentAccount(this)" value="' + escHtml(String(account.id)) + '"' + (selected.has(String(account.id)) ? ' checked' : '') + '><span>' + escHtml(account.name || 'Investment account') + ' · ' + escHtml(account.provider || account.type) + '</span></label>'
   ).join('') : '<p class="field-hint">No investment accounts yet. Add one on Accounts & ISAs.</p>';
 }
 
