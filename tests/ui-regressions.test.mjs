@@ -1426,6 +1426,18 @@ test('account balance edits respect overdraft limits across quick, full and add 
 });
 
 
+test('residential SDLT uses the current England and Northern Ireland thresholds', () => {
+  const start = properties.indexOf('function calcSDLT(');
+  const end = properties.indexOf('\nfunction calcMortgageMonthly', start);
+  const calcSDLT = vm.runInNewContext(properties.slice(start, end) + '\ncalcSDLT', {});
+  assert.equal(calcSDLT(125000), 0);
+  assert.equal(calcSDLT(250000), 2500);
+  assert.equal(calcSDLT(295000), 4750);
+  assert.equal(calcSDLT(300000, true), 20000);
+  assert.equal(calcSDLT(0), 0);
+  assert.equal(calcSDLT(-1000), 0);
+});
+
 test('properties without a mortgage do not retain stale mortgage debt or payments', () => {
   const start = properties.indexOf('function calcPropertyMetrics(');
   const end = properties.indexOf('\n// ─── Person tabs', start);
