@@ -1386,6 +1386,8 @@ test('Help to Buy ISA limits aggregate across all accounts for the same owner', 
   assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1100 }), false);
   assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1101 }), true);
   assert.equal(check(data, { person: 0, contrib: 0, lifetime: 4000 }), true);
+  assert.equal(check(data, { person: 0, contrib: -1 }), true);
+  assert.equal(check(data, { person: 0, lifetime: -1 }), true);
   assert.match(accounts, /exceedsHelpToBuyContributionLimits\(S\.accounts, \{ excludeIndex: i, person, contrib, lifetime \}\)/);
 });
 
