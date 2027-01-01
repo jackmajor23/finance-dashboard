@@ -177,11 +177,13 @@ function dashboardInsights(){
  const pensionAccounts=(S.accounts||[]).filter(a=>/pension|sipp/i.test(String(a.type||''))&&(!isSinglePerson||Number(a.person||0)===0));
  const pension=pensionAccounts.reduce((n,a)=>n+Math.max(0,Number(a.balance)||0),0);
  const pensionMonthly=pensionAccounts.reduce((n,a)=>n+(Number(a.fixedM)||0)+(Number(a.salary)?Number(a.salary)*(Number(a.empP||0)+Number(a.erP||0))/1200:((Number(a.contrib)||0)/12)),0);
- const projection=pension?projectPensionPot(pension,pensionMonthly,10,5):0;
+ const projection=pension
+  ? (typeof proj==='function' ? proj(pension,pensionMonthly*12,10,5).at(-1) : (()=>{let pot=pension;for(let year=0;year<10;year++)pot=pot*1.05+pensionMonthly*12;return Math.round(pot);})())
+  : 0;
  const cards=[];
  cards.push('<div class="insight-priority"><div class="stat-label">Costs vs take-home</div><div class="stat-val">'+(ratio===null?'Add salary':ratio.toFixed(1)+'%')+'</div><div class="stat-sub">'+(ratio===null?'Add an active salary record for an estimate':moneyText(committed)+' per month')+'</div><div class="insight-detail">'+(commitmentParts.length?commitmentParts.join(' · '):'No recurring bills, rent or mortgage recorded')+'</div></div>');
  cards.push('<div><div class="stat-label">Recurring bills</div><div class="stat-val val">'+money(monthly)+'</div><div class="stat-sub">'+recurring.length+' bills · '+money(annual)+'/yr</div></div>');
- if(debtRows.length||debtMonthly>0)cards.push('<div><div class="stat-label">Debt payments</div><div class="stat-val val">'+money(debtMonthly)+'/mo</div><div class="stat-sub">'+money(debtRemaining)+' remaining'+(debtMonths!==null?' · approx. '+debtMonths+' months at current payments':' · add monthly payments for a payoff estimate')+'</div></div>');
+ if(debtRows.length||debtMonthly>0)cards.push('<div><div class="stat-label">Debt payments</div><div class="stat-val val">'+money(debtMonthly)+'/mo</div><div class="stat-sub">'+money(debtRemaining)+' remaining'+(debtMonths!==null?' · approx. '+debtMonths+' months at current payments':'')+'</div></div>');
  if(pensionAccounts.length)cards.push('<div class="pension-insight-card"><div class="stat-label">Pension balances</div><div class="stat-val pension-insight-value">'+money(pension)+'</div><div class="stat-sub">'+(pension?'10-year estimate incl. current contributions at 5%: '+money(projection):'No pension balance recorded')+'</div></div>');
  panel.innerHTML='<div class="card-header"><span class="card-title">Monthly commitments &amp; planning</span></div><div class="summary-grid insight-grid" style="margin:0">'+cards.join('')+'</div><p class="text-xs text-muted2" style="margin:10px 0 0">Monthly costs use active recurring bills and your recorded personal share of shared commitments. Debt payoff months are a simple estimate and exclude future interest changes.</p>';
 }

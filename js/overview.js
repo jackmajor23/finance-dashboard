@@ -1269,21 +1269,20 @@ function _renderISAMini() {
   const el = document.getElementById('isaMiniGrid');
   if (!el) return;
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added yet. Add them in Accounts &amp; ISAs.</div>'; return; }
-  el.innerHTML = relevant.map(a => {
-    const info = ISA_INFO[a.type];
-    const isHelpToBuy = a.type === 'help-to-buy-isa';
-    const used = Math.min(Number(a.contrib || 0), info.limit);
-    const lifetimeUsed = Math.min(12000, typeof accountLifetimeContributions === 'function'
-      ? accountLifetimeContributions(a) : Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0)));
-    const lifetimeReached = isHelpToBuy && lifetimeUsed >= 12000;
-    const p = lifetimeReached ? 100 : Math.min((used / info.limit) * 100, 100);
-    return `<div>
-      <div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div>
-      <div class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;">
-        <span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${isHelpToBuy ? fmt(lifetimeReached ? 12000 : lifetimeUsed) + ' lifetime used' : fmt(used) + ' used'}</span>
-        <span style="color:var(--muted);">${lifetimeReached ? 'Lifetime limit reached' : `<span class="val">${fmt(info.limit - used)}</span> ${isHelpToBuy ? 'annual' : ''} left`}</span>
-      </div>
-    </div>`;
-  }).join('');
+  const groups = new Map();
+  relevant.filter(a => a.type === 'help-to-buy-isa').forEach(a => { const key = String(a.person ?? 0); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(a); });
+  const helpToBuyCards = [...groups.values()].map(accounts => {
+    const info = ISA_INFO['help-to-buy-isa'];
+    const lifetimeUsed = Math.min(12000, accounts.reduce((sum, a) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(a) : Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0))), 0));
+    const balance = accounts.reduce((sum, a) => sum + Math.max(0, Number(a.balance || 0)), 0);
+    const capReached = balance >= 12000 || lifetimeUsed >= 12000;
+    const percent = capReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
+    const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy ISA') : accounts.length + ' Help to Buy ISA accounts';
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 qualifying savings cap reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? 'Lifetime limit reached' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
+  });
+  const otherCards = relevant.filter(a => a.type !== 'help-to-buy-isa').map(a => {
+    const info = ISA_INFO[a.type], used = Math.min(Number(a.contrib || 0), info.limit), percent = Math.min(used / info.limit * 100, 100);
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span><span style="color:var(--muted);"><span class="val">${fmt(Math.max(0, info.limit - used))}</span> left</span></div></div>`;
+  });
+  el.innerHTML = [...helpToBuyCards, ...otherCards].join('');
 }

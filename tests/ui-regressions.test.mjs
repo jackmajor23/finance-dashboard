@@ -23,6 +23,7 @@ const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
 const accounts = read('../js/accounts.js');
+const enhancements = read('../core/enhancements.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -2736,4 +2737,34 @@ test('sidebar navigation binds clicks directly and tolerates renderer errors', (
 test('financial allocation excludes pension and property holdings', () => {
   assert.match(overview, /holdingType \+ ' ' \+ holdingWrapper/);
   assert.match(overview, /pension\|property/);
+});
+
+
+test('overview page wrapper contains every overview section and does not leak content onto other pages', () => {
+  const overviewStart = html.indexOf('<div class="page active" id="page-overview">');
+  const accountsStart = html.indexOf('<div class="page" id="page-accounts">');
+  const overview = html.slice(overviewStart, accountsStart);
+  assert.ok(overviewStart >= 0 && accountsStart > overviewStart);
+  assert.match(overview, /<div class="charts-equal">[\s\S]*?<div class="isa-mini-grid"/);
+  assert.equal((overview.match(/<div class="page/g) || []).length, 1);
+  assert.equal((overview.match(/<div\b/g) || []).length, (overview.match(/<\/div>/g) || []).length, 'overview divs must be balanced');
+  assert.equal(overview.includes('</main>'), false);
+  assert.match(overview, /<div class="charts-2col">[\s\S]*?<div class="charts-equal">/);
+});
+
+test('overview Help to Buy ISA aggregates lifetime usage and recognises the £12,000 balance cap', () => {
+  assert.match(overview, /const groups = new Map\(\)/);
+  assert.match(overview, /balance >= 12000 \|\| lifetimeUsed >= 12000/);
+  assert.match(overview, /£12,000 qualifying savings cap reached/);
+  assert.match(overview, /qualifying room left/);
+});
+
+test('monthly planning pension estimate uses the same annual contribution and 5% compounding as pension page', () => {
+  assert.match(enhancements, /proj\(pension,pensionMonthly\*12,10,5\)\.at\(-1\)/);
+  assert.doesNotMatch(enhancements, /projectPensionPot\(pension,pensionMonthly,10,5\)/);
+});
+
+test('debt planning hides payoff prompt when no payoff estimate can be calculated', () => {
+  assert.doesNotMatch(enhancements, /add monthly payments for a payoff estimate/);
+  assert.match(enhancements, /debtMonths!==null\?' · approx\. '\+debtMonths\+' months at current payments':''/);
 });
