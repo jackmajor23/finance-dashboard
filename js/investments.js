@@ -627,11 +627,13 @@ function holdingAccountLabel(holding) {
 }
 
 function normalizeInvestmentHoldingRecord(holding) {
+  const rawType = typeof holding.type === 'string' && holding.type ? holding.type.toLowerCase() : 'other';
+  const normalizedType = ['stock', 'share', 'shares', 'equity'].includes(rawType) ? 'stocks' : rawType;
   return {
     ...holding,
     name: String(holding.name || (typeof holding.ticker === 'string' ? holding.ticker : '') || 'Unnamed holding'),
     ticker: typeof holding.ticker === 'string' ? holding.ticker : '',
-    type: typeof holding.type === 'string' && holding.type ? holding.type : 'other',
+    type: normalizedType,
     invested: Number.isFinite(Number(holding.invested)) ? Number(holding.invested) : 0,
     current: Number.isFinite(Number(holding.current)) ? Number(holding.current) : 0,
     notes: holding.notes == null ? '' : String(holding.notes),

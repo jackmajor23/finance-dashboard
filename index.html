@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-mobile-header-system-final-4">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-mobile-header-system-final-5">
   <style>html:not(.app-ready) body{visibility:hidden}</style>
   <script>window.addEventListener("DOMContentLoaded",()=>document.documentElement.classList.add("app-ready"),{once:true});</script>
 </head>
@@ -131,28 +131,7 @@
             <div class="legend-list" id="donutLegend"></div>
           </div>
 
-          <div class="card">
-            <div class="card-header flex-row-between">
-              <span class="card-title">Net worth over time</span>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="recordNetWorthSnapshot()">＋ Record valuation</button>
-              <select id="nwPeriod" aria-label="Net worth chart time period" onchange="renderOverview()"
-                style="font-size:12.5px;padding:5px 10px;border:1px solid var(--border2);border-radius:6px;">
-                <option value="1w">1 Week</option>
-                <option value="1m">1 Month</option>
-                <option value="3m">3 Months</option>
-                <option value="6m" selected>6 Months</option>
-                <option value="1y">1 Year</option>
-                <option value="5y">5 Years</option>
-                <option value="all">All Time</option>
-              </select>
-            </div>
-            <div id="nwChangeCallout" class="text-center text-muted2"
-              style="text-align:center;margin-top:8px;font-size:12px;color:var(--muted2);">
-            </div>
-            <div id="nwCalloutWrap"></div>
-            <div class="nw-wrap"><canvas id="nwChart" role="img" aria-label="Net worth history over the selected time period"></canvas></div>
-            <div id="nwSub" class="text-center text-muted2"
-              style="text-align:center;margin-top:8px;font-size:12px;color:var(--muted2);"></div>
+          <div class="card nw-position-card"><div class="card-header"><span class="card-title">Net worth position</span></div><div id="nwPositionSummary" class="nw-position-summary" aria-live="polite"></div></div>
           </div>
         </div>
         <div class="charts-equal">
@@ -1652,14 +1631,14 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
-  <script src="js/overview.js?v=20270101-credit-card-deduped-5"></script>
-  <script src="js/investments.js?v=20270101-live-refresh-overview-sync-2"></script>
-  <script src="js/accounts.js?v=20270101-help-to-buy-isa-qualifying-cap-21"></script>
+  <script src="js/overview.js?v=20270101-forecast-hover-net-worth-redesign-1"></script>
+  <script src="js/investments.js?v=20270101-stock-type-normalization-1"></script>
+  <script src="js/accounts.js?v=20270101-isa-lifetime-crash-fix-22"></script>
   <script src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script src="js/properties.js?v=20270101-close-ended-property-tenant-timeline-26"></script>
   <script src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
   <script src="js/premium-bonds.js?v=20270101-premium-bonds-holding-cap-2"></script>
-  <script src="js/salary.js?v=20270101-combined-income-strip-26"></script>
+  <script src="js/salary.js?v=20270101-freelance-summary-dedupe-27"></script>
   <script src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
   <script src="js/bills.js?v=20270101-accessible-bills-history-20"></script>
   <script src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>

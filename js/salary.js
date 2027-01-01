@@ -1110,11 +1110,6 @@ function renderFreelanceIncomePanel(personIdx) {
     : now.getFullYear() + '/' + String(now.getFullYear() + 1).slice(-2);
   return `<div class="card freelance-panel">
     <div class="card-header"><div><span class="card-title">Freelance income</span><p class="text-sm text-muted" style="margin:3px 0 0;">Track invoices independently or alongside employment salary. Log business costs and keep an eye on what you may need to set aside.</p></div></div>
-    <div class="combined-income-strip" aria-label="Combined employment and freelance income">
-      <div><span>PAYE gross income</span><strong class="val">${fmt(payeGross)}</strong></div>
-      <div><span>Freelance profit</span><strong class="val">${fmt(profit)}</strong></div>
-      <div class="combined-income-total"><span>Combined income this tax year</span><strong class="val">${fmt(combinedGrossIncome)}</strong></div>
-    </div>
     <div class="freelance-kpi-grid">
       <div class="sal-card freelance-paid-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>

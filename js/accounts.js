@@ -187,6 +187,12 @@ function saveQuickAccountBalance(index) {
 }
 function cancelQuickAccountBalance() { editingAccountBalanceIndex = -1; renderAccounts(); }
 
+function accountLifetimeContributions(account) {
+  const recorded = Math.max(0, Number(account?.lifetimeContrib) || 0);
+  const history = account?.contributionHistory && typeof account.contributionHistory === 'object'
+    ? Object.values(account.contributionHistory).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0) : 0;
+  return (recorded > 0 ? recorded : history) + Math.max(0, Number(account?.contrib) || 0);
+}
 function accountIsaAllowanceGroup(type) {
   if (type === 'help-to-buy-isa') return 'help-to-buy';
   if (type === 'lifetime-isa') return 'lifetime';
@@ -397,8 +403,10 @@ function renderAccounts() {
           const matching = personAccounts.filter(a => a.type === key);
           const used = matching.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
           const wrapperLimit = key === 'lifetime-isa' ? 4000 : info.limit;
-          const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.lifetimeContrib || 0)), 0) : 0;
-          const recordedHelpToBuyContributions = helpToBuyPriorLifetime + used;
+          const helpToBuyLifetimeUsed = key === 'help-to-buy-isa'
+            ? matching.reduce((sum, account) => sum + accountLifetimeContributions(account), 0) : 0;
+          const helpToBuyPriorLifetime = Math.max(0, helpToBuyLifetimeUsed - used);
+          const recordedHelpToBuyContributions = helpToBuyLifetimeUsed;
           const helpToBuyBalance = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0) : 0;
           const helpToBuyCapReached = key === 'help-to-buy-isa' && (helpToBuyBalance >= 12000 || helpToBuyLifetimeUsed >= 12000);
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);

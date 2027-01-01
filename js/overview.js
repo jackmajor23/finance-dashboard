@@ -96,12 +96,16 @@ function renderOverview() {
   }
   window._cashForecastConfig = { forecast, startingCash: cashAvailable, startingAssets: totals.totalAssets };
   if (forecastPanel) forecastPanel.innerHTML = `
-    <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()">
-      <span class="forecast-chart-toggle-icon">⌁</span><span>View prediction graph</span><span class="forecast-chart-toggle-arrow" aria-hidden="true"></span>
-    </button>
-    <div class="forecast-chart-wrap hidden" id="cashForecastChart">
-      ${_buildCashForecastChart(forecast, cashAvailable, totals.totalAssets)}
-    </div>`;
+    <div class="forecast-heading"><div class="forecast-heading-copy">
+      <span class="eyebrow">12-MONTH OUTLOOK</span><h3>Two estimates, one clear view</h3>
+      <p>Based on your recorded income, regular commitments and current assets. These are projections, not guarantees.</p></div>
+      <div class="forecast-estimates">
+        <div class="forecast-estimate"><span>Projected liquid cash</span><strong class="val">${fmt(forecast.predictedLiquidCash)}</strong></div>
+        <div class="forecast-estimate"><span>Projected net worth</span><strong class="val">${fmt(forecast.projectedNetWorth)}</strong></div>
+      </div></div>
+    <div class="forecast-info-line"><span class="forecast-info-icon" aria-hidden="true">i</span><span>Estimated monthly surplus: <strong>${fmtS(forecast.monthlySurplus)}</strong>. Cash and asset estimates use the same monthly outlook; pension contributions are included in projected assets.</span></div>
+    <button class="forecast-chart-toggle" type="button" aria-expanded="false" aria-controls="cashForecastChart" onclick="toggleCashForecastChart()"><span class="forecast-chart-toggle-icon">⌁</span><span>View prediction graph</span><span class="forecast-chart-toggle-arrow" aria-hidden="true"></span></button>
+    <div class="forecast-chart-wrap hidden" id="cashForecastChart">${_buildCashForecastChart(forecast, cashAvailable, totals.totalAssets)}</div>`;
 
   document.querySelectorAll('#summarycards .clickable-card').forEach(card => {
     const open = () => _openStatModal(card.dataset.modal, { ...totals, isaTot, pl, forecast });
@@ -154,7 +158,8 @@ function _buildCashForecastChart(forecast, startingCash, startingAssets = foreca
   }).join('');
   const points = (series,label,color) => series.map((value,index) => {
     const date = index === 0 ? 'Today' : new Date(new Date().getFullYear(),new Date().getMonth()+index,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-    return `<circle cx="${x(index)}" cy="${y(value)}" r="${index===months?5:3.5}" fill="${color}" stroke="white" stroke-width="2" tabindex="0" aria-label="${label}, ${date}: ${fmt(value)}"><title>${label} · ${date}: ${fmt(value)}</title></circle>`;
+    const amount = fmt(value);
+    return `<circle class="forecast-data-point" cx="${x(index)}" cy="${y(value)}" r="9" fill="transparent" stroke="transparent" tabindex="0" role="button" aria-label="${label}, ${date}: ${amount}" onpointermove="showCashForecastTooltip(event,'${label}','${date}','${amount}')" onpointerleave="hideCashForecastTooltip()" onfocus="showCashForecastTooltip(event,'${label}','${date}','${amount}')" onblur="hideCashForecastTooltip()"><title>${label} · ${date}: ${amount}</title></circle><circle cx="${x(index)}" cy="${y(value)}" r="${index===months?4.5:3}" fill="${color}" stroke="white" stroke-width="1.5" pointer-events="none"/>`;
   }).join('');
   const cashSeries = visibility.cash ? `<path d="${area(cashValues)}" fill="rgba(37,130,83,.13)"/><path d="${line(cashValues)}" fill="none" stroke="#258253" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${points(cashValues,'Liquid cash','#258253')}` : '';
   const assetSeries = visibility.assets ? `<path d="${area(assetValues)}" fill="rgba(82,116,168,.13)"/><path d="${line(assetValues)}" fill="none" stroke="#5274a8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${points(assetValues,'Assets','#5274a8')}` : '';
@@ -164,10 +169,22 @@ function _buildCashForecastChart(forecast, startingCash, startingAssets = foreca
       <label><input type="checkbox" ${visibility.cash ? 'checked' : ''} onchange="toggleForecastSeries('cash',this.checked)"><span class="cash-key">Liquid cash</span></label>
       <label><input type="checkbox" ${visibility.assets ? 'checked' : ''} onchange="toggleForecastSeries('assets',this.checked)"><span class="assets-key">Assets</span></label>
     </div>
-    ${visibleValues.length ? `<svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Projected liquid cash and assets over the next 12 months">${grid}${assetSeries}${cashSeries}${labels}</svg>` : '<p class="forecast-chart-empty">Select Cash or Assets to display a projection.</p>'}
+    ${visibleValues.length ? `<div class="forecast-chart-plot"><svg class="cash-forecast-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Projected liquid cash and assets over the next 12 months">${grid}${assetSeries}${cashSeries}${labels}</svg><div class="forecast-hover-tooltip" id="cashForecastHoverTooltip" role="status" aria-live="polite"></div></div>` : '<p class="forecast-chart-empty">Select Cash or Assets to display a projection.</p>'}
     <p class="forecast-chart-note">Illustrative estimates based on the current recorded monthly surplus. Asset projections include estimated pension contributions. Pension balances are excluded from the allocation chart.</p>`;
 }
 
+function showCashForecastTooltip(event, label, date, amount) {
+  const tooltip = document.getElementById('cashForecastHoverTooltip'), plot = tooltip?.parentElement;
+  if (!tooltip || !plot) return;
+  tooltip.textContent = `${label} · ${date}: ${amount}`;
+  tooltip.classList.add('is-visible');
+  const rect = plot.getBoundingClientRect(), point = event?.currentTarget?.getBoundingClientRect?.();
+  const px = Number.isFinite(event?.clientX) && event.clientX ? event.clientX - rect.left : (point ? point.left + point.width / 2 - rect.left : rect.width / 2);
+  const py = Number.isFinite(event?.clientY) && event.clientY ? event.clientY - rect.top : (point ? point.top - rect.top : 0);
+  tooltip.style.left = `${Math.max(8, Math.min(rect.width - 230, px + 12))}px`;
+  tooltip.style.top = `${Math.max(4, py - 42)}px`;
+}
+function hideCashForecastTooltip() { document.getElementById('cashForecastHoverTooltip')?.classList.remove('is-visible'); }
 function toggleForecastSeries(series, visible) {
   if (!window._cashForecastVisibility) window._cashForecastVisibility = { cash: true, assets: true };
   window._cashForecastVisibility[series] = !!visible;
@@ -1186,135 +1203,22 @@ function _renderBar() {
   });
 }
 
-function recordNetWorthSnapshot() {
-  const totals = computeOverviewFinancials();
-  const now = new Date();
-  const effectiveDate = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-  S.netWorthHistory = Array.isArray(S.netWorthHistory) ? S.netWorthHistory : [];
-  const existing = S.netWorthHistory.find(point => String(point.effectiveDate || point.date || '').slice(0,10) === effectiveDate);
-  if (existing) {
-    existing.value = Math.round(totals.netWorth);
-    existing.effectiveDate = effectiveDate;
-    existing.recordedAt = now.toISOString();
-    existing.source = 'manual-valuation';
-  } else {
-    S.netWorthHistory.push({ date: effectiveDate, effectiveDate, recordedAt: now.toISOString(), source: 'manual-valuation', value: Math.round(totals.netWorth) });
-  }
-  S.netWorthHistory.sort((left,right) => String(left.effectiveDate || left.date || '').localeCompare(String(right.effectiveDate || right.date || '')));
-  if (S.netWorthHistory.length > 730) S.netWorthHistory = S.netWorthHistory.slice(-730);
-  save();
-  renderOverview();
-  toast('Net worth valuation recorded for today.');
-}
-
 function _renderNWChart() {
   if (nwChart && typeof nwChart.destroy === 'function') nwChart.destroy();
-
-  const all = S.netWorthHistory || [];
-  if (all.length < 2 || typeof Chart === 'undefined' || !document.getElementById('nwChart')) {
-    const el = document.getElementById('nwSub');
-    if (el) el.textContent = 'Record a valuation snapshot. Historical values are shown only where a valuation was actually recorded.';
-    return;
-  }
-
-  const periodEl = document.getElementById('nwPeriod');
-  const now = new Date();
-  const oldest = new Date(Math.min(...all.map(h => new Date(h.date))));
-  const days = (now - oldest) / 86400000;
-
-  const avail = ['all'];
-  if (days >= 7) avail.push('1w');
-  if (days >= 30) avail.push('1m');
-  if (days >= 90) avail.push('3m');
-  if (days >= 180) avail.push('6m');
-  if (days >= 365) avail.push('1y');
-  if (days >= 1825) avail.push('5y');
-
-  if (periodEl) {
-    if (periodEl.options.length !== avail.length) {
-      periodEl.innerHTML = '';
-      const opts = { all: 'All Time', '1w': '1 Week', '1m': '1 Month', '3m': '3 Months', '6m': '6 Months', '1y': '1 Year', '5y': '5 Years' };
-      avail.forEach(p => {
-        const o = document.createElement('option');
-        o.value = p; o.textContent = opts[p];
-        periodEl.appendChild(o);
-      });
-      periodEl.value = 'all';
-    }
-    if (!periodEl.dataset.listenerAdded) {
-      periodEl.addEventListener('change', _renderNWChart);
-      periodEl.dataset.listenerAdded = 'true';
-    }
-  }
-
-  const period = periodEl?.value || 'all';
-  const cutoffMs = { '1w': 7 * 86400000, '1m': 30 * 86400000, '3m': 90 * 86400000, '6m': 180 * 86400000, '1y': 365 * 86400000, '5y': 1825 * 86400000, 'all': 0 }[period];
-  const cutoffDate = cutoffMs ? new Date(now - cutoffMs) : new Date(0);
-  const hist = all.filter(h => new Date(h.date) >= cutoffDate);
-
-  const subEl = document.getElementById('nwSub');
-  if (subEl) subEl.textContent = `${hist.length} recorded valuation snapshots · ${new Date(hist[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} to ${new Date(hist.at(-1).date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. Older legacy points were captured when the dashboard was opened, not when assets were acquired. Missing history is not inferred.`;
-  if (hist.length < 2) return;
-
-  const labels = hist.map(h => new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
-  const change = hist.at(-1).value - hist[0].value;
-  const color = change >= 0 ? '#034694' : '#cc3333';
-
-  const crosshairPlugin = {
-    id: 'crosshair',
-    afterDatasetsDraw(chart) {
-      const { ctx, chartArea: { top, bottom }, tooltip } = chart;
-      if (!tooltip?._active?.length) return;
-      const x = tooltip._active[0].element.x;
-      const y = tooltip._active[0].element.y;
-      ctx.save();
-      ctx.beginPath(); ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(3,70,148,0.35)'; ctx.lineWidth = 1.5;
-      ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-      ctx.beginPath(); ctx.setLineDash([]);
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#034694'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-      ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-  };
-
-  nwChart = new Chart(document.getElementById('nwChart'), {
-    type: 'line',
-    plugins: [crosshairPlugin],
-    data: {
-      labels,
-      datasets: [{
-        data: hist.map(h => h.value),
-        borderColor: color,
-        backgroundColor: change >= 0 ? 'rgba(3,70,148,.1)' : 'rgba(204,51,51,.07)',
-        borderWidth: 2.5, tension: 0.25, fill: true,
-        pointRadius: hist.length <= 30 ? 3 : 1.5, pointHoverRadius: 6, pointHitRadius: 18,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          displayColors: false,
-          backgroundColor: 'rgba(24,24,32,0.88)',
-          titleColor: '#a09fb5', bodyColor: '#fff',
-          bodyFont: { size: 13, weight: '700' },
-          padding: { x: 12, y: 8 }, cornerRadius: 6,
-          callbacks: {
-            title: ctx => ctx[0].label,
-            label: ctx => `Net worth: ${fmt(ctx.raw)}`,
-            footer: ctx => { const index = ctx[0]?.dataIndex || 0; const point = hist[index] || {}; const dateNote = `Effective valuation date: ${point.effectiveDate || point.date}`; const recordedNote = point.recordedAt ? `Recorded at: ${new Date(point.recordedAt).toLocaleString('en-GB')}` : 'Recorded timestamp unavailable for this legacy snapshot'; if (!index) return [dateNote, recordedNote, 'First recorded snapshot']; const delta = Number(point.value) - Number(hist[index - 1].value); return [`${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} since previous snapshot`, dateNote, recordedNote]; },
-          }
-        }
-      },
-      scales: {
-        x: { ticks: { color: '#7c7b8a', font: { size: 10 }, maxTicksLimit: 6 }, grid: { display: false } },
-        y: { ticks: { color: '#7c7b8a', font: { size: 10 }, callback: v => fmt(v) }, grid: { color: 'rgba(0,0,0,.04)' } }
-      }
-    }
-  });
+  nwChart = null;
+  const el = document.getElementById('nwPositionSummary');
+  if (!el) return;
+  const totals = computeOverviewFinancials();
+  const saved = (Array.isArray(S.netWorthHistory) ? S.netWorthHistory : [])
+    .filter(point => point && point.source === 'manual-valuation' && Number.isFinite(Number(point.value)))
+    .sort((left,right) => String(left.effectiveDate || left.date || '').localeCompare(String(right.effectiveDate || right.date || '')));
+  const latest = saved.at(-1);
+  const trendNote = saved.length >= 2 ? `${saved.length} dated valuation records are saved. No values are inferred between them.`
+    : 'A historical trend is not shown because there are not enough reliable, dated valuations. No past values are estimated or invented.';
+  el.innerHTML = `
+    <div class="nw-position-total"><span>Current net worth</span><strong class="val">${fmt(totals.netWorth)}</strong><small>Calculated from balances and valuations currently recorded</small></div>
+    <div class="nw-position-breakdown"><div><span>Recorded assets</span><strong class="val">${fmt(totals.totalAssets)}</strong></div><div><span>Recorded liabilities</span><strong class="val">${fmt(totals.creditCardBal + totals.netWorthDebtTot)}</strong></div></div>
+    <p class="nw-position-note">${trendNote}${latest ? ` Latest saved valuation: ${new Date(latest.effectiveDate || latest.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}.` : ''}</p>`;
 }
 
 function _renderGoalRings() {
@@ -1348,7 +1252,8 @@ function _renderISAMini() {
     const info = ISA_INFO[a.type];
     const isHelpToBuy = a.type === 'help-to-buy-isa';
     const used = Math.min(Number(a.contrib || 0), info.limit);
-    const lifetimeUsed = Math.min(12000, Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0)));
+    const lifetimeUsed = Math.min(12000, typeof accountLifetimeContributions === 'function'
+      ? accountLifetimeContributions(a) : Math.max(0, Number(a.lifetimeContrib || 0) + Number(a.contrib || 0)));
     const lifetimeReached = isHelpToBuy && lifetimeUsed >= 12000;
     const p = lifetimeReached ? 100 : Math.min((used / info.limit) * 100, 100);
     return `<div>
