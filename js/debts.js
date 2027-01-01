@@ -7,6 +7,24 @@ function isValidDebtBalance(total, remaining) {
   return Number.isFinite(original) && original > 0 && Number.isFinite(current) && current >= 0 && current <= original;
 }
 
+function isValidDebtPeriod(start, end, monthly, isStudentLoan = false) {
+  const validDate = value => {
+    if (!value) return false;
+    const text = String(value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+    const [year, month, day] = text.split('-').map(Number);
+    const parsed = new Date(year, month - 1, day);
+    return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+  };
+  const hasStart = !!start;
+  const hasEnd = !!end;
+  if (hasStart && !validDate(start)) return false;
+  if (hasEnd && !validDate(end)) return false;
+  if (!hasStart && (isStudentLoan || Number(monthly) > 0 || hasEnd)) return false;
+  if (hasStart && hasEnd && end < start) return false;
+  return true;
+}
+
 function isValidDebtTerms(monthly, rate, isStudentLoan = false) {
   const payment = Number(monthly);
   if (!Number.isFinite(payment) || payment < 0) return false;
@@ -796,6 +814,7 @@ function addDebt() {
     { id: 'dTotal', type: 'money' },
   ], 'Please enter name and total amount.')) return;
   if (!isValidDebtBalance(total, remaining)) { toast('Current debt balance must be between £0 and the original balance.'); return; }
+  if (!isValidDebtPeriod(start, end, monthly, type === 'Student')) { toast('Enter a valid debt start date and an end date on or after it. A start date is required for monthly payments and student loans.'); return; }
   if (!isValidDebtTerms(monthly, rate, type === 'Student')) { toast('Monthly payments and interest rates must be valid non-negative values; student loan rates must not exceed 15%.'); return; }
 
   S.debts.push({ 
@@ -936,10 +955,16 @@ function saveEditDebt() {
   const nextMonthly = nextType === 'Student' ? 0 : (monthlyInput.trim() === '' ? 0 : parseMoney(monthlyInput));
   const rateInput = document.getElementById('ed-rate')?.value ?? '';
   const nextRate = rateInput.trim() === '' ? null : Number(rateInput);
+  const nextStart = document.getElementById('ed-start').value;
+  const nextStudentPlan = document.getElementById('ed-studentPlan')?.value || getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1';
+  const nextEnd = nextType === 'Student'
+    ? (document.getElementById('ed-writeoff')?.value || getEstimatedStudentLoanWriteoffDate(nextStudentPlan, nextStart))
+    : document.getElementById('ed-end').value;
   if (!nextName || !isValidDebtBalance(nextTotal, nextRemaining)) {
     toast('Enter a debt name, an original balance above £0, and a current balance between £0 and the original balance.');
     return;
   }
+  if (!isValidDebtPeriod(nextStart, nextEnd, nextMonthly, nextType === 'Student')) { toast('Enter a valid debt start date and an end date on or after it. A start date is required for monthly payments and student loans.'); return; }
   if (!isValidDebtTerms(nextMonthly, nextRate, nextType === 'Student')) {
     toast('Monthly payments and interest rates must be valid non-negative values; student loan rates must not exceed 15%.');
     return;
@@ -948,14 +973,14 @@ function saveEditDebt() {
   d.type = nextType;
   d.total = nextTotal;
   d.remaining = nextRemaining;
-  d.start = document.getElementById('ed-start').value;
+  d.start = nextStart;
   d.notes = document.getElementById('ed-notes').value;
   if (d.type === 'Student') {
-    d.studentLoanPlan = document.getElementById('ed-studentPlan')?.value || getUKStudentLoanPlan(d, getStudentLoanSalary(d.person || 0)?.studentLoan) || 'plan1';
+    d.studentLoanPlan = nextStudentPlan;
     const editedRate = document.getElementById('ed-rate')?.value ?? '';
     d.studentLoanRateOverride = editedRate === '' ? null : Number(editedRate);
     d.rate = Number.isFinite(d.studentLoanRateOverride) ? d.studentLoanRateOverride : getStudentLoanInterestRateForDebt(d);
-    d.writeoffDate = document.getElementById('ed-writeoff')?.value || getEstimatedStudentLoanWriteoffDate(d.studentLoanPlan, d.start);
+    d.writeoffDate = nextEnd;
     d.end = d.writeoffDate;
     d.monthly = 0;
     d.paymentType = 'payroll';
@@ -963,7 +988,7 @@ function saveEditDebt() {
   } else {
     d.monthly = parseMoney(document.getElementById('ed-monthly').value) || 0;
     d.rate = parseFloat(document.getElementById('ed-rate').value) || 0;
-    d.end = document.getElementById('ed-end').value;
+    d.end = nextEnd;
     d.lender = document.getElementById('ed-lender').value;
     d.paymentType = document.getElementById('ed-paymentType').value;
   }

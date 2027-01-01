@@ -26,5 +26,5 @@ test('dynamic credit score editor controls use explicit labels', () => {
 });
 
 test('the debt script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/debts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
+  assert.match(html, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
 });
