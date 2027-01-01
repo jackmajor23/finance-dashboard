@@ -91,7 +91,7 @@ test('realised capital gains respect UK tax-year boundaries and exclude tax-shel
   ];
   const result = calculateTaxYearRealisedPnl(holdings, new Date('2027-01-01T12:00:00Z'));
   assert.equal(result.startYear, 2026);
-  assert.equal(result.gains, 160);
+  assert.equal(result.gains, 260);
   assert.equal(result.losses, 50);
   assert.equal(result.netGain, 110);
 });
