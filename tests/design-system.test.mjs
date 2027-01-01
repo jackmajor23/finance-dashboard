@@ -1157,5 +1157,5 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
 
 // Bill recurrence label rendering cache key.
 test('bill script cache key reflects recurrence label safety', () => {
-  assert.ok(htmlSource.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-accessible-bills-history-21'));
 });
