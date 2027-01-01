@@ -360,7 +360,7 @@ function renderInvestmentCharts() {
     invPortfolioChart = new Chart(canvas, {
       type: 'line',
       data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartLabels.map(date => snapshotValues.has(date) ? snapshotValues.get(date) : null), borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, spanGaps: true, pointRadius: chartLabels.map(date => snapshotValues.has(date) ? (snapshots.length > 1 ? 1.5 : 4) : 0), borderWidth: 2 }] },
-      options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: value => fmt(value) } } },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: value => fmt(value) } } } },
       plugins: [tradeMarkerPlugin]
     });
   }
@@ -797,7 +797,7 @@ function setSortCol(tab, col) {
 function holdingAccountLabel(holding) {
   const linkedIds = Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds : [];
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
-  const availableAccounts = typeof investmentAccountRecords === 'function' ? investmentAccountRecords() : accounts;
+  const availableAccounts = typeof investmentAccountRecords === 'function' ? investmentAccountRecords() : [];
   if (availableAccounts.length <= 1) return '';
   const names = linkedIds.map(id => accounts.find(account => String(account.id) === String(id))?.name).filter(Boolean).map(String);
   return names.length ? `<div class="holding-account-links"><span class="holding-account-chip">${names.map(name => escHtml(name)).join(' · ')}</span></div>` : '';
@@ -807,7 +807,7 @@ function holdingPurchaseDatesMarkup(holding) {
   const purchases = (Array.isArray(S.transactions) ? S.transactions : [])
     .filter(tx => tx && tx.source === 'investment' && String(tx.sourceId) === String(holding?.id)
       && ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase())
-      && isValidInvestmentDate(String(tx.date || '')))
+      && typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   if (purchases.length < 2) return '';
   const rows = purchases.map(tx => '<li><time datetime="' + escHtml(tx.date) + '">' + escHtml(fmtDate(tx.date)) + '</time><span>' + escHtml(fmt(Number(tx.amount) || 0)) + '</span></li>').join('');
@@ -994,7 +994,7 @@ function deleteInvestmentHistory(sourceIndex) {
   const index = Number(sourceIndex);
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
   const type = String(tx?.txtype || '').toLowerCase();
-  if (!tx || !['buy', 'sell'].includes(type) && !(type === 'opening' && tx.source === 'investment') || tx.source === 'investment-account') return;
+  if (!tx || !(['buy', 'sell'].includes(type) || (type === 'opening' && tx.source === 'investment') || tx.source === 'investment-account')) return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
   const transactionType = String(tx.txtype || '').toLowerCase();
   const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
