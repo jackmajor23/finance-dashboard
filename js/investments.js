@@ -1020,6 +1020,28 @@ function updateInvestmentTransactionDate(sourceIndex, nextDate) {
   return true;
 }
 
+function markHoldingAsSold(id) {
+  openEditHolding(id);
+  const holding = _findHoldingById(id);
+  const quantity = document.getElementById('editSellQuantity');
+  if (quantity && holding) quantity.value = Number(holding.shares) > 0 ? holding.shares : '1';
+  const date = document.getElementById('editSellDate');
+  if (date) date.value = new Date().toISOString().slice(0, 10);
+  document.getElementById('editSellTotal')?.focus();
+}
+
+function editInvestmentHistoryEntry(sourceIndex) {
+  const tx = S.transactions?.[Number(sourceIndex)];
+  if (!tx || tx.source !== 'investment') return;
+  const description = window.prompt('Edit investment description', String(tx.desc || ''));
+  if (description === null) return;
+  const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
+  if (notes === null) return;
+  tx.desc = description.trim(); tx.notes = notes.trim();
+  save(); renderInvestmentHistory();
+  if (typeof renderTransactions === 'function') renderTransactions();
+  toast('Investment history updated');
+}
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
