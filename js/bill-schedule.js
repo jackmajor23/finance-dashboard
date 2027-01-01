@@ -84,3 +84,40 @@ function getNextPaymentDate(bill, now = new Date()) {
   if (next <= today) next = new Date(today.getFullYear(), today.getMonth() + 1, day);
   return next;
 }
+
+
+// Canonical payment-history reader shared by the Bills ledger and monthly-paid summary.
+// Older entries used "date"; newer clients may write "paidDate". Accept both without
+// rewriting historical user data. A currently-paid legacy bill with a reliable paidAt
+// date is represented once if its old snapshot omitted the ledger event.
+function getBillPaymentHistoryRows(bills = []) {
+  const rows = [];
+  (Array.isArray(bills) ? bills : []).forEach(bill => {
+    const history = Array.isArray(bill?.paymentHistory) ? bill.paymentHistory : [];
+    history.forEach(entry => rows.push({
+      bill,
+      entry,
+      date: entry?.paidDate || entry?.date || '',
+      paid: entry?.paid !== false,
+      amount: Number(entry?.amount ?? bill?.amount ?? 0) || 0
+    }));
+    if (bill?.paid && !history.some(entry => entry?.paid !== false)
+      && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(bill.paidAt || ''))) {
+      rows.push({
+        bill,
+        entry: { paid: true, date: bill.paidAt, amount: bill.amount, legacyCurrentStatus: true },
+        date: bill.paidAt,
+        paid: true,
+        amount: Number(bill.amount) || 0
+      });
+    }
+  });
+  return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+function getBillPaidThisMonthTotal(bills = [], monthKey = new Date().toISOString().slice(0, 7)) {
+  return getBillPaymentHistoryRows(bills).reduce((total, row) => {
+    if (!row.paid || String(row.date).slice(0, 7) !== monthKey) return total;
+    return total + row.amount;
+  }, 0);
+}
