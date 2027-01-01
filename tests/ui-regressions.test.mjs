@@ -93,7 +93,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
-  assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
+  assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-21'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-help-to-buy-limit-5'));
@@ -2879,12 +2879,12 @@ test('investment account purchases and sales move cash while preserving single-a
 test('investment page redesign keeps the holdings area primary and uses a single linked-account disclosure', () => {
   assert.match(html, /id="investmentAccountsToggle"/);
   assert.ok(html.indexOf('id="investmentAccountsToggle"') < html.indexOf('id="portfolioSnapshot"'));
-  assert.match(html, /Investment value then/);
+  assert.doesNotMatch(html, /Investment value then|Account value at record/);
   assert.doesNotMatch(html, /Cash and investment values are snapshots captured/);
   assert.match(html, /Log a deposit or withdrawal/);
   assert.match(html, /id="investmentAccountPicker"/);
   assert.match(html, /value="__create__">＋ Create account/);
-  assert.match(investments, /investment-account-edit/);
+  assert.doesNotMatch(investments, /investment-account-edit/);
   assert.match(html, /aria-controls="investmentAccountsPanel"/);
   assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
   assert.match(html, /id="investmentPortfolioChart"/);
@@ -2919,8 +2919,7 @@ test('deposit history shows only net external cash flows and stored account snap
   assert.match(investments, /help-to-buy-isa/);
   assert.match(investments, /element === header \|\| element === toggleRow \|\| element === panel/);
   assert.match(investments, /accountCashAfter/);
-  assert.match(investments, /accountInvestmentsAtRecord/);
-  assert.match(investments, /accountValueAtRecord/);
+  assert.match(investments, /accountInvestmentsAtRecord/); // snapshots remain stored for existing records
   assert.match(investments, /const netDeposits = transactions\.reduce/);
   assert.match(investments, /\['deposit', 'withdrawal'\]/);
 });
@@ -2946,7 +2945,7 @@ test('investment deposits auto-select the sole account, use a currency prefix, a
   assert.match(investments, /if \(accounts\.length === 1\) select\.value = String\(accounts\[0\]\.id\)/);
   assert.match(investments, /accounts\.length === 1 \? String\(accounts\[0\]\.id\)/);
   assert.match(investments, /function openInvestmentAccountSetup\(\)/);
-  assert.match(investments, /investment-account-edit/);
+  assert.doesNotMatch(investments, /investment-account-edit/);
 });
 
 test('Stocks and Shares ISA setup leaves opening cash and contributions to the Investments ledger', () => {
@@ -3011,4 +3010,86 @@ test('investment account visibility changes only the panel selection and can be 
   context.setInvestmentAccountVisibility(1, true);
   assert.deepEqual(Array.from(context.visibleInvestmentAccountRecords(), account => account.id), [1, 2]);
   assert.deepEqual(Array.from(context.S.hiddenInvestmentAccountIds), []);
+});
+
+
+test('deleting investment account deposits reverses cash and the correct ISA tax-year contribution', () => {
+  const helperStart = investments.indexOf('function reverseInvestmentIsaContribution(');
+  const helperEnd = investments.indexOf('\nfunction selectSingleInvestmentAccount', helperStart);
+  const deleteStart = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
+  const deleteEnd = investments.indexOf('\nfunction renderInvestmentHistory()', deleteStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart && deleteStart >= 0 && deleteEnd > deleteStart);
+  const account = {
+    id: 'isa-1', type: 'stocks-isa', investmentCashBalance: 500, balance: 500,
+    contrib: 0, contribTaxYear: '2025-2026', contributionHistory: { '2024-2025': 125 }
+  };
+  const tx = {
+    txtype: 'deposit', source: 'investment-account', sourceId: 'isa-1',
+    amount: 125, date: '2025-03-10', contributionBucket: 'current'
+  };
+  let snapshotRecorded = false;
+  const context = {
+    S: { accounts: [account], transactions: [tx] },
+    isIsaType: type => String(type).includes('isa'),
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    currentAccountTaxYear: date => {
+      const year = date.getFullYear();
+      const start = date.getMonth() > 3 || (date.getMonth() === 3 && date.getDate() >= 6) ? year : year - 1;
+      return start + '-' + (start + 1);
+    },
+    applyInvestmentCashMovement: (id, amount) => { account.investmentCashBalance += amount; account.balance += amount; },
+    recordInvestmentPortfolioSnapshot: () => { snapshotRecorded = true; },
+    confirm: () => true, save() {}, renderInvestmentHistory() {}, renderInvestmentAccountsPanel() {},
+    renderPortfolioSnapshot() {}, renderInvestmentCharts() {}, renderAccounts() {}, toast() {}
+  };
+  vm.runInNewContext(investments.slice(helperStart, helperEnd) + '\n' + investments.slice(deleteStart, deleteEnd), context);
+  context.deleteInvestmentHistory(0);
+  assert.equal(account.investmentCashBalance, 375, 'cash must reverse even when the transaction only has sourceId');
+  assert.equal(account.contributionHistory['2024-2025'], 0, 'the historical tax-year total must be reduced');
+  assert.equal(context.S.transactions.length, 0);
+  assert.equal(snapshotRecorded, true);
+
+  account.contrib = 200;
+  account.contribTaxYear = '2024-2025';
+  context.S.transactions.push({ txtype: 'deposit', source: 'investment-account', accountId: 'isa-1', amount: 50, date: '2025-02-01', contributionBucket: 'current' });
+  context.deleteInvestmentHistory(0);
+  assert.equal(account.contrib, 150, 'current-year contributions must be reduced too');
+});
+
+test('portfolio value includes linked ISA cash while current positions hide when empty', () => {
+  const start = investments.indexOf('function renderPortfolioSnapshot()');
+  const end = investments.indexOf('\n// ─── Heatmap', start);
+  assert.ok(start >= 0 && end > start);
+  const target = { innerHTML: '' };
+  const context = {
+    document: { getElementById: id => id === 'portfolioSnapshot' ? target : null },
+    S: { holdings: [], dividends: [] },
+    computeWithLive: () => ({ invested: 500, current: 700 }),
+    investmentAccountRecords: () => [{ id: 'isa-1' }],
+    investmentAccountCash: () => 43000,
+    getLivePrice: () => null, displayCcySymbol: () => '£',
+    fmt2: value => Number(value).toFixed(2), toDisplayCcy: value => value
+  };
+  vm.runInNewContext(investments.slice(start, end), context);
+  context.renderPortfolioSnapshot();
+  assert.match(target.innerHTML, /43700\.00/);
+  assert.match(target.innerHTML, /43000\.00 account cash/);
+  assert.match(investments, /section\.hidden = holdings\.length === 0/);
+  assert.match(html, /id="investmentHoldingChartsSection" hidden/);
+});
+
+test('investment account card details are collapsed by default and edit action is removed', () => {
+  assert.match(investments, /data-investment-account-section-toggle aria-expanded="false"/);
+  assert.match(investments, /investment-account-section-content" hidden/);
+  assert.match(investments, /const sectionToggle = event\.target\?\.closest\?\('\[data-investment-account-section-toggle\]'\)/);
+  assert.doesNotMatch(investments, /investment-account-edit/);
+});
+
+test('investment disclosures share one stable chevron geometry across pages', () => {
+  assert.match(qualityCss, /#page-investments \.investment-deposit-form\{margin-bottom:16px\}/);
+  assert.match(qualityCss, /#page-bills \.bills-quick-add-dropdown > summary::after/);
+  assert.match(qualityCss, /#page-goals \.goals-quick-add-dropdown > summary::after/);
+  assert.match(qualityCss, /\.form-disclosure summary::after/);
+  assert.match(bills, /shared-toggle-chevron/);
+  assert.match(bills, /aria-expanded="false"/);
 });
