@@ -888,7 +888,7 @@ function _renderEventsTicker(now = new Date()) {
   (S.debts || []).filter(debt => Number(debt.monthly) > 0).forEach(debt => {
     const paymentDate = new Date(today);
     paymentDate.setMonth(paymentDate.getMonth() + 1);
-    addEvent('💳', `Debt payment: ${debt.name}`, paymentDate, Number(debt.monthly));
+    addEvent('💳', `Debt payment: ${debt.name}`, paymentDate, Number(debt.monthly), 'outgoing');
   });
 
   // Estimated debt payoff dates.
@@ -1176,7 +1176,6 @@ const TC = { stocks: '#3664a9', isa: '#41c99c', crypto: '#b48745', cash: '#2b21b
 function _renderDonut() {
   const groups = {};
   const add = (label,value) => { const amount = Math.max(0,Number(value)||0); if (amount > 0) groups[label] = (groups[label]||0)+amount; };
-  (S.holdings||[]).forEach(holding => add('Investments',overviewHoldingCurrentValue(holding)));
   const linkedValues = overviewLinkedInvestmentValues();
   (S.accounts||[]).forEach(account => {
     const type = String(account.type||'');
@@ -1287,7 +1286,7 @@ function _renderISAMini() {
     const capReached = balance >= 12000 || lifetimeUsed >= 12000;
     const percent = capReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
     const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy ISA') : accounts.length + ' Help to Buy ISA accounts';
-    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 qualifying savings' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? '<span class="lifetime-limit-label">Lifetime limit reached</span>' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 limit reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? '<span class="lifetime-limit-label">Lifetime limit reached</span>' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
   });
   const otherCards = relevant.filter(a => a.type !== 'help-to-buy-isa').map(a => {
     const info = ISA_INFO[a.type], used = Math.min(Number(a.contrib || 0), info.limit), percent = Math.min(used / info.limit * 100, 100);
