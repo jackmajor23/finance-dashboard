@@ -1674,3 +1674,21 @@ test('goal account links remain attached after account reorder, delete and undo'
   assert.match(accounts, /remapGoalAccountReferences\('delete', i\)/);
   assert.match(accounts, /restoreGoalAccountReferences\(goalLinkSnapshot\)/);
 });
+
+
+test('weekly and monthly salary payments never predate the salary start date', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateSalaryPayments', {});
+  const now = new Date(2027, 0, 1);
+  for (const payDay of ['weekly', 'bi_weekly', 'four_weekly']) {
+    const payments = generate({ startDate: '2027-01-15', ongoing: true, payDay }, 4000, now);
+    assert.ok(payments.length > 0, payDay + ' salary should generate payments in the window');
+    assert.equal(payments[0].date, '2027-01-15', payDay + ' salary must not generate entries before its start date');
+    assert.ok(payments.every(payment => payment.date >= '2027-01-15'));
+  }
+  const monthly = generate({ startDate: '2027-01-15', ongoing: true, payDay: 'first_day' }, 4000, now);
+  assert.equal(monthly[0].date, '2027-02-01');
+  assert.ok(monthly.every(payment => payment.date >= '2027-02-01'));
+});
