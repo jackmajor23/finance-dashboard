@@ -2453,7 +2453,7 @@ test('pension account IDs and salary-link option values are escaped in HTML attr
 
 test('salary take-home deducts employee pension once and keeps ordinary pension out of NI and loan thresholds', () => {
   const start = salary.indexOf('function calcUKTax(');
-  const end = salary.indexOf('\\nlet currentPersonIdx', start);
+  const end = salary.indexOf('\nlet currentPersonIdx', start);
   const bands = [
     { from: 0, to: 12570, rate: 0 },
     { from: 12570, to: 50270, rate: 20 },
@@ -2464,7 +2464,7 @@ test('salary take-home deducts employee pension once and keeps ordinary pension 
     UK_TAX: { personalAllowance: 12570, bands, ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 } },
     UK_STUDENT_LOAN_RULES: { plan1: { threshold: 26900, rate: 9 } }
   };
-  const calc = vm.runInNewContext(salary.slice(start, end) + '\\ncalcUKTax', context);
+  const calc = vm.runInNewContext(salary.slice(start, end) + '\ncalcUKTax', context);
   const withPension = calc(50000, 10, 0);
   const withoutPension = calc(50000, 0, 0);
   assert.equal(withPension.takeHome, 50000 - withPension.incomeTax - withPension.ni - 5000);
