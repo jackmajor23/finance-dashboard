@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-normalization-4/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-row-guards-5/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1318,4 +1318,9 @@ test('investment subviews normalize malformed saved holding fields before render
   assert.equal(records[0].notes, '7');
   assert.equal(records[1].name, 'Valid');
   assert.equal(records[1].ticker, 'ABC');
+});
+
+
+test('investment subview source-index lookups tolerate null legacy array entries', () => {
+  assert.match(investments, /S\.holdings\.findIndex\(x => x && x\.id === h\.id\)/);
 });
