@@ -26,5 +26,5 @@ test('dynamic credit score editor controls use explicit labels', () => {
 });
 
 test('the debt script is loaded with its refreshed cache key', () => {
-  assert.match(html, /js\/debts\.js\?v=20270101-debt-balance-edit-validation-2/);
+  assert.match(html, /js\/debts\.js\?v=20270101-debt-rate-payment-validation-3/);
 });
