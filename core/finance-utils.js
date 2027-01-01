@@ -21,8 +21,17 @@ export function projectPensionPot(balance,monthlyContribution,years,annualGrowth
  for(let i=0;i<months;i++)pot=pot*(1+rate)+monthly;
  return Math.round(pot*100)/100;
 }
-export function isFinanceSnapshot(value){
- return !!value&&typeof value==='object'&&!Array.isArray(value)&&['holdings','accounts','debts','goals','salaries','bills','properties','transactions'].some(k=>Array.isArray(value[k]));
+const FINANCE_COLLECTIONS = [
+ 'holdings', 'closedHoldings', 'accounts', 'debts', 'goals',
+ 'salaries', 'bills', 'properties', 'transactions', 'invoices',
+ 'dividends', 'creditScores', 'watchlist', 'netWorthHistory'
+];
+
+export function isFinanceSnapshot(value) {
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+ if (value.settings != null && (typeof value.settings !== 'object' || Array.isArray(value.settings))) return false;
+ if (value.premiumBonds != null && (typeof value.premiumBonds !== 'object' || Array.isArray(value.premiumBonds))) return false;
+ return FINANCE_COLLECTIONS.filter(key => Array.isArray(value[key])).length >= 4;
 }
 
 export function selectCurrentSalaries(records = [], date = new Date()) {
