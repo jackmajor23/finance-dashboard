@@ -288,7 +288,7 @@ function populateDebtForm() {
       <div class="checkbox-group" style="display:flex; flex-direction:column; gap:6px; margin-top:6px; background:var(--surface2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border);">
         ${S.settings.personNames.map((name, idx) => `
           <label class="cb-row" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" class="d-person-cb" value="${idx}" />
+            <input type="checkbox" name="debtPeople[]" class="d-person-cb" value="${idx}" />
             <span style="font-size:13px;">${_escapeDebtHtml(name)}</span>
           </label>
         `).join('')}
@@ -892,7 +892,7 @@ function openEditDebt(i) {
         <div class="checkbox-group" style="display:flex; flex-direction:column; gap:6px; margin-top:6px; background:var(--surface2); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border);">
           ${S.settings.personNames.map((name, idx) => `
             <label class="cb-row" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="checkbox" class="ed-person-cb" value="${idx}" ${selectedPeople.includes(idx) ? 'checked' : ''} />
+              <input type="checkbox" name="editDebtPeople[]" class="ed-person-cb" value="${idx}" ${selectedPeople.includes(idx) ? 'checked' : ''} />
               <span style="font-size:13px;">${_escapeDebtHtml(name)}</span>
             </label>
           `).join('')}
