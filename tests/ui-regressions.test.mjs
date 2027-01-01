@@ -1210,7 +1210,7 @@ test('debt history preserves exact source indexes for duplicate manual payments'
 
 
 test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale tax years', () => {
-  const start = tax.indexOf('function calculateAdultIsaAllowanceUsage(');
+  const start = tax.indexOf('function currentIsaContribution(');
   const end = tax.indexOf('\nfunction renderTax()', start);
   assert.ok(start >= 0 && end > start);
   const context = vm.runInNewContext(tax.slice(start, end) + '\ncalculateAdultIsaAllowanceUsage', {
