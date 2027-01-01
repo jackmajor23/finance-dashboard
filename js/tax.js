@@ -40,8 +40,9 @@ function calculateTaxImpact(salary) {
   const bonus = Array.isArray(salary.bonuses)
     ? salary.bonuses.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0)
     : Number(salary.bonus) || 0;
-  // Keep this preview aligned with calcUKTax on the Salary page: pension
-  // contributions reduce the modelled taxable/NI income and bonuses are added.
+  // Keep this preview aligned with calcUKTax on the Salary page: ordinary
+  // employee pension contributions reduce taxable income for income tax;
+  // NI is calculated on gross pay plus bonus.
   const totalIncome = Math.max(0, gross - gross * pensionPct / 100) + bonus;
   const currentTax = calculateIncomeTax(totalIncome, UK_TAX);
   const nextTax = calculateIncomeTax(totalIncome, UK_TAX_NEXT);
