@@ -2617,7 +2617,7 @@ test('fortnightly bill next dates follow the same anchor as generated transactio
 
 
 test('recurring bill end dates must be real and cannot predate the schedule anchor', () => {
-  const valid = vm.runInNewContext(billSchedule + '\nisValidBillSchedule', {});
+  const { isValidBillSchedule: valid } = vm.runInNewContext(billSchedule + '\n({ isValidBillSchedule })', {});
   const base = { occurrence: 'monthly', paymentDay: 1, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 0 };
   assert.equal(valid({ ...base, endDate: '2027-02-31', createdDate: '2027-01-01' }), false);
   assert.equal(valid({ ...base, endDate: '2026-12-31', createdDate: '2027-01-01' }), false);
