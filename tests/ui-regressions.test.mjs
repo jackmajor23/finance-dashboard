@@ -1778,3 +1778,19 @@ test('rental deposits must be non-negative on both add and edit', () => {
   assert.ok(addSource.indexOf('isValidRentalDeposit(deposit)') < addSource.indexOf('S.rentedProperties.push'));
   assert.ok(editSource.indexOf('isValidRentalDeposit(deposit)') < editSource.indexOf('rental.monthlyRent = amount'));
 });
+
+
+test('debt dates require valid start dates for recurring and student debts', () => {
+  const start = debts.indexOf('function isValidDebtPeriod(');
+  const end = debts.indexOf('\nfunction isValidDebtTerms', start);
+  const valid = vm.runInNewContext(debts.slice(start, end) + '\nisValidDebtPeriod', {});
+  assert.equal(valid('2027-01-31', '2027-02-28', 250, false), true);
+  assert.equal(valid('2027-01-31', '2027-01-30', 250, false), false);
+  assert.equal(valid('2027-02-30', '', 250, false), false);
+  assert.equal(valid('', '', 250, false), false);
+  assert.equal(valid('', '', 0, true), false);
+  assert.equal(valid('', '', 0, false), true);
+  assert.equal(valid('2027-01-01', 'invalid', 0, false), false);
+  assert.match(debts, /isValidDebtPeriod\(start, end, monthly, type === 'Student'\)/);
+  assert.match(debts, /isValidDebtPeriod\(nextStart, nextEnd, nextMonthly, nextType === 'Student'\)/);
+});
