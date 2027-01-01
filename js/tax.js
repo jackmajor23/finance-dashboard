@@ -297,8 +297,9 @@ function renderTax() {
     const balance = accounts.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0);
     const capReached = balance >= 12000 || lifetimeUsed >= 12000;
     const limitUsed = Math.min(12000, Math.max(lifetimeUsed, balance));
+    const percent = capReached ? 100 : Math.min(limitUsed / 12000 * 100, 100);
     const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy') : accounts.length + ' Help to Buy ISA accounts';
-    return `<div class="stat-card"><div class="stat-label">Help to Buy ISA · ${escHtml(label)}</div><div class="stat-val val">${capReached ? '£12,000 limit reached' : fmt(Math.max(0, 12000 - limitUsed))}</div><div class="stat-sub">${capReached ? 'Lifetime limit reached' : 'of £12,000 lifetime limit · ' + fmt(limitUsed) + ' used'}</div></div>`;
+    return `<div class="stat-card"><div class="stat-label">Help to Buy ISA · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:#b03070;"></div></div><div class="stat-val val">${capReached ? '£12,000 limit reached' : fmt(Math.max(0, 12000 - limitUsed)) + ' qualifying room left'}</div><div class="stat-sub">${capReached ? 'Lifetime limit reached' : 'of £12,000 lifetime limit · ' + fmt(limitUsed) + ' used'}</div></div>`;
   }).join('');
   const sal = S.salaries.length ? S.salaries[S.salaries.length - 1] : null;
 
@@ -342,6 +343,20 @@ function renderTax() {
     <div style="font-size:12px;font-weight:700;width:82px;text-align:right;color:var(--accent);" class="val">${fmt(adultUsed)}</div>
     <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;"><span class="val">${fmt(Math.max(0, adultLimit - adultUsed))}</span> left of ${fmt(adultLimit)}</div>
   </div><div style="font-size:11px;color:var(--muted);margin:0 2px 4px;">Stocks &amp; Shares, Cash, Innovative Finance and Lifetime ISA contributions all count towards this shared annual limit. Lifetime ISA also has its own £4,000 sub-limit. Help to Buy ISA and Junior ISA have separate limits.</div>`;
+  const helpToBuyLifetimeRows = [...helpToBuyGroups.values()].map(accounts => {
+    const lifetimeUsed = Math.min(12000, accounts.reduce((sum, account) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(account) : Math.max(0, Number(account.lifetimeContrib || 0) + Number(account.contrib || 0))), 0));
+    const balance = accounts.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0);
+    const used = Math.min(12000, Math.max(lifetimeUsed, balance));
+    const capReached = balance >= 12000 || lifetimeUsed >= 12000;
+    const percent = capReached ? 100 : Math.min(used / 12000 * 100, 100);
+    const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy ISA') : accounts.length + ' Help to Buy ISA accounts';
+    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
+      <div style="width:190px;font-size:12px;color:var(--muted2);">Help to Buy ISA · ${escHtml(label)} (lifetime)</div>
+      <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:#b03070;"></div></div>
+      <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:#b03070;" class="val">${fmt(used)}</div>
+      <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${capReached ? 'Limit reached' : '<span class="val">' + fmt(Math.max(0, 12000 - used)) + '</span> left'}</div>
+    </div>`;
+  }).join('');
   const wrapperRows = relevant.map(a => {
     const info = ISA_INFO[a.type], used = Math.min(currentIsaContribution(a), info.limit), p = Math.min((used / info.limit) * 100, 100);
     const sharedAdult = ['stocks-isa','cash-isa','innovative-isa'].includes(a.type);
@@ -354,7 +369,7 @@ function renderTax() {
       <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${remaining === null ? remainingLabel : '<span class="val">' + fmt(remaining) + '</span> left'}</div>
     </div>`;
   }).join('');
-  el.innerHTML = adultSummary + wrapperRows;
+  el.innerHTML = adultSummary + helpToBuyLifetimeRows + wrapperRows;
 
   // Render tax year changes
   renderTaxYearChanges();
