@@ -20,8 +20,11 @@ let txAmountMax = null;
 let txSourceFilter = 'all'; // 'all' | 'manual' | 'automatic'
 
 // ── Core helpers ─────────────────────────────────────
-function _generatedSourceKey(id, index) {
-  return id != null && String(id).trim() !== '' ? String(id) : `legacy-${index}`;
+function _generatedSourceKey(id, index, items = []) {
+  if (id == null || String(id).trim() === '') return `legacy-${index}`;
+  const key = String(id).trim();
+  const duplicates = Array.isArray(items) && items.filter(item => item?.id != null && String(item.id).trim() === key).length > 1;
+  return duplicates ? `${key}-duplicate-${index}` : key;
 }
 
 function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId }) {
@@ -137,7 +140,7 @@ function generateAllTransactions() {
         const date = bill.paymentDate || bill.nextPaymentDate;
         if (date) {
           allTxs.push({
-            id: `bill-${_generatedSourceKey(bill.id, sourceIndex)}`,
+            id: `bill-${_generatedSourceKey(bill.id, sourceIndex, S.bills)}`,
             date: date,
             txtype: 'payment',
             desc: bill.name,
@@ -153,7 +156,7 @@ function generateAllTransactions() {
         const payments = generateRecurringPayments(bill, occurrence, bill.amount, bill.paymentDate || bill.startDate);
         payments.forEach(p => {
           allTxs.push({
-            id: `bill-${_generatedSourceKey(bill.id, sourceIndex)}-${p.date}`,
+            id: `bill-${_generatedSourceKey(bill.id, sourceIndex, S.bills)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: bill.name,
@@ -182,7 +185,7 @@ function generateAllTransactions() {
       payments.forEach(p => {
         const personName = S.settings.personNames[sal.person || 0] || 'Person';
         allTxs.push({
-          id: `salary-${_generatedSourceKey(sal.id, sourceIndex)}-${p.date}`,
+          id: `salary-${_generatedSourceKey(sal.id, sourceIndex, S.salaries)}-${p.date}`,
           date: p.date,
           txtype: 'income',
           desc: `Salary: ${sal.employer || 'Employer'}`,
@@ -203,7 +206,7 @@ function generateAllTransactions() {
         const payments = generateMonthlyPayments(debt.name, debt.monthly, debt.start, debt.end);
         payments.forEach(p => {
           allTxs.push({
-            id: `debt-${_generatedSourceKey(debt.id, sourceIndex)}-${p.date}`,
+            id: `debt-${_generatedSourceKey(debt.id, sourceIndex, S.debts)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: `Debt payment: ${debt.name}`,
@@ -226,7 +229,7 @@ function generateAllTransactions() {
         const payments = generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.rentalMonthly, prop.tenancyStart, prop.tenancyEnd);
         payments.forEach(p => {
           allTxs.push({
-            id: `property-rent-${_generatedSourceKey(prop.id, sourceIndex)}-${p.date}`,
+            id: `property-rent-${_generatedSourceKey(prop.id, sourceIndex, S.properties)}-${p.date}`,
             date: p.date,
             txtype: 'income',
             desc: `Rental income: ${prop.nickname || prop.address}`,
@@ -244,7 +247,7 @@ function generateAllTransactions() {
         const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate);
         payments.forEach(p => {
           allTxs.push({
-            id: `property-mortgage-${_generatedSourceKey(prop.id, sourceIndex)}-${p.date}`,
+            id: `property-mortgage-${_generatedSourceKey(prop.id, sourceIndex, S.properties)}-${p.date}`,
             date: p.date,
             txtype: 'payment',
             desc: `Mortgage: ${prop.nickname || prop.address}`,
@@ -265,7 +268,7 @@ function generateAllTransactions() {
       const payments = _hasValidTransactionStartDate(prop.tenancyStart)
         ? generateMonthlyPayments(`Rent: ${prop.nickname || prop.address}`, prop.monthlyRent, prop.tenancyStart, prop.hasTenancyEnd ? prop.tenancyEnd : null)
         : [];
-      const rentSourceId = _generatedSourceKey(prop.id, index);
+      const rentSourceId = _generatedSourceKey(prop.id, index, S.rentedProperties);
       const personName = S.settings.personNames?.[Number(prop.person || 0)] || 'Person';
       payments.forEach(p => {
         allTxs.push({

@@ -1808,3 +1808,19 @@ test('property rent and mortgage transactions require valid recorded start dates
   assert.match(transactions, /prop\.mortgageMonthly > 0 && prop\.mortgageType !== 'none' && _hasValidTransactionStartDate\(prop\.purchaseDate\)/);
   assert.match(transactions, /_hasValidTransactionStartDate\(prop\.tenancyStart\)\s*\?\s*generateMonthlyPayments/);
 });
+
+
+test('generated transaction source keys disambiguate duplicate saved record IDs', () => {
+  const start = transactions.indexOf('function _generatedSourceKey(');
+  const end = transactions.indexOf('\nfunction _addTx', start);
+  const key = vm.runInNewContext(transactions.slice(start, end) + '\n_generatedSourceKey', {});
+  const duplicateBills = [{ id: 'bill-1' }, { id: 'bill-1' }];
+  assert.equal(key('bill-1', 0, duplicateBills), 'bill-1-duplicate-0');
+  assert.equal(key('bill-1', 1, duplicateBills), 'bill-1-duplicate-1');
+  assert.equal(key('bill-unique', 2, duplicateBills), 'bill-unique');
+  assert.equal(key(undefined, 0, duplicateBills), 'legacy-0');
+  assert.notEqual(key('bill-1', 0, duplicateBills), key('bill-1', 1, duplicateBills));
+  assert.match(transactions, /_generatedSourceKey\(bill\.id, sourceIndex, S\.bills\)/);
+  assert.match(transactions, /_generatedSourceKey\(sal\.id, sourceIndex, S\.salaries\)/);
+  assert.match(transactions, /_generatedSourceKey\(debt\.id, sourceIndex, S\.debts\)/);
+});
