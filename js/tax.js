@@ -336,15 +336,16 @@ function renderTax() {
       ? (S.accounts || []).filter(account => account?.type === 'help-to-buy-isa' && Number(account.person || 0) === Number(a.person || 0))
       : [];
     const lifetimeContributed = ownerHelpToBuy.reduce((sum, account) => sum + (typeof accountLifetimeContributions === 'function' ? accountLifetimeContributions(account) : Math.max(0, Number(account.lifetimeContrib || 0) + Number(account.contrib || 0))), 0);
-    const lifetimeUsed = Math.min(12000, lifetimeContributed);
-    const lifetimeReached = lifetimeContributed >= 12000;
+    const lifetimeBalance = ownerHelpToBuy.reduce((sum, account) => sum + Math.max(0, Number(account.balance) || 0), 0);
+    const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000;
+    const lifetimeUsed = lifetimeReached ? 12000 : Math.min(12000, lifetimeContributed);
     const lifetimePercent = Math.min(lifetimeUsed / 12000 * 100, 100);
     if (a.type === 'help-to-buy-isa' && lifetimeReached) {
       return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
-        <div style="width:190px;font-size:12px;color:var(--muted2);">Help to Buy ISA · lifetime</div>
+        <div style="width:190px;font-size:12px;color:var(--muted2);">Help to Buy ISA · £12,000 target</div>
         <div style="flex:1;min-width:90px;" class="prog-outer"><div class="prog-fill" style="width:${lifetimePercent.toFixed(1)}%;background:#b03070;"></div></div>
-        <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:#b03070;" class="val">${fmt(lifetimeUsed)}</div>
-        <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${lifetimeReached ? '£12,000 reached' : '<span class="val">' + fmt(Math.max(0, 12000 - lifetimeUsed)) + '</span> left'}</div>
+        <div style="font-size:12px;font-variation-settings:'wght' 600;width:82px;text-align:right;color:#b03070;" class="val">${lifetimeReached && lifetimeContributed < 12000 ? '£12,000 balance' : fmt(lifetimeUsed)}</div>
+        <div style="font-size:11px;color:var(--muted);width:100px;text-align:right;">${lifetimeReached ? (lifetimeBalance >= 12000 && lifetimeContributed < 12000 ? 'balance target reached' : '£12,000 reached') : '<span class="val">' + fmt(Math.max(0, 12000 - lifetimeUsed)) + '</span> left'}</div>
       </div>`;
     }
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
