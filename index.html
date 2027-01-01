@@ -20,12 +20,27 @@
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
   <link rel="stylesheet" href="css/quality-pass.css?v=20270101-finance-history-responsive-3">
-  <style>html:not(.app-ready) body{visibility:hidden}</style>
+  <style>
+    html:not(.app-ready) body{visibility:visible}
+    html:not(.app-ready) .app{visibility:hidden}
+    #appBootSkeleton{display:none}
+    html:not(.app-ready) #appBootSkeleton{display:grid;position:fixed;inset:0;z-index:99999;place-items:center;padding:24px;background:#f5f8f5}
+    .app-boot-inner{width:min(720px,100%);display:grid;gap:16px}
+    .app-boot-brand{width:190px;height:18px;border-radius:8px;background:#dce6de}
+    .app-boot-heading{width:44%;height:28px;border-radius:8px;background:#e3ebe4}
+    .app-boot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .app-boot-card{height:116px;border:1px solid #e1e8e2;border-radius:14px;background:linear-gradient(100deg,#eef3ef 25%,#f9fbf9 45%,#eef3ef 65%);background-size:220% 100%;animation:app-boot-shimmer 1.4s ease-in-out infinite}
+    .app-boot-line{height:12px;width:65%;border-radius:8px;background:#e3ebe4}
+    @keyframes app-boot-shimmer{to{background-position-x:-220%}}
+    @media(prefers-reduced-motion:reduce){.app-boot-card{animation:none}}
+    @media(max-width:480px){.app-boot-grid{grid-template-columns:1fr}.app-boot-card{height:84px}}
+  </style>
   <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");document.addEventListener("DOMContentLoaded",reveal,{once:true});window.addEventListener("pageshow",reveal,{once:true});if(document.readyState!=="loading")reveal();})();</script>
 </head>
 
 <body>
   <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <div id="appBootSkeleton" role="status" aria-label="Loading finance dashboard"><div class="app-boot-inner"><div class="app-boot-brand"></div><div class="app-boot-heading"></div><div class="app-boot-line"></div><div class="app-boot-grid"><div class="app-boot-card"></div><div class="app-boot-card"></div><div class="app-boot-card"></div><div class="app-boot-card"></div></div></div></div>
   <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation"
     aria-controls="sidebar" aria-expanded="false">
     <span class="material-symbols-outlined">menu</span>
