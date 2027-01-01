@@ -205,8 +205,10 @@ test('captures cross-page startup performance signals for regression review', as
 });
 
 
-test('mortgage planner prefilled money and stock quick-entry currency remain readable', async ({ page }) => {
+test('mortgage planner prefilled money and stock quick-entry currency remain readable', async ({ page, isMobile }) => {
   await openDashboard(page);
+  const mobileMenu = page.locator('#mobileMenuBtn');
+  if (isMobile) await mobileMenu.click();
   await page.locator('.nav-item[data-page="properties"]').click();
   const plannerToggle = page.locator('#mortgageAffordabilityPanel .mortgage-planner-toggle');
   await expect(plannerToggle).toBeVisible();
@@ -214,6 +216,7 @@ test('mortgage planner prefilled money and stock quick-entry currency remain rea
   await expect(page.locator('#mortgageApplicantIncome')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
   await expect(page.locator('#mortgageApplicantSavings')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
 
+  if (isMobile) await mobileMenu.click();
   await page.locator('.nav-item[data-page="investments"]').click();
   await page.getByRole('button', { name: /Stocks/ }).click();
   await expect(page.locator('#stockInlineInvested')).toBeVisible();
