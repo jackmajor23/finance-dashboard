@@ -1446,5 +1446,5 @@ test('investment market entries reject unsafe tickers and non-positive prices or
   assert.equal(valid('ABC', '100', '-2'), false);
   assert.equal(valid('ABC', '', ''), true);
   assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
-  assert.match(investments, /if \(!isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
+  assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
 });
