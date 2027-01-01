@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-transaction-history-retention-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-watchlist-safe-render-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1256,4 +1256,15 @@ test('salary person labels are escaped in selectors and person tabs', () => {
 test('ISA wrapper detail also ignores contributions from a previous tax year', () => {
   assert.match(tax, /function currentIsaContribution\(account, date = new Date\(\)\)/);
   assert.match(tax, /used = Math\.min\(currentIsaContribution\(a\), info\.limit\)/);
+});
+
+
+test('investment watchlist normalizes legacy entries, validates ticker symbols and escapes stored labels', () => {
+  assert.match(investments, /\^\[A-Z0-9\.\^=_-\]\{1,24\}\$/);
+  assert.match(investments, /typeof item === 'string' \? item : item\?\.sym/);
+  assert.match(investments, /return \{ sym, name, type, currency \}/);
+  assert.match(investments, /card-sym">\$\{escHtml\(w\.sym\)\}/);
+  assert.match(investments, /card-name">\$\{escHtml\(w\.name\)\}/);
+  assert.match(investments, /alt-asset-chip">\$\{escHtml\(category\)\}/);
+  assert.match(investments, /pill p-\$\{escHtml\(h\.type\)\}/);
 });
