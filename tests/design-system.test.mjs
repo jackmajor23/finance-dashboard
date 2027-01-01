@@ -624,7 +624,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-live-refresh-overview-sync-2'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-stock-type-normalization-1'));
 });
 
 
@@ -655,7 +655,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-credit-card-deduped-5'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-forecast-hover-net-worth-redesign-1'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
