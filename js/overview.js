@@ -133,7 +133,8 @@ function _buildCashForecastChart(forecast, startingCash, startingAssets = foreca
   const months = Math.max(0, Number(forecast.remainingMonths || 12));
   const cashValues = Array.from({ length: months + 1 }, (_, index) => Number(startingCash || 0) + Number(forecast.monthlySurplus || 0) * index);
   const assetValues = Array.from({ length: months + 1 }, (_, index) => Number(startingAssets || 0) + (Number(forecast.monthlySurplus || 0) + Number(forecast.monthlyPensionContributions || 0)) * index);
-  const visibility = window._cashForecastVisibility || { cash: true, assets: true };
+  const forecastScope = typeof window !== 'undefined' ? window : {};
+  const visibility = forecastScope._cashForecastVisibility || { cash: true, assets: true };
   const visibleValues = [...(visibility.cash ? cashValues : []), ...(visibility.assets ? assetValues : [])];
   const values = visibleValues.length ? visibleValues : [0, 1];
   const width = 760, height = 270, left = 82, right = 20, top = 22, bottom = 44;
