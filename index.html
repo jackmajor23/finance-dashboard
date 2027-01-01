@@ -443,8 +443,8 @@
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
             <input id="stockInlineName" type="text" aria-label="Stock name" placeholder="Name" />
             <input id="stockInlineTicker" type="text" aria-label="Stock ticker" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Invested (£)" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" aria-label="Stock current value" placeholder="Current value (£)" oninput="formatMoney(this)" />
+            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Total cost incl. fees (£)" title="Total GBP cost for the whole position, including broker and FX fees" oninput="formatMoney(this)" />
+            <input id="stockInlineCurrent" type="text" aria-label="Stock current value" placeholder="Total position value (£)" title="Current total value of all shares or units, not the per-share price" oninput="formatMoney(this)" />
             <input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="Shares" step="any" />
             <select id="stockInlineAccount" aria-label="Link stock to investment account"><option value="">Account (optional)</option></select>
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
@@ -1664,7 +1664,7 @@
   <script defer src="js/goals.js?v=20270101-goal-account-option-escaping-3"></script>
   <script defer src="js/transactions.js?v=20270101-transaction-history-delete-29"></script>
   <script defer src="js/stocks.js?v=20270101-stock-html-escaping-1"></script>
-  <script defer src="js/tax.js?v=20270101-isa-shared-limit-1help-to-buy-limit-5"></script>
+  <script defer src="js/tax.js?v=20270101-isa-shared-limit-1"></script>
   <script defer src="js/settings.js?v=20270101-person-removal-linked-data-2"></script>
   <script defer src="js/nav.js?v=20270101-navigation-direct-bind-4"></script>
   <script defer src="js/init.js?v=20261231-undo-editable-fields-1"></script>
