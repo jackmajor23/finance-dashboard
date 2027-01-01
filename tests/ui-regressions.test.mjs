@@ -1911,17 +1911,7 @@ test('bill amounts and cost-history changes reject zero, negative and non-finite
 });
 
 
-test('mortgage transaction schedules stop at the recorded mortgage end date', () => {
-  const start = transactions.indexOf('function _parseLocalDate(');
-  const end = transactions.indexOf('\n// ── Type filter', start);
-  const generate = vm.runInNewContext(transactions.slice(start, end) + '\ngenerateMonthlyPayments', {});
-  const payments = generate('Mortgage', 1200, '2026-01-15', '2026-06-15', new Date(2027, 0, 1));
-  assert.deepEqual(Array.from(payments, payment => payment.date), [
-    '2026-01-15', '2026-02-15', '2026-03-15', '2026-04-15', '2026-05-15', '2026-06-15'
-  ]);
-  assert.ok(payments.every(payment => payment.date <= '2026-06-15'));
-  assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate \|\| null\)/);
-});
+
 
 
 test('new property financial validation reads mortgage fields before constructing the property', () => {
@@ -1938,4 +1928,15 @@ test('new property financial validation reads mortgage fields before constructin
   assert.match(addSource, /mortgageBalance: financials\.mortgageBalance/);
   assert.match(addSource, /rate: financials\.mortgageRate/);
   assert.match(addSource, /monthly: financials\.mortgageMonthly/);
+});
+
+
+test('property mortgage transactions continue after the deal/fix end date', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const generate = vm.runInNewContext(transactions.slice(start, end) + '\ngenerateMonthlyPayments', {});
+  const payments = generate('Mortgage', 1200, '2026-01-15', null, new Date(2027, 0, 1));
+  assert.ok(payments.some(payment => payment.date > '2026-06-15'), 'mortgage repayments continue after the fixed deal end date');
+  assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate\)/);
+  assert.doesNotMatch(transactions, /prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate/);
 });

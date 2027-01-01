@@ -244,7 +244,7 @@ function generateAllTransactions() {
 
       // Mortgage payments
       if (prop.mortgageMonthly > 0 && prop.mortgageType !== 'none' && _hasValidTransactionStartDate(prop.purchaseDate)) {
-        const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate, prop.mortgageEndDate || null);
+        const payments = generateMonthlyPayments(`Mortgage: ${prop.nickname || prop.address}`, prop.mortgageMonthly, prop.purchaseDate);
         payments.forEach(p => {
           allTxs.push({
             id: `property-mortgage-${_generatedSourceKey(prop.id, sourceIndex, S.properties)}-${p.date}`,

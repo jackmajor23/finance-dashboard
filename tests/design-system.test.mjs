@@ -56,7 +56,7 @@ test('forecast includes net income estimates, recurring bills and debt payments'
       salaries: [{ person: 0, gross: 60000, bonus: 0, pensionPct: 5, startDate: '2020-01-01', ongoing: true }],
       bills: [{ amount: 120, occurrence: 'monthly' }],
       debts: [{ name: 'Mortgage', type: 'mortgage', monthly: 300 }],
-      properties: [{ mortgageMonthly: 500 }]
+      properties: [{ mortgageMonthly: 500, mortgageEndDate: '2000-01-01' }]
     },
     UK_TAX: {
       personalAllowance: 12570,
@@ -651,12 +651,12 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20261231-overview-stored-content-escaping-1'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-mortgage-deal-end-date-semantics-24'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
   assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-gross-validation-14/);
-  assert.match(htmlSource, /js\/transactions\.js\?v=20270101-mortgage-maturity-cutoff-22/);
+  assert.match(htmlSource, /js\/transactions\.js\?v=20270101-mortgage-deal-end-date-semantics-24/);
 });
 
 test('forecast supports concurrent undergraduate and postgraduate loan plans without fixed monthly debt instalments', () => {
