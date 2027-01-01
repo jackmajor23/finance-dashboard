@@ -71,6 +71,26 @@ test('overview has no serious or critical WCAG 2.1 AA violations', async ({ page
   }))).toEqual([]);
 });
 
+
+test('negative financial text meets WCAG AA contrast on light surfaces', async ({ page }) => {
+  await openDashboard(page);
+  const contrast = await page.evaluate(() => {
+    const colour = getComputedStyle(document.documentElement).getPropertyValue('--red').trim();
+    const channel = value => {
+      const parsed = parseInt(value, 16) / 255;
+      return parsed <= 0.04045 ? parsed / 12.92 : ((parsed + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = hex => {
+      const value = hex.replace('#', '');
+      return 0.2126 * channel(value.slice(0, 2)) + 0.7152 * channel(value.slice(2, 4)) + 0.0722 * channel(value.slice(4, 6));
+    };
+    const foreground = luminance(colour);
+    const background = luminance('#f7f9f7');
+    return (background + 0.05) / (foreground + 0.05);
+  });
+  expect(contrast, 'negative text should meet the 4.5:1 normal-text contrast threshold').toBeGreaterThanOrEqual(4.5);
+});
+
 test('initial overview does not introduce horizontal page overflow', async ({ page }) => {
   await openDashboard(page);
   const dimensions = await page.evaluate(() => ({
