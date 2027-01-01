@@ -607,7 +607,7 @@ function holdingAccountLabel(holding) {
 function normalizeInvestmentHoldingRecord(holding) {
   return {
     ...holding,
-    name: String(holding.name || holding.ticker || 'Unnamed holding'),
+    name: String(holding.name || (typeof holding.ticker === 'string' ? holding.ticker : '') || 'Unnamed holding'),
     ticker: typeof holding.ticker === 'string' ? holding.ticker : '',
     type: typeof holding.type === 'string' && holding.type ? holding.type : 'other',
     invested: Number.isFinite(Number(holding.invested)) ? Number(holding.invested) : 0,
