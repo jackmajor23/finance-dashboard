@@ -657,7 +657,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-2'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-3'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
