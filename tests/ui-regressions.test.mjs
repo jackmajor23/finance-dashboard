@@ -2796,3 +2796,12 @@ test('overview forecast date labels are compact and the lifetime reached label h
   assert.match(overview, /Net worth <small class="forecast-date-label">12-month/);
   assert.match(overview, /class="lifetime-limit-label"/);
 });
+
+
+test('other investment totals exclude stock and ISA holdings shown in their own tabs', () => {
+  assert.match(investments, /S\\.holdings\\.filter\\(h => !\\['stock','stocks','isa','etf','crypto'\\]\\.includes/);
+});
+test('State Pension NI years field links directly to the official HMRC record', () => {
+  assert.match(pension, /gov\\.uk\\/check-national-insurance-record/);
+  assert.match(pension, /statePensionNiYears/);
+});

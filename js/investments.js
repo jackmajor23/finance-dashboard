@@ -1097,7 +1097,7 @@ function renderInvestmentStats() {
   `;
 }
 function renderOtherStats() {
-  const { invested, current } = computeWithLive(S.holdings.filter(h => !['stocks','etf','crypto'].includes(h.type)));
+  const { invested, current } = computeWithLive(S.holdings.filter(h => !['stock','stocks','isa','etf','crypto'].includes(String(h?.type || '').toLowerCase())));
   const pl = current - invested;
   const el = document.getElementById('otherStats');
   if (!el) return;
