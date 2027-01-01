@@ -305,8 +305,9 @@ function computeFinancialForecast(totals) {
     incomeTax += allowanceTaper * 0.40;
     const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
     const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
-    const ni = Math.max(0, Math.min(taxableIncome, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
-      + Math.max(0, taxableIncome - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
+    const niIncome = gross;
+    const ni = Math.max(0, Math.min(niIncome, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
+      + Math.max(0, niIncome - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
     annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
   });
 
@@ -317,7 +318,7 @@ function computeFinancialForecast(totals) {
       : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
     const baseGross = positive(sal.gross);
     const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
-    const gross = Math.max(0, baseGross - pension) + positive(sal.bonus);
+    const gross = baseGross + positive(sal.bonus);
     return sum + plans.reduce((personSum, plan) => {
       const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
       return rules ? personSum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : personSum;
