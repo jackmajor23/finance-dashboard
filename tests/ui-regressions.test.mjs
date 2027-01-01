@@ -1487,9 +1487,13 @@ test('new goals reject invalid target, saved and monthly amounts', () => {
 
 
 test('salary creation validates pension percentages, date order and bonus amounts', () => {
-  const start = salary.indexOf('function isValidSalaryPercentages(');
+  const start = salary.indexOf('function isValidSalaryGross(');
   const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
-  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryPercentages, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryGross, isValidSalaryPercentages, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
+  assert.equal(helpers.isValidSalaryGross(50000), true);
+  assert.equal(helpers.isValidSalaryGross(0), false);
+  assert.equal(helpers.isValidSalaryGross(-50000), false);
+  assert.equal(helpers.isValidSalaryGross(Infinity), false);
   assert.equal(helpers.isValidSalaryPercentages(5, 3), true);
   assert.equal(helpers.isValidSalaryPercentages(-1, 3), false);
   assert.equal(helpers.isValidSalaryPercentages(5, 101), false);
@@ -1498,6 +1502,8 @@ test('salary creation validates pension percentages, date order and bonus amount
   assert.equal(helpers.isValidSalaryPeriod('2026-01-01', null, true), true);
   assert.equal(helpers.hasValidSalaryBonuses([{ amount: 100 }, { amount: 0 }]), true);
   assert.equal(helpers.hasValidSalaryBonuses([{ amount: -1 }]), false);
+  assert.match(salary, /if \(!isValidSalaryGross\(gross\)\)/);
+  assert.match(salary, /!isValidSalaryGross\(draft\.gross\)/);
   assert.match(salary, /if \(!isValidSalaryPercentages\(pensionPct, employerPension\)\)/);
   assert.match(salary, /if \(!isValidSalaryPeriod\(startDate, endDate, ongoing\)\)/);
   assert.match(salary, /if \(!hasValidSalaryBonuses\(bonusRows\)\)/);
