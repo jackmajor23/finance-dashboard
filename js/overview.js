@@ -927,8 +927,8 @@ function _renderEventsTicker(now = new Date()) {
     const when = event.days === 0 ? 'today' : event.days === 1 ? 'tomorrow' : `in ${event.days}d`;
     const amount = event.amount > 0 ? `<span class="events-ticker-amount">${fmt(event.amount)}</span>` : '';
     return `<div class="events-ticker-chip${urgent ? ' is-urgent' : ''}${event.kind === 'income' || event.kind === 'positive' ? ' is-positive' : event.kind === 'outgoing' ? ' is-outgoing' : ''}">
-      <span aria-hidden="true">${escHtml(event.emoji || '')}</span>
-      <span class="events-ticker-label">${escHtml(event.label || '')}</span>
+      <span aria-hidden="true">${esc(event.emoji || '')}</span>
+      <span class="events-ticker-label">${esc(event.label || '')}</span>
       ${amount}
       <strong>${when}</strong>
     </div>`;
