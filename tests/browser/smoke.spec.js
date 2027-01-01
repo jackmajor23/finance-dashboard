@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+async function settlePageAnimations(page, pageId) {
+  await page.locator(`#page-${pageId}`).evaluate(async element => {
+    const animations = element.getAnimations({ subtree: true })
+      .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+  });
+}
+
 async function openDashboard(page) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -9,6 +17,7 @@ async function openDashboard(page) {
   await expect(page.locator('#mainContent')).toBeVisible();
   await expect(page.locator('#overviewGreeting')).toBeVisible();
   await expect(page.locator('#vaultAuthModal')).toHaveClass(/hidden/);
+  await settlePageAnimations(page, 'overview');
   return errors;
 }
 
@@ -93,6 +102,7 @@ test('every dashboard page remains navigable, accessible and within the viewport
     await navItem.click();
     await expect(page.locator(`#page-${pageId}`)).toHaveClass(/active/);
     await expect(navItem).toHaveAttribute('aria-current', 'page');
+    await settlePageAnimations(page, pageId);
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
