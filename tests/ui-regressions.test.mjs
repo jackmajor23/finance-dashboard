@@ -1967,6 +1967,8 @@ test('custom salary pay days reject decimals and partially numeric strings', () 
   });
   assert.equal(read('add'), null);
   assert.equal(read('edit'), null);
+  values.salPayDayCustom = '15';
+  values.esPayDayCustom = '31';
   assert.equal(read('add'), 15);
   assert.equal(read('edit'), 31);
   assert.match(salary, /Number\.isInteger\(n\) && n >= 1 && n <= 31/);
