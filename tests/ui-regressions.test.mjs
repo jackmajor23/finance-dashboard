@@ -2824,7 +2824,7 @@ test('initial page reveal does not wait for window load or web fonts', () => {
 test('Stocks and Shares ISA lifetime contributions persist on create and edit', () => {
   assert.match(accounts, /lifetimeContrib: \['help-to-buy-isa', 'stocks-isa'\]\.includes\(type\) \? lifetimeContrib : 0/);
   assert.match(accounts, /lifetimeContrib:\['help-to-buy-isa','stocks-isa'\]\.includes\(type\)\?lifetime:0/);
-  assert.match(accounts, /const showLifetime = \['help-to-buy-isa', 'stocks-isa'\]\.includes\(type\)/);
+  assert.match(accounts, /const showLifetime = type === 'help-to-buy-isa'/);
 });
 test('investment deposits are recorded against linked investment accounts and reverse cleanly when deleted', () => {
   assert.match(investments, /function addInvestmentDeposit\(\)/);
@@ -2838,7 +2838,7 @@ test('investment deposits are recorded against linked investment accounts and re
  
 test('synced Premium Bonds accounts hide the balance pencil and irrelevant contribution fields', () => {
   assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \|\| isInvestmentAccount \? '' :/);
-  assert.ok(accounts.includes("isSyncedPremiumBonds ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
+  assert.ok(accounts.includes("(isSyncedPremiumBonds || a.type === 'stocks-isa') ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
 });
 
 test('events ticker distinguishes positive income events from outgoing bills', () => {
@@ -2882,7 +2882,8 @@ test('investment page redesign keeps the holdings area primary and uses a single
   assert.match(html, /Investment value then/);
   assert.doesNotMatch(html, /Cash and investment values are snapshots captured/);
   assert.match(html, /Log a deposit or withdrawal/);
-  assert.match(html, /Manage accounts in Accounts &amp; ISAs/);
+  assert.match(html, /onclick="openInvestmentAccountSetup\(\)">＋ Add investment account/);
+  assert.match(investments, /investment-account-edit/);
   assert.match(html, /aria-controls="investmentAccountsPanel"/);
   assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
   assert.match(html, /id="investmentPortfolioChart"/);
@@ -2938,7 +2939,8 @@ test('investment summary-card text meets readable contrast on light card surface
 
 test('investment deposits auto-select the sole account, use a currency prefix, and keep withdrawal destructive styling', () => {
   assert.match(html, /class="ff money-field"><label for="investmentDepositAmount">Amount<\/label>[\s\S]*?<span class="currency">£<\/span>/);
-  assert.doesNotMatch(html, /investment-account-actions[\s\S]*?class="field-hint"/);
+  const depositForm = html.slice(html.indexOf('class="investment-deposit-form"'), html.indexOf('</section>', html.indexOf('class="investment-deposit-form"')));
+  assert.doesNotMatch(depositForm, /class="field-hint"/);
   assert.match(html, /class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal\(\)"/);
   assert.match(investments, /if \(accounts\.length === 1\) select\.value = String\(accounts\[0\]\.id\)/);
   assert.match(investments, /accounts\.length === 1 \? String\(accounts\[0\]\.id\)/);
