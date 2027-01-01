@@ -621,8 +621,10 @@ function dividendHoldingRecords() {
   if (!Array.isArray(S.closedHoldings)) S.closedHoldings = [];
   if (typeof ensureInvestmentHoldingIds === 'function') ensureInvestmentHoldingIds();
 
-  // Only equity/fund holdings can receive stock dividends.
-  const isDividendStock = holding => ['stock', 'stocks', 'isa', 'etf'].includes(String(holding?.type || '').toLowerCase());
+  // The app stores the standard Stocks type as "stocks" (plural).
+  // Include common legacy equity labels, but never crypto/cash/property.
+  const isDividendStock = holding => ['stock', 'stocks', 'share', 'shares', 'equity', 'isa', 'etf']
+    .includes(String(holding?.type || '').trim().toLowerCase());
   const assignIds = (records, prefix) => records.forEach((holding, index) => {
     if (!holding || typeof holding !== 'object' || Array.isArray(holding)) return;
     if (holding.id == null || holding.id === '') holding.id = prefix + '-' + index;
@@ -640,8 +642,9 @@ function populateDividendHoldingSelect() {
   const previousSelection = sel.value;
   const optionLabel = h => {
     const name = String(h.name || h.ticker || 'Unnamed holding');
-    const ticker = h.ticker ? ' (' + String(h.ticker) + ')' : '';
-    return '<option value="' + escHtml(String(h.id)) + '">' + escHtml(name + ticker) + '</option>';
+    const symbol = h.ticker || h.symbol || '';
+    const suffix = symbol && symbol !== name ? ' (' + String(symbol) + ')' : '';
+    return '<option value="' + escHtml(String(h.id)) + '">' + escHtml(name + suffix) + '</option>';
   };
   const currentOptions = current.map(optionLabel).join('');
   const previousOptions = previous.map(optionLabel).join('');
@@ -651,6 +654,26 @@ function populateDividendHoldingSelect() {
   if ([...current, ...previous].some(h => String(h.id) === previousSelection)) sel.value = previousSelection;
   if (!current.length && !previous.length) {
     sel.innerHTML = '<option value="">No stock holdings found — add a stock or ETF first</option>';
+  }
+  updateDividendReceivingAccountSelect();
+}
+
+function updateDividendReceivingAccountSelect() {
+  const select = document.getElementById('divAccount');
+  if (!select) return;
+  const accounts = typeof investmentAccountRecords === 'function' ? investmentAccountRecords() : [];
+  const holding = findDividendHolding(document.getElementById('divHolding')?.value || '');
+  const linkedIds = Array.isArray(holding?.linkedAccountIds) ? holding.linkedAccountIds.map(String) : [];
+  const previous = String(select.value || '');
+  const preferredId = linkedIds.find(id => accounts.some(account => String(account.id) === id))
+    || (accounts.length === 1 ? String(accounts[0].id) : '');
+  select.innerHTML = '<option value="">Select receiving account…</option>' +
+    accounts.map(account => '<option value="' + escHtml(String(account.id)) + '">' +
+      escHtml(account.name || account.provider || 'Investment account') + '</option>').join('');
+  const nextId = preferredId || (accounts.some(account => String(account.id) === previous) ? previous : '');
+  select.value = nextId;
+  if (!accounts.length) {
+    select.innerHTML = '<option value="">No investment accounts available</option>';
   }
 }
 
@@ -724,13 +747,7 @@ function renderDividends() {
   if (!el) return;
   const divs = Array.isArray(S.dividends) ? S.dividends : [];
 
-  // Populate receiving account select while preserving the current choice.
-  const accountSelect = document.getElementById('divAccount');
-  if (accountSelect) {
-    const previousAccount = accountSelect.value;
-    accountSelect.innerHTML = '<option value="">No account linked</option>' + (Array.isArray(S.accounts) ? S.accounts : []).filter(account => account && account.id != null).map(account => '<option value="' + escHtml(account.id) + '">' + escHtml(account.name || 'Account') + '</option>').join('');
-    if ([...accountSelect.options].some(option => option.value === previousAccount)) accountSelect.value = previousAccount;
-  }
+  updateDividendReceivingAccountSelect();
   if (!divs.length) {
     el.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:10px 0;">No dividends logged yet.</div>';
     return;
