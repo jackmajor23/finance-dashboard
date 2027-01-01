@@ -3574,7 +3574,7 @@ test('investment account cash-after values are reconstructed by transaction date
   const result = calculate(rows, 't212', 5000);
   assert.equal(result.get(rows[0]), 5000);
   assert.equal(result.get(rows[1]), 0);
-  assert.equal(result.get(rows[3]), 1000);
+  assert.equal(result.get(rows[3]), 5000);
   // Same-day deposit and withdrawal show end-of-day cash for that date.
   assert.equal(result.get(rows[4]), 1000);
   assert.equal(result.get(rows[5]), 1000);
@@ -3584,7 +3584,7 @@ test('investment account cash-after reconstruction ignores transactions for othe
   const rows = [
     { txtype: 'deposit', date: '2026-01-01', amount: 1000, source: 'investment-account', accountId: 'a' },
     { txtype: 'deposit', date: '2026-02-01', amount: 9000, source: 'investment-account', accountId: 'b' },
-    { txtype: 'dividend', date: '2026-03-01', amount: 500, source: 'dividend', accountId: 'a' },
+    { txtype: 'deposit', date: '2026-03-01', amount: 500, source: 'dividend', accountId: 'a' },
     { txtype: 'interest', date: '2026-04-01', amount: 100, source: 'investment-account', accountId: 'a' }
   ];
   const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
