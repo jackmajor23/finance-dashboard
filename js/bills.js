@@ -1062,7 +1062,7 @@ function addBill() {
   let split;
   if (!name || !isValidBillAmount(amount)) {
     if (!name) window.setFormFieldError?.('billName', 'Enter a bill name.');
-    if (!Number.isFinite(amount) || amount <= 0) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
+    if (!isValidBillAmount(amount)) window.setFormFieldError?.('billAmount', 'Enter an amount greater than zero.');
     toast('Please complete the highlighted bill fields.');
     return;
   }
@@ -1222,7 +1222,7 @@ function saveEditBillV2() {
   const name = (document.getElementById('eb-name')?.value || '').trim();
   const amount = parseMoney(document.getElementById('eb-amount')?.value || '');
   if (!name) { window.setFormFieldError?.('eb-name', 'Enter a bill name.'); return; }
-  if (!Number.isFinite(amount) || amount <= 0) { window.setFormFieldError?.('eb-amount', 'Enter an amount greater than zero.'); return; }
+  if (!isValidBillAmount(amount)) { window.setFormFieldError?.('eb-amount', 'Enter an amount greater than zero.'); return; }
   let split;
   try {
     split = _resolveBillSplit(amount, document.getElementById('eb-split-count')?.value,
