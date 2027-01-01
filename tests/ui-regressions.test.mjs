@@ -2188,3 +2188,24 @@ test('price alerts validate ticker symbols and safely render stored alert values
   assert.doesNotMatch(render, /\$\{alert\.sym\}/);
   assert.doesNotMatch(render, /\$\{alert\.dir\}/);
 });
+
+
+test('investment views escape legacy holding labels and safely encode identifiers', () => {
+  const stockStart = investments.indexOf('function renderStocksHoldings()');
+  const stockEnd = investments.indexOf('\nfunction renderCryptoHoldings', stockStart);
+  const stocks = investments.slice(stockStart, stockEnd);
+  assert.match(stocks, /escHtml\(h\.wrapper\)/);
+  assert.match(stocks, /logDividendForHolding\(\$\{escHtml\(JSON\.stringify\(String\(h\.id\)\)\)\}\)/);
+  assert.match(stocks, /String\(x\.id\) === String\(h\.id\)/);
+  const cryptoStart = investments.indexOf('function renderCryptoHoldings()');
+  const cryptoEnd = investments.indexOf('\nfunction renderOtherHoldings', cryptoStart);
+  assert.match(investments.slice(cryptoStart, cryptoEnd), /String\(x\.id\) === String\(h\.id\)/);
+  const otherStart = investments.indexOf('function renderOtherHoldings()');
+  const otherEnd = investments.indexOf('\nfunction renderPriceGrid', otherStart);
+  assert.match(investments.slice(otherStart, otherEnd), /String\(x\.id\) === String\(h\.id\)/);
+  const gridStart = investments.indexOf('function renderPriceGrid(filterType)');
+  const gridEnd = investments.indexOf('\nfunction addWatchTicker', gridStart);
+  const grid = investments.slice(gridStart, gridEnd);
+  assert.match(grid, /const safeSym = escHtml\(JSON\.stringify\(String\(w\.sym\)\)\)/);
+  assert.doesNotMatch(grid, /onclick="(?:removeFromWatchlist|addToWatchlist|saveManualPrice)\('\$\{w\.sym\}'\)"/);
+});
