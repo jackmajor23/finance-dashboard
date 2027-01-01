@@ -232,7 +232,20 @@ function computeOverviewFinancials() {
   const propertyEquity = propertyValue - propertyMortgageTotal;
 
   const mortgageDebts = debts.filter(debt => /mortgage/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
-  const otherDebts = debts.filter(debt => !mortgageDebts.includes(debt));
+  const creditCardAccounts = accounts.filter(account => account.type === 'credit-card');
+  const isCreditCardDebt = debt => /credit[\s-]?card/i.test(String(debt.type || '') + ' ' + String(debt.name || ''));
+  const isDuplicateCardDebt = debt => {
+    if (!isCreditCardDebt(debt)) return false;
+    const linkedId = debt.accountId ?? debt.linkedAccountId ?? debt.creditCardAccountId;
+    return creditCardAccounts.some(account => {
+      if (linkedId != null && account.id != null && String(linkedId) === String(account.id)) return true;
+      const debtName = String(debt.name || '').trim().toLowerCase();
+      return !!debtName && debtName === String(account.name || '').trim().toLowerCase();
+    });
+  };
+  // Credit-card account balances are already deducted below. Avoid deducting a
+  // matching credit-card debt record for the same account a second time.
+  const otherDebts = debts.filter(debt => !mortgageDebts.includes(debt) && !isDuplicateCardDebt(debt));
   const mortgageDebtTotal = mortgageDebts.reduce((sum, debt) => sum + positive(debt.remaining ?? debt.total), 0);
   const unlinkedMortgageDebt = Math.max(0, mortgageDebtTotal - propertyMortgageTotal);
   const studentDebts = otherDebts.filter(debt => /student/i.test(String(debt.type || '') + ' ' + String(debt.name || '')));
