@@ -1468,3 +1468,21 @@ test('debt creation and editing reject invalid original/current balance combinat
   assert.match(debts, /if \(!isValidDebtBalance\(total, remaining\)\)/);
   assert.match(debts, /if \(!nextName \|\| !isValidDebtBalance\(nextTotal, nextRemaining\)\) \{/);
 });
+
+
+test('salary creation validates pension percentages, date order and bonus amounts', () => {
+  const start = salary.indexOf('function isValidSalaryPercentages(');
+  const end = salary.indexOf('\nfunction calcUKTax', start);
+  const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryPercentages, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
+  assert.equal(helpers.isValidSalaryPercentages(5, 3), true);
+  assert.equal(helpers.isValidSalaryPercentages(-1, 3), false);
+  assert.equal(helpers.isValidSalaryPercentages(5, 101), false);
+  assert.equal(helpers.isValidSalaryPeriod('2026-01-01', '2026-12-31', false), true);
+  assert.equal(helpers.isValidSalaryPeriod('2026-12-31', '2026-01-01', false), false);
+  assert.equal(helpers.isValidSalaryPeriod('2026-01-01', null, true), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: 100 }, { amount: 0 }]), true);
+  assert.equal(helpers.hasValidSalaryBonuses([{ amount: -1 }]), false);
+  assert.match(salary, /if \(!isValidSalaryPercentages\(pensionPct, employerPension\)\)/);
+  assert.match(salary, /if \(!isValidSalaryPeriod\(startDate, endDate, ongoing\)\)/);
+  assert.match(salary, /if \(!hasValidSalaryBonuses\(bonusRows\)\)/);
+});
