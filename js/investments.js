@@ -814,7 +814,7 @@ function renderInvestments() {
           const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
           const pl = cur - invested;
           const ret = pct(cur, invested);
-          const liveTag = live ? '<span class="live-tag">quote</span>' : '';
+          const liveTag = live ? '<span class="live-tag" title="Latest available market quote; it may be delayed">Market</span>' : '';
           const curDisp = toDisplayCcy(cur);
           const plDisp = toDisplayCcy(pl);
           const safeId = h.id == null ? null : String(h.id);
@@ -973,7 +973,7 @@ function renderStocksHoldings() {
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
       <td>${h.wrapper ? `<span class="pill p-isa">${escHtml(h.wrapper)}</span>` : '—'}</td>
-      <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
+      <td class="val">${(Number(h.buyPrice) || (Number(h.shares) > 0 ? Number(h.invested) / Number(h.shares) : 0)) > 0 ? CUR() + (Number(h.buyPrice) || Number(h.invested) / Number(h.shares)).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(cur))} ${liveTag} ${dayChg}</td>
@@ -1012,7 +1012,7 @@ function renderCryptoHoldings() {
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
     const ret = pct(cur, h.invested);
-    const liveTag = live ? `<span class="live-tag">quote</span>` : '';
+    const liveTag = live ? `<span class="live-tag" title="Latest available market quote; it may be delayed">Market</span>` : '';
     const quoteSymbol = live?.currency === 'USD' ? '$' : live?.currency === 'EUR' ? '€' : '£';
     const liveUnit = live ? '<span class="live-tag">' + quoteSymbol + Number(live.price).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span>' : '';
     return `<tr>
@@ -1564,7 +1564,7 @@ function addInlineHolding(kind) {
   const buyDate = new Date().toISOString().slice(0, 10);
   const selectedAccountId = kind === 'stocks' ? (document.getElementById('stockInlineAccount')?.value || '') : '';
   const linkedAccountIds = defaultInvestmentAccountIdsForHolding(kind, selectedAccountId ? [selectedAccountId] : []);
-  const holding = { id: nextHoldingId(), name, ticker, type: kind, invested, current, shares, buyDate, wrapper: kind === 'stocks' ? 'GIA' : '', notes: '', thesis: '', linkedAccountIds };
+  const holding = { id: nextHoldingId(), name, ticker, type: kind, invested, current, shares, buyPrice: Number(shares) > 0 ? invested / Number(shares) : 0, buyDate, wrapper: kind === 'stocks' ? 'GIA' : '', notes: '', thesis: '', linkedAccountIds };
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
   _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
