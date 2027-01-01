@@ -325,7 +325,6 @@ function renderInvestmentCharts() {
     .sort((a, b) => a.date.localeCompare(b.date));
   const chartLabels = [...new Set([...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
   const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
-  const eventDates = new Set(tradeEvents.map(event => event.date));
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   if (eventList) eventList.innerHTML = tradeEvents.length
     ? '<span class="investment-trade-events-label">Trade dates</span>' + tradeEvents.map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
@@ -1089,7 +1088,8 @@ function markHoldingAsSold(id) {
 
 function editInvestmentHistoryEntry(sourceIndex) {
   const tx = S.transactions?.[Number(sourceIndex)];
-  if (!tx || tx.source !== 'investment') return;
+  const type = String(tx?.txtype || '').toLowerCase();
+  if (!tx || !['buy', 'opening', 'sell'].includes(type) || tx.source === 'investment-account') return;
   const oldAmount = Math.max(0, Number(tx.amount) || 0);
   const amountText = window.prompt('Edit transaction amount (£)', String(oldAmount));
   if (amountText === null) return;
@@ -1100,7 +1100,6 @@ function editInvestmentHistoryEntry(sourceIndex) {
   const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
   if (notes === null) return;
   const delta = nextAmount - oldAmount;
-  const type = String(tx.txtype || '').toLowerCase();
   if (Math.abs(delta) > 1e-9 && !['buy', 'opening', 'sell'].includes(type)) { toast('Only buy, opening and sale amounts can be reconciled from investment history.'); return; }
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return; }
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
