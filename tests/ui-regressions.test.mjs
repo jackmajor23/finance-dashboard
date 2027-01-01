@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-normalized-name-6/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-identity-index-7/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1328,4 +1328,22 @@ test('investment subview source-index lookups tolerate null legacy array entries
 
 test('investment normalizer only uses string tickers as fallback holding names', () => {
   assert.match(investments, /name: String\(holding\.name \|\| \(typeof holding\.ticker === 'string' \? holding\.ticker : ''\) \|\| 'Unnamed holding'\)/);
+});
+
+
+test('legacy duplicate holding IDs are migrated to unique stable IDs', () => {
+  const start = investments.indexOf('function ensureInvestmentHoldingIds()');
+  const end = investments.indexOf('\nfunction renderInvestments()', start);
+  const source = investments.slice(start, end);
+  const context = { S: { holdings: [{ id: 7 }, { id: '7' }, null, {}] } };
+  vm.runInNewContext(source, context);
+  context.ensureInvestmentHoldingIds();
+  assert.equal(String(context.S.holdings[0].id), '7');
+  assert.notEqual(String(context.S.holdings[1].id), '7');
+  assert.ok(context.S.holdings[3].id);
+});
+
+test('closed investment rows retain their original source indexes after corrupt entries are skipped', () => {
+  assert.match(investments, /\.map\(\(holding, sourceIndex\) => \(\{ holding:/);
+  assert.match(investments, /deleteClosedHolding\(\$\{sourceIndex\}\)/);
 });
