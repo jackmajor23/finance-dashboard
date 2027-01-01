@@ -3399,3 +3399,33 @@ test('investment history provides a description and notes edit action', () => {
   assert.match(investments, /function editInvestmentHistoryEntry\(sourceIndex\)/);
   assert.match(investments, /onclick="editInvestmentHistoryEntry\(\$\{sourceIndex\}\)"/);
 });
+
+
+test('partial sale reduces the open cost pool and records the disposed basis and realised gain', () => {
+  const holding = { id: 'pool-1', name: 'Index fund', ticker: 'VUSA.L', shares: '10', invested: 1000, current: 1200, linkedAccountIds: [] };
+  const S = { holdings: [holding], closedHoldings: [], transactions: [] };
+  const fields = { editSellQuantity: { value: '2' }, editSellPrice: { value: '' }, editSellDate: { value: '2026-12-31' }, editSellTotal: { value: '300' } };
+  const context = {
+    S, editingId: 'pool-1', document: { getElementById: id => fields[id] || null },
+    _findHoldingById: id => String(id) === 'pool-1' ? holding : null,
+    _holdingIdMatches: (item, id) => String(item.id) === String(id),
+    parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
+    _addTx: tx => S.transactions.unshift(tx), applyInvestmentCashMovement() {},
+    save() {}, closeModal() {}, renderHoldings() {}, renderStocksHoldings() {}, renderCryptoHoldings() {},
+    renderClosed() {}, renderOverview() {}, renderOverviewCharts() {}, renderPortfolioSnapshot() {}, renderHeatmap() {}, renderInvestmentHistory() {},
+    fmt: value => String(value), fmtS: value => String(value), toast() {}
+  };
+  const dateStart = investments.indexOf('function isValidInvestmentDate(');
+  const dateEnd = investments.indexOf('\nfunction syncInvestmentPurchaseTransaction', dateStart);
+  const saleStart = investments.indexOf('function sellHolding() {');
+  const saleEnd = investments.indexOf('\n}', saleStart) + 2;
+  const run = vm.runInNewContext(investments.slice(dateStart, dateEnd) + '\n' + investments.slice(saleStart, saleEnd) + '\nsellHolding', context);
+  run();
+  assert.equal(holding.shares, '8');
+  assert.equal(holding.invested, 800);
+  assert.equal(holding.current, 960);
+  assert.equal(S.closedHoldings[0].shares, '2');
+  assert.equal(S.closedHoldings[0].invested, 200);
+  assert.equal(S.closedHoldings[0].soldFor, 300);
+  assert.equal(S.transactions[0].pnl, 100);
+});
