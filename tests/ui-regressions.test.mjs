@@ -2217,8 +2217,8 @@ test('salary bonus input distinguishes blank rows from invalid non-empty amounts
   const start = salary.indexOf('function hasValidSalaryBonuses(');
   const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
   const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
-  const helperEnd = salary.indexOf('\\nfunction readSalaryBonusRows', helperStart);
-  const source = salary.slice(start, end) + '\\n' + salary.slice(helperStart, helperEnd);
+  const helperEnd = salary.indexOf(String.fromCharCode(10) + 'function readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + String.fromCharCode(10) + salary.slice(helperStart, helperEnd);
   const context = { parseMoney: value => {
     const cleaned = String(value).replace(/[^0-9.-]/g, '');
     if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
