@@ -821,19 +821,21 @@ function deleteInvestmentHistory(sourceIndex) {
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
   if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account')) return;
   if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
-  if (tx.source === 'investment-account' && tx.accountId != null) {
+  const transactionType = String(tx.txtype || '').toLowerCase();
+  const accountCashEntry = tx.accountId != null && ['deposit', 'withdrawal'].includes(transactionType);
+  if (accountCashEntry) {
     const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(tx.accountId));
     const amount = Math.max(0, Number(tx.amount) || 0);
     if (account) {
-      const reversal = String(tx.txtype || '').toLowerCase() === 'deposit' ? -amount : amount;
+      const reversal = transactionType === 'deposit' ? -amount : amount;
       applyInvestmentCashMovement(account.id, reversal);
-      if (tx.txtype === 'deposit' && tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - amount);
-      if (tx.txtype === 'deposit' && tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
+      if (transactionType === 'deposit' && tx.contributionBucket === 'current') account.contrib = Math.max(0, (Number(account.contrib) || 0) - amount);
+      if (transactionType === 'deposit' && tx.contributionBucket === 'lifetime') account.lifetimeContrib = Math.max(0, (Number(account.lifetimeContrib) || 0) - amount);
       account.lastUpdated = new Date().toISOString();
     }
   }
   S.transactions.splice(index, 1);
-  if (tx.source === 'investment-account') recordInvestmentPortfolioSnapshot();
+  if (accountCashEntry) recordInvestmentPortfolioSnapshot();
   save();
   renderInvestmentHistory();
   if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
