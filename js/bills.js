@@ -1251,9 +1251,9 @@ function saveEditBillV2() {
   const occ = document.getElementById('eb-occurrence')?.value || 'monthly';
   const schedule = {
     occurrence: occ,
-    paymentDay: schedule.paymentDay,
-    paymentMonth: schedule.paymentMonth,
-    paymentDate: schedule.paymentDate,
+    paymentDay: parseInt(document.getElementById('eb-day')?.value, 10) || 1,
+    paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
+    paymentDate: document.getElementById('eb-date')?.value || '',
     paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0
   };
   if (!isValidBillSchedule(schedule)) { toast('Check the payment schedule and enter a valid payment date.'); return; }
@@ -1272,9 +1272,9 @@ function saveEditBillV2() {
     company: (document.getElementById('eb-company')?.value || '').trim(),
     amount,
     occurrence: occ,
-    paymentDay: parseInt(document.getElementById('eb-day')?.value, 10) || 1,
-    paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
-    paymentDate: document.getElementById('eb-date')?.value || '',
+    paymentDay: schedule.paymentDay,
+    paymentMonth: schedule.paymentMonth,
+    paymentDate: schedule.paymentDate,
     endDate: document.getElementById('eb-end-date')?.value || '',
     paymentDayOfWeek: schedule.paymentDayOfWeek,
     payMode: document.getElementById('eb-paymode')?.value || 'auto',
