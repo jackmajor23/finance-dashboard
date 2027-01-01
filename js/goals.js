@@ -75,7 +75,7 @@ function renderGoalTemplates() {
   if (accountSelect) {
     const currentValue = accountSelect.value;
     accountSelect.innerHTML = '<option value="">No account linked</option>' +
-      S.accounts.map((a, idx) => `<option value="${idx}">${a.name} (${a.type})</option>`).join('');
+      S.accounts.map((a, idx) => `<option value="${idx}">${escHtml(a.name || '')} (${escHtml(a.type || '')})</option>`).join('');
     accountSelect.value = currentValue;
   }
   const fundingWrap = document.getElementById('gFundingAllocations');
