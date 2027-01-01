@@ -4,6 +4,25 @@
 
 // ── Constants ──────────────────────────────────────
 
+function isValidBillScheduleDate(value) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek }) {
+  if (!['one-off', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence)) return false;
+  if (paymentDate && !isValidBillScheduleDate(paymentDate)) return false;
+  if (['one-off', 'fortnightly'].includes(occurrence) && !paymentDate) return false;
+  if (['monthly', 'quarterly', 'annually'].includes(occurrence) &&
+      (!Number.isInteger(Number(paymentDay)) || Number(paymentDay) < 1 || Number(paymentDay) > 31)) return false;
+  if (['annually', 'yearly'].includes(occurrence) &&
+      (!Number.isInteger(Number(paymentMonth)) || Number(paymentMonth) < 0 || Number(paymentMonth) > 11)) return false;
+  if (occurrence === 'weekly' &&
+      (!Number.isInteger(Number(paymentDayOfWeek)) || Number(paymentDayOfWeek) < 0 || Number(paymentDayOfWeek) > 6)) return false;
+  return true;
+}
+
 function isValidBillAmount(amount) {
   return Number.isFinite(Number(amount)) && Number(amount) > 0;
 }
@@ -1075,6 +1094,7 @@ function addBill() {
   const paymentMonth = parseInt(document.getElementById('billPaymentMonth')?.value) || 0;
   const paymentDate = document.getElementById('billPaymentDate')?.value || '';
   const paymentDayOfWeek = parseInt(document.getElementById('billPaymentWeekday')?.value) || 0;
+  if (!isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek })) { toast('Check the payment schedule and enter a valid payment date.'); return; }
 
   const hasDiffFirst = document.getElementById('billDiffFirst')?.checked;
   const firstPaymentAmount = hasDiffFirst ? parseMoney(document.getElementById('billFirstPayment')?.value || '') : null;
@@ -1230,6 +1250,14 @@ function saveEditBillV2() {
   } catch (error) { toast(error.message); return; }
 
   const occ = document.getElementById('eb-occurrence')?.value || 'monthly';
+  const schedule = {
+    occurrence: occ,
+    paymentDay: schedule.paymentDay,
+    paymentMonth: schedule.paymentMonth,
+    paymentDate: schedule.paymentDate,
+    paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0
+  };
+  if (!isValidBillSchedule(schedule)) { toast('Check the payment schedule and enter a valid payment date.'); return; }
   const emojiBtn = document.getElementById('editBillEmojiTrigger');
   const hasDiff = document.getElementById('eb-diff-first')?.checked;
   const personVal = document.getElementById('eb-person')?.value;
@@ -1249,7 +1277,7 @@ function saveEditBillV2() {
     paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
     paymentDate: document.getElementById('eb-date')?.value || '',
     endDate: document.getElementById('eb-end-date')?.value || '',
-    paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0,
+    paymentDayOfWeek: schedule.paymentDayOfWeek,
     payMode: document.getElementById('eb-paymode')?.value || 'auto',
     notes: document.getElementById('eb-notes')?.value || '',
     person: personVal !== '' ? parseInt(personVal, 10) : null,
