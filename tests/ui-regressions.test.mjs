@@ -2858,7 +2858,7 @@ test('investment linked account area includes a deposit and withdrawal ledger', 
 test('Help to Buy ISA lifetime limit appears in tax summary', () => { assert.match(tax, /Help to Buy ISA limit/); });
 test('liquid allocation does not include standalone investment holdings', () => { assert.doesNotMatch(overview, /add\('Investments',overviewHoldingCurrentValue/); });
 
-\ntest('investment accounts migrate whole-account balances into opening cash without double-counting linked holdings', () => {
+test('investment accounts migrate whole-account balances into opening cash without double-counting linked holdings', () => {
   assert.match(investments, /function ensureInvestmentAccountCashBalances\(\)/);
   assert.match(investments, /account\.investmentCashBalance = \(Number\(account\.balance\) \|\| 0\) - investmentAccountLinkedValue\(account\.id\)/);
   assert.match(overview, /hasOwnProperty\.call\(account \|\| \{\}, 'investmentCashBalance'\)/);
