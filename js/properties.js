@@ -104,7 +104,7 @@ function calcPropertyMetrics(prop) {
   const depositAmount = prop.depositAmount || 0;
   const depositPct = purchasePrice > 0 ? (depositAmount / purchasePrice) * 100 : 0;
   const estValue = prop.estValue || purchasePrice;
-  const mortgageBalance = prop.mortgageBalance || 0;
+  const mortgageBalance = prop.mortgageType === 'none' ? 0 : (prop.mortgageBalance || 0);
   const equity = estValue - mortgageBalance;
   const equityPct = estValue > 0 ? (equity / estValue) * 100 : 0;
   const capitalGain = estValue - purchasePrice;
@@ -112,7 +112,7 @@ function calcPropertyMetrics(prop) {
   const ltv = estValue > 0 ? (mortgageBalance / estValue) * 100 : 0;
   const rentalMonthly = prop.rentalMonthly || 0;
   const rentalAnnual = rentalMonthly * 12;
-  const mortgageMonthly = prop.mortgageMonthly || 0;
+  const mortgageMonthly = prop.mortgageType === 'none' ? 0 : (prop.mortgageMonthly || 0);
   const rentalYield = estValue > 0 && rentalAnnual > 0 ? (rentalAnnual / estValue) * 100 : 0;
   const netRentalMonthly = rentalMonthly - mortgageMonthly;
   const isAdditional = ['buy-to-let', 'holiday-let', 'commercial'].includes(prop.type);
@@ -779,6 +779,11 @@ function updateRentedPropSplitPreview(prefix) {
   if (preview) preview.textContent = rent > 0 ? fmt(rent / people) + ' per person each month' : 'Enter rent to see each person’s share.';
 }
 
+function isValidTenancyPeriod(startDate, endDate, hasEnd) {
+  if (!hasEnd) return true;
+  return !!startDate && !!endDate && endDate >= startDate;
+}
+
 function addRentedProperty() {
   if (!S.rentedProperties) S.rentedProperties = [];
   const gV = id => (document.getElementById(id)?.value || '').trim();
@@ -789,9 +794,11 @@ function addRentedProperty() {
   const rentDueDay = Number(gV('rentedPropDueDay') || 1);
   const splitRent = gC('rentedPropSplit');
   const peopleCount = splitRent ? Number(gV('rentedPropPeopleCount') || 2) : 1;
+  const tenancyStart = gV('rentedPropStart'), tenancyEnd = gV('rentedPropEnd'), hasTenancyEnd = gC('rentedPropHasEnd');
   if (!(monthlyRent > 0)) { window.setFormFieldError?.('rentedPropRent', 'Enter a valid monthly rent.'); toast('Please enter a valid monthly rent.'); return; }
   if (!Number.isInteger(rentDueDay) || rentDueDay < 1 || rentDueDay > 31) { window.setFormFieldError?.('rentedPropDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
+  if (!isValidTenancyPeriod(tenancyStart, tenancyEnd, hasTenancyEnd)) { toast('Enter a valid tenancy end date that is not before the start date.'); return; }
 
   const rentedProp = {
     id: `rented-property-${Date.now()}`,
@@ -802,9 +809,9 @@ function addRentedProperty() {
     peopleCount,
     landlordName: gV('rentedPropLandlord'),
     landlordContact: gV('rentedPropLandlordContact'),
-    tenancyStart: gV('rentedPropStart'),
-    tenancyEnd: gV('rentedPropEnd'),
-    hasTenancyEnd: gC('rentedPropHasEnd'),
+    tenancyStart,
+    tenancyEnd,
+    hasTenancyEnd,
     deposit: gM('rentedPropDeposit'),
     depositScheme: gV('rentedPropDepositScheme'),
     rentDueDay: Math.min(31, Math.max(1, Number(gV('rentedPropDueDay') || 1))),
@@ -853,7 +860,7 @@ function openEditRentedProperty(idx) {
       <label class="rented-form-field">Deposit protection scheme / reference<input class="form-input" id="editRentDepositScheme" value="${esc(rental.depositScheme)}"></label>
       <label class="rented-form-field rented-form-wide">Notes<textarea class="form-input" id="editRentNotes" rows="3">${esc(rental.notes)}</textarea></label>
     </div>
-    <div class="rented-home-edit-actions"><button class="icon-btn edit" onclick="saveRentedPropertyEdit(${idx})">Save changes</button><button class="icon-btn" onclick="renderProperties()">Cancel</button></div>
+    <div class="rented-home-edit-actions"><button type="button" class="btn btn-secondary" onclick="renderProperties()">Cancel</button><button type="button" class="btn btn-primary" onclick="saveRentedPropertyEdit(${idx})">Save changes</button></div>
   `;
 }
 
@@ -867,7 +874,9 @@ function saveRentedPropertyEdit(idx) {
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) { window.setFormFieldError?.('editRentDueDay', 'Enter a day from 1 to 31.'); toast('Rent due day must be between 1 and 31.'); return; }
   const splitRent = !!document.getElementById('editRentSplit')?.checked;
   const peopleCount = splitRent ? Number(get('editRentPeopleCount') || 2) : 1;
+  const tenancyStart = get('editRentStart'), tenancyEnd = get('editRentEnd'), hasTenancyEnd = !!document.getElementById('editRentHasEnd')?.checked;
   if (splitRent && (!Number.isInteger(peopleCount) || peopleCount < 2 || peopleCount > 20)) { toast('Enter between 2 and 20 people to split the rent.'); return; }
+  if (!isValidTenancyPeriod(tenancyStart, tenancyEnd, hasTenancyEnd)) { toast('Enter a valid tenancy end date that is not before the start date.'); return; }
   const effectiveDate = new Date().toISOString().slice(0,10);
   rental.rentHistory = Array.isArray(rental.rentHistory) ? rental.rentHistory : [];
   const previousRent = Number(rental.monthlyRent || 0);
@@ -879,9 +888,9 @@ function saveRentedPropertyEdit(idx) {
   rental.nickname = get('editRentNickname');
   rental.landlordName = get('editRentLandlord');
   rental.landlordContact = get('editRentContact');
-  rental.tenancyStart = get('editRentStart');
-  rental.hasTenancyEnd = !!document.getElementById('editRentHasEnd')?.checked;
-  rental.tenancyEnd = get('editRentEnd');
+  rental.tenancyStart = tenancyStart;
+  rental.hasTenancyEnd = hasTenancyEnd;
+  rental.tenancyEnd = tenancyEnd;
   rental.rentDueDay = dueDay;
   rental.deposit = parseMoney(get('editRentDeposit')) || 0;
   rental.depositScheme = get('editRentDepositScheme');
@@ -1218,12 +1227,21 @@ function saveEditProperty(globalIdx) {
   p.sdltOverrideEnabled = gC('ep-sdlt-override-enabled');
   p.sdltOverride = p.sdltOverrideEnabled ? gM('ep-sdlt-override') : null;
   p.mortgageType = gV('ep-morttype');
-  p.mortgageLender = gV('ep-lender');
-  p.mortgageBalance = gM('ep-balance');
-  p.mortgageRate = gF('ep-rate');
-  p.mortgageMonthly = gM('ep-monthly');
-  p.mortgageEndDate = gV('ep-mortend');
-  p.mortgageAccountNo = gV('ep-mortaccno');
+  if (p.mortgageType === 'none') {
+    p.mortgageLender = '';
+    p.mortgageBalance = 0;
+    p.mortgageRate = 0;
+    p.mortgageMonthly = 0;
+    p.mortgageEndDate = '';
+    p.mortgageAccountNo = '';
+  } else {
+    p.mortgageLender = gV('ep-lender');
+    p.mortgageBalance = gM('ep-balance');
+    p.mortgageRate = gF('ep-rate');
+    p.mortgageMonthly = gM('ep-monthly');
+    p.mortgageEndDate = gV('ep-mortend');
+    p.mortgageAccountNo = gV('ep-mortaccno');
+  }
   p.leaseYears = gF('ep-leaseyears') || null;
   p.serviceCharge = gM('ep-servicecharge') || null;
   p.groundRent = gM('ep-groundrent') || null;
@@ -1276,8 +1294,11 @@ function syncPropertyLedgers(prop, previousMortgage) {
     endDate: prop.mortgageEndDate || '',
   };
   const changed = Object.keys(currentMortgage).some(key => String(currentMortgage[key]) !== String(previousMortgage[key]));
-  if (changed && currentMortgage.type !== 'none') {
-    prop.mortgageLedger.push({ date: new Date().toISOString().split('T')[0], ...currentMortgage });
+  if (changed) {
+    const snapshot = currentMortgage.type === 'none'
+      ? { ...previousMortgage, type: 'none', balance: 0, monthly: 0, endDate: '' }
+      : currentMortgage;
+    prop.mortgageLedger.push({ date: new Date().toISOString().split('T')[0], ...snapshot });
     prop.mortgageLedger = prop.mortgageLedger.slice(-24);
   }
 
@@ -1524,6 +1545,7 @@ function addProperty() {
 
   const purchasePrice = gM('propPurchasePrice');
   const estValue = gM('propEstValue') || purchasePrice;
+  const mortgageType = gV('propMortgageType');
   if (!purchasePrice && !estValue) {
     window.setFormFieldError?.('propPurchasePrice', 'Enter a purchase price or estimated value.');
     window.setFormFieldError?.('propEstValue', 'Enter a purchase price or estimated value.');
@@ -1541,13 +1563,14 @@ function addProperty() {
     purchaseDate: gV('propPurchaseDate'),
     estValue,
     valueHistory: [{ date: new Date().toISOString(), value: estValue }],
-    mortgageType: gV('propMortgageType'),
-    mortgageLender: gV('propMortgageLender'),
-    mortgageBalance: gM('propMortgageBalance'),
-    mortgageRate: gF('propMortgageRate'),
-    mortgageMonthly: gM('propMortgageMonthly'),
-    mortgageEndDate: gV('propMortgageEndDate'),
-    mortgageAccountNo: gV('propMortgageAccountNo'),
+    mortgageType,
+    mortgageLender: mortgageType === 'none' ? '' : gV('propMortgageLender'),
+    mortgageBalance: mortgageType === 'none' ? 0 : gM('propMortgageBalance'),
+    mortgageRate: mortgageType === 'none' ? 0 : gF('propMortgageRate'),
+    mortgageMonthly: mortgageType === 'none' ? 0 : gM('propMortgageMonthly'),
+    mortgageEndDate: mortgageType === 'none' ? '' : gV('propMortgageEndDate'),
+    mortgageAccountNo: mortgageType === 'none' ? '' : gV('propMortgageAccountNo'),
+    mortgageLedger: mortgageType !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: mortgageType, balance: gM('propMortgageBalance'), rate: gF('propMortgageRate'), monthly: gM('propMortgageMonthly'), endDate: gV('propMortgageEndDate') }] : [],
     leaseYears: gF('propLeaseYears') || null,
     serviceCharge: gM('propServiceCharge') || null,
     groundRent: gM('propGroundRent') || null,

@@ -249,7 +249,7 @@ function renderSalary() {
   // Populate person dropdown
   const personSel = document.getElementById('salPerson');
   if (S.settings.personNames && S.settings.personNames.length > 0) {
-    personSel.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+    personSel.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${escSalaryText(p)}</option>`).join('');
     personSel.value = currentPersonIdx;
   } else {
     personSel.innerHTML = '<option value="">No people configured</option>';
@@ -270,7 +270,7 @@ function renderSalary() {
   if (allPeople.length > 1) {
     tabsEl.innerHTML = allPeople.map((p, i) => {
       const isHousehold = i === allPeople.length - 1;
-      return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="switchPerson(${i})">${isHousehold ? '📊 ' + p : p}</button>`;
+      return `<button class="person-btn ${currentPersonIdx === i ? 'active' : ''}" onclick="switchPerson(${i})">${isHousehold ? '📊 ' + escSalaryText(p) : escSalaryText(p)}</button>`;
     }).join('');
   } else { tabsEl.innerHTML = ''; currentPersonIdx = 0; }
 
@@ -668,23 +668,46 @@ function renderEditPerksSelector() {
 function saveEditSalary() {
   if (editingSalaryIdx === null) return;
   const sal = S.salaries[editingSalaryIdx];
-  sal.employer = document.getElementById('es-employer').value;
-  sal.jobTitle = document.getElementById('es-job-title')?.value.trim() || '';
-  sal.gross = parseMoney(document.getElementById('es-gross').value) || sal.gross;
-  sal.bonuses = readSalaryBonusRows('edit');
-  sal.bonus = sal.bonuses.reduce((sum, b) => sum + b.amount, 0);
-  sal.pensionPct = parseFloat(document.getElementById('es-pension').value) || 0;
-  sal.employerPension = parseFloat(document.getElementById('es-employer-pension')?.value) || 0;
-  sal.startDate = document.getElementById('es-start').value;
-  sal.ongoing = document.getElementById('es-ongoing').checked;
-  sal.endDate = sal.ongoing ? null : (document.getElementById('es-end').value || null);
-  sal.notes = document.getElementById('es-notes').value;
-  sal.perks = [...selectedPerks];
-  sal.otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '';
-  sal.payDay = document.getElementById('es-payDay').value;
-  sal.payDayCustom = sal.payDay === 'custom' ? readSalaryPayDayCustom('edit') : null;
-  if (!sal.employer.trim() || !(sal.gross > 0) || !sal.startDate || (!sal.ongoing && !sal.endDate)) { toast('Enter employer, gross salary and start date; add an end date or mark the role ongoing.'); return; }
-  if (sal.payDay === 'custom' && !sal.payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
+  if (!sal) return;
+
+  // Build and validate a draft before mutating saved state. An invalid edit must
+  // not leak into memory and be persisted by an unrelated later save.
+  const draft = {
+    employer: document.getElementById('es-employer').value.trim(),
+    jobTitle: document.getElementById('es-job-title')?.value.trim() || '',
+    gross: parseMoney(document.getElementById('es-gross').value),
+    bonuses: readSalaryBonusRows('edit'),
+    pensionPct: Number(document.getElementById('es-pension').value) || 0,
+    employerPension: Number(document.getElementById('es-employer-pension')?.value) || 0,
+    startDate: document.getElementById('es-start').value,
+    ongoing: document.getElementById('es-ongoing').checked,
+    endDate: document.getElementById('es-ongoing').checked ? null : (document.getElementById('es-end').value || null),
+    notes: document.getElementById('es-notes').value,
+    perks: [...selectedPerks],
+    otherPerkLabel: selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '',
+    payDay: document.getElementById('es-payDay').value,
+    payDayCustom: document.getElementById('es-payDay').value === 'custom' ? readSalaryPayDayCustom('edit') : null
+  };
+  draft.bonus = draft.bonuses.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+
+  if (!draft.employer || !Number.isFinite(draft.gross) || draft.gross <= 0 ||
+      !draft.startDate || (!draft.ongoing && !draft.endDate) ||
+      (!draft.ongoing && draft.endDate < draft.startDate)) {
+    toast('Enter employer, a valid gross salary and start date; the end date must not be before the start date.');
+    return;
+  }
+  if (draft.pensionPct < 0 || draft.pensionPct > 100 ||
+      draft.employerPension < 0 || draft.employerPension > 100 ||
+      draft.bonuses.some(b => !Number.isFinite(Number(b.amount)) || Number(b.amount) < 0)) {
+    toast('Check pension percentages and bonus amounts.');
+    return;
+  }
+  if (draft.payDay === 'custom' && (!Number.isInteger(Number(draft.payDayCustom)) || Number(draft.payDayCustom) < 1 || Number(draft.payDayCustom) > 31)) {
+    toast('Enter a day of the month (1–31) for custom pay day.');
+    return;
+  }
+
+  Object.assign(sal, draft);
   newSalaryEditorIdx = null;
   const title = document.querySelector('#editSalaryModal h3'); if (title) title.textContent = 'Edit salary';
   selectedPerks = [];
@@ -1008,7 +1031,7 @@ function renderFreelanceIncomePanel(personIdx) {
       <div class="sal-card freelance-paid-card"><div class="sal-label">Paid this tax year</div><div class="sal-val val">${fmt(receipts)}</div><div class="sal-sub">cash received</div></div>
       <div class="sal-card"><div class="sal-label">Allowable costs</div><div class="sal-val val">${fmt(costs)}</div><div class="sal-sub">recorded business costs</div></div>
       <div class="sal-card"><div class="sal-label">Estimated profit</div><div class="sal-val pos val">${fmt(profit)}</div><div class="sal-sub">receipts minus costs</div></div>
-      <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
+      <div class="sal-card"><div class="sal-label">Unpaid invoices</div><div class="sal-val val neg">${fmt(unpaid)}</div><div class="sal-sub">still outstanding</div></div>
     </div>
     <p class="freelance-cost-help">Log invoices using the button at the top of this page. Allowable costs are business-only expenses incurred wholly and exclusively for your work; ordinary personal spending does not qualify. Check HMRC rules for your circumstances.</p>
     <details class="freelance-tax-details">

@@ -8,6 +8,32 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function isValidAccountBalance(type, balance, overdraft) {
+  const amount = Number(balance), limit = Number(overdraft || 0);
+  if (!Number.isFinite(amount) || !Number.isFinite(limit) || limit < 0) return false;
+  if (amount < 0 && ['current', 'savings', 'joint'].includes(type)) return limit > 0 && Math.abs(amount) <= limit;
+  return true;
+}
+
+function exceedsHelpToBuyContributionLimits(accounts, options = {}) {
+  const list = Array.isArray(accounts) ? accounts : [];
+  const person = Number(options.person || 0);
+  const excludeIndex = Number.isInteger(options.excludeIndex) ? options.excludeIndex : -1;
+  const contrib = Number(options.contrib ?? 0);
+  const lifetime = Number(options.lifetime ?? 0);
+  if (!Number.isFinite(contrib) || !Number.isFinite(lifetime) || contrib < 0 || lifetime < 0) return true;
+  const year = currentAccountTaxYear();
+  const existing = list.filter((account, index) => index !== excludeIndex
+    && account?.type === 'help-to-buy-isa'
+    && Number(account.person || 0) === person);
+  const annualUsed = existing.reduce((sum, account) => sum
+    + (!account.contribTaxYear || account.contribTaxYear === year ? Math.max(0, Number(account.contrib) || 0) : 0), 0);
+  const lifetimeUsed = existing.reduce((sum, account) => sum
+    + Math.max(0, Number(account.lifetimeContrib) || 0)
+    + (!account.contribTaxYear || account.contribTaxYear === year ? Math.max(0, Number(account.contrib) || 0) : 0), 0);
+  return annualUsed + contrib > 2400 || lifetimeUsed + lifetime + contrib > 12000;
+}
+
 function currentAccountTaxYear(date = new Date()) { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; }
 function ensureAccountTaxYear(account) {
   const year = currentAccountTaxYear();
@@ -23,7 +49,7 @@ function openEditAccount(index) {
   const safe = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
   const types = [...new Set([...Object.keys(ACC_COL).filter(t => t !== 'premium-bonds-acc'), 'other'])].map(t => `<option value="${t}" ${a.type === t ? 'selected' : ''}>${ISA_INFO[t]?.name || t.replace(/-/g,' ')}</option>`).join('');
   const isSyncedPremiumBonds = a.type === 'premium-bonds-acc' && a.isSynced;
-  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${escHtml(a.name)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Type</label><select id="ea-type" ${isSyncedPremiumBonds ? 'disabled' : ''}>${types}${isSyncedPremiumBonds ? '<option value="premium-bonds-acc" selected>Premium Bonds (synced)</option>' : ''}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Owner</label><select id="ea-person" ${isSyncedPremiumBonds ? 'disabled' : ''}>${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''}>${n}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${Number(a.balance||0).toLocaleString('en-GB')}" oninput="formatMoney(this)" ${isSyncedPremiumBonds ? 'readonly' : ''}><span class="currency">£</span></div><div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Lifetime contributions paid in before this tax year</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div><div class="ff"><label>Card gradient colour 1</label><input id="ea-colour" type="color" value="${a.cardColor || '#000000'}"></div><div class="ff"><label>Card gradient colour 2</label><input id="ea-colour-2" type="color" value="${a.cardColor2 || '#b9d7c5'}"></div></div>${isSyncedPremiumBonds ? '<p class="account-sync-note">This account is linked to Premium Bonds. Its balance updates automatically from your Premium Bonds holding.</p>' : ''}`;
+  wrap.innerHTML = `<input type="hidden" id="ea-index" value="${index}"><div class="form-grid wide"><div class="ff"><label>Account name</label><input id="ea-name" value="${escHtml(a.name)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Type</label><select id="ea-type" ${isSyncedPremiumBonds ? 'disabled' : ''}>${types}${isSyncedPremiumBonds ? '<option value="premium-bonds-acc" selected>Premium Bonds (synced)</option>' : ''}</select></div><div class="ff"><label>Provider</label><input id="ea-provider" value="${safe(a.provider)}" ${isSyncedPremiumBonds ? 'readonly' : ''}></div><div class="ff"><label>Owner</label><select id="ea-person" ${isSyncedPremiumBonds ? 'disabled' : ''}>${S.settings.personNames.map((n,i)=>`<option value="${i}" ${Number(a.person||0)===i?'selected':''} >${escHtml(n)}</option>`).join('')}</select></div><div class="ff money-field"><label>Balance</label><input id="ea-balance" value="${Number(a.balance||0).toLocaleString('en-GB')}" oninput="formatMoney(this)" ${isSyncedPremiumBonds ? 'readonly' : ''}><span class="currency">£</span></div><div class="ff money-field"><label>Contribution this tax year</label><input id="ea-contrib" value="${Number(a.contrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Lifetime contributions paid in before this tax year</label><input id="ea-lifetime" value="${Number(a.lifetimeContrib||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Overdraft limit</label><input id="ea-overdraft" value="${Number(a.overdraft||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff money-field"><label>Credit limit</label><input id="ea-credit-limit" value="${Number(a.maxCreditLimit||0).toLocaleString('en-GB')}" oninput="formatMoney(this)"><span class="currency">£</span></div><div class="ff"><label>Interest rate</label><input id="ea-interest" type="number" min="0" step="0.01" value="${Number(a.interestRate||0)}"></div><div class="ff"><label>Card gradient colour 1</label><input id="ea-colour" type="color" value="${a.cardColor || '#000000'}"></div><div class="ff"><label>Card gradient colour 2</label><input id="ea-colour-2" type="color" value="${a.cardColor2 || '#b9d7c5'}"></div></div>${isSyncedPremiumBonds ? '<p class="account-sync-note">This account is linked to Premium Bonds. Its balance updates automatically from your Premium Bonds holding.</p>' : ''}`;
   const remove = document.getElementById('editAccountRemove');
   if (remove) { remove.classList.toggle('hidden', !!isSyncedPremiumBonds); remove.dataset.accountIndex = String(index); }
   const saveButton = document.getElementById('editAccountSave');
@@ -44,6 +70,10 @@ function saveQuickAccountBalance(index) {
     editingAccountBalanceIndex = -1; renderAccounts(); toast('Enter a valid account balance.'); return;
   }
   const balance = Number(input.value);
+  if (!isValidAccountBalance(account.type, balance, account.overdraft)) {
+    input.value = Number(account.balance || 0);
+    editingAccountBalanceIndex = -1; renderAccounts(); toast('A negative balance must be covered by the account overdraft limit.'); return;
+  }
   if (balance === Number(account.balance || 0)) { editingAccountBalanceIndex = -1; renderAccounts(); return; }
   account.balance = balance; account.lastUpdated = new Date().toISOString();
   editingAccountBalanceIndex = -1;
@@ -61,8 +91,12 @@ function saveEditAccount() {
   }
   const type = document.getElementById('ea-type').value, contrib = parseMoney(document.getElementById('ea-contrib').value)||0, lifetime = parseMoney(document.getElementById('ea-lifetime').value)||0;
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
-  if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && (contrib > 2400 || lifetime + contrib > 12000))) { toast('Check Help to Buy ISA contribution limits.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person:Number(document.getElementById('ea-person').value),balance:parseMoney(document.getElementById('ea-balance').value)||0,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft:parseMoney(document.getElementById('ea-overdraft').value)||0,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  const person = Number(document.getElementById('ea-person').value);
+  const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
+  const overdraft = parseMoney(document.getElementById('ea-overdraft').value) || 0;
+  if (!isValidAccountBalance(type, balance, overdraft)) { toast('A negative balance must be covered by the account overdraft limit.'); return; }
+  if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime }))) { toast('Check Help to Buy ISA contribution limits across this owner’s accounts.'); return; }
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit:parseMoney(document.getElementById('ea-credit-limit').value)||0,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -162,7 +196,7 @@ function renderAccounts() {
     if (allPeople.length > 1) {
       tabsEl.innerHTML = allPeople.map((p, i) => {
         const isHousehold = i === allPeople.length - 1;
-        return `<button class="person-btn ${currentAccountsPersonIdx === i ? 'active' : ''}" onclick="switchAccountsPerson(${i})">${isHousehold ? '📊 ' + p : p}</button>`;
+        return `<button class="person-btn ${currentAccountsPersonIdx === i ? 'active' : ''}" onclick="switchAccountsPerson(${i})">${isHousehold ? '📊 ' + escHtml(p) : escHtml(p)}</button>`;
       }).join('');
     } else {
       tabsEl.innerHTML = '';
@@ -173,7 +207,7 @@ function renderAccounts() {
   // Populate owner dropdown
   const ownerSelect = document.getElementById('accOwner');
   if (ownerSelect) {
-    ownerSelect.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+    ownerSelect.innerHTML = S.settings.personNames.map((p, i) => `<option value="${i}">${escHtml(p)}</option>`).join('');
     ownerSelect.value = currentAccountsPersonIdx;
   }
 
@@ -216,7 +250,7 @@ function renderAccounts() {
     types = [...new Set(types)];
     return `
       <section class="isa-person-group">
-        ${householdView ? `<h4>${S.settings.personNames[index]}</h4>` : ''}
+        ${householdView ? `<h4>${escHtml(S.settings.personNames[index])}</h4>` : ''}
         ${age === null ? '<p class="isa-profile-hint">Add this person’s date of birth and confirm UK tax residency in Settings → Manage people to personalise eligible ISA types. Existing ISA accounts remain visible until then.</p>' : ukResident !== true ? '<p class="isa-profile-hint">This profile is not marked as UK tax resident, so only existing ISA wrappers are shown.</p>' : ''}
         ${types.length ? types.map(key => {
           const info = ISA_INFO[key];
@@ -390,16 +424,11 @@ function addAccount() {
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
   if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
-  if (type === 'help-to-buy-isa') {
-    const existing = S.accounts.filter(account => account.type === type && Number(account.person || 0) === owner);
-    const alreadyThisYear = existing.reduce((sum, account) => sum + Number(account.contrib || 0), 0);
-    const alreadyLifetime = existing.reduce((sum, account) => sum + Number(account.lifetimeContrib || 0) + Number(account.contrib || 0), 0);
-    if (alreadyThisYear + contrib > 2400 || alreadyLifetime + lifetimeContrib + contrib > 12000) {
-      toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
-      document.getElementById(alreadyThisYear + contrib > 2400 ? 'accContrib' : 'accLifetimeContrib')?.focus(); return;
-    }
+  if (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { person: owner, contrib, lifetime: lifetimeContrib })) {
+    toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
+    document.getElementById('accContrib')?.focus(); return;
   }
-  if (balance < 0 && ['current', 'savings', 'joint'].includes(type) && (!overdraft || Math.abs(balance) > overdraft)) {
+  if (!isValidAccountBalance(type, balance, overdraft)) {
     toast('Set an overdraft limit that covers the negative balance.');
     return;
   }

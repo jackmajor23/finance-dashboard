@@ -233,8 +233,28 @@ function renderTaxYearChanges() {
   `;
 }
 
+function currentIsaContribution(account, date = new Date()) {
+  const year = typeof currentAccountTaxYear === 'function'
+    ? currentAccountTaxYear(date)
+    : (() => { const current = date.getFullYear(); const start = date >= new Date(current, 3, 6) ? current : current - 1; return `${start}-${start + 1}`; })();
+  if (account?.contribTaxYear && account.contribTaxYear !== year) return 0;
+  const amount = Number(account?.contrib);
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+function calculateAdultIsaAllowanceUsage(accounts = [], date = new Date()) {
+  const adultTypes = new Set(['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa']);
+  const taxYear = typeof currentAccountTaxYear === 'function'
+    ? currentAccountTaxYear(date)
+    : (() => { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; })();
+  return (Array.isArray(accounts) ? accounts : []).reduce((sum, account) => {
+    if (!adultTypes.has(account?.type)) return sum;
+    return sum + currentIsaContribution(account, date);
+  }, 0);
+}
+
 function renderTax() {
-  const isaUsed = S.accounts.filter(a => ISA_INFO[a.type]).reduce((s, a) => s + (a.contrib || 0), 0);
+  const isaUsed = calculateAdultIsaAllowanceUsage(S.accounts);
   const isaLimit = 20000, isaLeft = Math.max(0, isaLimit - isaUsed);
   const now = new Date();
   const taxYearPnl = calculateTaxYearRealisedPnl(S.closedHoldings, now);
@@ -279,7 +299,7 @@ function renderTax() {
   const relevant = S.accounts.filter(a => ISA_INFO[a.type]);
   if (!relevant.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px;">No ISA accounts added.</div>'; return; }
   el.innerHTML = relevant.map(a => {
-    const info = ISA_INFO[a.type], used = Math.min(a.contrib || 0, info.limit), p = Math.min((used / info.limit) * 100, 100);
+    const info = ISA_INFO[a.type], used = Math.min(currentIsaContribution(a), info.limit), p = Math.min((used / info.limit) * 100, 100);
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;">
       <div style="width:130px;font-size:12px;color:var(--muted2);">${info.name}</div>
       <div style="flex:1;" class="prog-outer"><div class="prog-fill" style="width:${p.toFixed(1)}%;background:${info.color};"></div></div>

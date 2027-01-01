@@ -414,13 +414,13 @@ function renderAlertsList() {
 // ─── Dividend tracker ─────────────────────────────────────────────
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
-  const holdingId = Number.parseInt(document.getElementById('divHolding')?.value || '0', 10);
+  const holdingId = String(document.getElementById('divHolding')?.value || '').trim();
   const date = document.getElementById('divDate')?.value || new Date().toISOString().split('T')[0];
   const amount = parseMoney(document.getElementById('divAmount')?.value || '');
   const notes = (document.getElementById('divNotes')?.value || '').trim();
-  const holding = S.holdings.find(h => Number(h.id) === holdingId);
-  if (!holding || !['stocks', 'etf', 'isa'].includes(holding.type) || !Number.isFinite(amount) || amount <= 0) {
-    toast('Select a stock or ETF and enter a dividend amount greater than zero.');
+  const holding = S.holdings.find(h => String(h.id) === holdingId);
+  if (!holding || !Number.isFinite(amount) || amount <= 0) {
+    toast('Select a holding and enter a dividend amount greater than zero.');
     return;
   }
   S.dividends.push({ id: Date.now(), holdingId, date, amount, notes });
@@ -446,7 +446,7 @@ function logDividendForHolding(holdingId) {
 function deleteDividend(id) {
   const deleted = (S.dividends || []).find(d => d.id === id);
   if (deleted) {
-    const holding = S.holdings.find(h => h.id === deleted.holdingId);
+    const holding = S.holdings.find(h => String(h.id) === String(deleted.holdingId));
     if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Number(deleted.amount || 0));
   }
   S.dividends = (S.dividends || []).filter(d => d.id !== id);
@@ -463,7 +463,7 @@ function renderDividends() {
   // Populate holding select
   const sel = document.getElementById('divHolding');
   if (sel) {
-    const stockHoldings = (S.holdings || []).filter(h => ['stocks', 'etf', 'isa'].includes(h.type));
+    const stockHoldings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
     const previous = sel.value;
     sel.innerHTML = '<option value="">Select stock / ETF…</option>' +
       stockHoldings.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.name)}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`).join('');
@@ -478,7 +478,7 @@ function renderDividends() {
   // Group by holding
   const byHolding = {};
   divs.forEach(d => {
-    const h = S.holdings.find(x => x.id === d.holdingId);
+    const h = S.holdings.find(x => String(x.id) === String(d.holdingId));
     const key = h ? h.name : `ID ${d.holdingId}`;
     if (!byHolding[key]) byHolding[key] = { total: 0, entries: [], h };
     byHolding[key].total += d.amount;
@@ -604,12 +604,40 @@ function holdingAccountLabel(holding) {
   return names.length ? `<div class="holding-account-links">Account: ${names.map(name => escHtml(name)).join(' · ')}</div>` : '';
 }
 
+function normalizeInvestmentHoldingRecord(holding) {
+  return {
+    ...holding,
+    name: String(holding.name || (typeof holding.ticker === 'string' ? holding.ticker : '') || 'Unnamed holding'),
+    ticker: typeof holding.ticker === 'string' ? holding.ticker : '',
+    type: typeof holding.type === 'string' && holding.type ? holding.type : 'other',
+    invested: Number.isFinite(Number(holding.invested)) ? Number(holding.invested) : 0,
+    current: Number.isFinite(Number(holding.current)) ? Number(holding.current) : 0,
+    notes: holding.notes == null ? '' : String(holding.notes),
+    category: holding.category == null ? '' : String(holding.category),
+    linkedAccountIds: Array.isArray(holding.linkedAccountIds) ? holding.linkedAccountIds : []
+  };
+}
+
+function safeInvestmentRecords(source) {
+  return (Array.isArray(source) ? source : [])
+    .filter(item => item && typeof item === 'object' && !Array.isArray(item))
+    .map(normalizeInvestmentHoldingRecord);
+}
 function ensureInvestmentHoldingIds() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
+  const seen = new Set();
   S.holdings.forEach((holding, index) => {
-    if (holding && typeof holding === 'object' && (holding.id == null || holding.id === '')) {
-      holding.id = 'legacy-holding-migrated-' + index;
+    if (!holding || typeof holding !== 'object' || Array.isArray(holding)) return;
+    let id = holding.id == null ? '' : String(holding.id);
+    if (!id || seen.has(id)) {
+      let suffix = 0;
+      do {
+        id = 'legacy-holding-migrated-' + index + (suffix ? '-' + suffix : '');
+        suffix++;
+      } while (seen.has(id));
+      holding.id = id;
     }
+    seen.add(id);
   });
 }
 
@@ -695,18 +723,40 @@ function renderInvestments() {
 }
 
 
+function renderInvestmentHistoryNotes(notes) {
+  const raw = String(notes || '');
+  const linked = raw.match(/(?:^|\s)Linked account IDs:\s*(.+)$/i);
+  if (!linked) return escHtml(raw || '—');
+  const ids = linked[1].split(',').map(id => id.trim()).filter(Boolean);
+  const names = ids.map(id => (S.accounts || []).find(account => String(account?.id) === id)?.name || id);
+  const prefix = raw.slice(0, linked.index).trim();
+  return (prefix ? escHtml(prefix) + ' · ' : '') + 'Linked account: ' + names.map(escHtml).join(', ');
+}
+
+function deleteInvestmentHistory(sourceIndex) {
+  if (!Array.isArray(S.transactions)) return;
+  const index = Number(sourceIndex);
+  const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
+  if (!tx || !(['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment')) return;
+  if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
+  S.transactions.splice(index, 1);
+  save();
+  renderInvestmentHistory();
+  toast('Investment history entry removed');
+}
+
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
-    .filter(tx => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
-    .slice()
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));
+    .map((tx, sourceIndex) => ({ tx, sourceIndex }))
+    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment'))
+    .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
-    body.innerHTML = '<tr><td colspan="6"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
+    body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
     return;
   }
-  body.innerHTML = transactions.map(tx => {
+  body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
     const type = String(tx.txtype || 'transaction').toLowerCase();
     const action = type === 'buy' ? 'Buy' : type === 'sell' ? 'Sell' : type.charAt(0).toUpperCase() + type.slice(1);
     const amount = Number(tx.amount || 0);
@@ -717,7 +767,8 @@ function renderInvestmentHistory() {
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
       <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
-      <td>${escHtml(tx.notes || '—')}</td>
+      <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
+      <td><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -749,7 +800,7 @@ function renderStocksHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
   const q = (document.getElementById('holdingsSearch') || {}).value || '';
-  let H = S.holdings.filter(h => h.type === 'stocks' || h.type === 'isa' || h.type === 'etf');
+  let H = safeInvestmentRecords().filter(h => h.type === 'stocks' || h.type === 'isa' || h.type === 'etf');
   if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
   H = sortHoldingsByCols(H, 'stocks');
   const tb = document.getElementById('stocksBody');
@@ -757,7 +808,7 @@ function renderStocksHoldings() {
   if (!H.length) { tb.innerHTML = emptyRow(10, 'No stock holdings yet.'); return; }
   const sym = displayCcySymbol();
   tb.innerHTML = H.map(h => {
-    const idx = S.holdings.findIndex(x => x.id === h.id);
+    const idx = S.holdings.findIndex(x => x && x.id === h.id);
     const live = getLivePrice(h.ticker);
     const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
     const pl = cur - h.invested;
@@ -792,7 +843,7 @@ function renderCryptoHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'crypto');
   const q = (document.getElementById('cryptoSearch') || {}).value || '';
-  let H = S.holdings.filter(h => h.type === 'crypto');
+  let H = safeInvestmentRecords().filter(h => h.type === 'crypto');
   if (q) H = H.filter(h => h.name.toLowerCase().includes(q.toLowerCase()) || (h.ticker || '').toLowerCase().includes(q.toLowerCase()));
   H = sortHoldingsByCols(H, 'crypto');
   const tb = document.getElementById('cryptoBody');
@@ -832,7 +883,7 @@ function renderCryptoHoldings() {
 function renderOtherHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'other');
-  let H = S.holdings.filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
+  let H = safeInvestmentRecords().filter(h => !['stocks', 'isa', 'etf', 'crypto'].includes(h.type));
   H = sortHoldingsByCols(H, 'other');
   const tb = document.getElementById('otherBody');
   if (!tb) return;
@@ -844,7 +895,7 @@ function renderOtherHoldings() {
     const category = h.category || h.altCategory || inferAlternativeCategory(h);
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
-      <td><span class="alt-asset-chip">${category}</span></td>
+      <td><span class="alt-asset-chip">${escHtml(category)}</span></td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${fmt(h.invested)}</td>
       <td class="val">${fmt(h.current)}</td>
@@ -875,13 +926,16 @@ function renderHoldingsWithLive() { renderInvestments(); renderStocksHoldings();
 function renderClosed() {
   const tb = document.getElementById('closedBody');
   if (!tb) return;
-  if (!S.closedHoldings.length) { tb.innerHTML = emptyRow(11, 'No sold positions yet.'); return; }
-  tb.innerHTML = S.closedHoldings.map((h, i) => {
+  const closedHoldings = (Array.isArray(S.closedHoldings) ? S.closedHoldings : [])
+    .map((holding, sourceIndex) => ({ holding: holding && typeof holding === 'object' && !Array.isArray(holding) ? normalizeInvestmentHoldingRecord(holding) : null, sourceIndex }))
+    .filter(item => item.holding);
+  if (!closedHoldings.length) { tb.innerHTML = emptyRow(11, 'No sold positions yet.'); return; }
+  tb.innerHTML = closedHoldings.map(({ holding: h, sourceIndex }) => {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}</td>
-      <td><span class="pill p-${h.type}">${h.type}</span></td>
+      <td><span class="pill p-${escHtml(h.type)}">${escHtml(h.type)}</span></td>
       <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
       <td>${fmtDate(h.buyDate)}</td>
       <td class="val">${h.sellPrice ? CUR() + parseFloat(h.sellPrice).toFixed(2) : '—'}</td>
@@ -890,7 +944,7 @@ function renderClosed() {
       <td class="val">${fmt(h.soldFor || 0)}</td>
       <td class="val ${cls(pl)}">${fmtS(pl)}</td>
       <td>${pctBadge(ret)}</td>
-      <td><button class="icon-btn del" onclick="deleteClosedHolding(${i})">✕</button></td>
+      <td><button class="icon-btn del" onclick="deleteClosedHolding(${sourceIndex})">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -902,9 +956,16 @@ function renderPriceGrid(filterType) {
   if (!grid) return;
   const type = filterType || window._priceGridFilter || 'all';
   window._priceGridFilter = type;
-  const watchlistSyms = (S.watchlist || []).map(w => ({
-    sym: w.sym, name: w.name || w.sym, type: w.type || 'stock', currency: w.currency || 'GBP'
-  }));
+  const watchlistSyms = (Array.isArray(S.watchlist) ? S.watchlist : []).map(item => {
+    const sym = String(typeof item === 'string' ? item : item?.sym || '').trim().toUpperCase();
+    if (!/^[A-Z0-9.^=_-]{1,24}$/.test(sym)) return null;
+    const itemType = typeof item === 'object' && item ? item.type : 'stock';
+    const itemCurrency = typeof item === 'object' && item ? item.currency : 'GBP';
+    const type = ['stock', 'etf', 'crypto', 'index'].includes(itemType) ? itemType : 'stock';
+    const currency = itemCurrency === String.fromCharCode(36) ? 'USD' : ['GBP', 'USD', 'EUR'].includes(itemCurrency) ? itemCurrency : 'GBP';
+    const name = String((typeof item === 'object' && item?.name) || sym);
+    return { sym, name, type, currency };
+  }).filter(Boolean);
   const allWatched = [...WATCHED_SYMBOLS, ...watchlistSyms.filter(w => !WATCHED_SYMBOLS.find(x => x.sym === w.sym))];
   const filtered = type === 'all' ? allWatched
     : type === 'stocks' ? allWatched.filter(w => w.type === 'stock' || w.type === 'etf')
@@ -915,19 +976,19 @@ function renderPriceGrid(filterType) {
   grid.innerHTML = filtered.map(w => {
     const d = livePrices[w.sym];
     const id = w.sym.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const currency = d?.currency || (w.currency === '$' ? 'USD' : 'GBP');
+    const currency = d?.currency || (w.currency === String.fromCharCode(36) || w.currency === 'USD' ? 'USD' : w.currency === 'EUR' ? 'EUR' : 'GBP');
     const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
-    const isUserWatch = (S.watchlist || []).some(x => (typeof x === 'string' ? x : x.sym) === w.sym);
+    const isUserWatch = (Array.isArray(S.watchlist) ? S.watchlist : []).some(x => (typeof x === 'string' ? x : x?.sym) === w.sym);
     const watchBtn = isUserWatch
       ? `<button class="icon-btn del" onclick="removeFromWatchlist('${w.sym}')" title="Remove">✕</button>`
       : `<button class="icon-btn" onclick="addToWatchlist('${w.sym}')" title="Add to watchlist">+</button>`;
     return `<div class="price-card">
-      <div class="card-top"><div><div class="card-sym">${w.sym}</div><div class="card-name">${w.name}</div></div><div>${watchBtn}</div></div>
+      <div class="card-top"><div><div class="card-sym">${escHtml(w.sym)}</div><div class="card-name">${escHtml(w.name)}</div></div><div>${watchBtn}</div></div>
       <div class="card-price">${d ? symbol + fmtPrice(d.price, w.sym) : 'No price entered'}</div>
       <div class="card-vol" style="margin:6px 0 10px;">${d?.updatedAt ? 'Updated ' + new Date(d.updatedAt).toLocaleString('en-GB') : 'Enter your latest price below'}</div>
       <div style="display:flex;gap:6px;align-items:center;">
         <select id="manual-currency-${id}" aria-label="Currency" style="width:76px;"><option value="GBP" ${currency === 'GBP' ? 'selected' : ''}>GBP £</option><option value="USD" ${currency === 'USD' ? 'selected' : ''}>USD $</option><option value="EUR" ${currency === 'EUR' ? 'selected' : ''}>EUR €</option></select>
-        <input id="manual-price-${id}" type="number" min="0" step="any" placeholder="Enter price" value="${d ? d.price : ''}" aria-label="Manual price for ${w.name}" style="min-width:0;width:100%;" />
+        <input id="manual-price-${id}" type="number" min="0" step="any" placeholder="Enter price" value="${d ? d.price : ''}" aria-label="Manual price for ${escHtml(w.name)}" style="min-width:0;width:100%;" />
         <button class="btn btn-primary btn-sm" onclick="saveManualPrice('${w.sym}')">Save</button>
       </div>
     </div>`;
@@ -939,9 +1000,9 @@ function addWatchTicker() {
   const input = document.getElementById('watchTicker');
   if (!input) return;
   const sym = input.value.trim().toUpperCase();
-  if (!sym) { toast('Enter a ticker symbol.'); return; }
+  if (!/^[A-Z0-9.^=_-]{1,24}$/.test(sym)) { toast('Enter a valid ticker (1–24 letters, numbers or . ^ = _ -).'); return; }
   if (!S.watchlist) S.watchlist = [];
-  if (S.watchlist.find(w => w.sym === sym)) { toast(`${sym} already in watchlist.`); return; }
+  if (S.watchlist.some(w => (typeof w === 'string' ? w : w?.sym) === sym)) { toast(`${sym} already in watchlist.`); return; }
   S.watchlist.push({ sym, name: sym, type: 'stock', currency: '$' });
   save();
   input.value = '';
@@ -951,7 +1012,7 @@ function addWatchTicker() {
 
 function addToWatchlist(sym) {
   if (!S.watchlist) S.watchlist = [];
-  if (S.watchlist.some(w => (typeof w === 'string' ? w : w.sym) === sym)) return;
+  if (S.watchlist.some(w => (typeof w === 'string' ? w : w?.sym) === sym)) return;
   const meta = WATCHED_SYMBOLS.find(w => w.sym === sym);
   S.watchlist.push(meta || { sym, name: sym, type: 'stock', currency: '$' });
   save();
@@ -960,7 +1021,7 @@ function addToWatchlist(sym) {
 }
 
 function removeFromWatchlist(sym) {
-  S.watchlist = (S.watchlist || []).filter(w => (typeof w === 'string' ? w : w.sym) !== sym);
+  S.watchlist = (Array.isArray(S.watchlist) ? S.watchlist : []).filter(w => (typeof w === 'string' ? w : w?.sym) !== sym);
   save();
   toast(`${sym} removed from watchlist`);
   renderPriceGrid();
@@ -1124,6 +1185,22 @@ function refreshInvestmentViews() {
   renderDividends();
 }
 
+function isValidMarketEntry(ticker, buyPrice, units) {
+  const symbol = String(ticker || '').trim();
+  if (symbol && !/^[A-Z0-9.^=_-]{1,24}$/.test(symbol)) return false;
+  const priceText = String(buyPrice ?? '').trim();
+  if (priceText) {
+    const price = parseMoney(priceText);
+    if (!Number.isFinite(price) || price <= 0) return false;
+  }
+  const unitsText = String(units ?? '').trim();
+  if (unitsText) {
+    const quantity = Number(unitsText);
+    if (!Number.isFinite(quantity) || quantity <= 0) return false;
+  }
+  return true;
+}
+
 function quickAddHoldingFromModal() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
   const field = id => document.getElementById(id);
@@ -1143,6 +1220,8 @@ function quickAddHoldingFromModal() {
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either the amount invested or the current value.'); field('qhInvested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  if (['stocks', 'etf', 'crypto'].includes(type) && !isValidMarketEntry(ticker, '', units)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
+  if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const linkedAccountIds = [...document.querySelectorAll('#qhAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
@@ -1183,6 +1262,8 @@ function addHolding() {
   if (!name) { toast('Enter a holding name.'); field('hName')?.focus(); return false; }
   if (!Number.isFinite(invested) || invested < 0) { toast('Enter a valid amount invested (zero is allowed).'); field('hInvested')?.focus(); return false; }
   if ((currentRaw.trim() && !Number.isFinite(currentParsed)) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Enter a valid current value.'); field('hCurrent')?.focus(); return false; }
+  if (marketAsset && !isValidMarketEntry(ticker, buyPrice, shares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return false; }
+  if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   S.holdings.push({ id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds: [] });
   _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes });
@@ -1211,6 +1292,7 @@ function addInlineHolding(kind) {
   if ((investedRaw.trim() && !Number.isFinite(investedParsed)) || (currentRaw.trim() && !Number.isFinite(currentParsed))) { toast('Enter valid numbers for invested and current value.'); return false; }
   if (Number.isNaN(investedParsed) && Number.isNaN(currentParsed)) { toast('Enter either invested amount or current value.'); field('Invested')?.focus(); return false; }
   if ((!Number.isNaN(investedParsed) && investedParsed < 0) || (!Number.isNaN(currentParsed) && currentParsed < 0)) { toast('Investment values cannot be negative.'); return false; }
+  if (!isValidMarketEntry(ticker, '', shares)) { toast('Enter a valid ticker and a positive number of units.'); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
   const buyDate = new Date().toISOString().slice(0, 10);
@@ -1308,18 +1390,26 @@ function saveEditHolding() {
   const current = parseMoney(document.getElementById('em-current')?.value || '');
   if (!name) { toast('Enter a holding name.'); document.getElementById('em-name')?.focus(); return; }
   if (!Number.isFinite(invested) || invested < 0 || !Number.isFinite(current) || current < 0) { toast('Enter valid non-negative invested and current values.'); return; }
+  const nextType = document.getElementById('em-type').value;
+  const marketEntry = ['stocks', 'etf', 'crypto'].includes(nextType);
+  const nextTicker = marketEntry ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
+  const nextBuyPrice = marketEntry ? document.getElementById('em-buyprice')?.value || '' : '';
+  const nextShares = marketEntry ? document.getElementById('em-shares')?.value || '' : '';
+  const nextInterestRate = nextType === 'cash' ? Number(document.getElementById('em-interest')?.value || 0) : 0;
+  if (marketEntry && !isValidMarketEntry(nextTicker, nextBuyPrice, nextShares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return; }
+  if (nextType === 'cash' && (!Number.isFinite(nextInterestRate) || nextInterestRate < 0 || nextInterestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return; }
   h.name = name;
-  h.type = document.getElementById('em-type').value;
-  const marketAsset = ['stocks', 'etf', 'crypto'].includes(h.type);
-  h.ticker = marketAsset ? (document.getElementById('em-ticker')?.value || '').trim().toUpperCase() : '';
+  h.type = nextType;
+  const marketAsset = marketEntry;
+  h.ticker = nextTicker;
   h.invested = invested;
   h.current = current;
-  h.buyPrice = marketAsset ? document.getElementById('em-buyprice').value : '';
-  h.shares = marketAsset ? (document.getElementById('em-shares')?.value || '') : '';
+  h.buyPrice = nextBuyPrice;
+  h.shares = nextShares;
   h.buyDate = document.getElementById('em-buydate').value;
   h.wrapper = ['isa', 'pension'].includes(h.type) ? (document.getElementById('em-wrapper')?.value || '') : '';
   h.category = ['property', 'other'].includes(h.type) ? (document.getElementById('em-category')?.value || '') : '';
-  h.interestRate = h.type === 'cash' ? Number(document.getElementById('em-interest')?.value || 0) : 0;
+  h.interestRate = nextInterestRate;
   h.notes = document.getElementById('em-notes').value;
   h.thesis = (document.getElementById('em-thesis') || {}).value || '';
   h.linkedAccountIds = [...document.querySelectorAll('#em-account-options input[type="checkbox"]')].filter(input => input.checked).map(input => input.value).filter(Boolean);

@@ -219,6 +219,11 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         onStatus('Save failed — retry when connected');
         throw error;
       }
+      // A newer local save may have arrived while this cloud write was in flight.
+      // Never let an older upload overwrite that newer browser snapshot.
+      if (revision !== latestRevision) {
+        return { saved: false, reason: 'superseded' };
+      }
       if (!writeLocal(snapshot)) {
         onStatus('Cloud saved — local cache failed');
         return { saved: true, localCached: false };

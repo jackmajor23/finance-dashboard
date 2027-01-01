@@ -385,13 +385,14 @@ function getDebtHistory(d) {
   const history = [];
   
   if (Array.isArray(d.contributions)) {
-    d.contributions.forEach(c => {
+    d.contributions.forEach((c, contributionIndex) => {
       history.push({
         date: c.date,
         amount: c.amount,
         type: c.type || 'extra',
         method: c.method || 'manual',
-        isManual: true
+        isManual: true,
+        contributionIndex
       });
     });
   }
@@ -661,13 +662,18 @@ function submitContribution(debtIndex) {
   const methodVal = document.getElementById(`ac-method-${debtIndex}`).value;
   
   const amount = parseMoney(amountVal);
-  if (isNaN(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0) {
     toast('Please enter a valid amount.');
     return;
   }
   
   const d = S.debts[debtIndex];
   if (!d) return;
+  const currentRemaining = Math.max(0, Number(d.remaining ?? d.total ?? 0) || 0);
+  if (amount > currentRemaining) {
+    toast('Payment cannot exceed the remaining debt.');
+    return;
+  }
   
   if (!Array.isArray(d.contributions)) {
     d.contributions = [];
@@ -697,11 +703,16 @@ function deleteContribution(debtIndex, historyIndex) {
   const targetContrib = history[historyIndex];
   if (!targetContrib || !targetContrib.isManual) return;
   
-  const matchIdx = d.contributions.findIndex(c => c.date === targetContrib.date && c.amount === targetContrib.amount && c.type === targetContrib.type);
-  if (matchIdx !== -1) {
+  // getDebtHistory retains the source array index so identical payments
+  // on the same day can still be deleted independently and accurately.
+  const matchIdx = Number.isInteger(targetContrib.contributionIndex)
+    ? targetContrib.contributionIndex
+    : d.contributions.findIndex(c => c.date === targetContrib.date && c.amount === targetContrib.amount && (c.type || 'extra') === targetContrib.type);
+  if (matchIdx >= 0 && matchIdx < d.contributions.length) {
     const removed = d.contributions.splice(matchIdx, 1)[0];
-    const remaining = d.remaining ?? d.total ?? 0;
-    d.remaining = remaining + removed.amount;
+    const remaining = Number(d.remaining ?? d.total ?? 0);
+    const total = Math.max(0, Number(d.total ?? remaining) || 0);
+    d.remaining = Math.min(total, remaining + Math.max(0, Number(removed.amount) || 0));
     
     save();
     toast('Contribution removed.');

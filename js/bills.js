@@ -316,6 +316,7 @@ function openEmojiPicker(target) {
 }
 
 function _openEmojiPicker(target) {
+  if (!['add', 'edit'].includes(target)) return;
   _emojiPickerTarget = target;
   let panel = document.getElementById('billsEmojiPickerOverlay');
   if (!panel) {
@@ -365,7 +366,7 @@ function _selectEmoji(emoji) {
     if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; }
   } else if (_emojiPickerTarget === 'edit') {
     const btn = document.getElementById('editBillEmojiTrigger');
-    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; }
+    if (btn) { btn.textContent = emoji; btn.dataset.emoji = emoji; btn.dataset.userSet = 'true'; if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-label', 'Selected bill icon ' + emoji); }
   }
   _closeEmojiPicker();
 }
@@ -682,7 +683,7 @@ function _buildBillsPageStructure(pageEl) {
           <div class="form-grid">
             <div class="ff">
               <label>Icon</label>
-              <button id="editBillEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="_openEmojiPicker('edit')" title="Choose emoji">📋</button>
+              <button type="button" id="editBillEmojiTrigger" class="emoji-trigger-btn" data-emoji="" onclick="event.preventDefault();event.stopPropagation();_openEmojiPicker('edit')" title="Choose emoji" aria-label="Choose bill icon">📋</button>
             </div>
             <div class="ff"><label>Name</label><input type="text" id="eb-name" required aria-required="true"/></div>
             <div class="ff"><label>Category</label>

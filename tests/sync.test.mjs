@@ -233,3 +233,36 @@ test('does not replace another account local data when its backup cannot be writ
   assert.equal(calls.length, 0);
   assert.ok(statuses.includes('Device backup failed — local data kept'));
 });
+
+
+test('an older in-flight cloud save cannot overwrite a newer local snapshot', async () => {
+  globalThis.localStorage = makeStorage();
+  const older = { lastUpdated: '2027-01-01T00:00:00.000Z', transactions: [{ id: 'older' }] };
+  const newer = { lastUpdated: '2027-01-01T00:01:00.000Z', transactions: [{ id: 'newer' }] };
+  const { client } = makeClient('user-a');
+  let releaseFirst;
+  let signalFirstStarted;
+  const firstStarted = new Promise(resolve => { signalFirstStarted = resolve; });
+  const firstWrite = new Promise(resolve => { releaseFirst = resolve; });
+  let attempts = 0;
+  client.from = () => ({
+    async upsert() {
+      attempts += 1;
+      if (attempts === 1) {
+        signalFirstStarted();
+        await firstWrite;
+        return { error: null };
+      }
+      return { error: Object.assign(new Error('rejected newer snapshot'), { status: 400 }) };
+    }
+  });
+  const engine = createSyncEngine({ getClient: async () => client });
+  const olderSave = engine.pushCloud(older, { allowUnowned: true });
+  await firstStarted;
+  engine.writeLocal(newer);
+  const newerSave = engine.pushCloud(newer, { allowUnowned: true });
+  releaseFirst();
+  assert.deepEqual(await olderSave, { saved: false, reason: 'superseded' });
+  await assert.rejects(newerSave, /rejected newer snapshot/);
+  assert.deepEqual(engine.readLocal(), newer);
+});

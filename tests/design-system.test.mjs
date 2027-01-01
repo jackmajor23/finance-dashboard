@@ -126,6 +126,7 @@ test('account and ISA form saves preserve the entered values', () => {
     S: { accounts: [] },
     ISA_INFO: { 'stocks-isa': { name: 'Stocks & Shares ISA', limit: 20000 } },
     isIsaType: type => type === 'stocks-isa',
+    isValidAccountBalance: () => true,
     parseMoney: value => value === '' ? NaN : Number(String(value).replace(/,/g, '')),
     toast: () => {},
     save: () => {},
@@ -617,7 +618,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20261231-transaction-history-retention-1'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-entry-validation-10'));
 });
 
 
@@ -652,7 +653,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20261231-debt-stored-content-escaping-1/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20261231-salary-stored-content-escaping-1/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-edit-atomic-validation-2/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20261231-transaction-identity-safe-delete-1/);
 });
 

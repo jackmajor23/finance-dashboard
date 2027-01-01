@@ -18,6 +18,7 @@ const bills = read('../js/bills.js');
 const debts = read('../js/debts.js');
 const transactions = read('../js/transactions.js');
 const tax = read('../js/tax.js');
+const accounts = read('../js/accounts.js');
 const qualityCss = read('../css/quality-pass.css');
 
 test('investment quick-add modal escapes transformed page stacking context', () => {
@@ -79,12 +80,13 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20261231-transaction-history-retention-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20261231-rent-due-ordinal-1/);
+  assert.match(html, /js\/properties\.js\?v=20270101-rental-date-validation-4/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-account-contribution-overdraft-validation-6/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20261231-goal-edit-persistence-1/);
-  assert.match(html, /js\/salary\.js\?v=20261231-salary-stored-content-escaping-1/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-edit-atomic-validation-2/);
 });
 
 
@@ -756,7 +758,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20261231-tax-preview-pension-bonus-1/);
+  assert.match(html, /js\/tax\.js\?v=20270101-isa-taxyear-detail-2/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
@@ -1149,4 +1151,300 @@ test('overview goal rings and ISA mini cards escape stored labels', () => {
   assert.match(overview, /escHtml\(g\.emoji \|\| ''\)/);
   assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
   assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
+});
+
+
+test('investment holding rows escape stored names, tickers, types and notes', () => {
+  const start = domHelpers.indexOf('function renderHoldingRow(');
+  const end = domHelpers.indexOf('/**', start);
+  const source = domHelpers.slice(start, end);
+  const context = {
+    pct: () => 0, livePrices: {}, fmtDate: () => '—', CUR: () => '£',
+    fmt: value => String(value), cls: () => '', fmtS: value => String(value),
+    fmtP: value => String(value), escHtml: value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch])
+  };
+  const render = vm.runInNewContext(source + String.fromCharCode(10) + 'renderHoldingRow', context);
+  const html = render({
+    id: 'holding-1', name: '<img src=x onerror=alert(1)>', ticker: '"><svg onload=alert(1)>',
+    type: 'stock"><script>', notes: '<script>alert(1)</script>', invested: 10, current: 12
+  }, 0);
+  assert.doesNotMatch(html, /<img|<svg|<script>/);
+  assert.match(html, /&lt;img/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+
+test('account and goal funding selectors escape stored account-owner labels', () => {
+  const accounts = read('../js/accounts.js');
+  assert.match(accounts, /personNames\.map\(\(n,i\)=>`<option value="\$\{i\}"[^>]*>\$\{escHtml\(n\)\}<\/option>`\)/);
+  assert.match(accounts, /personNames\.map\(\(p, i\) => `<option value="\$\{i\}">\$\{escHtml\(p\)\}<\/option>`\)/);
+  assert.match(accounts, /escHtml\(S\.settings\.personNames\[index\]\)/);
+  assert.match(goals, /<option value="\$\{accountIdx\}"[^>]*>\$\{escHtml\(account\.name \|\| ''\)\}<\/option>/);
+  assert.match(goals, /goal-funding-chip">\$\{escHtml\(acc\.name \|\| ''\)\}/);
+  assert.match(goals, /escHtml\(g\.emoji \|\| '◐'\)/);
+  assert.match(goals, /escHtml\(g\.name \|\| ''\)/);
+  assert.match(goals, /escHtml\(c\.date \|\| ''\)/);
+  assert.match(goals, /escHtml\(c\.note \|\| ''\)/);
+  assert.match(domHelpers, /isHousehold \? '📊 ' \+ escHtml\(p\) : escHtml\(p\)/);
+  assert.match(domHelpers, /<span style="font-weight:600;font-size:13px;">\$\{escHtml\(p\)\}<\/span>/);
+  assert.match(domHelpers, /escHtml\(String\(type \|\| ''\)/);
+});
+
+
+test('debt history preserves exact source indexes for duplicate manual payments', () => {
+  const start = debts.indexOf('function getDebtHistory(');
+  const end = debts.indexOf(String.fromCharCode(10) + 'function renderDebts(', start);
+  const source = debts.slice(start, end);
+  const getHistory = vm.runInNewContext(source + String.fromCharCode(10) + 'getDebtHistory');
+  const history = getHistory({
+    contributions: [
+      { date: '2026-12-01', amount: 50, type: 'extra', method: 'manual' },
+      { date: '2026-12-01', amount: 50, type: 'extra', method: 'manual' }
+    ]
+  });
+  assert.deepEqual(Array.from(history, item => item.contributionIndex), [0, 1]);
+  assert.match(debts, /Payment cannot exceed the remaining debt/);
+  assert.match(debts, /Math\.min\(total, remaining \+ Math\.max\(0, Number\(removed\.amount\)/);
+});
+
+
+test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale tax years', () => {
+  const start = tax.indexOf('function currentIsaContribution(');
+  const end = tax.indexOf('\nfunction renderTax()', start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.runInNewContext(tax.slice(start, end) + '\ncalculateAdultIsaAllowanceUsage', {
+    currentAccountTaxYear: () => '2026-2027'
+  });
+  const used = context([
+    { type: 'stocks-isa', contrib: 8000, contribTaxYear: '2026-2027' },
+    { type: 'lifetime-isa', contrib: 2000, contribTaxYear: '2026-2027' },
+    { type: 'junior-isa', contrib: 3000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', contrib: 1000, contribTaxYear: '2026-2027' },
+    { type: 'cash-isa', contrib: 5000, contribTaxYear: '2025-2026' }
+  ]);
+  assert.equal(used, 10000);
+});
+
+test('salary edits validate a draft before mutating saved records', () => {
+  const start = salary.indexOf('function saveEditSalary() {');
+  const end = salary.indexOf('\nfunction toggleFreelancerMode', start);
+  const source = salary.slice(start, end);
+  assert.match(source, /const draft = \{/);
+  assert.match(source, /Object\.assign\(sal, draft\)/);
+  assert.ok(source.indexOf('toast(\'Enter employer') < source.indexOf('Object.assign(sal, draft)'));
+  assert.match(source, /draft\.endDate < draft\.startDate/);
+  assert.match(source, /draft\.pensionPct > 100/);
+  assert.doesNotMatch(source, /sal\.employer =/);
+});
+
+
+test('new properties start mortgage history with their opening mortgage snapshot', () => {
+  const addStart = properties.indexOf('function addProperty()');
+  const addEnd = properties.indexOf('\nfunction togglePropMortgageFields', addStart);
+  const addSource = properties.slice(addStart, addEnd);
+  assert.match(addSource, /mortgageLedger: mortgageType !== 'none' \? \[\{/);
+  assert.match(addSource, /balance: gM\('propMortgageBalance'/);
+  assert.match(addSource, /rate: gF\('propMortgageRate'/);
+});
+
+test('salary person labels are escaped in selectors and person tabs', () => {
+  assert.match(salary, /personNames\.map\(\(p, i\) => `<option value="\$\{i\}">\$\{escSalaryText\(p\)\}<\/option>`\)/);
+  assert.match(salary, /isHousehold \? '📊 ' \+ escSalaryText\(p\) : escSalaryText\(p\)/);
+});
+
+test('ISA wrapper detail also ignores contributions from a previous tax year', () => {
+  assert.match(tax, /function currentIsaContribution\(account, date = new Date\(\)\)/);
+  assert.match(tax, /used = Math\.min\(currentIsaContribution\(a\), info\.limit\)/);
+});
+
+
+test('investment watchlist normalizes legacy entries, validates ticker symbols and escapes stored labels', () => {
+  assert.match(investments, /\^\[A-Z0-9\.\^=_-\]\{1,24\}\$/);
+  assert.match(investments, /typeof item === 'string' \? item : item\?\.sym/);
+  assert.match(investments, /return \{ sym, name, type, currency \}/);
+  assert.match(investments, /card-sym">\$\{escHtml\(w\.sym\)\}/);
+  assert.match(investments, /card-name">\$\{escHtml\(w\.name\)\}/);
+  assert.match(investments, /alt-asset-chip">\$\{escHtml\(category\)\}/);
+  assert.match(investments, /pill p-\$\{escHtml\(h\.type\)\}/);
+});
+
+
+test('investment subviews skip corrupt legacy records rather than throwing', () => {
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'stocks'/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'crypto'\)/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => !\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)\)/);
+  assert.match(investments, /const closedHoldings = \(Array\.isArray\(S\.closedHoldings\) \? S\.closedHoldings : \[\]\)/);
+  assert.match(investments, /w\?\.sym/);
+});
+
+
+test('investment history deletes the exact source row when transaction IDs collide', () => {
+  const start = investments.indexOf('function deleteInvestmentHistory(');
+  const end = investments.indexOf('\nfunction renderStockTrend', start);
+  const source = investments.slice(start, end);
+  const body = { innerHTML: '' };
+  const context = {
+    S: { transactions: [
+      { id: 'duplicate', txtype: 'buy', date: '2026-12-01', desc: 'First', amount: 10 },
+      { id: 'duplicate', txtype: 'sell', date: '2026-12-02', desc: 'Second', amount: 20 }
+    ] },
+    document: { getElementById: id => id === 'investmentHistoryBody' ? body : null },
+    confirm: () => true, save() {}, toast() {}, renderInvestmentHistoryNotes: () => '',
+    fmtDate: value => value, fmt: value => String(value), fmtS: value => String(value),
+    cls: () => '', escHtml: value => String(value)
+  };
+  vm.runInNewContext(source, context);
+  context.renderInvestmentHistory();
+  assert.match(body.innerHTML, /deleteInvestmentHistory\(0\)/);
+  assert.match(body.innerHTML, /deleteInvestmentHistory\(1\)/);
+  context.deleteInvestmentHistory(0);
+  assert.equal(context.S.transactions.length, 1);
+  assert.equal(context.S.transactions[0].desc, 'Second');
+});
+
+
+test('investment subviews normalize malformed saved holding fields before rendering', () => {
+  const start = investments.indexOf('function normalizeInvestmentHoldingRecord(');
+  const end = investments.indexOf('\nfunction ensureInvestmentHoldingIds', start);
+  const source = investments.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\nsafeInvestmentRecords', {});
+  const records = helpers([null, 'bad', { id: 1, ticker: 123, invested: 'bad', current: '42', notes: 7 }, { id: 2, name: 'Valid', ticker: 'ABC', invested: '10', current: 20 }]);
+  assert.equal(records.length, 2);
+  assert.equal(records[0].name, 'Unnamed holding');
+  assert.equal(records[0].ticker, '');
+  assert.equal(records[0].invested, 0);
+  assert.equal(records[0].current, 42);
+  assert.equal(records[0].notes, '7');
+  assert.equal(records[1].name, 'Valid');
+  assert.equal(records[1].ticker, 'ABC');
+});
+
+
+test('investment subview source-index lookups tolerate null legacy array entries', () => {
+  assert.match(investments, /S\.holdings\.findIndex\(x => x && x\.id === h\.id\)/);
+});
+
+
+test('investment normalizer only uses string tickers as fallback holding names', () => {
+  assert.match(investments, /name: String\(holding\.name \|\| \(typeof holding\.ticker === 'string' \? holding\.ticker : ''\) \|\| 'Unnamed holding'\)/);
+});
+
+
+test('legacy duplicate holding IDs are migrated to unique stable IDs', () => {
+  const start = investments.indexOf('function ensureInvestmentHoldingIds()');
+  const end = investments.indexOf('\nfunction renderInvestments()', start);
+  const source = investments.slice(start, end);
+  const context = { S: { holdings: [{ id: 7 }, { id: '7' }, null, {}] } };
+  vm.runInNewContext(source, context);
+  context.ensureInvestmentHoldingIds();
+  assert.equal(String(context.S.holdings[0].id), '7');
+  assert.notEqual(String(context.S.holdings[1].id), '7');
+  assert.ok(context.S.holdings[3].id);
+});
+
+test('closed investment rows retain their original source indexes after corrupt entries are skipped', () => {
+  assert.match(investments, /\.map\(\(holding, sourceIndex\) => \(\{ holding:/);
+  assert.match(investments, /deleteClosedHolding\(\$\{sourceIndex\}\)/);
+});
+
+
+test('watchlist retains USD and EUR selectors before the first live quote', () => {
+  assert.match(investments, /w\.currency === String\.fromCharCode\(36\) \|\| w\.currency === 'USD' \? 'USD' : w\.currency === 'EUR' \? 'EUR' : 'GBP'/);
+});
+
+
+test('property mortgage history records the payoff transition instead of omitting it', () => {
+  const start = properties.indexOf('function syncPropertyLedgers(');
+  const end = properties.indexOf('\n// ─── Add property form', start);
+  const source = properties.slice(start, end);
+  const context = { Date };
+  vm.runInNewContext(source, context);
+  const property = { mortgageType: 'none', mortgageLender: '', mortgageBalance: 0, mortgageRate: 0, mortgageMonthly: 0, mortgageEndDate: '' };
+  context.syncPropertyLedgers(property, { lender: 'Example Bank', type: 'repayment', balance: 100000, rate: 4.5, monthly: 600, endDate: '2027-01-01' });
+  assert.equal(property.mortgageLedger.length, 1);
+  assert.equal(property.mortgageLedger[0].type, 'none');
+  assert.equal(property.mortgageLedger[0].balance, 0);
+  assert.equal(property.mortgageLedger[0].lender, 'Example Bank');
+});
+
+
+test('Help to Buy ISA limits aggregate across all accounts for the same owner', () => {
+  const start = accounts.indexOf('function exceedsHelpToBuyContributionLimits(');
+  const end = accounts.indexOf('\nfunction currentAccountTaxYear', start);
+  const source = accounts.slice(start, end);
+  const check = vm.runInNewContext(source + '\nexceedsHelpToBuyContributionLimits', { currentAccountTaxYear: () => '2026-2027' });
+  const data = [
+    { type: 'help-to-buy-isa', person: 0, contrib: 1300, lifetimeContrib: 5000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 0, contrib: 1000, lifetimeContrib: 4000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 1, contrib: 2000, lifetimeContrib: 8000, contribTaxYear: '2026-2027' },
+    { type: 'help-to-buy-isa', person: 0, contrib: 2000, lifetimeContrib: 0, contribTaxYear: '2025-2026' }
+  ];
+  assert.equal(check(data, { person: 0, contrib: 101 }), true);
+  assert.equal(check(data, { person: 1, contrib: 400 }), false);
+  assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1100 }), false);
+  assert.equal(check(data, { excludeIndex: 1, person: 0, contrib: 1101 }), true);
+  assert.equal(check(data, { person: 0, contrib: 0, lifetime: 4000 }), true);
+  assert.equal(check(data, { person: 0, contrib: -1 }), true);
+  assert.equal(check(data, { person: 0, lifetime: -1 }), true);
+  assert.match(accounts, /exceedsHelpToBuyContributionLimits\(S\.accounts, \{ excludeIndex: i, person, contrib, lifetime \}\)/);
+});
+
+
+test('account balance edits respect overdraft limits across quick, full and add flows', () => {
+  const start = accounts.indexOf('function isValidAccountBalance(');
+  const end = accounts.indexOf('\nfunction exceedsHelpToBuyContributionLimits', start);
+  const source = accounts.slice(start, end);
+  const valid = vm.runInNewContext(source + '\nisValidAccountBalance', {});
+  assert.equal(valid('current', -1, 0), false);
+  assert.equal(valid('current', -500, 500), true);
+  assert.equal(valid('savings', -501, 500), false);
+  assert.equal(valid('credit-card', -500, 0), true);
+  assert.equal(valid('current', 100, -1), false);
+  assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft\)\)/);
+  assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft\)\)/);
+});
+
+
+test('properties without a mortgage do not retain stale mortgage debt or payments', () => {
+  const start = properties.indexOf('function calcPropertyMetrics(');
+  const end = properties.indexOf('\n// ─── Person tabs', start);
+  const calc = vm.runInNewContext(properties.slice(start, end) + '\ncalcPropertyMetrics', { calcSDLT: () => 0 });
+  const metrics = calc({ purchasePrice: 400000, estValue: 500000, mortgageType: 'none', mortgageBalance: 120000, mortgageMonthly: 800 });
+  assert.equal(metrics.mortgageBalance, 0);
+  assert.equal(metrics.mortgageMonthly, 0);
+  assert.equal(metrics.equity, 500000);
+  const editStart = properties.indexOf('function saveEditProperty(');
+  const editEnd = properties.indexOf('\nfunction syncPropertyLedgers', editStart);
+  const editSource = properties.slice(editStart, editEnd);
+  assert.match(editSource, /if \(p\.mortgageType === 'none'\) \{[\s\S]*?p\.mortgageBalance = 0;[\s\S]*?p\.mortgageMonthly = 0;/);
+  assert.match(properties, /mortgageBalance: mortgageType === 'none' \? 0 : gM\('propMortgageBalance'\)/);
+});
+
+
+test('rental tenancy end dates must follow a valid start date in add and edit flows', () => {
+  const start = properties.indexOf('function isValidTenancyPeriod(');
+  const end = properties.indexOf('\nfunction addRentedProperty', start);
+  const valid = vm.runInNewContext(properties.slice(start, end) + '\nisValidTenancyPeriod', {});
+  assert.equal(valid('2026-01-01', '2026-12-31', true), true);
+  assert.equal(valid('2026-12-31', '2026-01-01', true), false);
+  assert.equal(valid('', '2026-12-31', true), false);
+  assert.equal(valid('', '', false), true);
+  assert.match(properties, /isValidTenancyPeriod\(tenancyStart, tenancyEnd, hasTenancyEnd\)/);
+});
+
+
+test('investment market entries reject unsafe tickers and non-positive prices or units', () => {
+  const start = investments.indexOf('function isValidMarketEntry(');
+  const end = investments.indexOf('\nfunction quickAddHoldingFromModal', start);
+  const source = investments.slice(start, end);
+  const valid = vm.runInNewContext(source + '\nisValidMarketEntry', { parseMoney: value => Number(String(value).replace(/,/g, '')) });
+  assert.equal(valid('VUSA.L', '100', '2.5'), true);
+  assert.equal(valid('BAD"TICKER', '100', '2'), false);
+  assert.equal(valid('ABC', '0', '2'), false);
+  assert.equal(valid('ABC', '100', '-2'), false);
+  assert.equal(valid('ABC', '', ''), true);
+  assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
+  assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
 });

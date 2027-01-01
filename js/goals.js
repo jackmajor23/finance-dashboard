@@ -81,7 +81,7 @@ function renderGoalTemplates() {
 
 function _goalFundingMarkup(containerId, allocations = []) {
   const rows = Array.isArray(allocations) ? allocations : [];
-  return rows.map((allocation, idx) => `<div class="goal-funding-row"><select aria-label="Funding account" data-goal-account><option value="">Select account</option>${S.accounts.map((account, accountIdx) => `<option value="${accountIdx}" ${Number(allocation.accountId) === accountIdx ? 'selected' : ''}>${account.name}</option>`).join('')}</select><div class="money-field"><input type="text" inputmode="decimal" data-goal-allocation-amount value="${Number(allocation.amount || 0) ? Number(allocation.amount).toLocaleString('en-GB') : ''}" placeholder="Amount" oninput="formatMoney(this)"/><span class="currency">£</span></div><button type="button" class="icon-btn del" onclick="removeGoalFundingAllocation('${containerId}',${idx})" aria-label="Remove funding account">✕</button></div>`).join('');
+  return rows.map((allocation, idx) => `<div class="goal-funding-row"><select aria-label="Funding account" data-goal-account><option value="">Select account</option>${S.accounts.map((account, accountIdx) => `<option value="${accountIdx}" ${Number(allocation.accountId) === accountIdx ? 'selected' : ''}>${escHtml(account.name || '')}</option>`).join('')}</select><div class="money-field"><input type="text" inputmode="decimal" data-goal-allocation-amount value="${Number(allocation.amount || 0) ? Number(allocation.amount).toLocaleString('en-GB') : ''}" placeholder="Amount" oninput="formatMoney(this)"/><span class="currency">£</span></div><button type="button" class="icon-btn del" onclick="removeGoalFundingAllocation('${containerId}',${idx})" aria-label="Remove funding account">✕</button></div>`).join('');
 }
 function renderGoalFundingAllocations(containerId, allocations = []) { const wrap = document.getElementById(containerId); if (wrap) wrap.innerHTML = _goalFundingMarkup(containerId, allocations); }
 function addGoalFundingAllocation(containerId) {
@@ -154,7 +154,7 @@ function renderGoals() {
       : (g.linkedAccountId != null && S.accounts[g.linkedAccountId] ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
     if (linkedFunding.length) accountLabel = linkedFunding.map(item => {
       const acc = S.accounts[item.accountId];
-      return `<span class="goal-funding-chip">${acc.name}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
+      return `<span class="goal-funding-chip">${escHtml(acc.name || '')}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
     }).join('');
 
     // ── Schedule badge ────────────────────────────────
@@ -208,8 +208,8 @@ function renderGoals() {
     // ── Contribution timeline rows ─────────────────────
     const tlRows = contribs.slice().reverse().map(c => `
       <div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:12px;padding:5px 2px;border-bottom:1px solid var(--border,#f0f0f0);">
-        <span style="color:var(--muted);white-space:nowrap;">${c.date || ''}</span>
-        <span style="color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.note || ''}</span>
+        <span style="color:var(--muted);white-space:nowrap;">${escHtml(c.date || '')}</span>
+        <span style="color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(c.note || '')}</span>
         <span class="val" style="color:${col};font-weight:700;white-space:nowrap;">+${fmt(c.amount)}</span>
       </div>`).join('');
 
@@ -223,7 +223,7 @@ function renderGoals() {
       <!-- Header -->
       <div class="flex-row-between" style="align-items:flex-start;gap:8px;">
         <div style="min-width:0;">
-          <div class="goal-name">${g.emoji || '◐'} ${g.name}</div>
+          <div class="goal-name">${escHtml(g.emoji || '◐')} ${escHtml(g.name || '')}</div>
           <div class="goal-meta flex-row flex-wrap gap-2" style="margin-top:2px;">
             <span>${dateLabel}</span>${schedBadge}${accountLabel}
           </div>
@@ -438,7 +438,7 @@ function openEditGoal(i) {
   modal.innerHTML = `
     <div class="modal goal-edit-modal">
       <div class="modal-header">
-        <h3>${g.emoji || '◐'} ${g.name}</h3>
+        <h3>${escHtml(g.emoji || '◐')} ${escHtml(g.name || '')}</h3>
         <button type="button" class="icon-btn" onclick="closeEditGoal()" aria-label="Close edit goal">✕</button>
       </div>
 
@@ -447,7 +447,7 @@ function openEditGoal(i) {
       <div class="form-grid">
         <div class="ff">
           <label>Name</label>
-          <input id="_eg-name" class="form-input" value="${g.name}">
+          <input id="_eg-name" class="form-input" value="${escHtml(g.name || '')}">
         </div>
         <div class="ff">
           <label>Target Amount</label>
@@ -455,11 +455,11 @@ function openEditGoal(i) {
         </div>
         <div class="ff">
           <label>Start Date</label>
-          <input id="_eg-start" class="form-input" type="date" value="${g.startDate || ''}">
+          <input id="_eg-start" class="form-input" type="date" value="${escHtml(g.startDate || '')}">
         </div>
         <div class="ff">
           <label>Target Date <span style="font-style:italic;font-weight:400;">(optional)</span></label>
-          <input id="_eg-date" class="form-input" type="date" value="${g.date || ''}">
+          <input id="_eg-date" class="form-input" type="date" value="${escHtml(g.date || '')}">
         </div>
         <div class="ff full-col">
           <label>Accounts funding this goal</label>
