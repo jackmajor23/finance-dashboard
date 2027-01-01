@@ -349,7 +349,10 @@ function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
   const to = ended && ended < windowTo ? ended : windowTo;
   if (from > to) return payments;
 
-  const payDay = salary.payDay || '';
+  const customPayDay = Number(salary.payDayCustom);
+  const payDay = salary.payDay === 'custom' && Number.isInteger(customPayDay) && customPayDay >= 1 && customPayDay <= 31
+    ? String(customPayDay)
+    : (salary.payDay || '');
   if (payDay === 'weekly' || payDay === 'bi_weekly' || payDay === 'four_weekly') {
     const intervalDays = payDay === 'weekly' ? 7 : payDay === 'bi_weekly' ? 14 : 28;
     const annualPeriods = payDay === 'weekly' ? 52 : payDay === 'bi_weekly' ? 26 : 13;

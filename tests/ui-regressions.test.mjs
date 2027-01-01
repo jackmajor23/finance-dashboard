@@ -83,7 +83,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-financial-validation-5/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-salary-payment-start-anchors-11/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-custom-salary-payday-generation-12/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-invoice-entry-validation-4/);
@@ -1691,4 +1691,22 @@ test('weekly and monthly salary payments never predate the salary start date', (
   const monthly = generate({ startDate: '2027-01-15', ongoing: true, payDay: 'first_day' }, 4000, now);
   assert.equal(monthly[0].date, '2027-02-01');
   assert.ok(monthly.every(payment => payment.date >= '2027-02-01'));
+});
+
+
+test('custom salary pay days generate on the configured day of each month', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateSalaryPayments', {});
+  const now = new Date(2027, 0, 1);
+  const payments = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 15 }, 4000, now);
+  assert.ok(payments.length > 0);
+  assert.equal(payments[0].date, '2026-12-15');
+  assert.ok(payments.every(payment => Number(payment.date.slice(8, 10)) === 15));
+  const endOfMonth = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 31 }, 4000, now);
+  assert.equal(endOfMonth[0].date, '2026-12-31');
+  assert.equal(endOfMonth[1].date, '2027-01-31');
+  const invalid = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 32 }, 4000, now);
+  assert.ok(invalid.every(payment => Number(payment.date.slice(8, 10)) === 1));
 });
