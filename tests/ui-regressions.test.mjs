@@ -3154,3 +3154,19 @@ test('page actions and rental form leave clearance for the fixed privacy eye con
   assert.match(qualityCss, /form-modal-content #addRentedPropertyCard \.rented-home-form-grid/);
   assert.match(qualityCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+
+test('additional investment purchases record broker and FX fees in cost basis and transaction metadata', () => {
+  const start = investments.indexOf('function _addTx(');
+  const end = investments.indexOf('\nfunction renderInvestmentAccountOptions', start);
+  assert.ok(start >= 0 && end > start);
+  const context = { S: { transactions: [] }, Date: { now: () => 100 } };
+  vm.runInNewContext(investments.slice(start, end), context);
+  context._addTx({ txtype: 'buy', date: '2027-01-01', desc: 'Buy shares', amount: 103, feeAmount: 2, fxFeeAmount: 1, notes: 'Fees recorded' });
+  assert.equal(context.S.transactions[0].feeAmount, 2);
+  assert.equal(context.S.transactions[0].fxFeeAmount, 1);
+  assert.match(investments, /Broker \/ dealing fee in GBP/);
+  assert.match(investments, /FX conversion fee in GBP/);
+  assert.match(investments, /const addedCost = purchaseValue \+ dealingFee \+ fxFee/);
+  assert.match(investments, /Net proceeds after fees/);
+});
