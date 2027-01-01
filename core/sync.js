@@ -19,7 +19,9 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
         lastError = error;
         const status = Number(error?.status || error?.statusCode || 0);
         const code = String(error?.code || '');
-        const transient = !status || status === 408 || status === 429 || status >= 500 || code === 'ECONNRESET' || code === 'ETIMEDOUT';
+        const permanentCodes = ['23502', '23503', '23505', '23514', '22P02', '42501'];
+        const transient = !permanentCodes.includes(code)
+          && (!status || status === 408 || status === 429 || status >= 500 || code === 'ECONNRESET' || code === 'ETIMEDOUT');
         if (!transient || attempt === attempts - 1) throw error;
         onStatus(`Sync interrupted — retrying (${attempt + 1}/${attempts - 1})`);
         await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
