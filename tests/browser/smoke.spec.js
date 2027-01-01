@@ -34,7 +34,11 @@ test('navigation works at the current viewport and mobile menu state is accessib
   await expect(page.locator('#page-investments')).toHaveClass(/active/);
   await expect(page.locator('.nav-item[data-page="investments"]')).toHaveAttribute('aria-current', 'page');
   if (isMobile) await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  if (isMobile) {\n    await menu.click();\n    await expect(menu).toHaveAttribute('aria-expanded', 'true');\n  }\n  await page.locator('.nav-item[data-page="overview"]').click();
+  if (isMobile) {
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  }
+  await page.locator('.nav-item[data-page="overview"]').click();
   await expect(page.locator('#page-overview')).toHaveClass(/active/);
 });
 
