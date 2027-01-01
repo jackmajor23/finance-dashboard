@@ -87,6 +87,10 @@ function _transactionWindow(now = new Date()) {
   return { from, to };
 }
 
+function _isValidGeneratedAmount(amount) {
+  return Number.isFinite(Number(amount)) && Number(amount) > 0;
+}
+
 function _addGeneratedPayment(payments, date, amount, from, to) {
   if (date >= from && date <= to) {
     payments.push({ date: _formatLocalDate(date), amount });
@@ -297,6 +301,8 @@ function generateAllTransactions() {
  */
 function generateRecurringPayments(item, occurrence, amount, startDate, now = new Date()) {
   const payments = [];
+  if (!_isValidGeneratedAmount(amount)) return payments;
+  amount = Number(amount);
   const { from, to: windowTo } = _transactionWindow(now);
   const billEndDate = _parseLocalDate(item.endDate);
   const to = billEndDate && billEndDate < windowTo ? billEndDate : windowTo;
@@ -368,6 +374,8 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
  */
 function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
   const payments = [];
+  if (!_isValidGeneratedAmount(monthlyAmount)) return payments;
+  monthlyAmount = Number(monthlyAmount);
   const { from: windowFrom, to: windowTo } = _transactionWindow(now);
   const start = _parseLocalDate(salary.startDate) || windowFrom;
   const ended = salary.ongoing === false ? _parseLocalDate(salary.endDate) : null;
@@ -419,6 +427,8 @@ function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
  */
 function generateMonthlyPayments(name, amount, startDate, endDate = null, now = new Date()) {
   const payments = [];
+  if (!_isValidGeneratedAmount(amount)) return payments;
+  amount = Number(amount);
   const { from: windowFrom, to: windowTo } = _transactionWindow(now);
   const start = _parseLocalDate(startDate) || windowFrom;
   const end = _parseLocalDate(endDate);
