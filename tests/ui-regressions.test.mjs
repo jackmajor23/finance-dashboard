@@ -1557,3 +1557,20 @@ test('transaction generation window clamps month-end dates instead of overflowin
   assert.equal(leapJan31.to.getMonth(), 1);
   assert.equal(leapJan31.to.getDate(), 29);
 });
+
+
+test('weekly and fortnightly recurring transactions never precede their explicit start date', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateRecurringPayments', {});
+  const now = new Date(2027, 0, 1);
+  for (const occurrence of ['weekly', 'fortnightly']) {
+    const payments = generate({ paymentDayOfWeek: 5 }, occurrence, 50, '2027-01-15', now);
+    assert.ok(payments.length > 0, occurrence + ' schedule should generate payments in the window');
+    assert.equal(payments[0].date, '2027-01-15', occurrence + ' must not generate entries before its start date');
+    assert.ok(payments.every(payment => payment.date >= '2027-01-15'));
+  }
+  const future = generate({}, 'weekly', 50, '2027-03-01', now);
+  assert.equal(future.length, 0, 'a schedule starting after the window must not backfill earlier payments');
+});
