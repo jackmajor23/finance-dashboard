@@ -25,7 +25,7 @@ test('mortgage history spans its container as a semantic table', () => {
 });
 
 test('shared field validation gives invalid fields inline red feedback', () => {
-  assert.match(forms, /document\.addEventListener\('invalid'/);
+  assert.match(forms, /document\.addEventListener\("invalid"/);
   assert.match(forms, /form-field-error/);
   assert.match(qualityCss, /input\[aria-invalid="true"\]/);
 });

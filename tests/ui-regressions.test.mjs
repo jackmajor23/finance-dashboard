@@ -2814,8 +2814,8 @@ test('monthly planning insight cards share a single surface, border, spacing and
   assert.match(qualityCss, /#financeInsights \.insight-grid \.stat-sub\{[\s\S]*?text-align:left/);
 });
 test('initial page reveal does not wait for window load or web fonts', () => {
-  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal,\{once:true\}\)/);
-  assert.match(html, /if\(document\.readyState!=="loading"\)reveal\(\)/);
+  assert.match(html, /finance:app-ready/);
+  assert.match(html, /window\.setTimeout\(reveal,12000\)/);
   assert.doesNotMatch(html, /document\.fonts\?\.ready/);
   assert.doesNotMatch(html, /window\.addEventListener\("load",reveal/);
 });
@@ -3456,7 +3456,7 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
   assert.match(html, /id="appBootSkeleton" role="status"/);
   assert.match(html, /html:not\(\.app-ready\) #appBootSkeleton/);
   assert.match(html, /html:not\(\.app-ready\) \.app\{visibility:hidden\}/);
-  assert.match(html, /document\.addEventListener\("DOMContentLoaded",reveal/);
+  assert.match(html, /finance:app-ready/);
 });
 
 
