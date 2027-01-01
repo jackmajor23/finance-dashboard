@@ -2588,3 +2588,22 @@ test('dividend entries reject impossible payment dates before changing balances'
   assert.equal(valid('2027-13-01'), false);
   assert.match(investments, /if \(!isValidDividendDate\(date\)\)/);
 });
+
+
+test('invoice dates must be real calendar dates as well as chronological', () => {
+  const start = salary.indexOf('function isValidInvoiceDates(');
+  const end = salary.indexOf('\nfunction initInvoiceSystem', start);
+  const valid = vm.runInNewContext(salary.slice(start, end) + '\nisValidInvoiceDates', {
+    isValidSalaryDate: value => {
+      if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+      const date = new Date(value + 'T00:00:00Z');
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+  });
+  assert.equal(valid('2027-01-01', '2027-01-31', '2027-01-15'), true);
+  assert.equal(valid('2027-02-31', '2027-03-01', ''), false);
+  assert.equal(valid('2027-01-01', '2027-02-29', ''), false);
+  assert.equal(valid('2027-01-01', '', '2027-04-31'), false);
+  assert.equal(valid('2027-01-31', '2027-01-30', ''), false);
+  assert.equal(valid('', '', ''), true);
+});
