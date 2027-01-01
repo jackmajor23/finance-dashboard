@@ -1163,7 +1163,7 @@ test('investment holding rows escape stored names, tickers, types and notes', ()
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[ch])
   };
-  const render = vm.runInNewContext(source + '\\nrenderHoldingRow', context);
+  const render = vm.runInNewContext(source + String.fromCharCode(10) + 'renderHoldingRow', context);
   const html = render({
     id: 'holding-1', name: '<img src=x onerror=alert(1)>', ticker: '"><svg onload=alert(1)>',
     type: 'stock"><script>', notes: '<script>alert(1)</script>', invested: 10, current: 12
