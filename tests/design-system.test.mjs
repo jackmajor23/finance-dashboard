@@ -353,7 +353,8 @@ test('existing Help to Buy ISA accounts remain in the allowance tracker for ever
   const accounts = readFileSync(new URL('../js/accounts.js', import.meta.url), 'utf8');
   assert.match(accounts, /if \(existingTypes\.includes\('help-to-buy-isa'\)\) types\.push\('help-to-buy-isa'\)/);
   assert.match(accounts, /Lifetime contributions recorded:.*helpToBuyLifetimeUsed/);
-  assert.match(accounts, /annual allowance remaining/i);
+  assert.match(accounts, /qualifying savings cap reached/i);
+  assert.match(accounts, /annual contribution allowance remaining/i);
 });
 
 test('Premium Bonds uses month-only prize dates, four date filters and newest-first rows', () => {
