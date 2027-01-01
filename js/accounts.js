@@ -8,6 +8,32 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function remapGoalAccountReferences(action, fromIndex, toIndex = -1) {
+  const mapIndex = value => {
+    const index = Number(value);
+    if (!Number.isInteger(index) || index < 0) return null;
+    if (action === 'delete') return index === fromIndex ? null : index > fromIndex ? index - 1 : index;
+    if (action === 'insert') return index >= fromIndex ? index + 1 : index;
+    if (action === 'move') {
+      if (index === fromIndex) return toIndex;
+      if (fromIndex < toIndex && index > fromIndex && index <= toIndex) return index - 1;
+      if (fromIndex > toIndex && index >= toIndex && index < fromIndex) return index + 1;
+    }
+    return index;
+  };
+  (S.goals || []).forEach(goal => {
+    if (Array.isArray(goal.fundingAllocations)) {
+      goal.fundingAllocations = goal.fundingAllocations
+        .map(item => ({ ...item, accountId: mapIndex(item.accountId) }))
+        .filter(item => item.accountId !== null);
+    }
+    if (goal.linkedAccountId != null) goal.linkedAccountId = mapIndex(goal.linkedAccountId);
+    if (goal.linkedAccountId == null && goal.fundingAllocations?.length) {
+      goal.linkedAccountId = goal.fundingAllocations[0].accountId;
+    }
+  });
+}
+
 function isValidAccountInterestRate(rate) {
   const value = Number(rate);
   return Number.isFinite(value) && value >= 0;
@@ -405,6 +431,7 @@ function dropAccount(e) {
     const adjustedTarget = targetIndex - (draggedAccountIndex < targetIndex ? 1 : 0);
     const insertionIndex = adjustedTarget + (after ? 1 : 0);
     S.accounts.splice(Math.max(0, Math.min(insertionIndex, S.accounts.length)), 0, account);
+    remapGoalAccountReferences('move', draggedAccountIndex, insertionIndex);
     save();
     renderAccounts();
   }
@@ -495,6 +522,7 @@ function deleteAccount(i) {
   const account = S.accounts[i];
   if (!account || (account.type === 'premium-bonds-acc' && account.isSynced)) return;
   const deleted = S.accounts.splice(i, 1)[0];
+  remapGoalAccountReferences('delete', i);
   document.getElementById('editAccountModal')?.classList.add('hidden');
   window._lastDeletedAccount = { item: deleted, index: i };
   updateUndoButton('accountsUndoBtn', window._lastDeletedAccount);
@@ -507,6 +535,7 @@ function undoLastAccountDelete() {
   if (!window._lastDeletedAccount) return;
   const { item, index } = window._lastDeletedAccount;
   S.accounts.splice(index, 0, item);
+  remapGoalAccountReferences('insert', index);
   window._lastDeletedAccount = null;
   updateUndoButton('accountsUndoBtn', null);
   save();
