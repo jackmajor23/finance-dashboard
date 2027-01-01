@@ -190,6 +190,11 @@ function removePersonLinkedData(removedIdx, removedName = '') {
     .filter(record => safePerson(record.person) !== removedIdx)
     .map(record => ({ ...record, person: shiftPerson(record.person) }));
 
+  S.accounts = (S.accounts || []).map(account => {
+    const person = safePerson(account.person);
+    return { ...account, person: person === removedIdx ? 0 : (person > removedIdx ? person - 1 : person) };
+  });
+
   S.invoices = (S.invoices || [])
     .filter(record => safePerson(record.person) !== removedIdx)
     .map(record => ({ ...record, person: shiftPerson(record.person) }));

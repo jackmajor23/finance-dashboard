@@ -2095,3 +2095,13 @@ test('removing a person cleans and shifts invoices, rented properties, bills and
   assert.equal(context.S.bills[4].splitCount, 2);
   assert.match(settings, /removePersonLinkedData\(i, removedName\)/);
 });
+
+
+test('removing a person reindexes retained account owners and reassigns the removed owner', () => {
+  const start = state.indexOf('function removePersonLinkedData(');
+  const end = state.indexOf('\n/**', start);
+  const context = { S: { accounts: [{ person: 0 }, { person: 1 }, { person: 2 }] } };
+  const remove = vm.runInNewContext(state.slice(start, end) + '\nremovePersonLinkedData', context);
+  remove(1, 'Person 2');
+  assert.deepEqual(Array.from(context.S.accounts, account => account.person), [0, 0, 1]);
+});
