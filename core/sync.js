@@ -193,17 +193,69 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
       }
 
       onStatus('Saving...');
-      const updatedAt = snapshot.lastUpdated || snapshot.meta?.updatedAt || new Date().toISOString();
+      const updatedAt = new Date().toISOString();
+      let current;
       try {
-        await retryCloudRequest(() => supabase.from('finance_vaults').upsert({
-          user_id: user.id,
-          version: Number(snapshot.meta?.version) || 1,
-          updated_at: updatedAt,
-          data: snapshot
-        }, { onConflict: 'user_id' }));
+        ({ data: current } = await retryCloudRequest(() => supabase
+          .from('finance_vaults')
+          .select('version, data, updated_at')
+          .eq('user_id', user.id)
+          .maybeSingle()));
+        if (current) {
+          // Compare-and-swap: only the device that observed this version may
+          // advance it. Postgres evaluates the version predicate atomically.
+          const expectedVersion = Number(current.version) || 1;
+          const { data: updated } = await retryCloudRequest(() => supabase
+            .from('finance_vaults')
+            .update({ version: expectedVersion + 1, updated_at: updatedAt, data: snapshot })
+            .eq('user_id', user.id)
+            .eq('version', expectedVersion)
+            .select('version')
+            .maybeSingle());
+          if (!updated) {
+            const { data: latest } = await retryCloudRequest(() => supabase
+              .from('finance_vaults')
+              .select('data, updated_at, version')
+              .eq('user_id', user.id)
+              .maybeSingle());
+            localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify({
+              local: snapshot, cloud: latest?.data || current.data,
+              localUpdatedAt: Date.parse(updatedAt),
+              cloudUpdatedAt: Date.parse(latest?.updated_at || current.updated_at || '') || Date.now(),
+              detectedAt: new Date().toISOString(), userId: user.id
+            }));
+            onStatus('Sync conflict — review in Settings');
+            return { saved: false, reason: 'version-conflict' };
+          }
+        } else {
+          // First writer creates the row. A concurrent first insert is caught
+          // below as a unique-key conflict and preserved for explicit review.
+          await retryCloudRequest(() => supabase.from('finance_vaults').insert({
+            user_id: user.id, version: 1, updated_at: updatedAt, data: snapshot
+          }));
+        }
       } catch (error) {
+        // A competing first insert wins the unique user_id constraint. Preserve
+        // both snapshots and let the user decide rather than retrying as upsert.
+        if (String(error?.code || '') === '23505') {
+          const { data: latest } = await retryCloudRequest(() => supabase
+            .from('finance_vaults')
+            .select('data, updated_at, version')
+            .eq('user_id', user.id)
+            .maybeSingle());
+          if (latest?.data && typeof latest.data === 'object' && !Array.isArray(latest.data)) {
+            localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify({
+              local: snapshot, cloud: latest.data,
+              localUpdatedAt: Date.parse(updatedAt),
+              cloudUpdatedAt: Date.parse(latest.updated_at || '') || Date.now(),
+              detectedAt: new Date().toISOString(), userId: user.id
+            }));
+            onStatus('Sync conflict — review in Settings');
+            return { saved: false, reason: 'version-conflict' };
+          }
+        }
         // A stale session can outlive a deleted Auth user. Postgres then rejects
-        // the vault upsert with 23503 because finance_vaults.user_id references
+        // the vault write with 23503 because finance_vaults.user_id references
         // auth.users. Clear only this browser session; never touch local finance data.
         const isDeletedAuthUser = String(error?.code || '') === '23503'
           && /finance_vaults_user_id_fkey/.test(`${error?.message || ''} ${error?.details || ''}`);
