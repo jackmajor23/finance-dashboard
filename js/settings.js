@@ -298,7 +298,7 @@ function removePerson(i) {
   const removedName = S.settings.personNames[i] || 'Person';
   showConfirm({
     title: 'Remove person?',
-    message: `Remove ${removedName}? Their linked salaries, freelance invoices, debts, owned properties, and rental properties will be removed. Bills and shared bill splits will be reassigned to the remaining household members.`,
+    message: `Remove ${removedName}? Their linked salaries, freelance invoices, debts, owned properties, and rental properties will be removed. Accounts and bills will be retained and reassigned where needed; shared bill splits will be updated for the remaining household members.`,
     confirmText: 'Remove person',
     danger: true,
     onConfirm: () => {
