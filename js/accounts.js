@@ -400,29 +400,27 @@ function renderAccounts() {
           const helpToBuyPriorLifetime = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.lifetimeContrib || 0)), 0) : 0;
           const recordedHelpToBuyContributions = helpToBuyPriorLifetime + used;
           const helpToBuyBalance = key === 'help-to-buy-isa' ? matching.reduce((sum, account) => sum + Math.max(0, Number(account.balance || 0)), 0) : 0;
-          const helpToBuyLifetimeUsed = recordedHelpToBuyContributions || helpToBuyBalance;
+          const helpToBuyCapReached = key === 'help-to-buy-isa' && (helpToBuyBalance >= 12000 || helpToBuyLifetimeUsed >= 12000);
           const sharedAdultRemaining = Math.max(0, 20000 - adultSharedUsed);
           const limit = key === 'lifetime-isa' && age !== null && age >= 50 ? 0
-            : key === 'help-to-buy-isa' ? Math.min(2400, Math.max(0, 12000 - helpToBuyPriorLifetime))
+            : key === 'help-to-buy-isa' ? (helpToBuyCapReached ? 0 : Math.min(2400, Math.max(0, 12000 - helpToBuyPriorLifetime)))
             : adultIsaKeys.includes(key) ? Math.min(wrapperLimit, sharedAdultRemaining + used) : wrapperLimit;
-          const remaining = key === 'help-to-buy-isa' ? Math.max(0, Math.min(2400 - used, 12000 - helpToBuyLifetimeUsed))
+          const remaining = key === 'help-to-buy-isa' ? (helpToBuyCapReached ? 0 : Math.max(0, Math.min(2400 - used, 12000 - helpToBuyLifetimeUsed)))
             : limit ? Math.max(0, Math.min(wrapperLimit - used, adultIsaKeys.includes(key) ? sharedAdultRemaining : wrapperLimit - used)) : 0;
           const percentage = wrapperLimit ? Math.min(used / wrapperLimit * 100, 100) : 0;
           const allowanceNote = ['stocks-isa', 'cash-isa', 'innovative-isa'].includes(key)
             ? `Shared adult ISA allowance: ${fmt(sharedAdultRemaining)} remaining across adult ISA types`
             : key === 'lifetime-isa' ? `£4,000 yearly LISA cap; ${fmt(sharedAdultRemaining)} remains of the shared adult allowance`
             : key === 'junior-isa' ? '£9,000 yearly Junior ISA limit'
-            : key === 'help-to-buy-isa' ? `Max £200 per month (£2,400 over 12 months) and £12,000 lifetime contributions; ${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))} lifetime room remains`
+            : key === 'help-to-buy-isa' ? (helpToBuyCapReached ? '£12,000 qualifying savings cap reached. Further savings do not increase the maximum Help to Buy bonus.' : `£200 monthly maximum (£2,400 per tax year); qualifying savings target capped at £12,000. ${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))} qualifying room remains.`)
             : key === 'cash-isa' && age !== null && age < 18 ? 'Cash ISA available from age 16; Junior ISA remains available until 18'
             : 'Existing ISA wrapper';
           return `<div class="isa-card">
             <div class="text-xs text-muted font-semibold" style="text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Eligible ISA type</div>
             <div class="isa-name">${info.name}</div>
             <div class="isa-desc">${info.desc}</div>
-            <div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div>
-            <div class="isa-stats"><span class="val">${fmt(used)} ${key === 'help-to-buy-isa' ? 'contributed this tax year' : 'contributed'}</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>
-            ${key === "help-to-buy-isa" ? "" : `<p class="isa-allowance-note">${allowanceNote}</p>`}
-            ${key === 'help-to-buy-isa' ? `<details class="isa-detail-disclosure"><summary>Contribution details &amp; linked account · Balance ${fmt(helpToBuyBalance)}</summary><p class="isa-allowance-note">Lifetime contributions recorded: <strong>${fmt(helpToBuyLifetimeUsed)}</strong> of £12,000. Lifetime contribution room: <strong>${fmt(Math.max(0, 12000 - helpToBuyLifetimeUsed))}</strong>. Annual allowance remaining: ${fmt(Math.max(0, 2400 - used))}.</p>` : ''}
+            ${key === 'help-to-buy-isa' && helpToBuyCapReached ? `<div class="isa-stats"><span class="val">Qualifying savings cap</span><strong class="val">Reached · ${fmt(helpToBuyBalance)} balance</strong></div><p class="isa-allowance-note">${allowanceNote}</p>` : `<div class="prog-outer"><div class="prog-fill" style="width:${percentage.toFixed(1)}%;background:${info.color};"></div></div><div class="isa-stats"><span class="val">${fmt(used)} ${key === 'help-to-buy-isa' ? 'contributed this tax year' : 'contributed'}</span><strong class="val">${limit ? fmt(remaining) + ' left' : 'No further contributions'}</strong></div>${key === 'help-to-buy-isa' ? `<p class="isa-allowance-note">${allowanceNote}</p>` : `<p class="isa-allowance-note">${allowanceNote}</p>`}`}
+            ${key === 'help-to-buy-isa' ? `<details class="isa-detail-disclosure"><summary>Account details · Balance ${fmt(helpToBuyBalance)}</summary>${helpToBuyCapReached ? `<p class="isa-allowance-note">The qualifying savings cap is reached. Your full account balance remains recorded; interest and growth do not create additional bonus entitlement above the scheme maximum.</p>` : `<p class="isa-allowance-note">Lifetime contributions recorded: <strong>${fmt(helpToBuyLifetimeUsed)}</strong> of £12,000. Annual contribution allowance remaining: <strong>${fmt(Math.max(0, 2400 - used))}</strong>.</p>`}` : ''}
             ${matching.length ? `<div class="isa-linked-accounts"><div class="isa-linked-heading">Linked account${matching.length === 1 ? '' : 's'}</div>${matching.map(account => `<div class="isa-linked-account"><span class="isa-linked-name">${escHtml(account.name || info.name)}</span><span class="isa-linked-balance">Balance ${fmt(Number(account.balance || 0))}</span></div>`).join('')}${key === 'help-to-buy-isa' ? `<div class="isa-linked-total">Combined account balance: <strong>${fmt(helpToBuyBalance)}</strong></div>` : ''}</div>` : '<div class="text-sm text-muted2">No linked account added yet</div>'}
             ${key === 'help-to-buy-isa' && helpToBuyBalance >= 12000 && helpToBuyLifetimeUsed < 12000 ? '<p class="isa-allowance-note isa-contribution-warning">Your account balance is at least £12,000, but the lifetime contribution tracker is below the limit. Balance can include interest or growth, so it is not treated as contributions paid in. Edit the account and enter previous contributions to reconcile the lifetime total.</p>' : ''}
 ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
