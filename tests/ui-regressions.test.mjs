@@ -84,7 +84,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-bill-links-24/);
-  assert.match(html, /js\/accounts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
+  assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-editor-index-delete-16/);
@@ -2104,4 +2104,25 @@ test('removing a person reindexes retained account owners and reassigns the remo
   const remove = vm.runInNewContext(state.slice(start, end) + '\nremovePersonLinkedData', context);
   remove(1, 'Person 2');
   assert.deepEqual(Array.from(context.S.accounts, account => account.person), [0, 0, 1]);
+});
+
+
+test('deleting an account clears investment holding links and undo restores them', () => {
+  const start = accounts.indexOf('function snapshotHoldingAccountReferences(');
+  const end = accounts.indexOf('\nfunction snapshotGoalAccountReferences', start);
+  const context = {
+    S: { holdings: [
+      { id: 'h1', linkedAccountIds: ['acc-1', 'acc-2'] },
+      { id: 'h2', linkedAccountIds: ['acc-2'] },
+      { id: 'h3', linkedAccountIds: [] }
+    ] }
+  };
+  const helpers = vm.runInNewContext(accounts.slice(start, end) + '\n({ snapshotHoldingAccountReferences, removeHoldingAccountReferences, restoreHoldingAccountReferences })', context);
+  const snapshot = helpers.snapshotHoldingAccountReferences('acc-2');
+  helpers.removeHoldingAccountReferences('acc-2');
+  assert.deepEqual(Array.from(context.S.holdings, holding => Array.from(holding.linkedAccountIds)), [['acc-1'], [], []]);
+  helpers.restoreHoldingAccountReferences(snapshot);
+  assert.deepEqual(Array.from(context.S.holdings, holding => Array.from(holding.linkedAccountIds)), [['acc-1', 'acc-2'], ['acc-2'], []]);
+  assert.match(accounts, /removeHoldingAccountReferences\(account\.id\)/);
+  assert.match(accounts, /restoreHoldingAccountReferences\(holdingLinkSnapshot\)/);
 });
