@@ -80,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-history-index-delete-3/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-normalization-4/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-initial-history-1/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
@@ -1271,10 +1271,10 @@ test('investment watchlist normalizes legacy entries, validates ticker symbols a
 
 
 test('investment subviews skip corrupt legacy records rather than throwing', () => {
-  assert.match(investments, /filter\(h => h && typeof h === 'object' && !Array\.isArray\(h\) && \(h\.type === 'stocks'/);
-  assert.match(investments, /h\.type === 'crypto'\);/);
-  assert.match(investments, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
-  assert.match(investments, /const closedHoldings = Array\.isArray\(S\.closedHoldings\)/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'stocks'/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'crypto'\)/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => !\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)\)/);
+  assert.match(investments, /const closedHoldings = safeInvestmentRecords\(S\.closedHoldings\)/);
   assert.match(investments, /w\?\.sym/);
 });
 
@@ -1301,4 +1301,21 @@ test('investment history deletes the exact source row when transaction IDs colli
   context.deleteInvestmentHistory(0);
   assert.equal(context.S.transactions.length, 1);
   assert.equal(context.S.transactions[0].desc, 'Second');
+});
+
+
+test('investment subviews normalize malformed saved holding fields before rendering', () => {
+  const start = investments.indexOf('function normalizeInvestmentHoldingRecord(');
+  const end = investments.indexOf('\nfunction ensureInvestmentHoldingIds', start);
+  const source = investments.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\nsafeInvestmentRecords', {});
+  const records = helpers([null, 'bad', { id: 1, ticker: 123, invested: 'bad', current: '42', notes: 7 }, { id: 2, name: 'Valid', ticker: 'ABC', invested: '10', current: 20 }]);
+  assert.equal(records.length, 2);
+  assert.equal(records[0].name, 'Unnamed holding');
+  assert.equal(records[0].ticker, '');
+  assert.equal(records[0].invested, 0);
+  assert.equal(records[0].current, 42);
+  assert.equal(records[0].notes, '7');
+  assert.equal(records[1].name, 'Valid');
+  assert.equal(records[1].ticker, 'ABC');
 });
