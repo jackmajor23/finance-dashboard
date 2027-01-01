@@ -743,6 +743,7 @@ function renderInvestments() {
   try { renderInvestmentStats(); }
   catch (statsError) { console.error('Investment summary could not be rendered:', statsError); }
   renderInvestmentHistory();
+  renderInvestmentAccountsPanel();
   maybeAnnualMarketRefresh();
 }
 
@@ -775,6 +776,8 @@ function deleteInvestmentHistory(sourceIndex) {
   S.transactions.splice(index, 1);
   save();
   renderInvestmentHistory();
+  renderInvestmentAccountsPanel();
+  if (typeof renderAccounts === 'function') renderAccounts();
   toast('Investment history entry removed');
 }
 
@@ -1214,6 +1217,7 @@ function refreshInvestmentViews() {
   if (typeof renderOtherStats === 'function') renderOtherStats();
   renderPortfolioSnapshot();
   if (typeof renderInvestmentHistory === 'function') renderInvestmentHistory();
+  if (typeof renderInvestmentAccountsPanel === 'function') renderInvestmentAccountsPanel();
   renderOverview();
   renderOverviewCharts();
   renderClosed();
