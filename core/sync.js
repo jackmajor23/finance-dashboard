@@ -213,13 +213,17 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
             .select('version')
             .maybeSingle());
           if (!updated) {
-            const conflict = {
-              local: snapshot, cloud: current.data,
+            const { data: latest } = await retryCloudRequest(() => supabase
+              .from('finance_vaults')
+              .select('data, updated_at, version')
+              .eq('user_id', user.id)
+              .maybeSingle());
+            localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify({
+              local: snapshot, cloud: latest?.data || current.data,
               localUpdatedAt: Date.parse(updatedAt),
-              cloudUpdatedAt: Date.parse(current.updated_at || '') || Date.now(),
+              cloudUpdatedAt: Date.parse(latest?.updated_at || current.updated_at || '') || Date.now(),
               detectedAt: new Date().toISOString(), userId: user.id
-            };
-            localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify(conflict));
+            }));
             onStatus('Sync conflict — review in Settings');
             return { saved: false, reason: 'version-conflict' };
           }
@@ -231,6 +235,25 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
           }));
         }
       } catch (error) {
+        // A competing first insert wins the unique user_id constraint. Preserve
+        // both snapshots and let the user decide rather than retrying as upsert.
+        if (String(error?.code || '') === '23505') {
+          const { data: latest } = await retryCloudRequest(() => supabase
+            .from('finance_vaults')
+            .select('data, updated_at, version')
+            .eq('user_id', user.id)
+            .maybeSingle());
+          if (latest?.data && typeof latest.data === 'object' && !Array.isArray(latest.data)) {
+            localStorage.setItem(PENDING_CONFLICT_KEY, JSON.stringify({
+              local: snapshot, cloud: latest.data,
+              localUpdatedAt: Date.parse(updatedAt),
+              cloudUpdatedAt: Date.parse(latest.updated_at || '') || Date.now(),
+              detectedAt: new Date().toISOString(), userId: user.id
+            }));
+            onStatus('Sync conflict — review in Settings');
+            return { saved: false, reason: 'version-conflict' };
+          }
+        }
         // A stale session can outlive a deleted Auth user. Postgres then rejects
         // the vault upsert with 23503 because finance_vaults.user_id references
         // auth.users. Clear only this browser session; never touch local finance data.
