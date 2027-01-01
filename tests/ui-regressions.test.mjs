@@ -91,7 +91,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-salary-deduction-normalization-21/);
   assert.ok(html.includes('js/overview.js?v=20270101-gross-pay-ni-forecast-25'));
-  assert.ok(html.includes('js/bills.js?v=20270101-fortnightly-bill-next-date-anchor-18'));
+  assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
   assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
@@ -2616,4 +2616,17 @@ test('fortnightly bill next dates follow the same anchor as generated transactio
   assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly', nextPaymentDate: '2026-12-29' }, now)), '2027-01-12');
   assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly' }, now)), '2027-01-15');
   assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'one-off', nextPaymentDate: '2027-01-05' }, now)), '2027-01-05');
+});
+
+
+test('recurring bill end dates must be real and cannot predate the schedule anchor', () => {
+  const start = bills.indexOf('function isValidBillScheduleDate(');
+  const end = bills.indexOf('\nfunction isValidBillAmount', start);
+  const valid = vm.runInNewContext(bills.slice(start, end) + '\nisValidBillSchedule', {});
+  const base = { occurrence: 'monthly', paymentDay: 1, paymentMonth: 0, paymentDate: '', paymentDayOfWeek: 0 };
+  assert.equal(valid({ ...base, endDate: '2027-02-31', createdDate: '2027-01-01' }), false);
+  assert.equal(valid({ ...base, endDate: '2026-12-31', createdDate: '2027-01-01' }), false);
+  assert.equal(valid({ ...base, endDate: '2027-03-01', paymentDate: '2027-02-01' }), true);
+  assert.equal(valid({ ...base, endDate: '', createdDate: '2027-01-01' }), true);
+  assert.match(bills, /endDate: document\.getElementById\('eb-end-date'\)/);
 });

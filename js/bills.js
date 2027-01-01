@@ -10,10 +10,13 @@ function isValidBillScheduleDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek }) {
+function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek, endDate, createdDate, nextPaymentDate }) {
   if (!['one-off', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence)) return false;
   if (paymentDate && !isValidBillScheduleDate(paymentDate)) return false;
-    if (['monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence) &&
+  if (endDate && !isValidBillScheduleDate(endDate)) return false;
+  const startAnchor = paymentDate || nextPaymentDate || createdDate || '';
+  if (endDate && startAnchor && endDate < startAnchor) return false;
+  if (['monthly', 'quarterly', 'annually', 'yearly'].includes(occurrence) &&
       (!Number.isInteger(Number(paymentDay)) || Number(paymentDay) < 1 || Number(paymentDay) > 28)) return false;
   if (['annually', 'yearly'].includes(occurrence) &&
       (!Number.isInteger(Number(paymentMonth)) || Number(paymentMonth) < 0 || Number(paymentMonth) > 11)) return false;
@@ -21,7 +24,6 @@ function isValidBillSchedule({ occurrence, paymentDay, paymentMonth, paymentDate
       (!Number.isInteger(Number(paymentDayOfWeek)) || Number(paymentDayOfWeek) < 0 || Number(paymentDayOfWeek) > 6)) return false;
   return true;
 }
-
 function isValidBillAmount(amount) {
   return Number.isFinite(Number(amount)) && Number(amount) > 0;
 }
@@ -1262,7 +1264,10 @@ function saveEditBillV2() {
     paymentDay: parseInt(document.getElementById('eb-day')?.value, 10) || 1,
     paymentMonth: parseInt(document.getElementById('eb-month')?.value, 10) || 0,
     paymentDate: document.getElementById('eb-date')?.value || '',
-    paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0
+    paymentDayOfWeek: parseInt(document.getElementById('eb-weekday')?.value, 10) || 0,
+    endDate: document.getElementById('eb-end-date')?.value || '',
+    createdDate: b.createdDate || '',
+    nextPaymentDate: b.nextPaymentDate || ''
   };
   if (!isValidBillSchedule(schedule)) { toast('Check the payment schedule and enter a valid payment date.'); return; }
   const emojiBtn = document.getElementById('editBillEmojiTrigger');
