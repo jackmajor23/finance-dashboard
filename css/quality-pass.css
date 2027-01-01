@@ -2233,3 +2233,11 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-account-ledger .table-wrap{margin-top:8px}
 #page-investments .investment-account-ledger table{min-width:850px}
 @media(max-width:680px){#page-investments .investment-holding-charts{grid-template-columns:1fr}#page-investments .investment-portfolio-chart-canvas{height:190px}#page-investments .investment-account-toggle-row{justify-content:stretch}#page-investments .investment-account-toggle{width:100%;justify-content:space-between}}
+
+
+/* Keep the investment summary readable against its light card surfaces. */
+#page-investments #investmentStats .stat-label,
+#page-investments #investmentStats .stat-sub{color:#46534b!important}
+#page-investments #investmentStats .stat-val{color:#34483b!important}
+#page-investments #investmentStats .stat-val.pos{color:#1f6b45!important}
+#page-investments #investmentStats .stat-val.neg{color:#963c38!important}
