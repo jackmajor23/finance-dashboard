@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-account-visibility-1/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-cash-history-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-affordability-planner-1/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-account-picker-1/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-toggle-unified-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
@@ -2912,8 +2912,7 @@ test('investment holdings can link to one named account and automatically use a 
 test('deposit history shows only net external cash flows and stored account snapshots', () => {
   assert.match(html, /id="investmentNetDeposits"/);
   assert.match(html, /Cash after/);
-  assert.match(html, /Investment value then/);
-  assert.match(html, /Account value at record/);
+  assert.doesNotMatch(html, /Investment value then|Account value at record/);
   assert.match(investments, /function captureInvestmentAccountSnapshot\(account, transaction\)/);
   assert.match(investments, /Deposits minus withdrawals/);
   assert.match(investments, /help-to-buy-isa/);
