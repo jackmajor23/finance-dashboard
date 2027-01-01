@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-page-header-polish-2">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-finance-history-responsive-3">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-investment-ledger-chart-polish-1">
   <style>
     html:not(.app-ready) body{visibility:visible}
     html:not(.app-ready) .app{visibility:hidden}
@@ -390,7 +390,7 @@
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
         <section class="investment-charts-section" aria-label="Investment performance charts">
-          <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded daily when market prices refresh successfully · includes linked account cash</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Recorded portfolio value over time"></canvas></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Your portfolio trend will build as successful price refreshes record daily snapshots. Older portfolio values are not reconstructed from present-day holdings.</p></article>
+          <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded portfolio snapshots · buy and sell markers show the exact transaction dates</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Portfolio value snapshots with buy and sell date markers"></canvas></div><div id="investmentPortfolioTradeEvents" class="investment-portfolio-trade-events" aria-label="Investment purchase and sale dates"></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Your portfolio trend builds from recorded daily snapshots. Trade markers show transaction dates; historical portfolio values are not invented where snapshots were not recorded.</p></article>
           <section class="investment-holding-charts-section" id="investmentHoldingChartsSection" hidden><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts" aria-busy="true"><div class="skeleton-card"><div class="skeleton skeleton-line medium"></div><div class="skeleton skeleton-line short"></div></div></div></section>
         </section>
         <!-- ── Tab navigation ── -->
@@ -432,9 +432,7 @@
                 <tr>
                   <th data-sort="name" onclick="setSortCol('all','name')">Name <span class="sort-arrow">↕</span></th>
                   <th data-sort="type" onclick="setSortCol('all','type')">Type <span class="sort-arrow">↕</span></th>
-                  <th>Buy price (£)</th>
-                  <th data-sort="buyDate" onclick="setSortCol('all','buyDate')">Buy date <span
-                      class="sort-arrow">↕</span></th>
+                  <th>Avg. buy price (£)</th>
                   <th data-sort="invested" onclick="setSortCol('all','invested')">Invested (£) <span
                       class="sort-arrow">↕</span></th>
                   <th data-sort="current" onclick="setSortCol('all','current')">Value (£) <span class="sort-arrow">↕</span>
@@ -481,7 +479,7 @@
                 <tr>
                   <th data-sort="name" onclick="setSortCol('stocks','name')">Name <span class="sort-arrow">↕</span></th>
                   <th>Wrapper</th>
-                  <th>Buy price (£)</th>
+                  <th>Avg. buy price (£)</th>
                   <th>Shares</th>
                   <th data-sort="invested" onclick="setSortCol('stocks','invested')">Invested <span
                       class="sort-arrow">↕</span></th>
@@ -883,6 +881,24 @@
         </div>
       </div>
 
+
+      <div class="modal-overlay hidden" id="investmentHistoryEditModal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="investmentHistoryEditTitle">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3 id="investmentHistoryEditTitle">Edit investment transaction</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('investmentHistoryEditModal')" aria-label="Close editor">✕</button>
+          </div>
+          <div class="form-grid">
+            <div class="ff money-field"><label for="investmentHistoryEditAmount">Amount (£)</label><input type="text" id="investmentHistoryEditAmount" inputmode="decimal" /></div>
+            <div class="ff full-col"><label for="investmentHistoryEditDescription">Description</label><input type="text" id="investmentHistoryEditDescription" maxlength="180" /></div>
+            <div class="ff full-col"><label for="investmentHistoryEditNotes">Notes</label><textarea id="investmentHistoryEditNotes" rows="3" maxlength="2000"></textarea></div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('investmentHistoryEditModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="saveInvestmentHistoryEntry()">Save changes</button>
+          </div>
+        </div>
+      </div>
 
       <!-- ═══════════════════════════════════════════════════
      ADD HOLDING MODAL (quick add from anywhere)
@@ -1671,7 +1687,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
   <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
-  <script defer src="js/investments.js?v=20270101-investment-history-partial-sales-4"></script>
+  <script defer src="js/investments.js?v=20270101-investment-ledger-chart-polish-2"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-affordability-planner-1"></script>

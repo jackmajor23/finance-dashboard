@@ -2442,3 +2442,49 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #page-investments .table-wrap:has(#stocksBody) tr > :last-child,
   #page-investments .table-wrap:has(#cryptoBody) tr > :last-child { width:76px; }
 }
+
+
+/* Investment-ledger refinement: purchase details stay available without taking a permanent table column. */
+#page-investments .holding-account-links { margin-top:4px; }
+#page-investments .holding-account-chip { display:inline-flex;align-items:center;padding:2px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);color:var(--muted2);font-size:10px;line-height:1.4; }
+#page-investments .holding-purchase-dates { margin-top:5px;font-size:10px;color:var(--muted2); }
+#page-investments .holding-purchase-dates summary { width:max-content;max-width:100%;cursor:pointer;color:var(--accent);font-weight:650; }
+#page-investments .holding-purchase-dates ul { list-style:none;margin:5px 0 0;padding:0;display:grid;gap:3px; }
+#page-investments .holding-purchase-dates li { display:flex;gap:10px;justify-content:space-between;max-width:210px;font-variant-numeric:tabular-nums; }
+#page-investments .holding-purchase-dates li span { color:var(--text);font-weight:600; }
+
+/* Put current value and return together; keep the expand affordance aligned in the same row. */
+#page-investments .investment-holding-chart-head { align-items:center; }
+#page-investments .investment-chart-head-actions { display:flex;align-items:center;gap:10px;padding-right:0!important;min-width:0; }
+#page-investments .investment-chart-value-block { display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0; }
+#page-investments .investment-chart-value { display:block;font-size:16px!important;font-weight:800!important;line-height:1.15;letter-spacing:-.02em; }
+#page-investments .investment-chart-performance { font-size:11px;font-weight:700;line-height:1.25; }
+#page-investments .investment-chart-performance.pos { color:var(--green)!important; }
+#page-investments .investment-chart-performance.neg { color:var(--red)!important; }
+#page-investments .investment-chart-expand { position:static!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-width:30px!important;border:1px solid var(--border2)!important;border-radius:8px!important;background:var(--surface2)!important;color:var(--muted2)!important;font-size:17px!important;line-height:1;opacity:.9; }
+#page-investments .investment-chart-expand:hover,#page-investments .investment-chart-expand:focus-visible { border-color:var(--accent)!important;background:var(--accent-soft)!important;color:var(--accent)!important;opacity:1; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions { padding-right:0!important; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-expand { position:static!important;font-size:18px!important; }
+
+/* Small trade-date markers and an exact-date key under the portfolio valuation chart. */
+#page-investments .investment-portfolio-trade-events { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px; }
+#page-investments .investment-trade-events-label { color:var(--muted2);font-size:10px;font-weight:650;margin-right:2px; }
+#page-investments .investment-trade-event { display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);font-size:10px; }
+#page-investments .investment-trade-event > span { font-weight:750; }
+#page-investments .investment-trade-event.buy > span { color:var(--green); }
+#page-investments .investment-trade-event.sell > span { color:var(--red); }
+#page-investments .investment-trade-event time { color:var(--muted2);font-variant-numeric:tabular-nums; }
+#page-investments .investment-portfolio-trade-events:empty { display:none; }
+
+/* The all-holdings table now has no dedicated buy-date column (purchase dates are expandable under the name). */
+@media(max-width:640px) {
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(2),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(3),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(7),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(8) { display:none; }
+}
+
+@media(max-width:640px) {
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(4),
+  #page-investments .table-wrap:has(#holdingsBody) tr > :nth-child(9) { display:table-cell; }
+}

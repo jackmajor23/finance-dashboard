@@ -278,7 +278,7 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
 
 test('Investment value inputs and table headings identify GBP amounts', () => {
   assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Total GBP cost for these shares \(£\)"/);
-  assert.match(htmlSource, /Buy price \(£\)/);
+  assert.match(htmlSource, /Avg. buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
   assert.match(htmlSource, /Value \(£\)/);
 });
@@ -420,7 +420,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-finance-history-responsive-3'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-investment-ledger-chart-polish-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -526,7 +526,7 @@ test('All investments table cannot inherit a stale category filter and its heade
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(investments, /let H = source/);
   const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
-  assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
+  assert.match(allPane, /<th>Avg. buy price \(£\)<\/th>/);
   assert.match(investments, /invested: Number\.isFinite\(Number\(h\.invested\)\)/);
 });
 
@@ -637,7 +637,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-history-partial-sales-4'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-ledger-chart-polish-2'));
 });
 
 

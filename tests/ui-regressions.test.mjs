@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-history-partial-sales-4/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-ledger-chart-polish-2/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-affordability-planner-1/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-history-responsive-3/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
@@ -2928,7 +2928,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /Older portfolio values are not reconstructed from present-day holdings/);
+  assert.match(html, /historical portfolio values are not invented where snapshots were not recorded/);
 });
 
 test('investment summary-card text meets readable contrast on light card surfaces', () => {
@@ -3173,16 +3173,17 @@ test('additional investment purchases record broker and FX fees in cost basis an
 });
 
 
-test('holding chart cards keep controls and price legend inside the expanded popup', () => {
+test('holding chart cards align value, P&L and a compact collapse control', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('function renderPortfolioSnapshot()', start);
   const renderer = investments.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(renderer, /expanded \? '<div class="investment-chart-expanded-tools"/);
-  assert.match(renderer, /display: expandedInvestmentHoldingChartId === chartKey/);
-  assert.match(renderer, /data-chart-action="buy"/);
-  assert.match(qualityCss, /investment-holding-chart-card:not\(\.is-expanded\) \.investment-chart-periods/);
-  assert.match(qualityCss, /investment-chart-expand \{ position:absolute;top:10px;right:10px/);
+  assert.match(renderer, /investment-chart-value-block/);
+  assert.match(renderer, /investment-chart-performance/);
+  assert.match(renderer, /expanded \? '−' : '⤢'/);
+  assert.doesNotMatch(renderer, /data-chart-action="buy"/);
+  assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
+  assert.match(qualityCss, /investment-chart-expand \{ position:static!important/);
 });
 
 test('adding units to an existing stock combines quantity and updates weighted average cost', () => {
@@ -3364,12 +3365,14 @@ test('investment share trades are excluded from bank transaction activity', () =
   assert.match(manual, /investment-ledger events/);
 });
 
-test('investment history only treats investment-account cash movements as deposits or withdrawals', () => {
+test('investment history contains share purchases and sales, not account cash movements', () => {
   const start = investments.indexOf('function renderInvestmentHistory()');
   const end = investments.indexOf('\nfunction renderStockTrend', start);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /tx\.source === 'investment-account'.*\['deposit', 'withdrawal'\]/);
-  assert.doesNotMatch(renderer, /\['buy', 'sell', 'deposit'\]/);
+  assert.match(renderer, /\['buy', 'sell'\]\.includes/);
+  assert.match(renderer, /tx\.source === 'investment'.*opening/s);
+  assert.doesNotMatch(renderer, /investment-account/);
+  assert.match(renderer, /type === 'sell' && pnl != null \? fmtS\(pnl\) : '—'/);
 });
 
 test('holding chart shows live profit and loss and expands in normal document flow', () => {
@@ -3395,9 +3398,13 @@ test('dividend payments can be linked to an account and deletion reverses the ca
   assert.match(investments, /deleted\.accountId != null/);
 });
 
-test('investment history provides a description and notes edit action', () => {
+test('investment history uses an accessible in-app edit form rather than browser prompts', () => {
   assert.match(investments, /function editInvestmentHistoryEntry\(sourceIndex\)/);
-  assert.match(investments, /onclick="editInvestmentHistoryEntry\(\$\{sourceIndex\}\)"/);
+  assert.match(investments, /function saveInvestmentHistoryEntry\(\)/);
+  assert.match(investments, /investmentHistoryEditAmount/);
+  assert.doesNotMatch(investments.slice(investments.indexOf('function editInvestmentHistoryEntry('), investments.indexOf('function renderInvestmentHistory()')), /window\.prompt/);
+  assert.match(html, /id="investmentHistoryEditModal"/);
+  assert.match(html, /onclick="saveInvestmentHistoryEntry\(\)"/);
 });
 
 
@@ -3436,7 +3443,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270101-finance-history-responsive-3/);
+  assert.match(html, /quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
 });
 
 
@@ -3453,27 +3460,98 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
 });
 
 
-test('editing a buy history amount updates the linked holding cost pool and cash ledger', () => {
+test('editing a buy history amount updates the linked holding cost pool and cash ledger through the edit form', () => {
   const holding = { id: 'edit-pool', shares: '10', invested: 100, buyPrice: '10' };
   const tx = { id: 'buy-edit-1', source: 'investment', sourceId: 'edit-pool', txtype: 'buy', amount: 100, accountId: 'broker-1', desc: 'Bought fund', notes: '' };
   const S = { holdings: [holding], closedHoldings: [], transactions: [tx] };
-  const prompts = ['150', 'Bought fund adjusted', 'Updated cost basis'];
+  const fields = {
+    investmentHistoryEditModal: { classList: { remove() {} } },
+    investmentHistoryEditAmount: { value: '150', focus() {} },
+    investmentHistoryEditDescription: { value: 'Bought fund adjusted' },
+    investmentHistoryEditNotes: { value: 'Updated cost basis' }
+  };
   const cashMovements = [];
   const context = {
-    S, window: { prompt: () => prompts.shift() },
+    S, editingInvestmentHistoryIndex: 0,
+    document: { getElementById: id => fields[id] || null },
     _findHoldingById: id => String(id) === holding.id ? holding : null,
     parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
-    save() {}, refreshInvestmentViews() {}, toast() {}
+    closeModal() {}, save() {}, refreshInvestmentViews() {}, toast() {}
   };
-  const start = investments.indexOf('function editInvestmentHistoryEntry(sourceIndex)');
-  const end = investments.indexOf('\n}', start) + 2;
-  const edit = vm.runInNewContext(investments.slice(start, end) + '\neditInvestmentHistoryEntry', context);
-  edit(0);
+  const start = investments.indexOf('let editingInvestmentHistoryIndex = null;');
+  const end = investments.indexOf('function renderInvestmentHistory()', start);
+  const editor = vm.runInNewContext(investments.slice(start, end) + '\n({ editInvestmentHistoryEntry, saveInvestmentHistoryEntry })', context);
+  editor.editInvestmentHistoryEntry(0);
+  assert.equal(fields.investmentHistoryEditAmount.value, '100');
+  fields.investmentHistoryEditAmount.value = '150';
+  fields.investmentHistoryEditDescription.value = 'Bought fund adjusted';
+  fields.investmentHistoryEditNotes.value = 'Updated cost basis';
+  assert.equal(editor.saveInvestmentHistoryEntry(), true);
   assert.equal(tx.amount, 150);
   assert.equal(tx.desc, 'Bought fund adjusted');
   assert.equal(tx.notes, 'Updated cost basis');
   assert.equal(holding.invested, 150);
   assert.equal(holding.buyPrice, '15');
   assert.deepEqual(cashMovements, [['broker-1', -50]]);
+});
+
+
+test('investment history is limited to individual share purchases and sales', () => {
+  const start = investments.indexOf('function renderInvestmentHistory()');
+  const end = investments.indexOf('\nfunction renderStockTrend', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /\['buy', 'sell'\]\.includes/);
+  assert.match(renderer, /tx\.source === 'investment'.*opening/s);
+  assert.doesNotMatch(renderer, /investment-account/);
+  assert.match(renderer, /type === 'sell' && pnl != null \? fmtS\(pnl\) : '—'/);
+});
+
+test('all holdings table shows average cost and reveals every merged purchase date on demand', () => {
+  const start = investments.indexOf('function renderInvestments()');
+  const end = investments.indexOf('function renderInvestmentHistoryNotes', start);
+  const renderer = investments.slice(start, end);
+  assert.match(html, /<th>Avg\. buy price \(£\)<\/th>/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="holdingsBody"') - 1400, html.indexOf('id="holdingsBody"')), /Buy date/);
+  assert.match(renderer, /holdingPurchaseDatesMarkup\(h\)/);
+  assert.match(investments, /function holdingPurchaseDatesMarkup\(holding\)/);
+  assert.match(investments, /purchases\.length < 2/);
+  assert.match(investments, /'buy', 'opening'/);
+});
+
+test('one connected investment account is omitted from holding rows and opening entries are purchases in account activity', () => {
+  assert.match(investments, /if \(availableAccounts\.length === 1\) return ''/);
+  assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\) \? 'Purchase'/);
+  assert.match(investments, /\['buy', 'opening'\]\.includes\(kind\)/);
+});
+
+test('holding chart uses its P&L summary, compact collapse icon and line-style legend', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /investment-chart-value-block/);
+  assert.match(renderer, /investment-chart-performance/);
+  assert.match(renderer, /expanded \? '−' : '⤢'/);
+  assert.doesNotMatch(renderer, /data-chart-action="buy"/);
+  assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
+});
+
+test('portfolio chart includes exact buy and sell dates without inventing historical valuations', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /investmentPortfolioTradeEvents/);
+  assert.match(renderer, /tradeEvents\.map\(event => event\.date\)/);
+  assert.match(renderer, /id: 'investmentTradeTimeline'/);
+  assert.match(renderer, /snapshotValues\.has\(date\) \? snapshotValues\.get\(date\) : null/);
+});
+
+test('portfolio valuation chart reuses its chart instance when refreshed instead of rebuilding it', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /invPortfolioChart\.update\('none'\)/);
+  assert.match(renderer, /\$investmentTradeEvents = tradeEvents/);
+  assert.match(renderer, /if \(invPortfolioChart && invPortfolioChart\.canvas !== canvas\)/);
+  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const snapshots')), /invPortfolioChart\.destroy\(\)/);
 });
