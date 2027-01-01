@@ -372,7 +372,7 @@ test('Premium Bonds uses month-only prize dates, four date filters and newest-fi
 });
 
 test('ISA balances are included consistently in Overview net worth and cash available totals', () => {
-  assert.ok(overviewSource.includes('const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + propertyEquity + personalAssetEquity'));
+  assert.ok(overviewSource.includes('const totalAssets = totCur + bankBal + otherAccountBal + pbBal + isaBal + pensionBal + investmentAccountBal + propertyEquity + personalAssetEquity'));
 });
 
 test('Overview cash totals include ISA balances and debt modal reconciles credit cards and property-linked mortgages', () => {
@@ -657,7 +657,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-1'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-2'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
