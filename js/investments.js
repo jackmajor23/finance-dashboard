@@ -1746,6 +1746,8 @@ function investmentAccountRecords() {
       || ['investment', 'brokerage', 'trading', 'stocks'].includes(String(account.type || '').toLowerCase())));
 }
 
+function toggleInvestmentAccountsArea(showAccounts, button) { const panel=document.querySelector('#page-investments .investment-accounts-panel'); if(!panel)return; panel.hidden=!showAccounts; document.querySelectorAll('#page-investments .investment-area-tabs button').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));}); }
+
 function renderInvestmentAccountsPanel() {
   const list = document.getElementById('investmentAccountsList');
   const select = document.getElementById('investmentDepositAccount');
