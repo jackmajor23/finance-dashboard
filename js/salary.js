@@ -39,6 +39,10 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
 let currentPersonIdx = 0;
 let selectedPerks = [];
 
+function isValidSalaryGross(gross) {
+  return Number.isFinite(Number(gross)) && Number(gross) > 0;
+}
+
 function isValidSalaryPercentages(pensionPct, employerPension) {
   return [pensionPct, employerPension].every(value => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
 }
@@ -548,7 +552,7 @@ function addSalary(keepOpen = false) {
   const payDay = document.getElementById('salPayDay').value;
   const payDayCustom = payDay === 'custom' ? readSalaryPayDayCustom('add') : null;
   if (!employer) { window.setFormFieldError?.('salEmployer', 'Enter an employer or organisation.'); toast('Please complete the highlighted salary fields.'); return; }
-  if (!gross) { window.setFormFieldError?.('salGross', 'Enter a gross annual salary.'); toast('Please complete the highlighted salary fields.'); return; }
+  if (!isValidSalaryGross(gross)) { window.setFormFieldError?.('salGross', 'Enter a positive gross annual salary.'); toast('Please enter a valid positive gross annual salary.'); return; }
   if (!startDate) { window.setFormFieldError?.('salStartDate', 'Choose when this role or salary takes effect.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!ongoing && !endDate) { window.setFormFieldError?.('salEndDate', 'Enter an end date or mark this role as ongoing.'); toast('Please complete the highlighted salary fields.'); return; }
   if (!isValidSalaryPercentages(pensionPct, employerPension)) { toast('Pension contributions must be between 0% and 100%.'); return; }
@@ -706,7 +710,7 @@ function saveEditSalary() {
   };
   draft.bonus = draft.bonuses.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
 
-  if (!draft.employer || !Number.isFinite(draft.gross) || draft.gross <= 0 ||
+  if (!draft.employer || !isValidSalaryGross(draft.gross) ||
       !draft.startDate || (!draft.ongoing && !draft.endDate) ||
       (!draft.ongoing && draft.endDate < draft.startDate)) {
     toast('Enter employer, a valid gross salary and start date; the end date must not be before the start date.');
