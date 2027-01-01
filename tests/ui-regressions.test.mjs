@@ -2126,3 +2126,22 @@ test('deleting an account clears investment holding links and undo restores them
   assert.match(accounts, /removeHoldingAccountReferences\(account\.id\)/);
   assert.match(accounts, /restoreHoldingAccountReferences\(holdingLinkSnapshot\)/);
 });
+
+
+test('property deletion reindexes and restores bills waiting in the bill undo buffer', () => {
+  const start = properties.indexOf('function snapshotBillPropertyReferences(');
+  const end = properties.indexOf('\nfunction deleteRentedProperty', start);
+  const context = {
+    S: { bills: [{ propertyIdx: 2, propertyLinkType: 'owned' }] },
+    window: { _lastDeletedBill: { item: { propertyIdx: 2, propertyLinkType: 'owned' } } }
+  };
+  const pending = context.window._lastDeletedBill.item;
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\n({ snapshotBillPropertyReferences, remapBillPropertyReferences })', context);
+  const snapshot = helpers.snapshotBillPropertyReferences('owned');
+  helpers.remapBillPropertyReferences('owned', 'delete', 1);
+  assert.equal(pending.propertyIdx, 1);
+  helpers.remapBillPropertyReferences('owned', 'restore', 1, snapshot);
+  assert.equal(pending.propertyIdx, 2);
+  helpers.remapBillPropertyReferences('owned', 'delete', 2);
+  assert.equal(pending.propertyIdx, null);
+});
