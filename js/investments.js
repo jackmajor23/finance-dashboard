@@ -1311,7 +1311,7 @@ function quickAddHoldingFromModal() {
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
-  _addTx({ txtype: 'buy', date: buyDate, desc: 'Added ' + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Linked accounts: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id });
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhBuyDate', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
@@ -1344,7 +1344,7 @@ function addSharesToHolding(holdingId) {
   holding.current = quote ? marketPriceInGBP(quote) * newUnits : Math.max(0, Number(holding.current) || 0) + addedCost;
   const date = new Date().toISOString().slice(0, 10);
   if (linkedAccount) applyInvestmentCashMovement(linkedAccount.id, -addedCost);
-  _addTx({ txtype: 'buy', date, desc: `Added ${quantity} units to ${holding.name}${holding.ticker ? ' (' + holding.ticker + ')' : ''}`, amount: addedCost, pnl: 0, notes: 'Additional purchase', source: 'investment', sourceId: holding.id });
+  _addTx({ txtype: 'buy', date, desc: `Added ${quantity} units to ${holding.name}${holding.ticker ? ' (' + holding.ticker + ')' : ''}`, amount: addedCost, pnl: 0, notes: 'Additional purchase', source: 'investment', sourceId: holding.id, ...(linkedAccount ? { accountId: linkedAccount.id } : {}) });
   save(); refreshInvestmentViews(); toast(`Added ${quantity} units to ${holding.name}`); return true;
 }
 
@@ -1496,7 +1496,7 @@ function openEditHolding(id) {
 function saveEditHolding() {
   const h = _findHoldingById(editingId);
   if (!h) { toast('This holding could not be found. Close the editor and try again.'); return; }
-  const previous = { name: h.name, ticker: h.ticker || '', invested: h.invested, buyDate: h.buyDate || '', linkedAccountIds: [...(h.linkedAccountIds || [])] };
+  const previous = { name: h.name, ticker: h.ticker || '', invested: h.invested, current: h.current, buyDate: h.buyDate || '', linkedAccountIds: [...(h.linkedAccountIds || [])] };
   const name = document.getElementById('em-name')?.value.trim();
   const invested = parseMoney(document.getElementById('em-invested')?.value || '');
   const current = parseMoney(document.getElementById('em-current')?.value || '');
@@ -1531,7 +1531,7 @@ function saveEditHolding() {
   ensureInvestmentAccountCashBalances();
   const oldAccountId = previous.linkedAccountIds[0], nextAccountId = nextLinkedIds[0];
   if (oldAccountId !== nextAccountId) {
-    if (oldAccountId) applyInvestmentCashMovement(oldAccountId, investmentHoldingValue(h));
+    if (oldAccountId) applyInvestmentCashMovement(oldAccountId, Math.max(0, Number(previous.current) || 0));
     if (nextAccountId) applyInvestmentCashMovement(nextAccountId, -investmentHoldingValue(h));
   }
   h.linkedAccountIds = nextLinkedIds;
@@ -1558,7 +1558,7 @@ function sellHolding() {
   S.closedHoldings.push({ ...h, sellPrice, sellDate, soldFor: sellTotal });
   S.holdings = S.holdings.filter(x => !_holdingIdMatches(x, editingId));
   if (linkedAccountId) applyInvestmentCashMovement(linkedAccountId, sellTotal);
-  _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}`, source: 'investment', sourceId: h.id });
+  _addTx({ txtype: 'sell', date: sellDate, desc: `Sold ${h.name}${h.ticker ? ' (' + h.ticker + ')' : ''}`, amount: sellTotal, pnl: pl, notes: `Cost: ${fmt(h.invested)} · Proceeds: ${fmt(sellTotal)}`, source: 'investment', sourceId: h.id, ...(linkedAccountId ? { accountId: linkedAccountId } : {}) });
   save(); closeModal('editModal'); renderHoldings(); renderStocksHoldings(); renderCryptoHoldings(); renderClosed(); renderOverview(); renderOverviewCharts(); renderPortfolioSnapshot(); renderHeatmap();
   renderInvestmentHistory();
   toast(`Sold ${h.name} · P&L: ${fmtS(pl)}`);
@@ -1830,8 +1830,8 @@ function toggleInvestmentAccountsArea(showAccounts, button) { const panel=docume
 function renderInvestmentAccountLedger() {
   const body = document.getElementById('investmentAccountLedgerBody');
   if (!body) return;
-  const rows = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx => tx && (tx.source === 'investment-account' || (['withdrawal','deposit'].includes(String(tx.txtype || '').toLowerCase()) && tx.accountId != null))).sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
-  body.innerHTML = rows.length ? rows.map(tx => { const account = (S.accounts || []).find(item => String(item.id) === String(tx.accountId ?? tx.sourceId)); const activity = String(tx.txtype || '').toLowerCase(); return '<tr><td>' + (tx.date ? fmtDate(tx.date) : '—') + '</td><td>' + (activity === 'withdrawal' ? 'Withdrawal' : activity === 'buy' ? 'Purchase' : activity === 'sell' ? 'Sale' : 'Deposit') + '</td><td>' + escHtml(account?.name || tx.desc || 'Investment account') + '</td><td class=\"val\">' + fmt(Math.abs(Number(tx.amount) || 0)) + '</td><td>' + escHtml(tx.notes || '—') + '</td></tr>'; }).join('') : '<tr><td colspan=\"5\"><span class=\"text-muted\">No account deposits or withdrawals recorded yet.</span></td></tr>';
+  const rows = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx => tx && (tx.source === 'investment-account' || (tx.accountId != null && tx.source === 'investment'))).sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+  body.innerHTML = rows.length ? rows.map(tx => { const account = (S.accounts || []).find(item => String(item.id) === String(tx.accountId ?? tx.sourceId)); const activity = String(tx.txtype || '').toLowerCase(); return '<tr><td>' + (tx.date ? fmtDate(tx.date) : '—') + '</td><td>' + (activity === 'withdrawal' ? 'Withdrawal' : activity === 'buy' ? 'Purchase' : activity === 'sell' ? 'Sale' : 'Deposit') + '</td><td>' + escHtml(account?.name || tx.desc || 'Investment account') + '</td><td class=\"val\">' + fmt(Math.abs(Number(tx.amount) || 0)) + '</td><td>' + escHtml(tx.notes || '—') + '</td></tr>'; }).join('') : '<tr><td colspan=\"5\"><span class=\"text-muted\">No account activity recorded yet.</span></td></tr>';
 }
 
 function renderInvestmentAccountsPanel() {
