@@ -298,14 +298,14 @@ function removePerson(i) {
   const removedName = S.settings.personNames[i] || 'Person';
   showConfirm({
     title: 'Remove person?',
-    message: `Remove ${removedName}? Their linked salaries, debts, and properties will be removed from your dashboard.`,
+    message: `Remove ${removedName}? Their linked salaries, freelance invoices, debts, owned properties, and rental properties will be removed. Bills and shared bill splits will be reassigned to the remaining household members.`,
     confirmText: 'Remove person',
     danger: true,
     onConfirm: () => {
       S.settings.personNames.splice(i, 1);
       if (Array.isArray(S.settings.personDob)) S.settings.personDob.splice(i, 1);
       if (Array.isArray(S.settings.personUkResident)) S.settings.personUkResident.splice(i, 1);
-      removePersonLinkedData(i);
+      removePersonLinkedData(i, removedName);
       shiftPersonViewIndexesAfterRemoval(i);
       normalizePeopleAndLinks();
       save();

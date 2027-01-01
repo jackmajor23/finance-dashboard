@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
 const state = read('../js/state.js');
+const settings = read('../js/settings.js');
 const investments = read('../js/investments.js');
 const domHelpers = read('../js/dom-helpers.js');
 const personalAssets = read('../js/personal-assets.js');
@@ -79,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
+  assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-bill-links-24/);
@@ -2054,4 +2055,43 @@ test('deleting a property never retargets linked bills and undo restores their e
   assert.match(properties, /remapBillPropertyReferences\('owned', 'delete', i\)/);
   assert.match(properties, /remapBillPropertyReferences\('owned', 'restore', index, billLinkSnapshot\)/);
   assert.match(properties, /remapBillPropertyReferences\('rented', 'delete', i\)/);
+});
+
+
+test('removing a person cleans and shifts invoices, rented properties, bills and property links', () => {
+  const start = state.indexOf('function removePersonLinkedData(');
+  const end = state.indexOf('\n/**', start);
+  const context = {
+    S: {
+      salaries: [{ person: 0 }, { person: 1 }, { person: 2 }],
+      invoices: [{ person: 0, id: 'a' }, { person: 1, id: 'b' }, { person: 2, id: 'c' }],
+      debts: [{ person: 0 }, { person: 1 }, { person: 2 }, { shared: true, sharedPeople: [0, 1, 2] }],
+      properties: [{ person: 0 }, { person: 1 }, { person: 2 }],
+      rentedProperties: [{ person: 0 }, { person: 1 }, { person: 2 }],
+      bills: [
+        { person: 2, propertyIdx: 2, propertyLinkType: 'owned' },
+        { person: 1, propertyIdx: 1, propertyLinkType: 'owned' },
+        { person: 2, propertyIdx: 2, propertyLinkType: 'rented' },
+        { person: 1, propertyIdx: 1, propertyLinkType: 'rented' },
+        { splitCount: 3, splitParticipants: ['A', 'B', 'C'], splitAmounts: [10, 20, 30] }
+      ]
+    }
+  };
+  const remove = vm.runInNewContext(state.slice(start, end) + '\nremovePersonLinkedData', context);
+  remove(1, 'B');
+  assert.deepEqual(Array.from(context.S.invoices, x => [x.id, x.person]), [['a', 0], ['c', 1]]);
+  assert.deepEqual(Array.from(context.S.rentedProperties, x => x.person), [0, 1]);
+  assert.deepEqual(Array.from(context.S.properties, x => x.person), [0, 1]);
+  assert.deepEqual(Array.from(context.S.salaries, x => x.person), [0, 1]);
+  assert.deepEqual(Array.from(context.S.debts, x => x.person ?? x.sharedPeople), [0, 1, [0, 1]]);
+  assert.equal(context.S.bills[0].person, 1);
+  assert.equal(context.S.bills[0].propertyIdx, 1);
+  assert.equal(context.S.bills[1].person, 0);
+  assert.equal(context.S.bills[1].propertyIdx, null);
+  assert.equal(context.S.bills[2].propertyIdx, 1);
+  assert.equal(context.S.bills[3].propertyIdx, null);
+  assert.deepEqual(Array.from(context.S.bills[4].splitParticipants), ['A', 'C']);
+  assert.deepEqual(Array.from(context.S.bills[4].splitAmounts), [10, 30]);
+  assert.equal(context.S.bills[4].splitCount, 2);
+  assert.match(settings, /removePersonLinkedData\(i, removedName\)/);
 });
