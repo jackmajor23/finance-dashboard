@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-primary-save-backup-failure-1/);
-  assert.match(html, /js\/investments\.js\?v=20270101-investment-history-partial-sales-4/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-ledger-chart-polish-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-affordability-planner-1/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-history-responsive-3/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
@@ -3436,7 +3436,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270101-finance-history-responsive-3/);
+  assert.match(html, /quality-pass\.css\?v=20270101-investment-ledger-chart-polish-1/);
 });
 
 
