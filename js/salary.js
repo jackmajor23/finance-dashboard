@@ -330,7 +330,12 @@ function switchSalaryIncomeTab(tab, button) {
   const freelance = document.getElementById('salaryFreelanceContent');
   if (employment) employment.classList.toggle('hidden', tab !== 'employment');
   if (freelance) freelance.classList.toggle('hidden', tab !== 'freelance');
-  document.querySelectorAll('.salary-income-tab').forEach(el => el.classList.toggle('active', el === button));
+  document.querySelectorAll('#salaryContent .salary-income-tab').forEach(el => {
+    const active = el === button;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-selected', String(active));
+    el.tabIndex = active ? 0 : -1;
+  });
   document.getElementById('salaryAddToggle')?.classList.toggle('hidden', tab === 'freelance');
   document.getElementById('freelanceAddToggle')?.classList.toggle('hidden', tab !== 'freelance');
   if (tab === 'freelance') renderInvoiceList();
@@ -361,7 +366,7 @@ function renderPersonSalary(el, personIdx) {
 
   if (!personSals.length) {
     const personName = S.settings.personNames && S.settings.personNames[personIdx] ? S.settings.personNames[personIdx] : 'this person';
-    el.innerHTML = `<div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="empty"><div class="ei">◈</div><p>No salary added for ${escSalaryText(personName)}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
+    el.innerHTML = `<div class="salary-income-tabs" role="tablist" aria-label="Salary income sections"><button type="button" id="salaryEmploymentTab" class="salary-income-tab active" role="tab" aria-selected="true" aria-controls="salaryEmploymentContent" tabindex="0" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" id="salaryFreelanceTab" class="salary-income-tab" role="tab" aria-selected="false" aria-controls="salaryFreelanceContent" tabindex="-1" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent" role="tabpanel" aria-labelledby="salaryEmploymentTab" tabindex="0"><div class="empty"><div class="ei">◈</div><p>No salary added for ${escSalaryText(personName)}. You can still track freelance work in the Freelance income tab.</p></div></div><div id="salaryFreelanceContent" class="hidden" role="tabpanel" aria-labelledby="salaryFreelanceTab" tabindex="0">${renderFreelanceIncomePanel(personIdx)}</div>`;
     setTimeout(() => renderInvoiceList(), 0);
     return;
   }
@@ -383,7 +388,7 @@ function renderPersonSalary(el, personIdx) {
   const salaryReferenceLabel = hasActiveSalary ? 'Gross salary' : (sal.startDate && sal.startDate > todayKey ? 'Next scheduled salary' : 'Last recorded salary');
   el.innerHTML = `
     ${!hasActiveSalary ? `<div class="alert alert-amber" style="margin-bottom:12px;">No salary record is active today. Figures below are based on the ${sal.startDate && sal.startDate > todayKey ? 'next scheduled' : 'most recent'} record and are not a current-pay estimate.</div>` : ''}
-    <div class="salary-income-tabs" role="tablist"><button type="button" class="salary-income-tab active" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" class="salary-income-tab" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
+    <div class="salary-income-tabs" role="tablist" aria-label="Salary income sections"><button type="button" id="salaryEmploymentTab" class="salary-income-tab active" role="tab" aria-selected="true" aria-controls="salaryEmploymentContent" tabindex="0" onclick="switchSalaryIncomeTab('employment',this)">Salary &amp; PAYE</button><button type="button" id="salaryFreelanceTab" class="salary-income-tab" role="tab" aria-selected="false" aria-controls="salaryFreelanceContent" tabindex="-1" onclick="switchSalaryIncomeTab('freelance',this)">Freelance income</button></div><div id="salaryEmploymentContent" role="tabpanel" aria-labelledby="salaryEmploymentTab" tabindex="0"><div class="sal-breakdown-grid"><div class="sal-card take-home-primary"><div class="sal-label">Take-home (monthly)</div><div class="sal-val pos val">${fmt(calc.takeHomeMonthly)}</div><div class="sal-sub">approximate</div></div>
       <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${escSalaryText(sal.employer || '—')}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
@@ -461,7 +466,7 @@ function renderPersonSalary(el, personIdx) {
       </table>
     </div>
     ${sal.notes ? `<div style="padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--muted2);" class="mb-16">📝 ${escSalaryText(sal.notes)}</div>` : ''}
-    </div><div id="salaryFreelanceContent" class="hidden">${renderFreelanceIncomePanel(personIdx)}</div>`;
+    </div><div id="salaryFreelanceContent" class="hidden" role="tabpanel" aria-labelledby="salaryFreelanceTab" tabindex="0">${renderFreelanceIncomePanel(personIdx)}</div>`;
 
   setTimeout(() => {
     const ctx = document.getElementById('salChart');
