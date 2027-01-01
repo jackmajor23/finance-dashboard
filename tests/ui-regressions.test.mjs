@@ -82,7 +82,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-rental-deposit-validation-16/);
+  assert.match(html, /js\/properties\.js\?v=20270101-property-add-financials-init-23/);
   assert.match(html, /js\/accounts\.js\?v=20270101-debt-monthly-history-date-clamping-14/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
@@ -1921,4 +1921,21 @@ test('mortgage transaction schedules stop at the recorded mortgage end date', ()
   ]);
   assert.ok(payments.every(payment => payment.date <= '2026-06-15'));
   assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate \|\| null\)/);
+});
+
+
+test('new property financial validation reads mortgage fields before constructing the property', () => {
+  const addStart = properties.indexOf('function addProperty()');
+  const addEnd = properties.indexOf('\nfunction ', addStart + 10);
+  const addSource = properties.slice(addStart, addEnd);
+  const financialsStart = addSource.indexOf('const financials = {');
+  const financialsEnd = addSource.indexOf('\n  };', financialsStart) + 5;
+  const financials = addSource.slice(financialsStart, financialsEnd);
+  assert.match(financials, /mortgageBalance: mortgageType === 'none' \? 0 : gM\('propMortgageBalance'\)/);
+  assert.match(financials, /mortgageRate: mortgageType === 'none' \? 0 : gF\('propMortgageRate'\)/);
+  assert.match(financials, /mortgageMonthly: mortgageType === 'none' \? 0 : gM\('propMortgageMonthly'\)/);
+  assert.doesNotMatch(financials, /financials\.mortgage/);
+  assert.match(addSource, /mortgageBalance: financials\.mortgageBalance/);
+  assert.match(addSource, /rate: financials\.mortgageRate/);
+  assert.match(addSource, /monthly: financials\.mortgageMonthly/);
 });
