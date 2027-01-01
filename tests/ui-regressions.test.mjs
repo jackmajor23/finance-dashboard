@@ -2442,3 +2442,9 @@ test('stock ticker and provider labels are escaped in rendered cards and handler
   assert.ok(stocks.includes('removeWatch(${tickerArg})'));
   assert.ok(stocks.includes('saveStockManualPrice(${tickerArg})'));
 });
+
+test('pension account IDs and salary-link option values are escaped in HTML attributes', () => {
+  assert.ok(pension.includes("pensionBalanceEdit-${escHtml(String(a.id))}"));
+  assert.ok(pension.includes("openPensionEditor(${escHtml(JSON.stringify(a.id))})"));
+  assert.ok(pension.includes('value="${escHtml(key)}"'));
+});
