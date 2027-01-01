@@ -395,11 +395,6 @@ function removeAlert(i) {
 }
 
 
-function removeAlert(i) {
-  window.priceAlerts.splice(i, 1);
-  renderAlertsList();
-}
-
 function renderAlertsList() {
   const el = document.getElementById('alertsList');
   if (!el) return;
