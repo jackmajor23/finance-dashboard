@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 async function settlePageAnimations(page, pageId) {
-  await page.locator(`#page-${pageId}`).evaluate(async element => {
-    const animations = element.getAnimations({ subtree: true })
-      .filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity);
-    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+  await page.locator(`#page-${pageId}`).evaluate(element => {
+    element.getAnimations({ subtree: true }).forEach(animation => {
+      if (animation.effect?.getComputedTiming().iterations === Infinity) return;
+      try { animation.finish(); } catch (_) { /* Ignore non-finishable transitions. */ }
+    });
   });
 }
 
