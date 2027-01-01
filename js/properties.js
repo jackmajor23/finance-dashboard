@@ -1,3 +1,14 @@
+function isValidPropertyFinancials(values) {
+  const amounts = ['purchasePrice', 'estValue', 'depositAmount', 'mortgageBalance', 'mortgageRate', 'mortgageMonthly', 'serviceCharge', 'groundRent', 'rentalMonthly', 'leaseYears', 'agentFeesPct'];
+  if (!values || amounts.some(key => values[key] != null && (!Number.isFinite(Number(values[key])) || Number(values[key]) < 0))) return false;
+  if (!(Number(values.purchasePrice) > 0 || Number(values.estValue) > 0)) return false;
+  if (Number(values.purchasePrice) > 0 && Number(values.depositAmount || 0) > Number(values.purchasePrice)) return false;
+  if (Number(values.mortgageRate || 0) > 100) return false;
+  if (values.isRented && !(Number(values.rentalMonthly) > 0)) return false;
+  if ((values.agentFeesType || 'percent') === 'percent' && Number(values.agentFeesPct || 0) > 100) return false;
+  return true;
+}
+
 // ── Properties ───────────────────────────────────────
 // JS: PROPERTIES (UK property tracker)
 // ═══════════════════════════════════════════════════
@@ -1213,20 +1224,38 @@ function saveEditProperty(globalIdx) {
   const gM = id => parseMoney(document.getElementById(id)?.value) || 0;
   const gF = id => parseFloat(document.getElementById(id)?.value) || 0;
   const gC = id => document.getElementById(id)?.checked || false;
+  if (!p) return;
+  const mortgageType = gV('ep-morttype');
+  const financials = {
+    purchasePrice: gM('ep-purchase') || p.purchasePrice,
+    estValue: gM('ep-estvalue') || p.estValue,
+    depositAmount: gM('ep-deposit'),
+    mortgageBalance: mortgageType === 'none' ? 0 : gM('ep-balance'),
+    mortgageRate: mortgageType === 'none' ? 0 : gF('ep-rate'),
+    mortgageMonthly: mortgageType === 'none' ? 0 : gM('ep-monthly'),
+    serviceCharge: gM('ep-servicecharge'),
+    groundRent: gM('ep-groundrent'),
+    rentalMonthly: gM('ep-rental'),
+    leaseYears: gF('ep-leaseyears'),
+    agentFeesPct: gF('ep-agentfees'),
+    agentFeesType: gV('ep-agentfeestype') || 'percent',
+    isRented: gC('ep-rented')
+  };
+  if (!isValidPropertyFinancials(financials)) { toast('Check property values, deposit, mortgage terms and recurring costs. Amounts must be non-negative, deposit cannot exceed purchase price, and rental income must be positive for a rented property.'); return; }
 
   p.nickname = gV('ep-nickname');
   p.address = gV('ep-address');
   p.type = gV('ep-type');
   p.tenure = gV('ep-tenure');
-  p.purchasePrice = gM('ep-purchase') || p.purchasePrice;
-  p.depositAmount = gM('ep-deposit');
+  p.purchasePrice = financials.purchasePrice;
+  p.depositAmount = financials.depositAmount;
   p.purchaseDate = gV('ep-purchasedate');
-  const nextEstValue = gM('ep-estvalue') || p.estValue;
+  const nextEstValue = financials.estValue;
   if (Number(nextEstValue) !== Number(p.estValue || 0)) recordPropertyValue(p, nextEstValue);
   p.estValue = nextEstValue;
   p.sdltOverrideEnabled = gC('ep-sdlt-override-enabled');
   p.sdltOverride = p.sdltOverrideEnabled ? gM('ep-sdlt-override') : null;
-  p.mortgageType = gV('ep-morttype');
+  p.mortgageType = mortgageType;
   if (p.mortgageType === 'none') {
     p.mortgageLender = '';
     p.mortgageBalance = 0;
@@ -1236,22 +1265,22 @@ function saveEditProperty(globalIdx) {
     p.mortgageAccountNo = '';
   } else {
     p.mortgageLender = gV('ep-lender');
-    p.mortgageBalance = gM('ep-balance');
-    p.mortgageRate = gF('ep-rate');
-    p.mortgageMonthly = gM('ep-monthly');
+    p.mortgageBalance = financials.mortgageBalance;
+    p.mortgageRate = financials.mortgageRate;
+    p.mortgageMonthly = financials.mortgageMonthly;
     p.mortgageEndDate = gV('ep-mortend');
     p.mortgageAccountNo = gV('ep-mortaccno');
   }
-  p.leaseYears = gF('ep-leaseyears') || null;
-  p.serviceCharge = gM('ep-servicecharge') || null;
-  p.groundRent = gM('ep-groundrent') || null;
-  p.isRented = gC('ep-rented');
-  p.rentalMonthly = gM('ep-rental');
+  p.leaseYears = financials.leaseYears || null;
+  p.serviceCharge = financials.serviceCharge || null;
+  p.groundRent = financials.groundRent || null;
+  p.isRented = financials.isRented;
+  p.rentalMonthly = financials.rentalMonthly;
   p.tenancyStart = gV('ep-tenancystart');
   p.tenancyEnd = gV('ep-tenancyend');
   p.hasTenancyEnd = gC('ep-hastenancyend');
-  p.agentFeesPct = gF('ep-agentfees') || null;
-  p.agentFeesType = gV('ep-agentfeestype') || 'percent';
+  p.agentFeesPct = financials.agentFeesPct || null;
+  p.agentFeesType = financials.agentFeesType;
   p.tenantNames = gV('ep-tenantnames');
   p.tenantSince = gV('ep-tenantsince');
   p.notes = gV('ep-notes');
@@ -1546,11 +1575,21 @@ function addProperty() {
   const purchasePrice = gM('propPurchasePrice');
   const estValue = gM('propEstValue') || purchasePrice;
   const mortgageType = gV('propMortgageType');
-  if (!purchasePrice && !estValue) {
-    window.setFormFieldError?.('propPurchasePrice', 'Enter a purchase price or estimated value.');
-    window.setFormFieldError?.('propEstValue', 'Enter a purchase price or estimated value.');
-    toast('Please complete one of the highlighted value fields.'); return;
-  }
+  const financials = {
+    purchasePrice, estValue,
+    depositAmount: gM('propDeposit'),
+    mortgageBalance: financials.mortgageBalance,
+    mortgageRate: financials.mortgageRate,
+    mortgageMonthly: financials.mortgageMonthly,
+    serviceCharge: gM('propServiceCharge'),
+    groundRent: gM('propGroundRent'),
+    rentalMonthly: gM('propRentalMonthly'),
+    leaseYears: gF('propLeaseYears'),
+    agentFeesPct: gF('propAgentFees'),
+    agentFeesType: gV('propAgentFeesType') || 'percent',
+    isRented: gC('propIsRented')
+  };
+  if (!isValidPropertyFinancials(financials)) { toast('Check property values, deposit, mortgage terms and recurring costs. Amounts must be non-negative, deposit cannot exceed purchase price, and rental income must be positive for a rented property.'); return; }
 
   const prop = {
     person: parseInt(gV('propPerson')) || 0,
@@ -1558,10 +1597,10 @@ function addProperty() {
     address: gV('propAddress'),
     type: gV('propType'),
     tenure: gV('propTenure'),
-    purchasePrice,
-    depositAmount: gM('propDeposit'),
+    purchasePrice: financials.purchasePrice,
+    depositAmount: financials.depositAmount,
     purchaseDate: gV('propPurchaseDate'),
-    estValue,
+    estValue: financials.estValue,
     valueHistory: [{ date: new Date().toISOString(), value: estValue }],
     mortgageType,
     mortgageLender: mortgageType === 'none' ? '' : gV('propMortgageLender'),
@@ -1570,17 +1609,17 @@ function addProperty() {
     mortgageMonthly: mortgageType === 'none' ? 0 : gM('propMortgageMonthly'),
     mortgageEndDate: mortgageType === 'none' ? '' : gV('propMortgageEndDate'),
     mortgageAccountNo: mortgageType === 'none' ? '' : gV('propMortgageAccountNo'),
-    mortgageLedger: mortgageType !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: mortgageType, balance: gM('propMortgageBalance'), rate: gF('propMortgageRate'), monthly: gM('propMortgageMonthly'), endDate: gV('propMortgageEndDate') }] : [],
-    leaseYears: gF('propLeaseYears') || null,
-    serviceCharge: gM('propServiceCharge') || null,
-    groundRent: gM('propGroundRent') || null,
-    isRented: gC('propIsRented'),
-    rentalMonthly: gM('propRentalMonthly'),
+    mortgageLedger: mortgageType !== 'none' ? [{ date: new Date().toISOString().split('T')[0], lender: gV('propMortgageLender'), type: mortgageType, balance: financials.mortgageBalance, rate: financials.mortgageRate, monthly: financials.mortgageMonthly, endDate: gV('propMortgageEndDate') }] : [],
+    leaseYears: financials.leaseYears || null,
+    serviceCharge: financials.serviceCharge || null,
+    groundRent: financials.groundRent || null,
+    isRented: financials.isRented,
+    rentalMonthly: financials.rentalMonthly,
     tenancyStart: gV('propTenancyStart'),
     tenancyEnd: gV('propTenancyEnd'),
     hasTenancyEnd: gC('propHasTenancyEnd'),
-    agentFeesPct: gF('propAgentFees') || null,
-    agentFeesType: gV('propAgentFeesType') || 'percent',
+    agentFeesPct: financials.agentFeesPct || null,
+    agentFeesType: financials.agentFeesType,
     tenantNames: gV('propTenantNames'),
     tenantSince: gV('propTenantSince'),
     notes: gV('propNotes'),
