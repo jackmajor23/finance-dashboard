@@ -3300,3 +3300,49 @@ test('new stock and crypto inline entries expose editable transaction dates', ()
   assert.match(investments, /field\('Date'\)\?\.value/);
   assert.match(investments, /updateInvestmentTransactionDate\(\$\{sourceIndex\}, this\.value\)/);
 });
+
+
+test('adding a second inline lot updates the existing stock position and keeps a separate ledger row', () => {
+  const helperStart = investments.indexOf('function consolidateDuplicateMarketHoldings()');
+  const ensureStart = investments.indexOf('function ensureInvestmentHoldingIds()', helperStart);
+  const ensureEnd = investments.indexOf('\nfunction renderInvestments()', ensureStart);
+  const addStart = investments.indexOf('function addInlineHolding(kind)');
+  const addEnd = investments.indexOf('\nfunction _holdingIdMatches', addStart);
+  assert.ok(helperStart >= 0 && ensureStart > helperStart && ensureEnd > ensureStart && addStart >= 0 && addEnd > addStart);
+  const holding = { id: 'space-x', name: 'SpaceX', ticker: 'SPCX', type: 'stocks', shares: '10', invested: 1500, current: 1700, buyDate: '2027-01-01', wrapper: 'GIA', linkedAccountIds: [] };
+  const transactions = [{ id: 1, txtype: 'buy', date: '2027-01-01', desc: 'Bought SpaceX (SPCX)', amount: 1500, source: 'investment', sourceId: 'space-x' }];
+  const fields = {
+    stockInlineName: { value: 'SpaceX' }, stockInlineTicker: { value: 'SPCX' },
+    stockInlineInvested: { value: '5000' }, stockInlineCurrent: { value: '5200' },
+    stockInlineShares: { value: '20' }, stockInlineDate: { value: '2027-01-03' }
+  };
+  const context = {
+    S: { holdings: [holding], transactions },
+    document: { getElementById: id => fields[id] || null },
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
+    isValidMarketEntry: (ticker, price, units) => Boolean(ticker) && Number(units) > 0,
+    defaultInvestmentAccountIdsForHolding: () => [],
+    nextHoldingId: () => 'new-space-x-lot',
+    parseMoney: value => Number(value),
+    applyInvestmentCashMovement: () => {},
+    _addTx: tx => transactions.unshift({ id: 2, ...tx }),
+    save: () => {},
+    refreshInvestmentViews: () => {},
+    toast: () => {}
+  };
+  vm.runInNewContext(
+    investments.slice(helperStart, ensureStart) +
+    investments.slice(ensureStart, ensureEnd) +
+    investments.slice(addStart, addEnd),
+    context
+  );
+  assert.equal(context.addInlineHolding('stocks'), true);
+  assert.equal(context.S.holdings.length, 1);
+  assert.equal(holding.shares, '30');
+  assert.equal(holding.invested, 6500);
+  assert.equal(holding.current, 6900);
+  assert.equal(Number(holding.buyPrice), 6500 / 30);
+  assert.equal(transactions.length, 2);
+  assert.deepEqual(Array.from(transactions, tx => tx.date).sort(), ['2027-01-01', '2027-01-03']);
+  assert.ok(transactions.every(tx => tx.sourceId === 'space-x'));
+});
