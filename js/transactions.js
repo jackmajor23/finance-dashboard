@@ -340,9 +340,9 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
 /**
  * Generate salary payments based on payDay
  */
-function generateSalaryPayments(salary, monthlyAmount) {
+function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
   const payments = [];
-  const { from: windowFrom, to: windowTo } = _transactionWindow();
+  const { from: windowFrom, to: windowTo } = _transactionWindow(now);
   const start = _parseLocalDate(salary.startDate) || windowFrom;
   const ended = salary.ongoing === false ? _parseLocalDate(salary.endDate) : null;
   const from = start > windowFrom ? start : windowFrom;
@@ -355,7 +355,7 @@ function generateSalaryPayments(salary, monthlyAmount) {
     const annualPeriods = payDay === 'weekly' ? 52 : payDay === 'bi_weekly' ? 26 : 13;
     let currentDate = new Date(start);
     while (currentDate.getDay() !== 5) currentDate.setDate(currentDate.getDate() + 1);
-    while (currentDate > from) currentDate.setDate(currentDate.getDate() - intervalDays);
+    while (currentDate < from) currentDate.setDate(currentDate.getDate() + intervalDays);
     while (currentDate <= to) {
       _addGeneratedPayment(payments, currentDate, (monthlyAmount * 12) / annualPeriods, from, to);
       currentDate.setDate(currentDate.getDate() + intervalDays);
@@ -374,8 +374,8 @@ function generateSalaryPayments(salary, monthlyAmount) {
   while (currentDate < start) {
     currentDate = _addMonthsWithDay(currentDate, 1, payDay === 'last_day' ? 31 : day);
   }
-  while (currentDate > from) {
-    currentDate = _addMonthsWithDay(currentDate, -1, payDay === 'last_day' ? 31 : day);
+  while (currentDate < from) {
+    currentDate = _addMonthsWithDay(currentDate, 1, payDay === 'last_day' ? 31 : day);
   }
   while (currentDate <= to) {
     _addGeneratedPayment(payments, currentDate, monthlyAmount, from, to);
