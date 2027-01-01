@@ -64,3 +64,24 @@ This is an audit and implementation plan, not a mandate to split files by line c
 - Break large modules into small pure-function modules only after tests lock down the current public globals and persisted data contracts.
 
 This work is incremental by design: no production schema change, no finance data migration, no broad module rewrite, and no CSS deletion was made.
+
+
+## Follow-up audit — 1 January 2027
+
+### Confirmed issues and fixes in this tranche
+- Mortgage affordability income previously summed every salary record, including expired employment records. It now uses a shared selector that chooses the latest currently-active salary per person, aligned with the salary page's date semantics.
+- Mortgage affordability planner now formats programmatically-prefilled income and savings values immediately, including the GBP marker and thousands separators; formatting no longer waits for blur.
+- Bills payment writer now stores both legacy `date` and canonical `paidDate` fields. The paid-this-month card now reads either date field and excludes reopened events.
+- Bills history now reads both date shapes and keeps legacy currently-paid bills visible even if the old record has no event date. Such rows explicitly show that the date was not recorded and are not assigned to a month.
+- Stock quick-entry invested/current fields now have visible labels and an in-field GBP marker; the holding value hierarchy and expand control are kept on one row with stronger value weight.
+- Added unit tests for payment event date compatibility, reopened-event exclusion, legacy paid status and current salary selection.
+- Added a browser startup profile for DOMContentLoaded, load event, LCP (when supported), CLS, long tasks and decoded JS/CSS. It enforces broad CLS/long-task guards and records the profile as a CI test annotation.
+
+### Reconciliation scope
+- The mortgage planner / salary history mismatch was confirmed and corrected.
+- Bills event ledger and paid-this-month aggregation mismatch was confirmed and corrected.
+- Remaining reconciliation should compare account balances, investment holding values and transaction ledger flows, property equity/mortgage balances, and debt balances against Overview totals using representative fixtures and a disposable test account. Do not read or rewrite production finance JSON to perform this work.
+
+### Performance profiling scope
+- The browser test now records load and rendering metrics on desktop and mobile. The resource-size guard remains at 1.5 MiB decoded JS/CSS.
+- Use these baselines to target the heaviest startup scripts and layout shifts; do not split classic-script globals or change persistence formats without compatibility tests.
