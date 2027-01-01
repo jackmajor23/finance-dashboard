@@ -1794,3 +1794,17 @@ test('debt dates require valid start dates for recurring and student debts', () 
   assert.match(debts, /isValidDebtPeriod\(start, end, monthly, type === 'Student'\)/);
   assert.match(debts, /isValidDebtPeriod\(nextStart, nextEnd, nextMonthly, nextType === 'Student'\)/);
 });
+
+
+test('property rent and mortgage transactions require valid recorded start dates', () => {
+  const start = transactions.indexOf('function _hasValidTransactionStartDate(');
+  const end = transactions.indexOf('\nfunction _formatLocalDate', start);
+  const valid = vm.runInNewContext(transactions.slice(start, end) + '\n_hasValidTransactionStartDate', { _parseLocalDate: value => { const [y,m,d] = value.split('-').map(Number); return new Date(y,m-1,d); }, _formatLocalDate: date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-') });
+  assert.equal(valid('2027-01-31'), true);
+  assert.equal(valid(''), false);
+  assert.equal(valid('not-a-date'), false);
+  assert.equal(valid('2027-02-30'), false);
+  assert.match(transactions, /prop\.isRented && prop\.rentalMonthly > 0 && _hasValidTransactionStartDate\(prop\.tenancyStart\)/);
+  assert.match(transactions, /prop\.mortgageMonthly > 0 && prop\.mortgageType !== 'none' && _hasValidTransactionStartDate\(prop\.purchaseDate\)/);
+  assert.match(transactions, /_hasValidTransactionStartDate\(prop\.tenancyStart\)\s*\?\s*generateMonthlyPayments/);
+});
