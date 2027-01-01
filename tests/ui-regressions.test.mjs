@@ -2956,3 +2956,29 @@ test('Stocks and Shares ISA setup leaves opening cash and contributions to the I
   assert.match(accounts, /const isStocksIsa = a\.type === 'stocks-isa' \|\| type === 'stocks-isa'/);
   assert.match(html, /onclick="openInvestmentAccountSetup\(\)"/);
 });
+
+
+test('investment accounts auto-appear and can be hidden then restored without deleting source accounts', () => {
+  assert.match(investments, /function visibleInvestmentAccountRecords\(\)/);
+  assert.match(investments, /function setInvestmentAccountVisibility\(accountId, visible\)/);
+  assert.match(investments, /S\.hiddenInvestmentAccountIds/);
+  assert.match(html, /id="investmentAccountPicker"/);
+  assert.match(html, /value="__create__">＋ Create account/);
+  assert.match(investments, /data-investment-account-action="hide"/);
+});
+
+test('investment account panel places deposit entry before its history table', () => {
+  const panel = html.slice(html.indexOf('id="investmentAccountsPanel"'), html.indexOf('</section>', html.indexOf('id="investmentAccountsPanel"')) + 10);
+  assert.ok(panel.indexOf('investment-deposit-form') < panel.indexOf('class="table-wrap"'));
+  assert.match(panel, /investmentAccountPicker/);
+});
+
+test('removing investment deposit or withdrawal history reverses the cash ledger and refreshes the chart', () => {
+  const start = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
+  const end = investments.indexOf('\n}', start) + 2;
+  const fn = investments.slice(start, end);
+  assert.match(fn, /const reversal = String\(tx\.txtype \|\| ''\)\.toLowerCase\(\) === 'deposit' \? -amount : amount/);
+  assert.match(fn, /applyInvestmentCashMovement\(account\.id, reversal\)/);
+  assert.match(fn, /recordInvestmentPortfolioSnapshot\(\)/);
+  assert.match(fn, /renderInvestmentCharts\(\)/);
+});
