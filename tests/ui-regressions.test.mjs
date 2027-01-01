@@ -1468,3 +1468,19 @@ test('debt creation and editing reject invalid original/current balance combinat
   assert.match(debts, /if \(!isValidDebtBalance\(total, remaining\)\)/);
   assert.match(debts, /if \(!nextName \|\| !isValidDebtBalance\(nextTotal, nextRemaining\)\) \{/);
 });
+
+
+test('new goals reject invalid target, saved and monthly amounts', () => {
+  const start = goals.indexOf('function isValidGoalAmounts(');
+  const end = goals.indexOf('\n// ── Schedule Calculator', start);
+  const valid = vm.runInNewContext(goals.slice(start, end) + '\nisValidGoalAmounts', {});
+  assert.equal(valid(10000, 0, 200), true);
+  assert.equal(valid(10000, 1000, 0), true);
+  assert.equal(valid(0, 0, 0), false);
+  assert.equal(valid(-1, 0, 0), false);
+  assert.equal(valid(10000, -1, 0), false);
+  assert.equal(valid(10000, 0, -1), false);
+  assert.equal(valid(NaN, 0, 0), false);
+  assert.match(goals, /if \(!isValidGoalAmounts\(target, saved, monthly\)\)/);
+  assert.match(goals, /if \(date && date < startDate\)/);
+});
