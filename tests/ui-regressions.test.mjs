@@ -1710,3 +1710,28 @@ test('custom salary pay days generate on the configured day of each month', () =
   const invalid = generate({ startDate: '2026-12-01', ongoing: true, payDay: 'custom', payDayCustom: 32 }, 4000, now);
   assert.ok(invalid.every(payment => Number(payment.date.slice(8, 10)) === 1));
 });
+
+
+test('ISA tax-year boundaries and rollover preserve contribution history without double counting', () => {
+  const start = accounts.indexOf('function currentAccountTaxYear(');
+  const end = accounts.indexOf('\nfunction openEditAccount', start);
+  const source = accounts.slice(start, end);
+  const helpers = vm.runInNewContext(source + '\n({ currentAccountTaxYear, ensureAccountTaxYear })', {});
+  assert.equal(helpers.currentAccountTaxYear(new Date(2027, 3, 5)), '2026-2027');
+  assert.equal(helpers.currentAccountTaxYear(new Date(2027, 3, 6)), '2027-2028');
+  const isa = { type: 'stocks-isa', contrib: 12500, contribTaxYear: '2026-2027', contributionHistory: { '2025-2026': 9000 } };
+  assert.equal(helpers.ensureAccountTaxYear(isa, new Date(2027, 3, 6)), true);
+  assert.equal(isa.contrib, 0);
+  assert.equal(isa.contribTaxYear, '2027-2028');
+  assert.equal(isa.contributionHistory['2026-2027'], 12500);
+  assert.equal(isa.contributionHistory['2025-2026'], 9000);
+  assert.equal(helpers.ensureAccountTaxYear(isa, new Date(2027, 3, 7)), false);
+  assert.equal(isa.contributionHistory['2026-2027'], 12500);
+  const htb = { type: 'help-to-buy-isa', contrib: 1800, contribTaxYear: '2026-2027', lifetimeContrib: 6000 };
+  assert.equal(helpers.ensureAccountTaxYear(htb, new Date(2027, 3, 6)), true);
+  assert.equal(htb.contrib, 0);
+  assert.equal(htb.lifetimeContrib, 7800);
+  assert.equal(htb.contributionHistory['2026-2027'], 1800);
+  assert.equal(helpers.ensureAccountTaxYear(htb, new Date(2027, 3, 7)), false);
+  assert.equal(htb.lifetimeContrib, 7800);
+});
