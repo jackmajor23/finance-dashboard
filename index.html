@@ -357,20 +357,19 @@
 
         <div class="investment-account-toggle-row"><button type="button" class="investment-account-toggle" id="investmentAccountsToggle" aria-expanded="false" aria-controls="investmentAccountsPanel" onclick="toggleInvestmentAccountsArea()">Linked accounts &amp; activity <span class="investment-account-toggle-arrow" aria-hidden="true">⌄</span></button></div>
         <section class="investment-accounts-panel card" id="investmentAccountsPanel" aria-labelledby="investmentAccountsTitle" hidden>
-          <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><span class="text-muted">Manage accounts linked to investments</span></div>
-          <p class="investment-account-manage-note">Add or remove accounts in <strong>Accounts &amp; ISAs</strong>. Stocks &amp; Shares ISAs and investment accounts appear here; Help to Buy ISAs are kept separate.</p>
-          <div class="investment-account-manage-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="nav('accounts',document.querySelector('[data-page=&quot;accounts&quot;]'))">Manage accounts in Accounts &amp; ISAs</button></div>
+          <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><button type="button" class="btn btn-secondary btn-sm" onclick="openInvestmentAccountSetup()">＋ Add investment account</button></div>
+          <div class="snap-card snap-green investment-net-deposits" id="investmentNetDeposits">
           <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
-          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="snap-card snap-green investment-net-deposits" id="investmentNetDeposits"><span class="snap-label">Net deposits</span><strong class="snap-val val">£0.00</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small></div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Investment value then</th><th>Account value at record</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="8">Loading account activity…</td></tr></tbody></table></div></section>
+          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><span class="snap-label">Net deposits</span><strong class="snap-val val">£0.00</strong><small class="snap-sub">Deposits minus withdrawals · excludes buys, sells and market movements</small></div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Investment value then</th><th>Account value at record</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="8">Loading account activity…</td></tr></tbody></table></div></section>
           <div class="investment-deposit-form">
             <div class="investment-deposit-heading"><div class="section-label">Log a deposit or withdrawal</div><p>Record money moving into or out of an investment account.</p></div>
             <div class="investment-deposit-fields">
               <label>Account<select id="investmentDepositAccount"><option value="">Choose an account</option></select></label>
-              <label>Amount (£)<input id="investmentDepositAmount" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)"></label>
+              <div class="ff money-field"><label for="investmentDepositAmount">Amount</label><input id="investmentDepositAmount" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)"><span class="currency">£</span></div>
               <label>Date<input id="investmentDepositDate" type="date"></label>
               <label>Note (optional)<input id="investmentDepositNotes" type="text" placeholder="e.g. Monthly contribution"></label>
             </div>
-            <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-secondary" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div><p class="field-hint">Account value is calculated from cash plus linked holdings. Purchases move cash into investments and sales move proceeds back to cash. ISA deposits are assigned to the relevant tax year.</p>
+            <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-danger" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div>
           </div>
         </section>
         <!-- ── Portfolio snapshot bar ── -->
