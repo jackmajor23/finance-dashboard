@@ -358,12 +358,16 @@
         <!-- ── Live status bar ── -->
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
-        <div class="investment-area-tabs salary-income-tabs" role="tablist" aria-label="Investment areas"><button type="button" class="active" role="tab" aria-selected="true" onclick="toggleInvestmentAccountsArea(false,this)">Holdings</button><button type="button" role="tab" aria-selected="false" onclick="toggleInvestmentAccountsArea(true,this)">Linked accounts &amp; activity</button></div>
+        <section class="investment-charts-section" aria-label="Investment performance charts">
+          <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded daily when market prices refresh successfully · includes linked account cash</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Recorded portfolio value over time"></canvas></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Your portfolio trend will build as successful price refreshes record daily snapshots. Older portfolio values are not reconstructed from present-day holdings.</p></article>
+          <section class="investment-holding-charts-section"><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts"><p class="text-muted">Loading position charts…</p></div></section>
+        </section>
+        <div class="investment-account-toggle-row"><button type="button" class="investment-account-toggle" id="investmentAccountsToggle" aria-expanded="false" aria-controls="investmentAccountsPanel" onclick="toggleInvestmentAccountsArea()">Linked accounts &amp; activity <span aria-hidden="true">⌄</span></button></div>
 
-        <section class="investment-accounts-panel card" aria-labelledby="investmentAccountsTitle" hidden>
+        <section class="investment-accounts-panel card" id="investmentAccountsPanel" aria-labelledby="investmentAccountsTitle" hidden>
           <div class="card-header"><span class="card-title" id="investmentAccountsTitle">Investment accounts</span><span class="text-muted">Linked accounts and deposits</span></div>
           <div id="investmentAccountsList" class="investment-accounts-list"><p class="text-muted">Loading linked accounts…</p></div>
-          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="table-wrap" role="region" aria-label="Investment account activity" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="5">Loading account activity…</td></tr></tbody></table></div></section>
+          <section class="investment-account-ledger"><div class="section-label">Deposit and withdrawal history</div><div class="snap-card snap-green investment-net-deposits" id="investmentNetDeposits"><span class="snap-label">Net deposits</span><strong class="snap-val val">£0.00</strong><small class="snap-sub">Deposits less withdrawals · excludes buys, sells and market movements</small></div><div class="table-wrap" role="region" aria-label="Investment account deposit and withdrawal history" tabindex="0"><table class="inv-table"><thead><tr><th>Date</th><th>Activity</th><th>Account</th><th>Amount</th><th>Cash after</th><th>Investments at record</th><th>Account value at record</th><th>Notes</th></tr></thead><tbody id="investmentAccountLedgerBody"><tr><td colspan="8">Loading account activity…</td></tr></tbody></table></div><p class="field-hint">Cash and investment values are snapshots captured when the deposit or withdrawal was logged. Older activity without a saved snapshot is shown as —.</p></section>
           <div class="investment-deposit-form">
             <div class="section-label">Log a deposit</div>
             <div class="investment-deposit-fields">
@@ -432,16 +436,6 @@
               <tbody id="holdingsBody"></tbody>
             </table>
           </div>
-          <section class="investment-history-section" aria-labelledby="investmentHistoryTitle">
-            <div class="section-label" id="investmentHistoryTitle">Investment history</div>
-            
-            <div class="table-wrap" role="region" aria-label="Investment history table" tabindex="0">
-              <table class="inv-table">
-                <thead><tr><th>Date</th><th>Action</th><th>Investment</th><th>Amount</th><th>Gain / loss</th><th>Notes</th><th></th></tr></thead>
-                <tbody id="investmentHistoryBody"><tr><td colspan="7"><span class="text-muted">Loading investment history…</span></td></tr></tbody>
-              </table>
-            </div>
-          </section>
         </div>
 
         <!-- ══════════════════════════════════════════
@@ -455,6 +449,7 @@
             <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Invested (£)" oninput="formatMoney(this)" />
             <input id="stockInlineCurrent" type="text" aria-label="Stock current value" placeholder="Current value (£)" oninput="formatMoney(this)" />
             <input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="Shares" step="any" />
+            <select id="stockInlineAccount" aria-label="Link stock to investment account"><option value="">Account (optional)</option></select>
             <button class="btn btn-primary btn-sm" onclick="addInlineHolding('stocks')">Add stock</button>
           </div>
           <div class="table-wrap">
@@ -795,9 +790,9 @@
                 <input type="number" id="hInterest" min="0" step="0.01" placeholder="e.g. 4.5" />
               </div>
               <div class="ff">
-                <label for="hBuyDate">Buy date</label>
-                <input type="date" id="hBuyDate" />
+                <label>Added date</label><input type="text" value="Today (set automatically)" readonly aria-label="Holding date defaults to today and can be edited after adding" />
               </div>
+              <div class="ff full-col investment-account-disclosure"><details><summary>Link to an investment account <span class="field-hint">Optional · one account per holding</span></summary><div id="hAccountOptions" class="investment-account-options"></div><p class="field-hint">If you have one investment account it is selected automatically. Choose an account here or change it later using Edit.</p></details></div>
               <div class="ff full-col">
                 <label for="hNotes">Short notes</label>
                 <input type="text" id="hNotes" placeholder="Portfolio note…" />
@@ -816,6 +811,16 @@
           </div>
         </div>
 
+          <section class="investment-history-section" aria-labelledby="investmentHistoryTitle">
+            <div class="section-label" id="investmentHistoryTitle">Investment history</div>
+            
+            <div class="table-wrap" role="region" aria-label="Investment history table" tabindex="0">
+              <table class="inv-table">
+                <thead><tr><th>Date</th><th>Action</th><th>Investment</th><th>Amount</th><th>Gain / loss</th><th>Notes</th><th></th></tr></thead>
+                <tbody id="investmentHistoryBody"><tr><td colspan="7"><span class="text-muted">Loading investment history…</span></td></tr></tbody>
+              </table>
+            </div>
+          </section>
       </div><!-- /#page-investments -->
 
 
@@ -900,11 +905,7 @@
               <input type="text" id="qhCurrent" placeholder="0" oninput="formatMoney(this)" />
               <span class="currency">£</span>
             </div>
-            <div class="ff">
-              <label for="qhBuyDate">Buy date</label>
-              <input type="date" id="qhBuyDate" />
-            </div>
-            <details class="ff full-col investment-account-disclosure"><summary>Linked account(s) <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Select one or more accounts or leave blank if this holding is not linked to an account.</p></details>
+            <details class="ff full-col investment-account-disclosure"><summary>Linked account <span class="field-hint">Optional · expand to link an account</span></summary><div id="qhAccountOptions" class="investment-account-options"></div><p class="field-hint">Choose one account per holding. If there is only one investment account, it is selected automatically. The added date defaults to today and can be edited later.</p></details>
           </div>
           <div class="modal-actions">
             <button class="btn btn-secondary" onclick="closeModal('addHoldingModal')">Cancel</button>
