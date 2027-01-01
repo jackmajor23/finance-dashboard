@@ -1384,7 +1384,7 @@ function quickAddHoldingFromModal() {
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
-  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   save();
   closeModal('addHoldingModal');
   ['qhName', 'qhTicker', 'qhInvested', 'qhCurrent', 'qhUnits'].forEach(id => { const input = field(id); if (input) input.value = ''; });
@@ -1932,7 +1932,7 @@ function renderInvestmentAccountLedger() {
   if (!body) return;
   const transactions = (Array.isArray(S.transactions) ? S.transactions : []).filter(tx =>
     tx && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase())
-    && (tx.source === 'investment-account' || tx.accountId != null)
+    && (tx.source === 'investment-account' || (tx.source === 'investment' && tx.accountId != null))
   );
   const netDeposits = transactions.reduce((total, tx) => {
     const amount = Math.abs(Number(tx.amount) || 0);
