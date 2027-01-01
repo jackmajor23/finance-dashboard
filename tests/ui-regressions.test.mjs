@@ -3017,7 +3017,9 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   const helperEnd = investments.indexOf('\nfunction selectSingleInvestmentAccount', helperStart);
   const deleteStart = investments.indexOf('function deleteInvestmentHistory(sourceIndex)');
   const deleteEnd = investments.indexOf('\nfunction renderInvestmentHistory()', deleteStart);
-  assert.ok(helperStart >= 0 && helperEnd > helperStart && deleteStart >= 0 && deleteEnd > deleteStart);
+  const panelStart = investments.indexOf('function renderInvestmentAccountsPanel()');
+  const panelEnd = investments.indexOf('\nfunction addInvestmentWithdrawal()', panelStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart && deleteStart >= 0 && deleteEnd > deleteStart && panelStart >= 0 && panelEnd > panelStart);
   const account = {
     id: 'isa-1', type: 'stocks-isa', investmentCashBalance: 500, balance: 500,
     contrib: 0, contribTaxYear: '2025-2026', contributionHistory: { '2024-2025': 125 }
@@ -3028,8 +3030,22 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   };
   const laterTx = { txtype: 'withdrawal', source: 'investment-account', accountId: 'isa-1', amount: 20, date: '2025-03-20', snapshotCapturedAt: '2025-03-20T12:00:00.000Z', accountCashAfter: 400, accountValueAtRecord: 800 };
   let snapshotRecorded = false;
+  const list = { innerHTML: '', onclick: null };
+  const select = { value: 'isa-1', innerHTML: '', closest: () => ({ hidden: false }) };
+  const picker = { innerHTML: '' };
+  const nodes = { investmentAccountsList: list, investmentDepositAccount: select, investmentAccountPicker: picker };
   const context = {
-    S: { accounts: [account], transactions: [tx, laterTx] },
+    S: { accounts: [account], holdings: [], transactions: [tx, laterTx] },
+    document: { getElementById: id => nodes[id] || null, querySelectorAll: () => [] },
+    investmentAccountRecords: () => account ? [account] : [],
+    visibleInvestmentAccountRecords: () => account ? [account] : [],
+    ensureInvestmentAccountCashBalances() {},
+    investmentAccountCash: item => Number(item.investmentCashBalance) || 0,
+    investmentHoldingValue: () => 0,
+    fmt: value => '£' + Number(value).toFixed(2),
+    escHtml: value => String(value),
+    fmtDate: value => String(value),
+    renderInvestmentAccountLedger() {},
     isIsaType: type => String(type).includes('isa'),
     isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     currentAccountTaxYear: date => {
@@ -3039,16 +3055,18 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
     },
     applyInvestmentCashMovement: (id, amount) => { account.investmentCashBalance += amount; account.balance += amount; },
     recordInvestmentPortfolioSnapshot: () => { snapshotRecorded = true; },
-    confirm: () => true, save() {}, renderInvestmentHistory() {}, renderInvestmentAccountsPanel() {},
+    confirm: () => true, save() {}, renderInvestmentHistory() {},
     renderPortfolioSnapshot() {}, renderInvestmentCharts() {}, renderAccounts() {}, toast() {}
   };
-  vm.runInNewContext(investments.slice(helperStart, helperEnd) + '\n' + investments.slice(deleteStart, deleteEnd), context);
+  vm.runInNewContext(investments.slice(helperStart, helperEnd) + '\n' + investments.slice(deleteStart, deleteEnd) + '\n' + investments.slice(panelStart, panelEnd), context);
   context.deleteInvestmentHistory(0);
   assert.equal(account.investmentCashBalance, 375, 'cash must reverse even when the transaction only has sourceId');
   assert.equal(account.contributionHistory['2024-2025'], 0, 'the historical tax-year total must be reduced');
   assert.equal(context.S.transactions.length, 1);
   assert.equal(laterTx.accountCashAfter, 275, 'later cash-after snapshots must exclude the deleted deposit');
   assert.equal(laterTx.accountValueAtRecord, 675, 'later account-value snapshots must exclude the deleted deposit');
+  assert.match(list.innerHTML, /Account value<\/span><strong>£375\.00/);
+  assert.match(list.innerHTML, /Cash<\/span><strong>£375\.00/);
   assert.equal(snapshotRecorded, true);
 
   context.S.transactions.length = 0;
