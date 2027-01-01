@@ -247,8 +247,7 @@ function computeOverviewFinancials() {
   };
 }
 
-function computeFinancialForecast(totals) {
-  const now = new Date();
+function computeFinancialForecast(totals, now = new Date()) {
   const remainingMonths = 12; // rolling 12-month outlook, independent of calendar-year position
   const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   const isActiveOnDate = (start, end, hasEnd = true) =>
@@ -284,47 +283,90 @@ function computeFinancialForecast(totals) {
     if (!previous || (sal.startDate || '') > (previous.startDate || '')) activeByPerson.set(key, sal);
   });
 
-  const taxConfig = UK_TAX;
-  let annualTakeHome = 0, annualGrossIncome = 0;
-  [...activeByPerson.values()].forEach(sal => {
-    const baseGross = positive(sal.gross);
-    const bonus = positive(sal.bonus);
-    const gross = baseGross + bonus;
-    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
-    // Match calcUKTax(): employee pension is deducted from base salary before
-    // taxable pay, while bonus remains taxable unless separately configured.
-    const taxableIncome = Math.max(0, baseGross - pension) + bonus;
-    annualGrossIncome += gross;
-    const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, taxableIncome - 100000) / 2);
-    let incomeTax = 0;
-    (taxConfig.bands || []).forEach(band => {
-      const from = Number(band.from || 0);
-      const to = Number.isFinite(Number(band.to)) ? Number(band.to) : taxableIncome;
-      incomeTax += Math.max(0, Math.min(taxableIncome, to) - from) * Number(band.rate || 0) / 100;
-    });
-    incomeTax += allowanceTaper * 0.40;
-    const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
-    const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
-    const niIncome = gross;
-    const ni = Math.max(0, Math.min(niIncome, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
-      + Math.max(0, niIncome - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
-    annualTakeHome += Math.max(0, gross - incomeTax - ni - pension);
-  });
+  // Model each forecast pay month against the tax year in force on its
+  // 6th-day pay reference date. This keeps April's policy transition from
+  // being averaged away across a rolling 12-month forecast.
+  let annualGrossIncome = 0;
+  [...activeByPerson.values()].forEach(sal => { annualGrossIncome += positive(sal.gross) + positive(sal.bonus); });
+  const forecastMonths = Array.from({ length: remainingMonths }, (_, index) =>
+    new Date(now.getFullYear(), now.getMonth() + index, 6)
+  );
+  const monthlyIncomeByMonth = forecastMonths.map(payDate => {
+    const nextTaxYear = payDate >= new Date(2027, 3, 6);
+    const taxConfig = nextTaxYear ? UK_TAX_NEXT : UK_TAX;
+    const loanRules = nextTaxYear && typeof UK_STUDENT_LOAN_RULES_NEXT !== 'undefined'
+      ? UK_STUDENT_LOAN_RULES_NEXT
+      : UK_STUDENT_LOAN_RULES;
+    let takeHome = 0;
+    [...activeByPerson.entries()].forEach(([personIdx, sal]) => {
+      const baseGross = positive(sal.gross);
+      const bonus = positive(sal.bonus);
+      const gross = baseGross + bonus;
+      const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
+      const taxableIncome = Math.max(0, baseGross - pension) + bonus;
+      const allowanceTaper = Math.min(Number(taxConfig.personalAllowance || 12570), Math.max(0, taxableIncome - 100000) / 2);
+      let incomeTax = 0;
+      (taxConfig.bands || []).forEach(band => {
+        const from = Number(band.from || 0);
+        const to = Number.isFinite(Number(band.to)) ? Number(band.to) : taxableIncome;
+        incomeTax += Math.max(0, Math.min(taxableIncome, to) - from) * Number(band.rate || 0) / 100;
+      });
+      incomeTax += allowanceTaper * 0.40;
+      const pt = Number(taxConfig.ni?.ptWeekly || 242) * 52;
+      const uel = Number(taxConfig.ni?.uelWeekly || 967) * 52;
+      const ni = Math.max(0, Math.min(gross, uel) - pt) * Number(taxConfig.ni?.mainRate || 8) / 100
+        + Math.max(0, gross - uel) * Number(taxConfig.ni?.upperRate || 2) / 100;
 
+      const personLoans = (S.debts || []).filter(debt =>
+        debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx
+      );
+      const plans = personLoans.length
+        ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
+        : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
+      const undergraduate = plans.filter(plan => plan !== 'postgrad')
+        .map(plan => loanRules?.[plan]).filter(Boolean);
+      const postgraduate = plans.includes('postgrad') ? loanRules?.postgrad : null;
+      const monthlyGross = gross / 12;
+      const undergraduateRepayment = undergraduate.length
+        ? Math.max(0, monthlyGross - Math.min(...undergraduate.map(rule => Number(rule.threshold || 0))) / 12)
+          * Number(undergraduate[0].rate || 9) / 100
+        : 0;
+      const postgraduateRepayment = postgraduate
+        ? Math.max(0, monthlyGross - Number(postgraduate.threshold || 0) / 12)
+          * Number(postgraduate.rate || 6) / 100
+        : 0;
+      takeHome += Math.max(0, gross - incomeTax - ni - pension) / 12
+        - undergraduateRepayment - postgraduateRepayment;
+    });
+    return takeHome;
+  });
+  const monthlyIncome = monthlyIncomeByMonth.reduce((sum, value) => sum + value, 0) / remainingMonths;
   const studentLoanRepayments = [...activeByPerson.entries()].reduce((sum, [personIdx, sal]) => {
-    const personLoans = (S.debts || []).filter(debt => debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx);
+    const personLoans = (S.debts || []).filter(debt =>
+      debt.type === 'Student' && !debt.shared && Number(debt.person || 0) === personIdx
+    );
     const plans = personLoans.length
       ? [...new Set(personLoans.map(debt => getUKStudentLoanPlan(debt, sal.studentLoan)).filter(Boolean))]
       : (sal.studentLoan && sal.studentLoan !== 'none' ? [sal.studentLoan] : []);
     const baseGross = positive(sal.gross);
-    const pension = baseGross * Math.max(0, Number(sal.pensionPct || 0)) / 100;
     const gross = baseGross + positive(sal.bonus);
-    return sum + plans.reduce((personSum, plan) => {
-      const rules = typeof UK_STUDENT_LOAN_RULES !== 'undefined' ? UK_STUDENT_LOAN_RULES[plan] : null;
-      return rules ? personSum + Math.max(0, gross - Number(rules.threshold || 0)) * Number(rules.rate || 0) / 100 : personSum;
+    return sum + forecastMonths.reduce((monthSum, payDate) => {
+      const rules = payDate >= new Date(2027, 3, 6) && typeof UK_STUDENT_LOAN_RULES_NEXT !== 'undefined'
+        ? UK_STUDENT_LOAN_RULES_NEXT : UK_STUDENT_LOAN_RULES;
+      const undergraduate = plans.filter(plan => plan !== 'postgrad').map(plan => rules?.[plan]).filter(Boolean);
+      const postgraduate = plans.includes('postgrad') ? rules?.postgrad : null;
+      const monthlyGross = gross / 12;
+      const undergrad = undergraduate.length
+        ? Math.max(0, monthlyGross - Math.min(...undergraduate.map(rule => Number(rule.threshold || 0))) / 12)
+          * Number(undergraduate[0].rate || 9) / 100
+        : 0;
+      const postgrad = postgraduate
+        ? Math.max(0, monthlyGross - Number(postgraduate.threshold || 0) / 12)
+          * Number(postgraduate.rate || 6) / 100
+        : 0;
+      return monthSum + undergrad + postgrad;
     }, 0);
   }, 0);
-  const monthlyIncome = Math.max(0, annualTakeHome - studentLoanRepayments) / 12;
   // Employee pension contributions are deducted from take-home above; employer
   // contributions are not income, but both increase the projected pension asset.
   const monthlyPensionContributions = [...activeByPerson.values()].reduce((sum, sal) => {
@@ -408,7 +450,7 @@ function computeFinancialForecast(totals) {
     startingAssets, projectedSurplus, monthlyPensionContributions, projectedPensionContributions, predictedCashAssets,
     avgSavings: monthlySurplus, remainingMonths,
     projectedNetWorth: Math.round(totals.netWorth + projectedSurplus + projectedPensionContributions),
-    assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and changes in rates or income.'
+    assumptions: (isPersonalForecast ? 'Personal estimate for ' + personNames[0] : 'Household estimate') + ' using active salary records, approximate UK income tax and National Insurance, pension deductions, student-loan plans, active recurring bills, rent, mortgage and recorded debt payments. Single-person forecasts use that person’s salary and assigned commitments; split bills and split rent use the recorded personal share. Asset value includes recorded investments, bank/cash/other accounts, ISAs, Premium Bonds, pensions, property equity and personal-asset equity. The projection adds estimated employee and employer pension contributions from active salary records, based on base salary rather than annual bonuses. Rent and mortgage entries recorded in more than one section are deduplicated by comparing source totals. Excludes variable spending, unrecorded property costs, standalone fixed pension contributions not linked to salary records, and future changes in salary, spending or policy beyond the published 2027/28 thresholds.'
   };
 }
 
