@@ -69,3 +69,46 @@ test('initial overview does not introduce horizontal page overflow', async ({ pa
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
+
+
+const dashboardPages = [
+  'overview', 'investments', 'personal-assets', 'accounts', 'properties',
+  'premium-bonds', 'salary', 'bills', 'pension', 'debts', 'goals',
+  'transactions', 'tax', 'settings'
+];
+
+test('every dashboard page remains navigable, accessible and within the viewport', async ({ page, isMobile }) => {
+  await openDashboard(page);
+  const menu = page.locator('#mobileMenuBtn');
+  const findings = [];
+
+  for (const pageId of dashboardPages) {
+    if (isMobile) {
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    }
+
+    const navItem = page.locator(`.nav-item[data-page="${pageId}"]`);
+    await navItem.click();
+    await expect(page.locator(`#page-${pageId}`)).toHaveClass(/active/);
+    await expect(navItem).toHaveAttribute('aria-current', 'page');
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth
+    }));
+    if (dimensions.document > dimensions.viewport + 1) {
+      findings.push(`${pageId}: horizontal overflow ${dimensions.document}px > ${dimensions.viewport}px`);
+    }
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    for (const violation of results.violations.filter(item => ['critical', 'serious'].includes(item.impact))) {
+      findings.push(`${pageId}: ${violation.impact} ${violation.id} (${violation.nodes.length} nodes)`);
+    }
+  }
+
+  expect(findings, 'page-level UI and accessibility findings').toEqual([]);
+});
