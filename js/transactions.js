@@ -70,12 +70,11 @@ function _addMonthsWithDay(date, months, day) {
   return _dateWithDay(date.getFullYear(), date.getMonth() + months, day);
 }
 
-function _transactionWindow() {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  from.setMonth(from.getMonth() - 12);
-  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  to.setMonth(to.getMonth() + 1);
+function _transactionWindow(now = new Date()) {
+  // Clamp to the target month's last day instead of letting setMonth overflow
+  // (e.g. 31 January + one month becoming 3 March).
+  const from = _dateWithDay(now.getFullYear() - 1, now.getMonth(), now.getDate());
+  const to = _dateWithDay(now.getFullYear(), now.getMonth() + 1, now.getDate());
   return { from, to };
 }
 

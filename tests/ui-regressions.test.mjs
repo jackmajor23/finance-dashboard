@@ -1536,3 +1536,24 @@ test('generated recurring transaction IDs remain unique for legacy records witho
   assert.match(transactions, /S\.properties\.forEach\(\(prop, sourceIndex\) =>/);
   assert.doesNotMatch(transactions, /Date\.now\(\)\}-\$\{p\.date\}/);
 });
+
+
+test('transaction generation window clamps month-end dates instead of overflowing into an extra month', () => {
+  const start = transactions.indexOf('function _daysInMonth(');
+  const end = transactions.indexOf('\nfunction _addGeneratedPayment', start);
+  const helpers = transactions.slice(start, end);
+  const windowStart = transactions.indexOf('function _transactionWindow(');
+  const windowEnd = transactions.indexOf('\nfunction _addGeneratedPayment', windowStart);
+  const windowSource = transactions.slice(windowStart, windowEnd);
+  const result = vm.runInNewContext(helpers + '\n' + windowSource + '\n_transactionWindow', {});
+  const jan31 = result(new Date(2027, 0, 31));
+  assert.equal(jan31.from.getFullYear(), 2026);
+  assert.equal(jan31.from.getMonth(), 0);
+  assert.equal(jan31.from.getDate(), 31);
+  assert.equal(jan31.to.getFullYear(), 2027);
+  assert.equal(jan31.to.getMonth(), 1);
+  assert.equal(jan31.to.getDate(), 28);
+  const leapJan31 = result(new Date(2028, 0, 31));
+  assert.equal(leapJan31.to.getMonth(), 1);
+  assert.equal(leapJan31.to.getDate(), 29);
+});
