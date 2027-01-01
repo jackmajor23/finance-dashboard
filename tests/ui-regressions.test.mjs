@@ -2418,14 +2418,13 @@ test('property and rental tenancy dates must be real calendar dates', () => {
 
 test('bill edit schedule is built from form values before validation', () => {
   const start = bills.indexOf('function saveEditBillV2()');
-  const end = bills.indexOf('\\nfunction ', start + 10);
-  const editor = bills.slice(start, end > start ? end : undefined);
-  assert.ok(editor.includes('paymentDay: parseInt(document.getElementById(\'eb-day\')'));
-  assert.ok(editor.includes('paymentMonth: parseInt(document.getElementById(\'eb-month\')'));
-  assert.ok(editor.includes('paymentDate: document.getElementById(\'eb-date\')'));
+  const editor = bills.slice(start);
+  assert.ok(editor.includes("paymentDay: parseInt(document.getElementById('eb-day')"));
+  assert.ok(editor.includes("paymentMonth: parseInt(document.getElementById('eb-month')"));
+  assert.ok(editor.includes("paymentDate: document.getElementById('eb-date')"));
   assert.ok(editor.includes('if (!isValidBillSchedule(schedule))'));
   assert.ok(editor.includes('paymentDay: schedule.paymentDay'));
-  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\\n    paymentMonth: schedule.paymentMonth,\\n    paymentDate: schedule.paymentDate,\\n    paymentDayOfWeek: schedule.paymentDayOfWeek\\n  };'));
+  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\\n    paymentMonth: schedule.paymentMonth'));
 });
 
 test('pension account and linked salary labels escape stored text before HTML rendering', () => {
