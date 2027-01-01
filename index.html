@@ -370,9 +370,9 @@
               <label>Amount (£)<input id="investmentDepositAmount" inputmode="decimal" placeholder="0.00" oninput="formatMoney(this)"></label>
               <label>Date<input id="investmentDepositDate" type="date"></label>
               <label>Note (optional)<input id="investmentDepositNotes" type="text" placeholder="e.g. Monthly contribution"></label>
-              <button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button>
+              
             </div>
-            <p class="field-hint">Deposits are added to the selected account balance and saved in Investment history. ISA deposits are assigned to the relevant tax year.</p>
+            <div class="investment-account-actions"><button class="btn btn-primary" type="button" onclick="addInvestmentDeposit()">＋ Log deposit</button><button class="btn btn-secondary" type="button" onclick="addInvestmentWithdrawal()">− Log withdrawal</button></div><p class="field-hint">Account value is calculated from cash plus linked holdings. Linking an existing holding preserves the current total; purchases move cash into investments and sales move proceeds back to cash. ISA deposits are assigned to the relevant tax year.</p>
           </div>
         </section>
 
