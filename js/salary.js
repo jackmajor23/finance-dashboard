@@ -668,23 +668,46 @@ function renderEditPerksSelector() {
 function saveEditSalary() {
   if (editingSalaryIdx === null) return;
   const sal = S.salaries[editingSalaryIdx];
-  sal.employer = document.getElementById('es-employer').value;
-  sal.jobTitle = document.getElementById('es-job-title')?.value.trim() || '';
-  sal.gross = parseMoney(document.getElementById('es-gross').value) || sal.gross;
-  sal.bonuses = readSalaryBonusRows('edit');
-  sal.bonus = sal.bonuses.reduce((sum, b) => sum + b.amount, 0);
-  sal.pensionPct = parseFloat(document.getElementById('es-pension').value) || 0;
-  sal.employerPension = parseFloat(document.getElementById('es-employer-pension')?.value) || 0;
-  sal.startDate = document.getElementById('es-start').value;
-  sal.ongoing = document.getElementById('es-ongoing').checked;
-  sal.endDate = sal.ongoing ? null : (document.getElementById('es-end').value || null);
-  sal.notes = document.getElementById('es-notes').value;
-  sal.perks = [...selectedPerks];
-  sal.otherPerkLabel = selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '';
-  sal.payDay = document.getElementById('es-payDay').value;
-  sal.payDayCustom = sal.payDay === 'custom' ? readSalaryPayDayCustom('edit') : null;
-  if (!sal.employer.trim() || !(sal.gross > 0) || !sal.startDate || (!sal.ongoing && !sal.endDate)) { toast('Enter employer, gross salary and start date; add an end date or mark the role ongoing.'); return; }
-  if (sal.payDay === 'custom' && !sal.payDayCustom) { toast('Enter a day of the month (1–31) for custom pay day.'); return; }
+  if (!sal) return;
+
+  // Build and validate a draft before mutating saved state. An invalid edit must
+  // not leak into memory and be persisted by an unrelated later save.
+  const draft = {
+    employer: document.getElementById('es-employer').value.trim(),
+    jobTitle: document.getElementById('es-job-title')?.value.trim() || '',
+    gross: parseMoney(document.getElementById('es-gross').value),
+    bonuses: readSalaryBonusRows('edit'),
+    pensionPct: Number(document.getElementById('es-pension').value) || 0,
+    employerPension: Number(document.getElementById('es-employer-pension')?.value) || 0,
+    startDate: document.getElementById('es-start').value,
+    ongoing: document.getElementById('es-ongoing').checked,
+    endDate: document.getElementById('es-ongoing').checked ? null : (document.getElementById('es-end').value || null),
+    notes: document.getElementById('es-notes').value,
+    perks: [...selectedPerks],
+    otherPerkLabel: selectedPerks.includes('other') ? (document.getElementById('esOtherPerk')?.value || '').trim() : '',
+    payDay: document.getElementById('es-payDay').value,
+    payDayCustom: document.getElementById('es-payDay').value === 'custom' ? readSalaryPayDayCustom('edit') : null
+  };
+  draft.bonus = draft.bonuses.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+
+  if (!draft.employer || !Number.isFinite(draft.gross) || draft.gross <= 0 ||
+      !draft.startDate || (!draft.ongoing && !draft.endDate) ||
+      (!draft.ongoing && draft.endDate < draft.startDate)) {
+    toast('Enter employer, a valid gross salary and start date; the end date must not be before the start date.');
+    return;
+  }
+  if (draft.pensionPct < 0 || draft.pensionPct > 100 ||
+      draft.employerPension < 0 || draft.employerPension > 100 ||
+      draft.bonuses.some(b => !Number.isFinite(Number(b.amount)) || Number(b.amount) < 0)) {
+    toast('Check pension percentages and bonus amounts.');
+    return;
+  }
+  if (draft.payDay === 'custom' && (!Number.isInteger(Number(draft.payDayCustom)) || Number(draft.payDayCustom) < 1 || Number(draft.payDayCustom) > 31)) {
+    toast('Enter a day of the month (1–31) for custom pay day.');
+    return;
+  }
+
+  Object.assign(sal, draft);
   newSalaryEditorIdx = null;
   const title = document.querySelector('#editSalaryModal h3'); if (title) title.textContent = 'Edit salary';
   selectedPerks = [];
