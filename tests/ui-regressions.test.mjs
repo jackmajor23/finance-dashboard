@@ -1887,3 +1887,25 @@ test('recurring bill first-payment overrides affect only the first scheduled pay
   assert.equal(olderAnchor[0].date, '2027-01-01');
   assert.equal(olderAnchor[0].amount, 100, 'an already elapsed first payment must not override the reporting-window payment');
 });
+
+
+test('bill amounts and cost-history changes reject zero, negative and non-finite values', () => {
+  const start = bills.indexOf('function isValidBillAmount(');
+  const end = bills.indexOf('\nfunction _escapeBillHtml', start);
+  const valid = vm.runInNewContext(bills.slice(start, end) + '\nisValidBillAmount', {});
+  assert.equal(valid(1), true);
+  assert.equal(valid(0.01), true);
+  assert.equal(valid(0), false);
+  assert.equal(valid(-1), false);
+  assert.equal(valid(Infinity), false);
+  assert.equal(valid(NaN), false);
+  const addStart = bills.indexOf('function addBill()');
+  const addEnd = bills.indexOf('\nfunction ', addStart + 10);
+  assert.match(bills.slice(addStart, addEnd), /!isValidBillAmount\(amount\)/);
+  const editStart = bills.indexOf('function saveEditBillV2()');
+  const editEnd = bills.indexOf('\nfunction _logCostChange', editStart);
+  assert.match(bills.slice(editStart, editEnd), /!isValidBillAmount\(amount\)/);
+  const costStart = bills.indexOf('function _logCostChange()');
+  const costEnd = bills.indexOf('\nfunction ', costStart + 10);
+  assert.match(bills.slice(costStart, costEnd), /!isValidBillAmount\(newAmt\)/);
+});
