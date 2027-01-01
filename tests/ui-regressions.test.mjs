@@ -2155,3 +2155,18 @@ test('investment transaction notes use readable linked account names instead of 
   assert.deepEqual(Array.from(names(['acc-2', 'missing', 'acc-1'])), ['Savings pot', 'Main current account']);
   assert.match(investments, /notes: linkedAccountNames\.length \? 'Linked accounts: ' \+ linkedAccountNames\.join\(', '\) : ''/);
 });
+
+
+test('dividend history safely renders stored text and matches holding IDs consistently', () => {
+  const start = investments.indexOf('function renderDividends()');
+  const end = investments.indexOf('\\nfunction ', start + 10);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /String\(x\.id\) === String\(d\.holdingId\)/);
+  assert.match(renderer, /escHtml\(name\)/);
+  assert.match(renderer, /escHtml\(d\.notes \|\| '—'\)/);
+  assert.match(renderer, /escHtml\(fmtDate\(d\.date\)\)/);
+  assert.match(renderer, /const sortedDividends = \[\.\.\.divs\]\.sort/);
+  assert.doesNotMatch(renderer, /divs\.sort\(/);
+  assert.match(investments, /String\(d\.id\) === String\(id\)/);
+  assert.match(investments, /String\(d\.id\) !== String\(id\)/);
+});
