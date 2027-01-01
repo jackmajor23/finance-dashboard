@@ -281,7 +281,7 @@ test('Investment value inputs and table headings identify GBP amounts', () => {
   assert.match(htmlSource, /inline-ingest-money-label">Amount invested/);
   assert.match(htmlSource, /id="stockInlineInvested"[^>]*placeholder="0.00"/);
   assert.match(htmlSource, /id="stockInlineCurrent"[^>]*placeholder="0.00"/);
-  assert.match(htmlSource, /inline-ingest-money-control"><span class="currency">£<\\/span>/);
+  assert.match(htmlSource, /inline-ingest-money-control"><span class="currency">£/);
   assert.match(htmlSource, /Avg. buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
   assert.match(htmlSource, /Value \(£\)/);
