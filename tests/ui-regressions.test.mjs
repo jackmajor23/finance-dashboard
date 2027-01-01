@@ -2878,6 +2878,11 @@ test('investment account purchases and sales move cash while preserving single-a
 
 test('investment page redesign keeps the holdings area primary and uses a single linked-account disclosure', () => {
   assert.match(html, /id="investmentAccountsToggle"/);
+  assert.ok(html.indexOf('id="investmentAccountsToggle"') < html.indexOf('id="portfolioSnapshot"'));
+  assert.match(html, /Investment value then/);
+  assert.doesNotMatch(html, /Cash and investment values are snapshots captured/);
+  assert.match(html, /Log a deposit or withdrawal/);
+  assert.match(html, /Manage accounts in Accounts &amp; ISAs/);
   assert.match(html, /aria-controls="investmentAccountsPanel"/);
   assert.doesNotMatch(html, /investment-area-tabs salary-income-tabs/);
   assert.match(html, /id="investmentPortfolioChart"/);
@@ -2905,9 +2910,12 @@ test('investment holdings can link to one named account and automatically use a 
 test('deposit history shows only net external cash flows and stored account snapshots', () => {
   assert.match(html, /id="investmentNetDeposits"/);
   assert.match(html, /Cash after/);
-  assert.match(html, /Investments at record/);
+  assert.match(html, /Investment value then/);
   assert.match(html, /Account value at record/);
   assert.match(investments, /function captureInvestmentAccountSnapshot\(account, transaction\)/);
+  assert.match(investments, /Deposits minus withdrawals/);
+  assert.match(investments, /help-to-buy-isa/);
+  assert.match(investments, /element === header \|\| element === toggleRow \|\| element === panel/);
   assert.match(investments, /accountCashAfter/);
   assert.match(investments, /accountInvestmentsAtRecord/);
   assert.match(investments, /accountValueAtRecord/);
