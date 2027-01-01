@@ -1934,3 +1934,22 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   .combined-income-strip .combined-income-total strong {font-size:20px;}
   #page-accounts .acc-card .account-card-actions {max-width:68px;gap:4px;}
 }
+
+
+/* One predictable mobile page-header rhythm across the full navigation. */
+@media(max-width:620px) {
+  .main {min-width:0;width:100%;max-width:100%;}
+  .page {min-width:0;max-width:100%;}
+  .page-header {display:block;width:100%;min-width:0;margin-bottom:18px;padding-right:52px!important;}
+  .page-header h2 {margin:0 0 2px;font-size:22px;line-height:1.2;letter-spacing:-.55px;}
+  .page-header p {margin:4px 0 0;font-size:12px;line-height:1.45;}
+  .page-header > .flex-row-between {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;min-width:0;}
+  .page-header > .flex-row-between > div:first-child {min-width:0;flex:1 1 auto;}
+  .page-header > .flex-row-between > .flex-row,
+  .page-header .property-header-actions,
+  .page-header .bills-header-actions,
+  .page-header .goals-header-actions {display:flex;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0!important;}
+  .page-header .btn,.page-header .icon-btn {min-height:36px;}
+  #page-salary .page-header {padding-right:52px!important;}
+  #page-salary #salaryContent {overflow-x:clip;}
+}
