@@ -395,6 +395,8 @@ function renderPersonSalary(el, personIdx) {
       
     </div>
 
+    <p class="text-sm text-muted" style="margin:0 0 14px;">Estimate assumes ordinary pension contributions, not salary sacrifice. Salary-sacrifice arrangements can change National Insurance and student-loan deductions.</p>
+
     <div class="tax-band-indicator" style="margin-bottom:16px;padding:12px;border-radius:8px;background:${taxBand.color}15;border:1px solid ${taxBand.color}40;">
       <div style="display:flex;align-items:center;gap:8px;">
         <span class="band-dot" style="background:${taxBand.color};width:12px;height:12px;border-radius:50%;"></span>
