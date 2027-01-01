@@ -2603,3 +2603,17 @@ test('invoice dates must be real calendar dates as well as chronological', () =>
   assert.equal(valid('2027-01-31', '2027-01-30', ''), false);
   assert.equal(valid('', '', ''), true);
 });
+
+
+test('fortnightly bill next dates follow the same anchor as generated transactions', () => {
+  const start = bills.indexOf('function isValidBillScheduleDate(');
+  const end = bills.indexOf('\nfunction addBill', start);
+  const helpers = vm.runInNewContext(bills.slice(start, end) + '\n({ parseBillScheduleDate, getNextPaymentDate })', {});
+  const format = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  const now = new Date(2027, 0, 1);
+  assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly', createdDate: '2026-12-20' }, now)), '2027-01-03');
+  assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly', paymentDate: '2026-12-25' }, now)), '2027-01-08');
+  assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly', nextPaymentDate: '2026-12-29' }, now)), '2027-01-12');
+  assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'fortnightly' }, now)), '2027-01-15');
+  assert.equal(format(helpers.getNextPaymentDate({ occurrence: 'one-off', nextPaymentDate: '2027-01-05' }, now)), '2027-01-05');
+});
