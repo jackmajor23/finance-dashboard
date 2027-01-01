@@ -2871,7 +2871,7 @@ test('existing holdings linked to an investment account are recorded as opening 
 });
 test('investment account purchases and sales move cash while preserving single-account attribution', () => {
   assert.match(investments, /applyInvestmentCashMovement\(linkedAccount\.id, -addedCost\)/);
-  assert.match(investments, /applyInvestmentCashMovement\(linkedAccountId, sellTotal\)/);
+  assert.match(investments, /applyInvestmentCashMovement\(accountId, proceeds\)/);
   assert.match(investments, /function addInvestmentWithdrawal\(\)/);
 });
 
