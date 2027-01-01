@@ -91,7 +91,7 @@ function formatSalaryPayDayLabel(sal) {
     const d = sal.payDayCustom;
     return d ? `Day ${d} of month` : (PAY_DAY_OPTIONS.find(o => o.value === 'custom')?.label || 'Custom day');
   }
-  return PAY_DAY_OPTIONS.find(o => o.value === sal.payDay)?.label || sal.payDay;
+  return escSalaryText(PAY_DAY_OPTIONS.find(o => o.value === sal.payDay)?.label || sal.payDay);
 }
 
 function formatSalaryBonusSummary(sal) {
@@ -132,12 +132,12 @@ function _salaryBonusListId(mode) {
 
 function _salaryBonusRowHtml(mode, b, i) {
   const amt = b.amount ? Number(b.amount).toLocaleString('en-GB') : '';
-  const label = (b.label || '').replace(/"/g, '&quot;');
+  const label = escSalaryAttr(b.label || '');
   return `
     <div class="sal-bonus-row" data-bonus-idx="${i}">
       <div class="ff money-field"><label>Amount</label>
         <input type="text" data-bonus-amount value="${amt}" placeholder="0" oninput="formatMoney(this)"/><span class="currency">£</span></div>
-      <div class="ff"><label>Payment date</label><input type="date" data-bonus-date value="${b.date || ''}"/></div>
+      <div class="ff"><label>Payment date</label><input type="date" data-bonus-date value="${escSalaryAttr(b.date || '')}"/></div>
       <div class="ff"><label>Label</label><input type="text" data-bonus-label value="${label}" placeholder="e.g. Q1 bonus"/></div>
       <button type="button" class="icon-btn del sal-bonus-remove" onclick="removeSalaryBonusRow('${mode}', ${i})" title="Remove">✕</button>
     </div>`;

@@ -87,7 +87,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/accounts\.js\?v=20270101-investment-account-link-delete-15/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-add-amount-validation-2/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-and-bill-label-safety-18/);
+  assert.match(html, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
 });
 
 
@@ -2255,4 +2255,18 @@ test('salary and bill views escape stored person labels, invoice statuses and bi
   const tickerStart = bills.indexOf('function _renderBillsTicker');
   const tickerEnd = bills.indexOf('\nfunction ', tickerStart + 10);
   assert.match(bills.slice(tickerStart, tickerEnd), /_escapeBillHtml\(emoji\)/);
+});
+
+
+test('salary pay-day fallback and bonus editor labels are escaped', () => {
+  const payStart = salary.indexOf('function formatSalaryPayDayLabel(');
+  const payEnd = salary.indexOf('\nfunction formatSalaryBonusSummary', payStart);
+  const pay = salary.slice(payStart, payEnd);
+  assert.match(pay, /escSalaryText\(PAY_DAY_OPTIONS\.find\(o => o\.value === sal\.payDay\)\?\.label \|\| sal\.payDay\)/);
+  const bonusStart = salary.indexOf('function _salaryBonusRowHtml(');
+  const bonusEnd = salary.indexOf('\nfunction ', bonusStart + 10);
+  const bonus = salary.slice(bonusStart, bonusEnd);
+  assert.match(bonus, /escSalaryAttr\(b\.label \|\| ''\)/);
+  assert.match(bonus, /escSalaryAttr\(b\.date \|\| ''\)/);
+  assert.doesNotMatch(bonus, /replace\(\/"\/g, '&quot;'\)/);
 });
