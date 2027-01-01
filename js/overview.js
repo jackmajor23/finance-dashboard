@@ -294,7 +294,7 @@ function computeFinancialForecast(totals) {
   );
   const monthlyIncomeByMonth = forecastMonths.map(payDate => {
     const nextTaxYear = payDate >= new Date(2027, 3, 6);
-    const taxConfig = nextTaxYear ? UK_TAX_NEXT : UK_TAX;
+    const taxConfig = nextTaxYear && typeof UK_TAX_NEXT !== 'undefined' ? UK_TAX_NEXT : UK_TAX;
     const loanRules = nextTaxYear && typeof UK_STUDENT_LOAN_RULES_NEXT !== 'undefined'
       ? UK_STUDENT_LOAN_RULES_NEXT
       : UK_STUDENT_LOAN_RULES;
