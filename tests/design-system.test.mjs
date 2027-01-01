@@ -31,14 +31,15 @@ test('investment module contains one authoritative implementation of each global
 });
 
 test('Overview introduction and forecast cards use the refreshed visual hierarchy', () => {
-  assert.match(htmlSource, /class="overview-intro">Your financial picture at a glance/);
+  assert.doesNotMatch(htmlSource, /class="overview-intro">Your financial picture at a glance/);
+  assert.doesNotMatch(htmlSource, /Personalise your dashboard/);
   assert.match(qualityCss, /#page-overview \.overview-intro/);
   assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
   assert.match(qualityCss, /#page-overview \.forecast-metrics > div/);
 });
 test('Overview forecast panel and assumptions summary omit the removed styling rules', () => {
   assert.doesNotMatch(qualityCss, /#page-overview \.overview-forecast-panel\s*\{[^}]*border-left\s*:/);
-  assert.doesNotMatch(qualityCss, /\.forecast-assumptions-disclosure\s*>\s*summary\s*\{/);
+  assert.match(qualityCss, /\.forecast-assumptions-disclosure\s*>\s*summary\s*\{/);
 });
 test('the quality stylesheet suppresses decorative header and heading markers', () => {
   assert.doesNotMatch(experienceCss, /page-header::before|h3::before/);
@@ -312,17 +313,19 @@ test('Accounts retain user colour choices with premium layered card backgrounds'
 
 
 test('cash projection graph renders a month-by-month line from the forecast values', () => {
-  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash) {');
+  const start = overviewSource.indexOf('function _buildCashForecastChart(forecast, startingCash, startingAssets {');
   const end = overviewSource.indexOf('\n}\n', start);
   assert.ok(start >= 0 && end > start);
   const helper = overviewSource.slice(start, end + 2);
   const render = vm.runInNewContext(helper + '; _buildCashForecastChart;', {
     fmt: value => '£' + Math.round(value).toLocaleString('en-GB')
   });
-  const html = render({ remainingMonths: 3, monthlySurplus: 100 }, 1000);
+  const html = render({ remainingMonths: 3, monthlySurplus: 100, startingAssets: 5000, monthlyPensionContributions: 0 }, 1000, 5000);
   assert.match(html, /cash-forecast-svg/);
   assert.match(html, /£1,300/);
-  assert.match(html, /Projected cash balance/);
+  assert.match(html, /12-month outlook/);
+  assert.match(html, /Liquid cash/);
+  assert.match(html, /Total assets/);
 });
 
 test('Goals popup markup keeps modal layers separate from the Goals page wrapper', () => {
