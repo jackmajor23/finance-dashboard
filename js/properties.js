@@ -853,7 +853,7 @@ function openEditRentedProperty(idx) {
       <label class="rented-form-field">Deposit protection scheme / reference<input class="form-input" id="editRentDepositScheme" value="${esc(rental.depositScheme)}"></label>
       <label class="rented-form-field rented-form-wide">Notes<textarea class="form-input" id="editRentNotes" rows="3">${esc(rental.notes)}</textarea></label>
     </div>
-    <div class="rented-home-edit-actions"><button class="icon-btn edit" onclick="saveRentedPropertyEdit(${idx})">Save changes</button><button class="icon-btn" onclick="renderProperties()">Cancel</button></div>
+    <div class="rented-home-edit-actions"><button type="button" class="btn btn-secondary" onclick="renderProperties()">Cancel</button><button type="button" class="btn btn-primary" onclick="saveRentedPropertyEdit(${idx})">Save changes</button></div>
   `;
 }
 
