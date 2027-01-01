@@ -834,6 +834,7 @@ function deleteInvestmentHistory(sourceIndex) {
     if (account) {
       const reversal = transactionType === 'deposit' ? -amount : amount;
       applyInvestmentCashMovement(account.id, reversal);
+      adjustInvestmentAccountSnapshotsForDeletedCashEntry(account.id, tx, reversal);
       if (transactionType === 'deposit') reverseInvestmentIsaContribution(account, tx, amount);
       account.lastUpdated = new Date().toISOString();
     }
@@ -1938,6 +1939,29 @@ function applyInvestmentCashMovement(accountId, amount) {
   account.balance = investmentAccountTotalValue(account);
   account.lastUpdated = new Date().toISOString();
   return true;
+}
+
+function adjustInvestmentAccountSnapshotsForDeletedCashEntry(accountId, deletedTransaction, cashDelta) {
+  if (!Array.isArray(S.transactions) || accountId == null) return;
+  const deletedCapture = Date.parse(deletedTransaction?.snapshotCapturedAt || '');
+  const deletedDate = String(deletedTransaction?.date || '');
+  S.transactions.forEach(transaction => {
+    if (!transaction || transaction === deletedTransaction
+        || !['deposit', 'withdrawal'].includes(String(transaction.txtype || '').toLowerCase())) return;
+    const linkedAccountId = transaction.accountId ?? (transaction.source === 'investment-account' ? transaction.sourceId : null);
+    if (String(linkedAccountId ?? '') !== String(accountId)) return;
+    const laterCapture = Date.parse(transaction.snapshotCapturedAt || '');
+    const isLater = Number.isFinite(deletedCapture) && Number.isFinite(laterCapture)
+      ? laterCapture > deletedCapture
+      : String(transaction.date || '') > deletedDate;
+    if (!isLater) return;
+    if (transaction.accountCashAfter != null && Number.isFinite(Number(transaction.accountCashAfter))) {
+      transaction.accountCashAfter = Number(transaction.accountCashAfter) + cashDelta;
+    }
+    if (transaction.accountValueAtRecord != null && Number.isFinite(Number(transaction.accountValueAtRecord))) {
+      transaction.accountValueAtRecord = Number(transaction.accountValueAtRecord) + cashDelta;
+    }
+  });
 }
 
 function reverseInvestmentIsaContribution(account, transaction, amount) {
