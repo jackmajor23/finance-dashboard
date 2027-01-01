@@ -86,6 +86,39 @@ function getNextPaymentDate(bill, now = new Date()) {
 }
 
 
+function getMostRecentBillDueDate(bill, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const occurrence = bill?.occurrence || 'monthly';
+  const anchor = parseBillScheduleDate(bill?.paymentDate || bill?.createdDate || bill?.nextPaymentDate);
+  let due = null;
+  if (occurrence === 'one-off') due = parseBillScheduleDate(bill?.paymentDate || bill?.nextPaymentDate);
+  else if (occurrence === 'weekly') {
+    due = new Date(today);
+    due.setDate(due.getDate() - ((today.getDay() - Number(bill?.paymentDayOfWeek ?? 0) + 7) % 7));
+  } else if (occurrence === 'fortnightly' && anchor && anchor <= today) {
+    const elapsed = Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()) - Date.UTC(anchor.getFullYear(),anchor.getMonth(),anchor.getDate())) / 86400000);
+    due = new Date(anchor); due.setDate(due.getDate() + Math.floor(elapsed / 14) * 14);
+  } else if (occurrence === 'monthly') {
+    const day = Math.min(Math.max(1, Number(bill?.paymentDay) || 1), 28);
+    due = new Date(today.getFullYear(), today.getMonth(), day);
+    if (due > today) due = new Date(today.getFullYear(), today.getMonth()-1, day);
+  } else if (occurrence === 'quarterly' && anchor) {
+    const day = Math.min(Math.max(1, Number(bill?.paymentDay) || 1), 28);
+    const months = (today.getFullYear()-anchor.getFullYear())*12 + today.getMonth()-anchor.getMonth();
+    const periods = Math.floor(months/3);
+    due = new Date(anchor.getFullYear(), anchor.getMonth()+periods*3, day);
+    if (due > today) due = new Date(anchor.getFullYear(), anchor.getMonth()+(periods-1)*3, day);
+  } else if (occurrence === 'annually' || occurrence === 'yearly') {
+    const day = Math.min(Math.max(1, Number(bill?.paymentDay) || 1), 28);
+    const month = Number.isInteger(Number(bill?.paymentMonth)) ? Number(bill.paymentMonth) : 0;
+    due = new Date(today.getFullYear(), month, day);
+    if (due > today) due = new Date(today.getFullYear()-1, month, day);
+  }
+  if (!due || due > today || (anchor && due < anchor)) return null;
+  if (bill?.endDate && isValidBillScheduleDate(bill.endDate) && due > parseBillScheduleDate(bill.endDate)) return null;
+  return due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0');
+}
+
 // Canonical payment-history reader shared by the Bills ledger and monthly-paid summary.
 // Older entries used "date"; newer clients may write "paidDate". Accept both without
 // rewriting historical user data. A currently-paid legacy bill with a reliable paidAt
