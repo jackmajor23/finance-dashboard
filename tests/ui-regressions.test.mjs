@@ -1272,7 +1272,7 @@ test('investment watchlist normalizes legacy entries, validates ticker symbols a
 
 test('investment subviews skip corrupt legacy records rather than throwing', () => {
   assert.match(investments, /filter\(h => h && typeof h === 'object' && !Array\.isArray\(h\) && \(h\.type === 'stocks'/);
-  assert.match(investments, /h\.type === 'crypto'\)\)/);
+  assert.match(investments, /h\.type === 'crypto'\);/);
   assert.match(investments, /!\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)/);
   assert.match(investments, /const closedHoldings = Array\.isArray\(S\.closedHoldings\)/);
   assert.match(investments, /w\?\.sym/);
