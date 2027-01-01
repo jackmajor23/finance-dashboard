@@ -308,13 +308,21 @@ function recordInvestmentPortfolioSnapshot() {
   const now = new Date();
   const snapshot = { date: now.toISOString().slice(0, 10), capturedAt: now.toISOString(), holdingsValue, cashValue, totalValue: holdingsValue + cashValue };
   const existing = S.investmentPortfolioSnapshots.find(item => item && item.date === snapshot.date);
+  const changed = !existing
+    || Number(existing.holdingsValue) !== holdingsValue
+    || Number(existing.cashValue) !== cashValue
+    || Number(existing.totalValue) !== snapshot.totalValue;
   if (existing) Object.assign(existing, snapshot);
   else S.investmentPortfolioSnapshots.push(snapshot);
   S.investmentPortfolioSnapshots.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   if (S.investmentPortfolioSnapshots.length > 365) S.investmentPortfolioSnapshots.splice(0, S.investmentPortfolioSnapshots.length - 365);
+  return changed;
 }
 
 function renderInvestmentCharts() {
+  // Refresh today's point from the same holdings + account-cash totals used by
+  // the Investments summary. Older daily points remain historical snapshots.
+  if (recordInvestmentPortfolioSnapshot()) save();
   const canvas = document.getElementById('investmentPortfolioChart');
   const empty = document.getElementById('investmentPortfolioChartEmpty');
   const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : []).filter(item => item && Number.isFinite(Number(item.totalValue)) && item.date);
