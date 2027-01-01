@@ -374,14 +374,26 @@ function checkPriceAlerts() {
 }
 
 function addPriceAlert() {
-  const sym = (document.getElementById('alertSym') || {}).value || '';
+  const rawSymbol = (document.getElementById('alertSym') || {}).value || '';
+  const sym = rawSymbol.trim().toUpperCase();
   const dir = (document.getElementById('alertDir') || {}).value || 'above';
-  const price = parseFloat((document.getElementById('alertPrice') || {}).value || '0');
-  if (!sym || isNaN(price) || price <= 0) { toast('Enter symbol and target price.'); return; }
-  window.priceAlerts.push({ sym: sym.toUpperCase(), dir, targetPrice: price, triggered: false });
+  const price = Number(String((document.getElementById('alertPrice') || {}).value || '').replace(/,/g, '').trim());
+  if (!/^[A-Z0-9.^=_-]{1,24}$/.test(sym) || !['above', 'below'].includes(dir) || !Number.isFinite(price) || price <= 0) {
+    toast('Enter a valid symbol and a target price greater than zero.');
+    return;
+  }
+  if (!Array.isArray(window.priceAlerts)) window.priceAlerts = [];
+  window.priceAlerts.push({ sym, dir, targetPrice: price, triggered: false });
   renderAlertsList();
   toast(`Alert set: ${sym} ${dir} ${price}`);
 }
+
+function removeAlert(i) {
+  if (!Array.isArray(window.priceAlerts) || !Number.isInteger(i) || i < 0 || i >= window.priceAlerts.length) return;
+  window.priceAlerts.splice(i, 1);
+  renderAlertsList();
+}
+
 
 function removeAlert(i) {
   window.priceAlerts.splice(i, 1);
@@ -391,25 +403,30 @@ function removeAlert(i) {
 function renderAlertsList() {
   const el = document.getElementById('alertsList');
   if (!el) return;
-  if (!window.priceAlerts.length) {
+  const alerts = Array.isArray(window.priceAlerts) ? window.priceAlerts : [];
+  if (!alerts.length) {
     el.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:8px 0;">No alerts set.</div>';
     return;
   }
-  el.innerHTML = window.priceAlerts.map((a, i) => {
-    const d = livePrices[a.sym];
-    const cur = d ? fmtPrice(d.price, a.sym) : '—';
-    const stateCls = a.triggered ? 'alert-triggered' : 'alert-active';
-    const stateLabel = a.triggered ? '🔔 HIT' : '⏳ watching';
+  el.innerHTML = alerts.map((alert, index) => {
+    const sym = String(alert?.sym || '');
+    const dir = alert?.dir === 'above' ? 'above' : 'below';
+    const target = Number(alert?.targetPrice);
+    const d = livePrices[sym];
+    const cur = d ? fmtPrice(d.price, sym) : '—';
+    const triggered = alert?.triggered === true;
+    const stateLabel = triggered ? '🔔 HIT' : '⏳ watching';
     return `<div class="price-alert-row">
-      <span class="pa-sym">${a.sym}</span>
-      <span class="pa-dir ${a.dir === 'above' ? 'pa-above' : 'pa-below'}">${a.dir}</span>
-      <span>${a.targetPrice}</span>
-      <span style="color:var(--muted);font-size:11px;">now: ${cur}</span>
-      <span class="alert-active ${a.triggered ? 'alert-triggered' : ''}">${stateLabel}</span>
-      <button class="icon-btn del" onclick="removeAlert(${i})">✕</button>
+      <span class="pa-sym">${escHtml(sym)}</span>
+      <span class="pa-dir ${dir === 'above' ? 'pa-above' : 'pa-below'}">${dir}</span>
+      <span>${Number.isFinite(target) ? fmt(target) : '—'}</span>
+      <span style="color:var(--muted);font-size:11px;">now: ${escHtml(cur)}</span>
+      <span class="alert-active ${triggered ? 'alert-triggered' : ''}">${stateLabel}</span>
+      <button class="icon-btn del" onclick="removeAlert(${index})">✕</button>
     </div>`;
   }).join('');
 }
+
 
 // ─── Dividend tracker ─────────────────────────────────────────────
 function addDividend() {
