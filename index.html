@@ -665,6 +665,10 @@
                 </select>
               </div>
               <div class="ff">
+                <label for="divAccount">Receiving account</label>
+                <select id="divAccount" class="alert-sym-select"><option value="">No account linked</option></select>
+              </div>
+              <div class="ff">
                 <label for="divDate">Date</label>
                 <input type="date" id="divDate" />
               </div>
@@ -838,6 +842,7 @@
           <div class="modal-section">
             <div class="modal-section-title">⚡ Sell / close position</div>
             <div class="form-grid">
+              <div class="ff"><label for="editSellQuantity">Units to sell</label><input type="number" id="editSellQuantity" min="0.00000001" step="any" placeholder="All units" /></div>
               <div class="ff money-field">
                 <label for="editSellPrice">Sell price / unit (£)</label>
                 <input type="text" id="editSellPrice" placeholder="0.00" />
