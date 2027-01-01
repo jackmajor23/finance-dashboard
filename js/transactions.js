@@ -682,7 +682,7 @@ function _renderTransactionRow(t, originalIndex) {
       <td class="${t.pnl ? cls(t.pnl) : ''} val">${t.pnl ? fmtS(t.pnl) : '—'}</td>
       <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;">${_escapeTransactionHtml(t.notes || '—')}</td>
       <td>
-        ${!isGenerated ? `<button class="icon-btn del" title="Delete" onclick="deleteTransaction(${originalIndex})">✕</button>` : '<span style="opacity:0.3;font-size:12px;">—</span>'}
+        '<span style="opacity:0.3;font-size:12px;">—</span>')">✕</button>` : '<span style="opacity:0.3;font-size:12px;">—</span>'}
       </td>
     </tr>`;
 }
