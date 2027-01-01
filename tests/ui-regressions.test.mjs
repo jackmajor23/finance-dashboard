@@ -3170,3 +3170,59 @@ test('additional investment purchases record broker and FX fees in cost basis an
   assert.match(investments, /const addedCost = purchaseValue \+ dealingFee \+ fxFee/);
   assert.match(html, /Net proceeds after fees/);
 });
+
+
+test('holding chart cards keep controls and price legend inside the expanded popup', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('function renderPortfolioSnapshot()', start);
+  const renderer = investments.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(renderer, /expanded \? '<div class="investment-chart-expanded-tools"/);
+  assert.match(renderer, /display: expandedInvestmentHoldingChartId === chartKey/);
+  assert.match(renderer, /data-chart-action="buy"/);
+  assert.match(qualityCss, /investment-holding-chart-card:not\(\.is-expanded\) \.investment-chart-periods/);
+  assert.match(qualityCss, /investment-chart-expand \{ position:absolute;top:10px;right:10px/);
+});
+
+test('adding units to an existing stock combines quantity and updates weighted average cost', () => {
+  const start = investments.indexOf('function addSharesToHolding(');
+  const end = investments.indexOf('\nfunction addHolding()', start);
+  assert.ok(start >= 0 && end > start);
+  const holding = { id: 'stock-1', name: 'Example plc', ticker: 'EXM', type: 'stocks', shares: '2', invested: 20, current: 30, buyPrice: 10, linkedAccountIds: [] };
+  const prompts = ['3', '15', '1', '0'];
+  const transactions = [];
+  const context = {
+    S: { holdings: [holding] },
+    window: { prompt: () => prompts.shift() },
+    parseMoney: value => Number(value),
+    getLivePrice: () => null,
+    ensureInvestmentAccountCashBalances: () => {},
+    investmentAccountRecords: () => [],
+    applyInvestmentCashMovement: () => {},
+    _addTx: transaction => transactions.push(transaction),
+    save: () => {},
+    refreshInvestmentViews: () => {},
+    toast: () => {},
+    fmt: value => String(value)
+  };
+  vm.runInNewContext(investments.slice(start, end), context);
+  assert.equal(context.addSharesToHolding('stock-1'), true);
+  assert.equal(holding.shares, '5');
+  assert.equal(holding.invested, 66);
+  assert.equal(Number(holding.buyPrice), 13.2);
+  assert.equal(holding.current, 75);
+  assert.equal(transactions.length, 1, 'the new purchase remains a separate transaction');
+  assert.equal(transactions[0].amount, 46);
+  assert.equal(transactions[0].sourceId, 'stock-1');
+});
+
+test('stock holding row actions no longer include buy or dividend shortcuts', () => {
+  const start = investments.indexOf('function renderStocksHoldings()');
+  const end = investments.indexOf('function renderCryptoHoldings()', start);
+  const renderer = investments.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(renderer, /addSharesToHolding\(/);
+  assert.doesNotMatch(renderer, /logDividendForHolding\(/);
+  assert.match(renderer, /openEditHolding\(/);
+  assert.match(renderer, /deleteHolding\(/);
+});
