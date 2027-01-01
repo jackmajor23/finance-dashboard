@@ -618,7 +618,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-watchlist-currency-9'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-entry-validation-10'));
 });
 
 
