@@ -1365,6 +1365,43 @@ function saveEditProperty(globalIdx) {
   toast('Property updated ✓');
 }
 
+function syncPropertyTenantTimeline(prop, effectiveDate = new Date().toISOString().slice(0, 10)) {
+  if (!Array.isArray(prop.tenantTimeline)) prop.tenantTimeline = [];
+  const timeline = prop.tenantTimeline;
+  const latest = timeline[timeline.length - 1];
+  const hasCurrentTenancy = !!(prop.isRented && (prop.tenantNames || prop.tenancyStart || prop.rentalMonthly));
+  const closeDate = start => start && start > effectiveDate ? start : effectiveDate;
+
+  if (!hasCurrentTenancy) {
+    if (latest && !latest.end) latest.end = closeDate(latest.start);
+    return;
+  }
+
+  const entry = {
+    tenantNames: prop.tenantNames || 'Current tenant',
+    rent: Number(prop.rentalMonthly || 0),
+    start: prop.tenancyStart || prop.tenantSince || '',
+    end: prop.hasTenancyEnd ? (prop.tenancyEnd || '') : '',
+  };
+  if (!latest) {
+    timeline.push(entry);
+  } else {
+    const sameTenancy = !latest.end &&
+      String(latest.tenantNames || '') === String(entry.tenantNames) &&
+      String(latest.start || '') === String(entry.start || '');
+    if (sameTenancy) {
+      latest.rent = entry.rent;
+      latest.end = entry.end;
+    } else {
+      if (!latest.end) {
+        latest.end = entry.start && (!latest.start || entry.start >= latest.start) ? entry.start : closeDate(latest.start);
+      }
+      timeline.push(entry);
+    }
+  }
+  prop.tenantTimeline = timeline.slice(-20);
+}
+
 function syncPropertyLedgers(prop, previousMortgage) {
   if (!Array.isArray(prop.mortgageLedger)) prop.mortgageLedger = [];
   const currentMortgage = {
@@ -1384,19 +1421,7 @@ function syncPropertyLedgers(prop, previousMortgage) {
     prop.mortgageLedger = prop.mortgageLedger.slice(-24);
   }
 
-  if (!Array.isArray(prop.tenantTimeline)) prop.tenantTimeline = [];
-  if (prop.isRented && (prop.tenantNames || prop.tenancyStart || prop.rentalMonthly)) {
-    const latest = prop.tenantTimeline[prop.tenantTimeline.length - 1];
-    const entry = {
-      tenantNames: prop.tenantNames || 'Current tenant',
-      rent: Number(prop.rentalMonthly || 0),
-      start: prop.tenancyStart || prop.tenantSince || '',
-      end: prop.hasTenancyEnd ? prop.tenancyEnd : '',
-    };
-    const same = latest && latest.tenantNames === entry.tenantNames && latest.rent === entry.rent && latest.start === entry.start && latest.end === entry.end;
-    if (!same) prop.tenantTimeline.push(entry);
-    prop.tenantTimeline = prop.tenantTimeline.slice(-20);
-  }
+  syncPropertyTenantTimeline(prop);
 }
 
 // ─── Add property form (collapsible card) ─────────────────────────
