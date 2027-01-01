@@ -92,7 +92,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /css\/quality-pass\.css\?v=20270101-mobile-header-system-final-7/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
-  assert.ok(html.includes('js/overview.js?v=20270101-forecast-hover-net-worth-redesign-1'));
+  assert.ok(html.includes('js/overview.js?v=20270101-isa-cap-aggregate-2'));
   assert.ok(html.includes('js/bills.js?v=20270101-accessible-bills-history-20'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
@@ -2746,7 +2746,7 @@ test('overview page wrapper contains every overview section and does not leak co
   const overview = html.slice(overviewStart, accountsStart);
   assert.ok(overviewStart >= 0 && accountsStart > overviewStart);
   assert.match(overview, /<div class="charts-equal">[\s\S]*?<div class="isa-mini-grid"/);
-  assert.equal((overview.match(/<div class="page/g) || []).length, 1);
+  assert.equal((overview.match(/id="page-[^"]+"/g) || []).length, 1);
   assert.equal((overview.match(/<div\b/g) || []).length, (overview.match(/<\/div>/g) || []).length, 'overview divs must be balanced');
   assert.equal(overview.includes('</main>'), false);
   assert.match(overview, /<div class="charts-2col">[\s\S]*?<div class="charts-equal">/);
