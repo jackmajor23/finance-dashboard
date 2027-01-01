@@ -410,7 +410,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-mortgage-planner-events-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-finance-polish-3'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -438,6 +438,8 @@ test('investment quick-add accepts one supplied value, defaults the other, and s
     },
     parseMoney: value => Number(String(value).replace(/,/g, '')),
     save: () => {},
+    ensureInvestmentAccountCashBalances: () => {},
+    applyInvestmentCashMovement: () => {},
     closeModal: () => {},
     _addTx: () => {},
     renderHoldingsWithLive: () => {}, renderInvestmentStats: () => {}, renderStocksStats: () => {}, renderCryptoStats: () => {}, renderOtherStats: () => {}, renderPortfolioSnapshot: () => {}, renderOverview: () => {}, renderOverviewCharts: () => {}, renderClosed: () => {}, renderDividends: () => {},
@@ -624,7 +626,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-deposit-ledger-2'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-account-ledger-5'));
 });
 
 
@@ -655,7 +657,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-isa-cap-aggregate-3'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-1'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
