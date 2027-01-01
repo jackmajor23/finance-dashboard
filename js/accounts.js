@@ -8,6 +8,11 @@ function isIsaType(type) {
   return !!ISA_INFO[type];
 }
 
+function isValidAccountInterestRate(rate) {
+  const value = Number(rate);
+  return Number.isFinite(value) && value >= 0;
+}
+
 function isValidAccountBalance(type, balance, overdraft, maxCreditLimit = 0) {
   const amount = Number(balance), limit = Number(overdraft || 0), creditLimit = Number(maxCreditLimit || 0);
   if (!Number.isFinite(amount) || !Number.isFinite(limit) || limit < 0 || !Number.isFinite(creditLimit) || creditLimit < 0) return false;
@@ -96,11 +101,13 @@ function saveEditAccount() {
   if (!document.getElementById('ea-name').value.trim()) { toast('Enter an account name.'); return; }
   const person = Number(document.getElementById('ea-person').value);
   const balance = parseMoney(document.getElementById('ea-balance').value) || 0;
+  const interestRate = Number(document.getElementById('ea-interest').value || 0);
+  if (!isValidAccountInterestRate(interestRate)) { toast('Enter a valid non-negative interest rate.'); return; }
   const overdraft = parseMoney(document.getElementById('ea-overdraft').value) || 0;
   const maxCreditLimit = parseMoney(document.getElementById('ea-credit-limit').value) || 0;
   if (!isValidAccountBalance(type, balance, overdraft, maxCreditLimit)) { toast(type === 'credit-card' ? 'The outstanding balance cannot exceed the credit limit.' : 'A negative balance must be covered by the account overdraft limit.'); return; }
   if (contrib < 0 || lifetime < 0 || (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { excludeIndex: i, person, contrib, lifetime }))) { toast('Check Help to Buy ISA contribution limits across this owner’s accounts.'); return; }
-  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit,interestRate:Number(document.getElementById('ea-interest').value)||0,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
+  Object.assign(a,{name:document.getElementById('ea-name').value.trim(),type,provider:document.getElementById('ea-provider').value.trim(),person,balance,contrib:isIsaType(type)?contrib:0,contribTaxYear:currentAccountTaxYear(),lifetimeContrib:type==='help-to-buy-isa'?lifetime:0,overdraft,maxCreditLimit,interestRate,cardColor:document.getElementById('ea-colour').value,cardColor2:document.getElementById('ea-colour-2').value,lastUpdated:new Date().toISOString()});
   save(); document.getElementById('editAccountModal')?.classList.add('hidden'); renderAccounts(); toast('Account updated');
 }
 
@@ -421,9 +428,10 @@ function addAccount() {
   const cardColor = document.getElementById('accCardColor')?.value || '#e8f1eb';
   const cardColor2 = document.getElementById('accCardColor2')?.value || '#b9d7c5';
   const maxCreditLimit = parseMoney(document.getElementById('accCreditLimit').value) || 0;
-  const interestRate = parseFloat(document.getElementById('accInterestRate').value) || 0;
+  const interestRate = Number(document.getElementById('accInterestRate').value || 0);
   const owner = parseInt(document.getElementById('accOwner').value) || 0;
   if (!name) { window.setFormFieldError?.('accName', 'Enter an account name.'); toast('Please complete the highlighted field.'); return; }
+  if (!isValidAccountInterestRate(interestRate)) { toast('Enter a valid non-negative interest rate.'); document.getElementById('accInterestRate')?.focus(); return; }
   if (isIsaType(type) && contrib < 0) { toast('ISA contributions cannot be negative.'); document.getElementById('accContrib')?.focus(); return; }
   if (type === 'help-to-buy-isa' && exceedsHelpToBuyContributionLimits(S.accounts, { person: owner, contrib, lifetime: lifetimeContrib })) {
     toast('Help to Buy ISA annual or lifetime contribution limit exceeded. The scheme also limits deposits to £200 per month.');
