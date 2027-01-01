@@ -1940,3 +1940,19 @@ test('property mortgage transactions continue after the deal/fix end date', () =
   assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate\)/);
   assert.doesNotMatch(transactions, /prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate/);
 });
+
+
+test('generated recurring, monthly and salary transactions reject invalid amounts in stored records', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generators = vm.runInNewContext(source + '\n({ generateRecurringPayments, generateMonthlyPayments, generateSalaryPayments })', {});
+  const now = new Date(2027, 0, 1);
+  for (const amount of [0, -1, NaN, Infinity, 'not-a-number']) {
+    assert.deepEqual(Array.from(generators.generateRecurringPayments({ createdDate: '2026-01-01' }, 'monthly', amount, null, now)), []);
+    assert.deepEqual(Array.from(generators.generateMonthlyPayments('Rent', amount, '2026-01-01', null, now)), []);
+    assert.deepEqual(Array.from(generators.generateSalaryPayments({ startDate: '2026-01-01', ongoing: true, payDay: 'first_day' }, amount, now)), []);
+  }
+  assert.match(transactions, /if \(!_isValidGeneratedAmount\(amount\)\) return payments/);
+  assert.match(transactions, /if \(!_isValidGeneratedAmount\(monthlyAmount\)\) return payments/);
+});
