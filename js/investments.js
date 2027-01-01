@@ -616,6 +616,16 @@ function isValidDividendDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function dividendHoldingRecords() {
+  const current = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
+  const previous = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).filter(h => h && h.id != null);
+  return { current, previous, all: [...current, ...previous] };
+}
+
+function findDividendHolding(holdingId) {
+  return dividendHoldingRecords().all.find(h => String(h.id) === String(holdingId)) || null;
+}
+
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
   if (!Array.isArray(S.transactions)) S.transactions = [];
@@ -625,7 +635,7 @@ function addDividend() {
   const notes = (document.getElementById('divNotes')?.value || '').trim();
   const accountId = String(document.getElementById('divAccount')?.value || '').trim();
   const account = accountId ? (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === accountId) : null;
-  const holding = S.holdings.find(h => String(h.id) === holdingId);
+  const holding = findDividendHolding(holdingId);
   if (!holding || !Number.isFinite(amount) || amount <= 0) {
     toast('Select a holding and enter a dividend amount greater than zero.');
     return;
@@ -662,7 +672,7 @@ function deleteDividend(sourceIndex) {
   if (!Array.isArray(S.dividends) || !Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= S.dividends.length) return;
   const deleted = S.dividends.splice(sourceIndex, 1)[0];
   if (!deleted) return;
-  const holding = (Array.isArray(S.holdings) ? S.holdings : []).find(h => String(h.id) === String(deleted.holdingId));
+  const holding = findDividendHolding(deleted.holdingId);
   if (holding) holding.dividendsReceived = Math.max(0, Number(holding.dividendsReceived || 0) - Math.max(0, Number(deleted.amount) || 0));
   if (deleted.accountId != null) {
     const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(deleted.accountId));
@@ -691,11 +701,15 @@ function renderDividends() {
   }
   const sel = document.getElementById('divHolding');
   if (sel) {
-    const stockHoldings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
-    const previous = sel.value;
-    sel.innerHTML = '<option value="">Select stock / ETF…</option>' +
-      stockHoldings.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.name)}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`).join('');
-    if (stockHoldings.some(h => String(h.id) === previous)) sel.value = previous;
+    const { current, previous: closed } = dividendHoldingRecords();
+    const previousSelection = sel.value;
+    const optionLabel = h => `<option value="${escHtml(h.id)}">${escHtml(h.name || h.ticker || 'Unnamed holding')}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`;
+    const currentOptions = current.map(optionLabel).join('');
+    const closedOptions = closed.map(optionLabel).join('');
+    sel.innerHTML = '<option value="">Select holding…</option>' +
+      (currentOptions ? '<optgroup label="Current holdings">' + currentOptions + '</optgroup>' : '') +
+      (closedOptions ? '<optgroup label="Previous holdings">' + closedOptions + '</optgroup>' : '');
+    if ([...current, ...closed].some(h => String(h.id) === previousSelection)) sel.value = previousSelection;
   }
 
   if (!divs.length) {
@@ -712,7 +726,7 @@ function renderDividends() {
       <span>Holding</span><span>Date</span><span>Amount</span><span>Yield</span><span>Notes</span><span></span>
     </div>
     ${sortedDividends.map(({ dividend: d, sourceIndex }) => {
-      const h = (Array.isArray(S.holdings) ? S.holdings : []).find(x => String(x.id) === String(d.holdingId));
+      const h = findDividendHolding(d.holdingId);
       const name = h ? (h.ticker || h.name) : (d.holdingName || `Unknown (ID ${d.holdingId})`);
       const invested = h ? Number(h.invested) : 0;
       const amount = Number(d.amount) || 0;
