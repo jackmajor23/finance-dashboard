@@ -255,7 +255,7 @@ export function createSyncEngine({ getClient, onStatus = () => {} }) {
           }
         }
         // A stale session can outlive a deleted Auth user. Postgres then rejects
-        // the vault upsert with 23503 because finance_vaults.user_id references
+        // the vault write with 23503 because finance_vaults.user_id references
         // auth.users. Clear only this browser session; never touch local finance data.
         const isDeletedAuthUser = String(error?.code || '') === '23503'
           && /finance_vaults_user_id_fkey/.test(`${error?.message || ''} ${error?.details || ''}`);
