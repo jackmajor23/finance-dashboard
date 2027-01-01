@@ -1035,12 +1035,33 @@ function markHoldingAsSold(id) {
 function editInvestmentHistoryEntry(sourceIndex) {
   const tx = S.transactions?.[Number(sourceIndex)];
   if (!tx || tx.source !== 'investment') return;
+  const oldAmount = Math.max(0, Number(tx.amount) || 0);
+  const amountText = window.prompt('Edit transaction amount (£)', String(oldAmount));
+  if (amountText === null) return;
+  const nextAmount = parseMoney(amountText);
+  if (!Number.isFinite(nextAmount) || nextAmount < 0) { toast('Enter a valid non-negative transaction amount.'); return; }
+  const delta = nextAmount - oldAmount;
+  const type = String(tx.txtype || '').toLowerCase();
+  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
+    const holding = _findHoldingById(tx.sourceId);
+    if (!holding) { toast('The linked holding is no longer available; amount cannot be reconciled safely.'); return; }
+    holding.invested = Math.max(0, (Number(holding.invested) || 0) + delta);
+    const units = Number(holding.shares) || 0;
+    if (units > 0) holding.buyPrice = String(holding.invested / units);
+    if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, -delta);
+  } else if (Math.abs(delta) > 1e-9 && type === 'sell') {
+    const closed = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).find(item => String(item.saleTransactionId) === String(tx.id));
+    if (!closed) { toast('The linked closed position is unavailable; amount cannot be reconciled safely.'); return; }
+    closed.soldFor = nextAmount; closed.current = nextAmount;
+    tx.pnl = nextAmount - (Number(closed.invested) || 0);
+    if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, delta);
+  }
   const description = window.prompt('Edit investment description', String(tx.desc || ''));
   if (description === null) return;
   const notes = window.prompt('Edit investment notes', String(tx.notes || ''));
   if (notes === null) return;
-  tx.desc = description.trim(); tx.notes = notes.trim();
-  save(); renderInvestmentHistory();
+  tx.amount = nextAmount; tx.desc = description.trim(); tx.notes = notes.trim();
+  save(); refreshInvestmentViews();
   if (typeof renderTransactions === 'function') renderTransactions();
   toast('Investment history updated');
 }
