@@ -184,10 +184,22 @@ function generateAllTransactions() {
       const studentLoanPlans = linkedStudentPlans.length
         ? linkedStudentPlans
         : (sal.studentLoan || 'none');
-      const calc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, sal.bonus || 0, studentLoanPlans);
-      const payments = generateSalaryPayments(sal, calc.takeHomeMonthly);
+      const bonusRows = Array.isArray(sal.bonuses) ? sal.bonuses : [];
+      const bonusRowsTotal = bonusRows.reduce((sum, bonus) => {
+        const value = Number(bonus?.amount);
+        return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+      }, 0);
+      const bonusTotal = Math.max(bonusRowsTotal, Number(sal.bonus) || 0);
+      const datedBonusGross = bonusRows.reduce((sum, bonus) => {
+        const value = Number(bonus?.amount);
+        return _hasValidTransactionStartDate(bonus?.date) && Number.isFinite(value) && value > 0 ? sum + value : sum;
+      }, 0);
+      const undatedBonusGross = Math.max(0, bonusTotal - datedBonusGross);
+      const baseCalc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, undatedBonusGross, studentLoanPlans);
+      const fullCalc = calcUKTax(sal.gross || 0, sal.pensionPct || 0, bonusTotal, studentLoanPlans);
+      const payments = generateSalaryPayments(sal, baseCalc.takeHomeMonthly);
+      const personName = S.settings.personNames[sal.person || 0] || 'Person';
       payments.forEach(p => {
-        const personName = S.settings.personNames[sal.person || 0] || 'Person';
         allTxs.push({
           id: `salary-${_generatedSourceKey(sal.id, sourceIndex, S.salaries)}-${p.date}`,
           date: p.date,
@@ -196,6 +208,20 @@ function generateAllTransactions() {
           amount: p.amount,
           pnl: 0,
           notes: `${personName} · Net pay`,
+          source: 'salary',
+          sourceId: sal.id
+        });
+      });
+      const bonusPayments = generateSalaryBonusPayments(sal, fullCalc.takeHome - baseCalc.takeHome);
+      bonusPayments.forEach(bonus => {
+        allTxs.push({
+          id: `salary-bonus-${_generatedSourceKey(sal.id, sourceIndex, S.salaries)}-${bonus.date}-${bonus.index}`,
+          date: bonus.date,
+          txtype: 'income',
+          desc: `Bonus: ${sal.employer || 'Employer'}`,
+          amount: bonus.amount,
+          pnl: 0,
+          notes: `${personName} · ${bonus.label || 'Bonus'}`,
           source: 'salary',
           sourceId: sal.id
         });
@@ -372,6 +398,31 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
 /**
  * Generate salary payments based on payDay
  */
+function generateSalaryBonusPayments(salary, netBonusAmount, now = new Date()) {
+  const rows = Array.isArray(salary?.bonuses) ? salary.bonuses : [];
+  const dated = rows.map((bonus, index) => ({
+    index,
+    date: bonus?.date,
+    amount: Number(bonus?.amount),
+    label: String(bonus?.label || 'Bonus')
+  })).filter(bonus => _hasValidTransactionStartDate(bonus.date)
+    && Number.isFinite(bonus.amount) && bonus.amount > 0);
+  const grossTotal = dated.reduce((sum, bonus) => sum + bonus.amount, 0);
+  const netTotal = Number(netBonusAmount);
+  if (!(grossTotal > 0) || !_isValidGeneratedAmount(netTotal)) return [];
+  const { from, to } = _transactionWindow(now);
+  let remaining = Math.round(netTotal * 100) / 100;
+  return dated.map((bonus, index) => {
+    const amount = index === dated.length - 1
+      ? remaining
+      : Math.round(netTotal * bonus.amount / grossTotal * 100) / 100;
+    remaining = Math.round((remaining - amount) * 100) / 100;
+    const date = _parseLocalDate(bonus.date);
+    if (date < from || date > to || amount <= 0) return null;
+    return { date: _formatLocalDate(date), amount, label: bonus.label, index: bonus.index };
+  }).filter(Boolean);
+}
+
 function generateSalaryPayments(salary, monthlyAmount, now = new Date()) {
   const payments = [];
   if (!_isValidGeneratedAmount(monthlyAmount)) return payments;

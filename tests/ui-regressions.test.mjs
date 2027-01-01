@@ -1956,3 +1956,31 @@ test('generated recurring, monthly and salary transactions reject invalid amount
   assert.match(transactions, /if \(!_isValidGeneratedAmount\(amount\)\) return payments/);
   assert.match(transactions, /if \(!_isValidGeneratedAmount\(monthlyAmount\)\) return payments/);
 });
+
+
+test('dated salary bonuses generate separate net-pay transactions without monthly double counting', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateSalaryBonusPayments', {});
+  const now = new Date(2027, 0, 1);
+  const salaryRecord = { bonuses: [
+    { amount: 1000, date: '2027-01-15', label: 'Quarterly bonus' },
+    { amount: 2000, date: '2027-01-20', label: 'Annual bonus' },
+    { amount: 500, date: '', label: 'Undated bonus' }
+  ] };
+  const bonuses = generate(salaryRecord, 900, now);
+  assert.deepEqual(Array.from(bonuses, bonus => [bonus.date, bonus.amount, bonus.label]), [
+    ['2027-01-15', 300, 'Quarterly bonus'],
+    ['2027-01-20', 600, 'Annual bonus']
+  ]);
+  const outsideWindow = generate({ bonuses: [
+    { amount: 1000, date: '2025-01-15' },
+    { amount: 1000, date: '2027-01-15' }
+  ] }, 400, now);
+  assert.deepEqual(Array.from(outsideWindow, bonus => [bonus.date, bonus.amount]), [['2027-01-15', 200]]);
+  assert.match(transactions, /const undatedBonusGross = Math\.max\(0, bonusTotal - datedBonusGross\)/);
+  assert.match(transactions, /generateSalaryPayments\(sal, baseCalc\.takeHomeMonthly\)/);
+  assert.match(transactions, /generateSalaryBonusPayments\(sal, fullCalc\.takeHome - baseCalc\.takeHome\)/);
+  assert.match(transactions, /desc: `Bonus: \$\{sal\.employer \|\| 'Employer'\}`/);
+});
