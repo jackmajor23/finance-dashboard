@@ -620,7 +620,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270101-investment-purchase-history-sync-16'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270101-dividend-payment-date-validation-17'));
 });
 
 
