@@ -3294,8 +3294,8 @@ test('investment history transaction dates can be edited without combining the r
 test('new stock and crypto inline entries expose editable transaction dates', () => {
   assert.match(html, /id="stockInlineDate" type="date"/);
   assert.match(html, /id="cryptoInlineDate" type="date"/);
-  assert.match(html, /id="hBuyDate"[^>]*type="date"(?![^>]*readonly)/);
-  assert.match(html, /id="qhBuyDate"[^>]*type="date"(?![^>]*readonly)/);
+  assert.match(html, /<input type="date" id="hBuyDate"(?![^>]*readonly)/);
+  assert.match(html, /<input type="date" id="qhBuyDate"(?![^>]*readonly)/);
   assert.match(investments, /field\('Date'\)\?\.value/);
   assert.match(investments, /updateInvestmentTransactionDate\(\$\{sourceIndex\}, this\.value\)/);
 });
