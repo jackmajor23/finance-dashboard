@@ -2395,3 +2395,21 @@ test('bill schedules reject impossible dates and out-of-range calendar values', 
   assert.match(bills, /isValidBillSchedule\(\{ occurrence, paymentDay, paymentMonth, paymentDate, paymentDayOfWeek \}\)/);
   assert.match(bills, /isValidBillSchedule\(schedule\)/);
 });
+
+
+test('property and rental tenancy dates must be real calendar dates', () => {
+  const start = properties.indexOf('function isValidPropertyDate(');
+  const end = properties.indexOf('\nfunction isValidRentalDeposit', start);
+  const helpers = vm.runInNewContext(properties.slice(start, end) + '\n({ isValidPropertyDate, isValidTenancyPeriod })', {});
+  assert.equal(helpers.isValidPropertyDate('2027-01-01'), true);
+  assert.equal(helpers.isValidPropertyDate('2027-02-29'), false);
+  assert.equal(helpers.isValidPropertyDate('2027-04-31'), false);
+  assert.equal(helpers.isValidPropertyDate(''), true);
+  assert.equal(helpers.isValidTenancyPeriod('', '', false), true);
+  assert.equal(helpers.isValidTenancyPeriod('2027-02-31', '', false), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-01-01', '2027-02-31', true), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-02-01', '2027-01-31', true), false);
+  assert.equal(helpers.isValidTenancyPeriod('2027-01-01', '2027-01-31', true), true);
+  assert.match(properties, /every\(isValidPropertyDate\)/);
+  assert.match(properties, /isValidTenancyPeriod\(gV\('ep-tenancystart'/);
+});
