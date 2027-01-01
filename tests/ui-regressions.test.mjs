@@ -83,7 +83,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
-  assert.match(html, /js\/investments\.js\?v=20270101-closed-holding-delete-index-15/);
+  assert.match(html, /js\/investments\.js\?v=20270101-investment-purchase-history-sync-16/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
