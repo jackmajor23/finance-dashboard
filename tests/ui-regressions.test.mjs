@@ -1824,3 +1824,25 @@ test('generated transaction source keys disambiguate duplicate saved record IDs'
   assert.match(transactions, /_generatedSourceKey\(sal\.id, sourceIndex, S\.salaries\)/);
   assert.match(transactions, /_generatedSourceKey\(debt\.id, sourceIndex, S\.debts\)/);
 });
+
+
+test('recurring bills never generate payments before their explicit or created-date anchor', () => {
+  const start = transactions.indexOf('function _parseLocalDate(');
+  const end = transactions.indexOf('\n// ── Type filter', start);
+  const source = transactions.slice(start, end);
+  const generate = vm.runInNewContext(source + '\ngenerateRecurringPayments', {});
+  const now = new Date(2028, 0, 1);
+  const monthly = generate({ createdDate: '2027-01-20', paymentDay: 1 }, 'monthly', 100, null, now);
+  assert.equal(monthly[0].date, '2027-02-01');
+  assert.ok(monthly.every(payment => payment.date >= '2027-01-20'));
+  const quarterly = generate({ createdDate: '2027-01-20', paymentDay: 1 }, 'quarterly', 100, null, now);
+  assert.equal(quarterly[0].date, '2027-04-01');
+  const annual = generate({ createdDate: '2027-01-20', paymentMonth: 0, paymentDay: 1 }, 'annually', 100, null, now);
+  assert.deepEqual(Array.from(annual, payment => payment.date), ['2028-01-01']);
+  const weekly = generate({ createdDate: '2027-01-20', paymentDayOfWeek: 0 }, 'weekly', 100, null, now);
+  assert.equal(weekly[0].date, '2027-01-24');
+  const fortnightly = generate({ createdDate: '2027-01-20' }, 'fortnightly', 100, null, now);
+  assert.equal(fortnightly[0].date, '2027-01-20');
+  const explicit = generate({ createdDate: '2027-01-01' }, 'fortnightly', 100, '2027-01-22', now);
+  assert.equal(explicit[0].date, '2027-01-22');
+});

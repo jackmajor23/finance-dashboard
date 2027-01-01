@@ -303,12 +303,13 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
   if (from > to) return payments;
   const explicitAnchor = _parseLocalDate(startDate || item.paymentDate || item.nextPaymentDate || item.startDate);
   const anchor = explicitAnchor || _parseLocalDate(item.createdDate);
+  if (anchor && anchor > to) return payments;
   const day = Math.min(Math.max(1, parseInt(item.paymentDay, 10) || (anchor ? anchor.getDate() : 1)), 31);
 
   if (occurrence === 'weekly') {
     const parsedWeekday = parseInt(item.paymentDayOfWeek, 10);
     const target = Number.isFinite(parsedWeekday) && parsedWeekday >= 0 && parsedWeekday <= 6 ? parsedWeekday : 0;
-    let currentDate = explicitAnchor ? new Date(explicitAnchor) : new Date(from);
+    let currentDate = anchor ? new Date(anchor) : new Date(from);
     if (!explicitAnchor) currentDate.setDate(currentDate.getDate() + ((target - currentDate.getDay() + 7) % 7));
     while (currentDate < from) currentDate.setDate(currentDate.getDate() + 7);
     while (currentDate <= to) {
@@ -319,7 +320,7 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
   }
 
   if (occurrence === 'fortnightly') {
-    let currentDate = explicitAnchor ? new Date(explicitAnchor) : new Date(from);
+    let currentDate = anchor ? new Date(anchor) : new Date(from);
     while (currentDate < from) currentDate.setDate(currentDate.getDate() + 14);
     while (currentDate <= to) {
       _addGeneratedPayment(payments, currentDate, amount, from, to);
@@ -330,16 +331,18 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
 
   if (occurrence === 'annually') {
     const month = item.paymentMonth != null ? parseInt(item.paymentMonth, 10) || 0 : (anchor ? anchor.getMonth() : from.getMonth());
-    for (let y = from.getFullYear() - 1; y <= to.getFullYear() + 1; y++) {
-      _addGeneratedPayment(payments, _dateWithDay(y, month, day), amount, from, to);
+    for (let year = from.getFullYear(); year <= to.getFullYear(); year++) {
+      const paymentDate = _dateWithDay(year, month, day);
+      if (anchor && paymentDate < anchor) continue;
+      _addGeneratedPayment(payments, paymentDate, amount, from, to);
     }
     return payments;
   }
 
   const stepMonths = occurrence === 'quarterly' ? 3 : 1;
-  let currentDate = anchor ? new Date(anchor) : _dateWithDay(from.getFullYear(), from.getMonth(), day);
-  currentDate = _dateWithDay(currentDate.getFullYear(), currentDate.getMonth(), day);
-  while (currentDate > from) currentDate = _addMonthsWithDay(currentDate, -stepMonths, day);
+  let currentDate = anchor ? _dateWithDay(anchor.getFullYear(), anchor.getMonth(), day) : _dateWithDay(from.getFullYear(), from.getMonth(), day);
+  if (anchor && currentDate < anchor) currentDate = _addMonthsWithDay(currentDate, stepMonths, day);
+  while (currentDate < from) currentDate = _addMonthsWithDay(currentDate, stepMonths, day);
   while (currentDate <= to) {
     _addGeneratedPayment(payments, currentDate, amount, from, to);
     currentDate = _addMonthsWithDay(currentDate, stepMonths, day);
@@ -347,7 +350,6 @@ function generateRecurringPayments(item, occurrence, amount, startDate, now = ne
 
   return payments;
 }
-
 /**
  * Generate salary payments based on payDay
  */
