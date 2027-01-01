@@ -79,3 +79,22 @@ function calcPropertyMetrics(prop) {
   };
 }
 
+
+
+// Keep the affordability planner aligned with the salary page: only the latest
+// active employment record per person contributes to current annual income.
+function selectCurrentPropertySalaryRecords(records = [], date = new Date()) {
+  const today = date instanceof Date
+    ? [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+    : String(date).slice(0, 10);
+  const current = new Map();
+  (Array.isArray(records) ? records : []).filter(Boolean).forEach(record => {
+    const start = record.startDate || '';
+    const end = record.endDate || (record.ongoing === false ? '' : '9999-12-31');
+    if ((start && start > today) || !end || end < today) return;
+    const person = record.person ?? 0;
+    const previous = current.get(person);
+    if (!previous || start > (previous.startDate || '')) current.set(person, record);
+  });
+  return [...current.values()];
+}

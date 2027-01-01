@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-final-ui-quality-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-final-ui-quality-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270101-finance-followup-1">
   <style>
     html:not(.app-ready) body{visibility:visible}
     html:not(.app-ready) .app{visibility:hidden}
@@ -456,8 +456,8 @@
           <div class="inline-ingest-row" aria-label="Add stock holding inline">
             <input id="stockInlineName" type="text" aria-label="Stock name" placeholder="Name" />
             <input id="stockInlineTicker" type="text" aria-label="Stock ticker" placeholder="Ticker" style="text-transform:uppercase;" />
-            <input id="stockInlineInvested" type="text" aria-label="Stock amount invested" placeholder="Total GBP cost for these shares (£)" title="Actual GBP amount paid for this purchase, including fees" oninput="formatMoney(this)" />
-            <input id="stockInlineCurrent" type="text" aria-label="Current value of shares being added" placeholder="Current value of these shares (£)" title="Current GBP market value of the units in this entry" oninput="formatMoney(this)" />
+            <label class="inline-ingest-money"><span class="inline-ingest-money-label">Amount invested</span><span class="inline-ingest-money-control"><span class="currency" aria-hidden="true">£</span><input id="stockInlineInvested" type="text" inputmode="decimal" aria-label="Stock amount invested in pounds" placeholder="0.00" title="Total GBP cost for these shares, including fees" oninput="formatMoney(this)" /></span></label>
+            <label class="inline-ingest-money"><span class="inline-ingest-money-label">Current value</span><span class="inline-ingest-money-control"><span class="currency" aria-hidden="true">£</span><input id="stockInlineCurrent" type="text" inputmode="decimal" aria-label="Current value of shares in pounds" placeholder="0.00" title="Current GBP market value of the units in this entry" oninput="formatMoney(this)" /></span></label>
             <input id="stockInlineShares" type="number" aria-label="Stock number of shares" placeholder="Shares" step="any" />
             <input id="stockInlineDate" type="date" aria-label="Stock purchase transaction date" title="Date of this purchase" onfocus="if(!this.value)this.value=new Date().toISOString().slice(0,10)" />
             <select id="stockInlineAccount" aria-label="Link stock to investment account"><option value="">Account (optional)</option></select>
@@ -1686,19 +1686,19 @@
   <!-- App modules (load order matters - globals must exist before use) -->
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270101-primary-save-backup-failure-1"></script>
-  <script defer src="js/overview.js?v=20270101-investment-cash-ledger-6"></script>
+  <script defer src="js/overview.js?v=20270101-overview-units-reconcile-7"></script>
   <script defer src="js/investments.js?v=20270101-investment-ledger-chart-polish-3"></script>
   <script defer src="js/accounts.js?v=20270101-stocks-isa-ledger-setup-1"></script>
-  <script defer src="js/property-calculations.js?v=20270101-pure-property-calculations-1"></script>
-  <script defer src="js/properties.js?v=20270101-mortgage-planner-deposit-toggle-2"></script>
+  <script defer src="js/property-calculations.js?v=20270101-salary-reconciliation-2"></script>
+  <script defer src="js/properties.js?v=20270101-mortgage-prefill-format-3"></script>
   <script defer src="js/personal-assets.js?v=20270101-linked-finance-debt-2"></script>
   <script defer src="js/premium-bonds.js?v=20270101-premium-bonds-holding-cap-2"></script>
   <script defer src="js/salary.js?v=20270101-freelance-summary-dedupe-27"></script>
-  <script defer src="js/bill-schedule.js?v=20270101-recurrence-arithmetic-1"></script>
-  <script defer src="js/bills.js?v=20270101-accessible-bills-history-21"></script>
+  <script defer src="js/bill-schedule.js?v=20270101-bill-history-reconcile-2"></script>
+  <script defer src="js/bills.js?v=20270101-bill-history-reconcile-22"></script>
   <script defer src="js/pension.js?v=20270101-pension-type-html-escaping-4"></script>
   <script defer src="js/debts.js?v=20270101-debt-date-period-validation-17"></script>
-  <script defer src="js/ux-enhancements.js?v=20261230-single-manual-payment-action-1"></script>
+  <script defer src="js/ux-enhancements.js?v=20270101-paid-month-reconcile-2"></script>
   <script defer src="js/goals.js?v=20270101-goal-account-option-escaping-3"></script>
   <script defer src="js/transactions.js?v=20270101-transaction-history-delete-29"></script>
   <script defer src="js/stocks.js?v=20270101-stock-html-escaping-1"></script>

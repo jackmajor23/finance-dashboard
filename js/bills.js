@@ -1062,10 +1062,10 @@ function addBill() {
 function renderBillsHistory(bills = S.bills || []) {
   const body = document.getElementById('billsHistoryBody');
   if (!body) return;
-  const rows = [];
-  bills.forEach(bill => (bill.paymentHistory || []).forEach(entry => rows.push({ bill, entry })));
-  rows.sort((a, b) => String(b.entry.date || '').localeCompare(String(a.entry.date || '')));
-  body.innerHTML = rows.length ? rows.map(({ bill, entry }) => `<tr><td>${entry.date ? fmtDate(entry.date) : '—'}</td><td>${_escapeBillHtml(bill.name || 'Bill')}</td><td><span class="pill ${entry.paid ? 'p-income' : 'p-payment'}">${entry.paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(entry.amount ?? bill.amount ?? 0)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
+  const rows = typeof getBillPaymentHistoryRows === 'function'
+    ? getBillPaymentHistoryRows(bills)
+    : bills.flatMap(bill => (bill.paymentHistory || []).map(entry => ({ bill, entry, date: entry.paidDate || entry.date || '', paid: entry.paid !== false, amount: Number(entry.amount ?? bill.amount ?? 0) || 0 })));
+  body.innerHTML = rows.length ? rows.map(({ bill, date, paid, amount }) => `<tr><td>${date ? fmtDate(date) : '<span class="text-muted">Date not recorded</span>'}</td><td>${_escapeBillHtml(bill.name || 'Bill')}</td><td><span class="pill ${paid ? 'p-income' : 'p-payment'}">${paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(amount)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
 }
 
 function toggleBillPaid(index) {
@@ -1075,7 +1075,8 @@ function toggleBillPaid(index) {
   bill.paid = !wasPaid;
   bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
   bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
-  bill.paymentHistory.push({ date: new Date().toISOString().slice(0, 10), paid: bill.paid, amount: Number(bill.amount || 0) });
+  const paidDate = new Date().toISOString().slice(0, 10);
+  bill.paymentHistory.push({ date: paidDate, paidDate, paid: bill.paid, amount: Number(bill.amount || 0) });
   save();
   renderBills();
   toast(bill.paid ? 'Bill marked as paid · use “Mark as unpaid” to undo' : 'Bill payment undone');

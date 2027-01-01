@@ -203,8 +203,9 @@ function toggleOverviewStudentDebt(event) {
 }
 
 function overviewHoldingCurrentValue(holding) {
-  const quote = typeof getLivePrice === 'function' ? getLivePrice(holding?.ticker) : null;
-  if (quote && typeof marketPriceInGBP === 'function') return marketPriceInGBP(quote) * (Number.parseFloat(holding.shares) || 1);
+  const units = Number.parseFloat(holding?.shares) || 0;
+  const quote = units > 0 && typeof getLivePrice === 'function' ? getLivePrice(holding?.ticker) : null;
+  if (quote && typeof marketPriceInGBP === 'function') return marketPriceInGBP(quote) * units;
   return Number(holding?.current) || 0;
 }
 

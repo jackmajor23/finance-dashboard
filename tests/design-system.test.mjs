@@ -278,7 +278,10 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
 });
 
 test('Investment value inputs and table headings identify GBP amounts', () => {
-  assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Total GBP cost for these shares \(£\)"/);
+  assert.match(htmlSource, /inline-ingest-money-label">Amount invested/);
+  assert.match(htmlSource, /id="stockInlineInvested"[^>]*placeholder="0.00"/);
+  assert.match(htmlSource, /id="stockInlineCurrent"[^>]*placeholder="0.00"/);
+  assert.match(htmlSource, /inline-ingest-money-control"><span class="currency" aria-hidden="true">£/);
   assert.match(htmlSource, /Avg. buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
   assert.match(htmlSource, /Value \(£\)/);
@@ -421,7 +424,7 @@ test('goal quick-add switches modals without dropping the shared backdrop lock',
 });
 
 test('Overview cash card cache key is invalidated when the green background rule changes', () => {
-  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-final-ui-quality-1'));
+  assert.ok(htmlSource.includes('quality-pass.css?v=20270101-finance-followup-1'));
   assert.match(qualityCss, /background-image:linear-gradient\(135deg,#153c2b 0%,#1b6041 100%\)!important/);
 });
 
@@ -669,7 +672,7 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20270101-help-to-buy-isa-cap-guidance-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-investment-cash-ledger-6'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-overview-units-reconcile-7'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
@@ -1158,5 +1161,5 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
 
 // Bill recurrence label rendering cache key.
 test('bill script cache key reflects recurrence label safety', () => {
-  assert.ok(htmlSource.includes('js/bills.js?v=20270101-accessible-bills-history-21'));
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-bill-history-reconcile-22'));
 });

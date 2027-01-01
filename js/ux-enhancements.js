@@ -66,9 +66,11 @@
     if (stats) {
       const overdueBills = visible.filter(function (b) { const d = parseLocalDate(b.nextDueDate); return !b.paid && b.occurrence !== 'one-off' && d && d < new Date(new Date().setHours(0,0,0,0)); });
       const monthKey = isoDate(new Date()).slice(0, 7);
-      const paidMonth = visible.reduce(function (sum, b) {
-        return sum + (b.paymentHistory || []).filter(function (p) { return String(p.paidDate || '').slice(0,7) === monthKey; }).reduce(function (v,p) { return v + Number(p.amount || 0); }, 0);
-      }, 0);
+      const paidMonth = typeof getBillPaidThisMonthTotal === 'function'
+        ? getBillPaidThisMonthTotal(visible, monthKey)
+        : visible.reduce(function (sum, b) {
+          return sum + (b.paymentHistory || []).filter(function (p) { return p.paid !== false && String(p.paidDate || p.date || '').slice(0,7) === monthKey; }).reduce(function (v,p) { return v + Number(p.amount || 0); }, 0);
+        }, 0);
       let status = stats.querySelector('.ux-bill-status-stat');
       if (!status) { status = document.createElement('div'); status.className = 'stat-card ux-bill-status-stat'; stats.appendChild(status); }
       status.innerHTML = '<div class="stat-label">Overdue</div><div class="stat-val val">' + (typeof fmtBillAmount === 'function' ? fmtBillAmount(overdueBills.reduce(function (n,b) { return n + Number(b.amount || 0); },0)) : overdueBills.length) + '</div><div class="stat-sub">' + overdueBills.length + ' unpaid payment' + (overdueBills.length === 1 ? '' : 's') + '</div>';

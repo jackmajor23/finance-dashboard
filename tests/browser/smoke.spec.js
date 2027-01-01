@@ -158,3 +158,71 @@ test('initial JavaScript and CSS payload stays within the mobile-friendly resour
   expect(totalBytes, 'decoded JavaScript and CSS should stay below 1.5 MiB; profile before raising this budget')
     .toBeLessThanOrEqual(1.5 * 1024 * 1024);
 });
+
+
+test('captures cross-page startup performance signals for regression review', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const profile = { longTasks: [], layoutShifts: [], largestContentfulPaint: null };
+    window.__financePerformanceProfile = profile;
+    if (typeof PerformanceObserver !== 'undefined') {
+      try {
+        new PerformanceObserver(list => list.getEntries().forEach(entry => profile.longTasks.push(entry.duration)))
+          .observe({ type: 'longtask', buffered: true });
+      } catch (_) {}
+      try {
+        new PerformanceObserver(list => list.getEntries().forEach(entry => {
+          if (!entry.hadRecentInput) profile.layoutShifts.push(entry.value);
+        })).observe({ type: 'layout-shift', buffered: true });
+      } catch (_) {}
+      try {
+        new PerformanceObserver(list => list.getEntries().forEach(entry => {
+          profile.largestContentfulPaint = entry.startTime;
+        })).observe({ type: 'largest-contentful-paint', buffered: true });
+      } catch (_) {}
+    }
+  });
+  await openDashboard(page);
+  await page.waitForTimeout(500);
+  const metrics = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    const resources = performance.getEntriesByType('resource')
+      .filter(entry => /\.(?:js|css)(?:[?#]|$)/i.test(entry.name));
+    const profile = window.__financePerformanceProfile || {};
+    return {
+      domContentLoadedMs: navigation ? Math.round(navigation.domContentLoadedEventEnd) : null,
+      loadEventMs: navigation ? Math.round(navigation.loadEventEnd) : null,
+      largestContentfulPaintMs: profile.largestContentfulPaint == null ? null : Math.round(profile.largestContentfulPaint),
+      cumulativeLayoutShift: Number((profile.layoutShifts || []).reduce((sum, value) => sum + value, 0).toFixed(4)),
+      longTaskCount: (profile.longTasks || []).length,
+      longestTaskMs: Math.round(Math.max(0, ...(profile.longTasks || []))),
+      jsCssDecodedBytes: resources.reduce((sum, entry) => sum + (entry.decodedBodySize || entry.transferSize || 0), 0)
+    };
+  });
+  testInfo.annotations.push({ type: 'performance-profile', description: JSON.stringify(metrics) });
+  expect(metrics.domContentLoadedMs, 'DOMContentLoaded should remain below 8 seconds').toBeLessThan(8000);
+  expect(metrics.cumulativeLayoutShift, 'startup cumulative layout shift should remain below 0.30').toBeLessThan(0.30);
+  expect(metrics.longestTaskMs, 'startup should not contain a main-thread task longer than 2 seconds').toBeLessThan(2000);
+});
+
+
+test('mortgage planner prefilled money and stock quick-entry currency remain readable', async ({ page, isMobile }) => {
+  await openDashboard(page);
+  const mobileMenu = page.locator('#mobileMenuBtn');
+  if (isMobile) await mobileMenu.click();
+  await page.locator('.nav-item[data-page="properties"]').click();
+  const plannerToggle = page.locator('#mortgageAffordabilityPanel .mortgage-planner-toggle');
+  await expect(plannerToggle).toBeVisible();
+  if (await plannerToggle.getAttribute('aria-expanded') !== 'true') await plannerToggle.click();
+  await expect(page.locator('#mortgageApplicantIncome')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
+  await expect(page.locator('#mortgageApplicantSavings')).toHaveValue(/^£[\d,]+(?:\\.\d{1,2})?$/);
+
+  if (isMobile) await mobileMenu.click();
+  await page.locator('.nav-item[data-page="investments"]').click();
+  await page.getByRole('button', { name: /Stocks/ }).click();
+  await expect(page.locator('#stockInlineInvested')).toBeVisible();
+  await expect(page.locator('#stockInlineCurrent')).toBeVisible();
+  await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]')).toContainText('Amount invested');
+  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]')).toContainText('Current value');
+  await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
+  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
+});

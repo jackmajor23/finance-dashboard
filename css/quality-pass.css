@@ -2508,3 +2508,27 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .form-field-error { display:block;margin-top:4px;color:var(--red);font-size:11px;line-height:1.35; }
 @media(max-width:720px){.page:not(#page-bills) > .page-header{padding-right:68px}.page:not(#page-bills) > .page-header .page-header-actions,.page:not(#page-bills) > .page-header > .flex-row-between > .flex-row{max-width:calc(100% - 68px);gap:6px}.mortgage-planner-heading{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:520px){#page-investments .table-toolbar,#page-transactions .table-toolbar{display:flex;align-items:center;gap:7px;padding:9px 10px;flex-wrap:wrap}#page-investments .table-toolbar .search-wrapper,#page-transactions .table-toolbar .search-wrapper{flex:1 1 100%;max-width:none}#page-investments .table-toolbar>button,#page-investments .table-toolbar>.btn,#page-transactions .table-toolbar>button,#page-transactions .table-toolbar>.btn{flex:0 1 auto;width:auto;min-height:34px;padding:7px 9px;font-size:11px}}
+
+
+/* Finance follow-up: clear labelled GBP fields in the stock quick-entry row. */
+#page-investments .inline-ingest-row {
+  grid-template-columns:minmax(100px,1.05fr) minmax(72px,.65fr) minmax(125px,1fr) minmax(125px,1fr) minmax(76px,.6fr) minmax(125px,.9fr) minmax(125px,.9fr) auto;
+  align-items:end;
+}
+#page-investments .inline-ingest-money { display:grid;gap:5px;min-width:0;color:var(--muted2);font-size:10px;font-weight:650; }
+#page-investments .inline-ingest-money-control { position:relative;display:block;min-width:0; }
+#page-investments .inline-ingest-money-control .currency { position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:1;color:var(--muted2);pointer-events:none;font-size:12px; }
+#page-investments .inline-ingest-money-control input { width:100%;min-width:0;padding-left:25px!important;min-height:36px;font-size:12px; }
+#page-investments .investment-chart-value { font-weight:900!important;font-variation-settings:'wght' 900; }
+#page-investments .investment-chart-head-actions { flex-wrap:nowrap; }
+#page-investments .investment-chart-expand { flex-shrink:0; }
+@media(max-width:1100px) {
+  #page-investments .inline-ingest-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:620px) {
+  #page-investments .inline-ingest-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  #page-investments .inline-ingest-row > button { width:100%; }
+  #page-investments .inline-ingest-money-label { font-size:10px; }
+}
+.bills-history-section { display:block!important;visibility:visible; }
+.bills-history-section tbody td { vertical-align:middle; }

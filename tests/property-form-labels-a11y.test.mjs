@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('property calculation engine loads before the property UI module', () => {
-  const calculationsIndex = html.indexOf('js/property-calculations.js?v=20270101-pure-property-calculations-1');
-  const propertiesIndex = html.indexOf('js/properties.js?v=20270101-mortgage-planner-deposit-toggle-2');
+  const calculationsIndex = html.indexOf('js/property-calculations.js?v=20270101-salary-reconciliation-2');
+  const propertiesIndex = html.indexOf('js/properties.js?v=20270101-mortgage-prefill-format-3');
   assert.ok(calculationsIndex >= 0 && propertiesIndex > calculationsIndex);
 });
 
