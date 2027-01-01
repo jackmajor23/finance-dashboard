@@ -625,10 +625,19 @@ function safeInvestmentRecords(source) {
 }
 function ensureInvestmentHoldingIds() {
   if (!Array.isArray(S.holdings)) S.holdings = [];
+  const seen = new Set();
   S.holdings.forEach((holding, index) => {
-    if (holding && typeof holding === 'object' && (holding.id == null || holding.id === '')) {
-      holding.id = 'legacy-holding-migrated-' + index;
+    if (!holding || typeof holding !== 'object' || Array.isArray(holding)) return;
+    let id = holding.id == null ? '' : String(holding.id);
+    if (!id || seen.has(id)) {
+      let suffix = 0;
+      do {
+        id = 'legacy-holding-migrated-' + index + (suffix ? '-' + suffix : '');
+        suffix++;
+      } while (seen.has(id));
+      holding.id = id;
     }
+    seen.add(id);
   });
 }
 
@@ -917,9 +926,11 @@ function renderHoldingsWithLive() { renderInvestments(); renderStocksHoldings();
 function renderClosed() {
   const tb = document.getElementById('closedBody');
   if (!tb) return;
-  const closedHoldings = safeInvestmentRecords(S.closedHoldings);
+  const closedHoldings = (Array.isArray(S.closedHoldings) ? S.closedHoldings : [])
+    .map((holding, sourceIndex) => ({ holding: holding && typeof holding === 'object' && !Array.isArray(holding) ? normalizeInvestmentHoldingRecord(holding) : null, sourceIndex }))
+    .filter(item => item.holding);
   if (!closedHoldings.length) { tb.innerHTML = emptyRow(11, 'No sold positions yet.'); return; }
-  tb.innerHTML = closedHoldings.map((h, i) => {
+  tb.innerHTML = closedHoldings.map(({ holding: h, sourceIndex }) => {
     const pl = (h.soldFor || 0) - h.invested;
     const ret = pct(h.soldFor || 0, h.invested);
     return `<tr>
@@ -933,7 +944,7 @@ function renderClosed() {
       <td class="val">${fmt(h.soldFor || 0)}</td>
       <td class="val ${cls(pl)}">${fmtS(pl)}</td>
       <td>${pctBadge(ret)}</td>
-      <td><button class="icon-btn del" onclick="deleteClosedHolding(${i})">✕</button></td>
+      <td><button class="icon-btn del" onclick="deleteClosedHolding(${sourceIndex})">✕</button></td>
     </tr>`;
   }).join('');
 }
