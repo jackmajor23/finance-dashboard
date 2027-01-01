@@ -14,3 +14,12 @@
 - Prefer small, atomic changes with regression tests that assert user-visible behavior and data flow. Avoid broad search/replace, duplicate utilities, generated boilerplate and speculative refactors.
 - Keep `index.html` load order and cache keys aligned with changed assets. Keep first paint behind a real application-ready signal and use accessible skeletons for async content.
 - Run `npm run verify` and the Playwright desktop/mobile suite; report exact outcomes and never claim checks that were not run.
+
+
+## Financial correctness and security guardrails
+- For calculation changes, add deterministic fixtures for boundary values, zero/negative values, pennies, and tax-year/date transitions. Assert reconciliations between source-page totals and Overview totals where the same concept is displayed twice.
+- Keep currency in integer pennies or apply explicit penny rounding at money-allocation boundaries; do not use binary floating-point equality for split totals.
+- Property and mortgage calculations must retain explicit handling for zero interest, invalid inputs, negative equity, no-mortgage properties, and high deposits.
+- Preserve local-first storage, account ownership, explicit backup confirmation, compare-and-swap sync, and conflict preservation. Never add automatic cloud overwrite/upsert to "fix" a sync conflict.
+- Schema tests must assert RLS is enabled, grants are minimal, and ownership predicates exist in both USING and WITH CHECK. Test live RLS with two disposable authenticated users only in an isolated preview/test project; never use production user data as test fixtures.
+- Keep browser performance budgets explicit. Measure decoded JS/CSS resources and page responsiveness before refactoring; do not raise a budget merely to make CI green.
