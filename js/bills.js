@@ -1075,7 +1075,8 @@ function toggleBillPaid(index) {
   bill.paid = !wasPaid;
   bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
   bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
-  const paidDate = new Date().toISOString().slice(0, 10);\n  bill.paymentHistory.push({ date: paidDate, paidDate, paid: bill.paid, amount: Number(bill.amount || 0) });
+  const paidDate = new Date().toISOString().slice(0, 10);
+  bill.paymentHistory.push({ date: paidDate, paidDate, paid: bill.paid, amount: Number(bill.amount || 0) });
   save();
   renderBills();
   toast(bill.paid ? 'Bill marked as paid · use “Mark as unpaid” to undo' : 'Bill payment undone');
