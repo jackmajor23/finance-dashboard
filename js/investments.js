@@ -1012,7 +1012,7 @@ function renderInvestmentHistory() {
     const amount = Number(tx.amount || 0);
     const pnl = tx.pnl == null ? null : Number(tx.pnl);
     return `<tr>
-      <td><input class="investment-history-date" type="date" value="${escHtml(isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
+      <td><input class="investment-history-date" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
       <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
