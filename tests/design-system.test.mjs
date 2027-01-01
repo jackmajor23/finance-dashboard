@@ -278,7 +278,7 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
 
 test('Investment value inputs and table headings identify GBP amounts', () => {
   assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Total GBP cost for these shares \(£\)"/);
-  assert.match(htmlSource, /Buy price \(£\)/);
+  assert.match(htmlSource, /Avg. buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
   assert.match(htmlSource, /Value \(£\)/);
 });
@@ -526,7 +526,7 @@ test('All investments table cannot inherit a stale category filter and its heade
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(investments, /let H = source/);
   const allPane = html.slice(html.indexOf('id="invtab-all"'), html.indexOf('id="invtab-stocks"'));
-  assert.match(allPane, /<th>Buy price \(£\)<\/th>/);
+  assert.match(allPane, /<th>Avg. buy price \(£\)<\/th>/);
   assert.match(investments, /invested: Number\.isFinite\(Number\(h\.invested\)\)/);
 });
 
