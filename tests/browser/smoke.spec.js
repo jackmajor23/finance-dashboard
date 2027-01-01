@@ -8,13 +8,7 @@ async function openDashboard(page) {
   expect(response?.ok()).toBeTruthy();
   await expect(page.locator('#mainContent')).toBeVisible();
   await expect(page.locator('#overviewGreeting')).toBeVisible();
-  // The app deliberately asks unsigned-in users to sign in for cloud sync.
-  // Dismiss this optional modal so the smoke tests exercise the local-first UI.
-  const authModal = page.locator('#vaultAuthModal');
-  if (await authModal.isVisible()) {
-    await authModal.getByRole('button', { name: 'Close cloud sync sign-in' }).click();
-    await expect(authModal).toBeHidden();
-  }
+  await expect(page.locator('#vaultAuthModal')).toHaveClass(/hidden/);
   return errors;
 }
 
@@ -28,41 +22,43 @@ test('application boots without uncaught browser errors and meets the initial-lo
   expect(pageErrors, 'uncaught JavaScript errors').toEqual([]);
 });
 
-test('navigation works at the current viewport and mobile menu state is accessible', async ({ page, isMobile }) => {
+test('navigation and sign-in dismissal work at desktop and mobile viewports', async ({ page, isMobile }) => {
   await openDashboard(page);
   const menu = page.locator('#mobileMenuBtn');
   if (isMobile) {
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
   }
+
+  const authModal = page.locator('#vaultAuthModal');
+  await page.locator('#vaultAuthButton').click();
+  await expect(authModal).not.toHaveClass(/hidden/);
+  await page.getByRole('button', { name: 'Close cloud sync sign-in' }).click();
+  await expect(authModal).toHaveClass(/hidden/);
+
   await page.locator('.nav-item[data-page="investments"]').click();
   await expect(page.locator('#page-investments')).toHaveClass(/active/);
   await expect(page.locator('.nav-item[data-page="investments"]')).toHaveAttribute('aria-current', 'page');
-  if (isMobile) await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  if (isMobile) {
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  }
   await page.locator('.nav-item[data-page="overview"]').click();
   await expect(page.locator('#page-overview')).toHaveClass(/active/);
 });
 
-test('overview accessibility has no critical issues and no new serious rule categories', async ({ page }) => {
+test('overview has no serious or critical WCAG 2.1 AA violations', async ({ page }) => {
   await openDashboard(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  const critical = results.violations.filter(item => item.impact === 'critical');
-  expect(critical.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))).toEqual([]);
-
-  // Baseline captured from the first browser audit: colour contrast in existing
-  // muted dashboard text and one nested interactive stock-card control. Keep
-  // these visible in test output and prevent new serious rule categories.
-  const serious = results.violations.filter(item => item.impact === 'serious');
-  const seriousIds = serious.map(item => item.id).sort();
-  expect(seriousIds).toEqual(['color-contrast', 'nested-interactive']);
-  expect(serious.find(item => item.id === 'nested-interactive')?.nodes.length ?? 0).toBeLessThanOrEqual(1);
-  expect(serious.find(item => item.id === 'color-contrast')?.nodes.length ?? 0).toBeLessThanOrEqual(18);
-  test.info().annotations.push({
-    type: 'known-accessibility-debt',
-    description: serious.map(item => `${item.id}: ${item.nodes.length} affected elements`).join('; ')
-  });
+  const serious = results.violations.filter(item => ['critical', 'serious'].includes(item.impact));
+  expect(serious.map(item => ({
+    id: item.id,
+    impact: item.impact,
+    nodes: item.nodes.map(node => node.target)
+  }))).toEqual([]);
 });
 
 test('initial overview does not introduce horizontal page overflow', async ({ page }) => {
