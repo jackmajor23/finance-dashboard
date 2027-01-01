@@ -1442,6 +1442,7 @@ test('residential SDLT uses the current England and Northern Ireland thresholds'
   const metricsEnd = properties.indexOf('\n// ─── Person tabs');
   const calculateMetrics = vm.runInNewContext(properties.slice(start, metricsEnd) + '\ncalcPropertyMetrics', {});
   assert.equal(calculateMetrics({ purchasePrice: 275000, type: 'commercial' }).sdlt, 3250);
+  assert.equal(calculateMetrics({ purchasePrice: 275000, type: 'land' }).sdlt, 3250);
   assert.equal(calculateMetrics({ purchasePrice: 300000, type: 'buy-to-let' }).sdlt, 20000);
 });
 
