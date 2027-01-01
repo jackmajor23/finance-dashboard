@@ -1007,6 +1007,10 @@ function updateInvestmentTransactionDate(sourceIndex, nextDate) {
     tx.date = nextDate;
   }
   if (tx.source === 'investment' && tx.sourceId != null) {
+    if (transactionType === 'sell') {
+      const closed = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).find(item => String(item.saleTransactionId) === String(tx.id));
+      if (closed) closed.sellDate = nextDate;
+    }
     const holding = _findHoldingById(tx.sourceId);
     if (holding) {
       const dates = (Array.isArray(S.transactions) ? S.transactions : []).filter(item =>
