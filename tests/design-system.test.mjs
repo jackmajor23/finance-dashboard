@@ -651,11 +651,11 @@ test('UK student loan debt records use salary-linked repayments, current plan th
   assert.match(debts, /d\.type === 'Student'\s*\? getStudentLoanMonthlyEstimate/);
   assert.match(htmlSource, /id="dWriteoffDate"/);
   assert.match(htmlSource, /js\/constants\.js\?v=20261231-current-tax-year-2/);
-  assert.ok(htmlSource.includes('js/overview.js?v=20270101-mortgage-deal-end-date-semantics-24'));
+  assert.ok(htmlSource.includes('js/overview.js?v=20270101-gross-pay-ni-forecast-25'));
   assert.match(htmlSource, /id="dMonthlyWrap"/);
   assert.match(htmlSource, /id="dPaymentTypeWrap"/);
   assert.match(htmlSource, /js\/debts\.js\?v=20270101-debt-date-period-validation-17/);
-  assert.match(htmlSource, /js\/salary\.js\?v=20270101-salary-payday-bonus-escaping-19/);
+  assert.match(htmlSource, /js\/salary\.js\?v=20270101-pension-takehome-ni-basis-20/);
   assert.match(htmlSource, /js\/transactions\.js\?v=20270101-salary-dated-bonus-transactions-26/);
 });
 
@@ -1135,5 +1135,5 @@ test('requested layout refinements preserve the privacy-eye clearance and compac
 
 // Bill recurrence label rendering cache key.
 test('bill script cache key reflects recurrence label safety', () => {
-  assert.ok(htmlSource.includes('js/bills.js?v=20270101-bill-occurrence-label-escaping-20'));
+  assert.ok(htmlSource.includes('js/bills.js?v=20270101-bill-schedule-edit-fix-21'));
 });
