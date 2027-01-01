@@ -164,9 +164,19 @@ function _mortgagePlanningResources(mode, personIndex) {
   }, 0);
   const hasPremiumBondsAccount = accounts.some(account => account.type === 'premium-bonds-acc');
   const premiumBonds = hasPremiumBondsAccount ? 0 : Math.max(0, Number(S.premiumBonds?.amount) || 0);
-  const income = (Array.isArray(S.salaries) ? S.salaries : []).filter(salary =>
-    mode === 'household' || Number(salary.person || 0) === Number(personIndex))
-    .reduce((sum, salary) => sum + Math.max(0, Number(salary.gross) || 0), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const currentSalaryByPerson = new Map();
+  (Array.isArray(S.salaries) ? S.salaries : []).filter(Boolean).forEach(salary => {
+    const start = salary.startDate || '';
+    const end = salary.endDate || (salary.ongoing === false ? '' : '9999-12-31');
+    if ((start && start > today) || !end || end < today) return;
+    const key = salary.person ?? 0;
+    const existing = currentSalaryByPerson.get(key);
+    if (!existing || (start || '') > (existing.startDate || '')) currentSalaryByPerson.set(key, salary);
+  });
+  const income = [...currentSalaryByPerson.entries()]
+    .filter(([person]) => mode === 'household' || Number(person) === Number(personIndex))
+    .reduce((sum, [, salary]) => sum + Math.max(0, Number(salary.gross) || 0), 0);
   return { savings: savings + premiumBonds, income };
 }
 
@@ -212,7 +222,7 @@ function toggleMortgageAffordabilityPlanner() {
 function formatMortgagePlannerMoney(input) {
   if (!input) return;
   const amount = parseMoney(input.value);
-  input.value = Number.isFinite(amount) ? "£" + Math.round(amount).toLocaleString("en-GB") : "";
+  input.value = Number.isFinite(amount) ? "£" + amount.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : "";
 }
 
 function resetMortgageApplicantResources() {
@@ -231,8 +241,8 @@ function calculateMortgageAffordability() {
   const resources = _mortgagePlanningResources(mode, personIndex);
   const incomeInput = document.getElementById('mortgageApplicantIncome');
   const savingsInput = document.getElementById('mortgageApplicantSavings');
-  if (incomeInput && !incomeInput.dataset.userEdited) incomeInput.value = String(Math.round(resources.income));
-  if (savingsInput && !savingsInput.dataset.userEdited) savingsInput.value = String(Math.round(resources.savings));
+  if (incomeInput && !incomeInput.dataset.userEdited) { incomeInput.value = String(resources.income); formatMortgagePlannerMoney(incomeInput); }
+  if (savingsInput && !savingsInput.dataset.userEdited) { savingsInput.value = String(resources.savings); formatMortgagePlannerMoney(savingsInput); }
   [incomeInput, savingsInput].forEach(input => {
     if (input && !input.dataset.tracked) {
       input.addEventListener('input', () => { input.dataset.userEdited = 'true'; });
