@@ -424,6 +424,12 @@ function renderAlertsList() {
 
 
 // ─── Dividend tracker ─────────────────────────────────────────────
+function isValidDividendDate(value) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function addDividend() {
   if (!Array.isArray(S.dividends)) S.dividends = [];
   const holdingId = String(document.getElementById('divHolding')?.value || '').trim();
@@ -435,6 +441,7 @@ function addDividend() {
     toast('Select a holding and enter a dividend amount greater than zero.');
     return;
   }
+  if (!isValidDividendDate(date)) { toast('Enter a valid dividend payment date.'); document.getElementById('divDate')?.focus(); return; }
   let id = Date.now();
   while (S.dividends.some(dividend => String(dividend.id) === String(id))) id += 1;
   S.dividends.push({ id, holdingId, date, amount, notes });
