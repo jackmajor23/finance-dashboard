@@ -1487,7 +1487,7 @@ test('new goals reject invalid target, saved and monthly amounts', () => {
 
 
 test('salary creation validates pension percentages, date order and bonus amounts', () => {
-  const start = salary.indexOf('function isValidSalaryPercentages(');
+  const start = salary.indexOf('function isValidSalaryGross(');
   const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
   const helpers = vm.runInNewContext(salary.slice(start, end) + '\n({ isValidSalaryGross, isValidSalaryPercentages, isValidSalaryPeriod, hasValidSalaryBonuses })', {});
   assert.equal(helpers.isValidSalaryGross(50000), true);
