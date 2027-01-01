@@ -1953,3 +1953,58 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
   #page-salary .page-header {padding-right:52px!important;}
   #page-salary #salaryContent {overflow-x:clip;}
 }
+
+
+/* Forecast: paired area fills, readable series controls and consistent hover targets. */
+.forecast-chart-controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:12px 0 6px}
+.forecast-chart-controls label{display:inline-flex;align-items:center;gap:7px;color:#52645a;font-size:12px;font-weight:650;cursor:pointer}
+.forecast-chart-controls input{width:15px;height:15px;accent-color:#258253}
+.forecast-chart-controls .cash-key::before,.forecast-chart-controls .assets-key::before{content:'';display:inline-block;width:17px;height:3px;margin:0 7px 3px 0;border-radius:3px;vertical-align:middle;background:#258253}
+.forecast-chart-controls .assets-key::before{background:#5274a8}
+.forecast-chart-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}
+.cash-forecast-svg circle{cursor:crosshair;outline:none}
+.cash-forecast-svg circle:focus{stroke:#20372a;stroke-width:3}
+.forecast-chart-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.forecast-chart-title>div:last-child{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.forecast-chart-title strong{font-variant-numeric:tabular-nums}
+.insight-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#financeInsights .insight-detail{margin-top:6px;color:#64756a;font-size:10px;line-height:1.5}
+#financeInsights .pension-insight-card{padding:12px;border:1px solid #dce8df;border-radius:12px;background:linear-gradient(145deg,#f0f7f1,#fff)}
+#financeInsights .pension-insight-value{color:#26392e!important}
+
+/* One mobile page-header system: titles and actions share the same rhythm on every page. */
+@media(max-width:760px){
+  .page>.page-header,
+  .page>.bills-page-header,
+  #page-pension .pension-page-header{
+    box-sizing:border-box!important;display:flex!important;align-items:center!important;
+    justify-content:space-between!important;gap:10px!important;flex-wrap:wrap!important;
+    width:100%!important;min-height:48px!important;margin:0 0 15px!important;
+    padding:0 50px 11px 0!important;border-bottom:1px solid var(--border)!important;
+    text-align:left!important;
+  }
+  .page>.page-header>div:first-child,
+  .page>.bills-page-header>div:first-child,
+  #page-pension .pension-page-header>div:first-child{min-width:0!important;flex:1 1 145px!important}
+  .page>.page-header h1,.page>.page-header h2,.page>.bills-page-header h1,.page>.bills-page-header h2,
+  #page-pension .pension-page-header h1,#page-pension .pension-page-header h2{
+    margin:0!important;font-size:clamp(20px,5.4vw,25px)!important;line-height:1.18!important;
+    letter-spacing:-.45px!important;text-align:left!important;
+  }
+  .page>.page-header> :is(.page-header-actions,.investment-header-actions,.bills-header-actions,.goals-header-actions),
+  .page>.page-header>.flex-row-between>.flex-row,
+  .page>.bills-page-header>.bills-header-actions,
+  #page-pension .pension-page-header>.page-header-actions{
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    flex:1 1 100%!important;flex-wrap:wrap!important;gap:7px!important;
+    width:100%!important;max-width:100%!important;margin:0!important;
+  }
+  .page>.page-header .btn,.page>.bills-page-header .btn,#page-pension .pension-page-header .btn{
+    min-height:38px!important;padding:8px 11px!important;font-size:12px!important;
+  }
+  .page>.page-header #liveStatusBar{flex:1 1 100%;font-size:10px!important}
+}
+@media(max-width:420px){
+  .page>.page-header,.page>.bills-page-header,#page-pension .pension-page-header{padding-right:46px!important}
+  .page>.page-header h1,.page>.page-header h2,.page>.bills-page-header h1,.page>.bills-page-header h2{font-size:20px!important}
+}
