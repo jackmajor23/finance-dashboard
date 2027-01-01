@@ -362,6 +362,11 @@ function renderInvestmentCharts() {
     const period = invHoldingChartPeriods[chartKey] || '1Y';
     const expanded = expandedInvestmentHoldingChartId === chartKey;
     const averageCost = units > 0 ? (Number(h.invested) || 0) / units : 0;
+    const invested = Math.max(0, Number(h.invested) || 0);
+    const holdingPnl = value - invested;
+    const holdingPnlPct = invested > 0 ? (holdingPnl / invested) * 100 : null;
+    const pnlClass = holdingPnl > 0 ? 'pos' : holdingPnl < 0 ? 'neg' : '';
+    const pnlSummary = invested > 0 ? '<span class="investment-chart-performance ' + pnlClass + '">' + fmtS(holdingPnl) + ' (' + (holdingPnl > 0 ? '+' : '') + holdingPnlPct.toFixed(2) + '%)</span>' : '';
     return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><span class="investment-chart-value">' + fmt(value) + '</span><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Close expanded chart' : 'Expand chart') + '" title="' + (expanded ? 'Close chart' : 'Expand chart') + '">' + (expanded ? '×' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span>' + (expanded ? '<span>Market price: ' + (price ? fmt(price) + ' / unit' : 'Unavailable') + ' · Average cost: ' + (averageCost ? fmt(averageCost) + ' / unit' : 'Unavailable') + '</span>' : '') + '</div>' + (expanded ? '<div class="investment-chart-expanded-tools"><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y','ALL'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div><button type="button" class="btn btn-primary btn-sm" data-chart-action="buy" data-holding-id="' + escHtml(chartKey) + '">＋ Add units</button></div>' : '') + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
   }).join('');
   if (typeof Chart === 'undefined') return;
@@ -1000,7 +1005,7 @@ function renderInvestmentHistory() {
   if (!body) return;
   const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
     .map((tx, sourceIndex) => ({ tx, sourceIndex }))
-    .filter(({ tx }) => tx && (['buy', 'sell', 'deposit'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || tx.source === 'investment-account'))
+    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || tx.source === 'investment' || (tx.source === 'investment-account' && ['deposit', 'withdrawal'].includes(String(tx.txtype || '').toLowerCase()))))
     .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
