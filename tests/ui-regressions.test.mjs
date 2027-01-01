@@ -1922,3 +1922,20 @@ test('mortgage transaction schedules stop at the recorded mortgage end date', ()
   assert.ok(payments.every(payment => payment.date <= '2026-06-15'));
   assert.match(transactions, /generateMonthlyPayments\(`Mortgage: \$\{prop\.nickname \|\| prop\.address\}`, prop\.mortgageMonthly, prop\.purchaseDate, prop\.mortgageEndDate \|\| null\)/);
 });
+
+
+test('new property financial validation reads mortgage fields before constructing the property', () => {
+  const addStart = properties.indexOf('function addProperty()');
+  const addEnd = properties.indexOf('\nfunction ', addStart + 10);
+  const addSource = properties.slice(addStart, addEnd);
+  const financialsStart = addSource.indexOf('const financials = {');
+  const financialsEnd = addSource.indexOf('\n  };', financialsStart) + 5;
+  const financials = addSource.slice(financialsStart, financialsEnd);
+  assert.match(financials, /mortgageBalance: mortgageType === 'none' \? 0 : gM\('propMortgageBalance'\)/);
+  assert.match(financials, /mortgageRate: mortgageType === 'none' \? 0 : gF\('propMortgageRate'\)/);
+  assert.match(financials, /mortgageMonthly: mortgageType === 'none' \? 0 : gM\('propMortgageMonthly'\)/);
+  assert.doesNotMatch(financials, /financials\.mortgage/);
+  assert.match(addSource, /mortgageBalance: financials\.mortgageBalance/);
+  assert.match(addSource, /rate: financials\.mortgageRate/);
+  assert.match(addSource, /monthly: financials\.mortgageMonthly/);
+});
