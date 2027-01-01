@@ -1,28 +1,74 @@
-import {monthlyBillCost,annualBillCost,selectCurrentSalary,selectCurrentSalaries,projectPensionPot,isFinanceSnapshot,splitShares} from './finance-utils.js';
+import { monthlyBillCost, annualBillCost, selectCurrentSalary, selectCurrentSalaries, projectPensionPot, isFinanceSnapshot, splitShares } from './finance-utils.js';
+import { readRestorePoints, replaceWithRestorePoint } from './recovery.js';
 const KEY='wealth-dashboard-v4', BACKUPS=KEY+':backups';
 const money=n=>((typeof S !== 'undefined' ? S.settings?.currency : null)||'£')+(Number(n)||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
-function exportBackup(){
- if(typeof S === 'undefined'||!isFinanceSnapshot(S))return window.toast?.('No finance data available to back up.');
- const blob=new Blob([JSON.stringify({app:'Finance Tracker',version:1,exportedAt:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finance-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+function downloadJson(filename, value) {
+ const blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' });
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = filename;
+ link.click();
+ window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-async function importBackup(file){
- if(!file)return;
- try{
-  const parsed=JSON.parse(await file.text()),data=parsed?.data||parsed;
-  if(!isFinanceSnapshot(data))throw new Error('This file is not a valid Finance Tracker backup.');
-  if(!confirm('Replace the data on this device? Your current data will be saved as an automatic restore point first.'))return;
-  const old=localStorage.getItem(KEY),backups=JSON.parse(localStorage.getItem(BACKUPS)||'[]');
-  if(old)backups.unshift({savedAt:new Date().toISOString(),data:JSON.parse(old)});
-  localStorage.setItem(BACKUPS,JSON.stringify(backups.slice(0,5)));localStorage.setItem(KEY,JSON.stringify(data));location.reload();
- }catch(e){window.toast?.(e.message||'Could not import backup.');}
+
+function exportBackup() {
+ if (typeof S === 'undefined' || !isFinanceSnapshot(S)) {
+  window.toast?.('No finance data available to back up.');
+  return;
+ }
+ const date = new Date().toISOString().slice(0, 10);
+ downloadJson(`finance-tracker-backup-${date}.json`, {
+  app: 'Finance Tracker', version: 1, exportedAt: new Date().toISOString(), data: S
+ });
 }
-function restorePrevious(){
- const backups=JSON.parse(localStorage.getItem(BACKUPS)||'[]'),b=backups[0];
- if(!b||!isFinanceSnapshot(b.data))return window.toast?.('No valid automatic restore point available.');
- if(!confirm('Restore the automatic backup from '+new Date(b.savedAt).toLocaleString('en-GB')+'? Current data will be backed up first.'))return;
- const old=localStorage.getItem(KEY);if(old)backups.unshift({savedAt:new Date().toISOString(),data:JSON.parse(old)});
- localStorage.setItem(BACKUPS,JSON.stringify(backups.slice(0,5)));localStorage.setItem(KEY,JSON.stringify(b.data));location.reload();
+
+async function importBackup(file) {
+ if (!file) return;
+ try {
+  const parsed = JSON.parse(await file.text());
+  const data = parsed?.data || parsed;
+  if (!isFinanceSnapshot(data)) throw new Error('This file is not a valid Finance Tracker backup.');
+  if (window.vaultSync?.readPendingConflict?.()) {
+   throw new Error('Resolve the pending cloud sync conflict before importing another backup.');
+  }
+  if (!window.confirm('Replace the data on this device? Your current data will be saved as an automatic restore point first.')) return;
+  replaceWithRestorePoint({
+   storage: localStorage, dataKey: KEY, backupsKey: BACKUPS,
+   nextSnapshot: data, isValid: isFinanceSnapshot
+  });
+  window.location.reload();
+ } catch (error) {
+  window.toast?.(error.message || 'Could not import backup. Your current data was not intentionally replaced.');
+ } finally {
+  const input = document.getElementById('ftImport');
+  if (input) input.value = '';
+ }
+}
+
+function restorePrevious() {
+ try {
+  const points = readRestorePoints(localStorage, BACKUPS);
+  const point = points.find(item => item && isFinanceSnapshot(item.data));
+  if (!point) {
+   window.toast?.('No valid automatic restore point available.');
+   return;
+  }
+  if (window.vaultSync?.readPendingConflict?.()) {
+   window.toast?.('Resolve the pending cloud sync conflict before restoring a local backup.');
+   return;
+  }
+  const savedAt = new Date(point.savedAt);
+  const label = Number.isNaN(savedAt.getTime()) ? 'an earlier save' : savedAt.toLocaleString('en-GB');
+  if (!window.confirm(`Restore the automatic backup from ${label}? Current data will be saved as a restore point first.`)) return;
+  replaceWithRestorePoint({
+   storage: localStorage, dataKey: KEY, backupsKey: BACKUPS,
+   nextSnapshot: point.data, isValid: isFinanceSnapshot
+  });
+  window.location.reload();
+ } catch (error) {
+  window.toast?.(error.message || 'Could not restore the automatic backup. Current data was left unchanged.');
+ }
 }
 function safetyPanel(){
  const page=document.getElementById('page-settings');if(!page)return;
@@ -34,21 +80,57 @@ function safetyPanel(){
   if(anchor?.parentNode)anchor.parentNode.insertBefore(panel,anchor.nextSibling);else page.appendChild(panel);
   panel.querySelector('#ftExport').onclick=exportBackup;panel.querySelector('#ftImport').onchange=e=>importBackup(e.target.files?.[0]);panel.querySelector('#ftRestore').onclick=restorePrevious;
  }
- const list=JSON.parse(localStorage.getItem(BACKUPS)||'[]'),meta=panel.querySelector('#ftBackupMeta');
- if(meta)meta.textContent=list.length?list.length+' restore point(s); latest '+new Date(list[0].savedAt).toLocaleString('en-GB'):'No automatic restore point yet — one is created after your next save.';
+ const meta = panel.querySelector('#ftBackupMeta');
+ try {
+  const list = readRestorePoints(localStorage, BACKUPS);
+  if (meta) meta.textContent = list.length
+   ? `${list.length} restore point(s); latest ${new Date(list[0].savedAt).toLocaleString('en-GB')}`
+   : 'No automatic restore point yet — one is created after your next save.';
+ } catch (error) {
+  if (meta) meta.textContent = 'Backup history could not be read. It has been left untouched.';
+ }
+ const pendingBackup = window.vaultSync?.readPendingBackup?.();
+ let backupNotice = panel.querySelector('#ftPendingBackup');
+ if (pendingBackup) {
+  if (!backupNotice) {
+   backupNotice = document.createElement('p');
+   backupNotice.id = 'ftPendingBackup';
+   backupNotice.className = 'text-sm text-muted2';
+   backupNotice.style.marginTop = '10px';
+   panel.appendChild(backupNotice);
+  }
+  backupNotice.textContent = 'A local snapshot is waiting for confirmation before it can be uploaded to your signed-in cloud account. Use the Back up control in the sidebar only when this is the correct account.';
+ } else if (backupNotice) backupNotice.remove();
  let conflictBox=panel.querySelector('#ftSyncConflict');
  const conflict=window.vaultSync?.readPendingConflict?.();
  if(conflict){
   if(!conflictBox){
    conflictBox=document.createElement('div');conflictBox.id='ftSyncConflict';conflictBox.className='tx-advanced-filter';conflictBox.style.marginTop='14px';
-   conflictBox.innerHTML='<strong>Sync conflict needs your choice</strong><p class="text-sm text-muted2">This device and the cloud have different saved versions. Neither copy has been discarded. Choose which version should become the main copy.</p><div class="flex-row gap-8 flex-wrap"><button type="button" class="btn btn-primary" id="ftKeepDevice">Keep this device</button><button type="button" class="btn btn-secondary" id="ftUseCloud">Use cloud copy</button><button type="button" class="btn btn-secondary" id="ftExportConflict">Download both copies</button></div>';
+   conflictBox.innerHTML='<strong>Sync conflict needs your choice</strong><p class="text-sm text-muted2">This device and the cloud have different saved versions. Neither copy has been discarded. Compare the saved times, then choose which version should become the main copy.</p><p class="text-xs text-muted2" id="ftConflictTimes"></p><div class="flex-row gap-8 flex-wrap"><button type="button" class="btn btn-primary" id="ftKeepDevice">Keep this device</button><button type="button" class="btn btn-secondary" id="ftUseCloud">Use cloud copy</button><button type="button" class="btn btn-secondary" id="ftExportConflict">Download both copies</button></div>';
    panel.appendChild(conflictBox);
-   const resolve=async choice=>{try{await window.vaultSync.resolveConflict(choice);conflictBox.remove();window.toast?.(choice==='local'?'This device is now the synced copy':'Cloud copy restored and synced');}catch(error){window.toast?.(error.message||'Could not resolve sync conflict');}};
-   conflictBox.querySelector('#ftKeepDevice').onclick=()=>resolve('local');
-   conflictBox.querySelector('#ftUseCloud').onclick=()=>resolve('cloud');
-   conflictBox.querySelector('#ftExportConflict').onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:'Finance Tracker sync conflict',exportedAt:new Date().toISOString(),local:conflict.local,cloud:conflict.cloud},null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finance-tracker-sync-conflict.json';a.click();URL.revokeObjectURL(url);
+   const formatTime = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Unknown time' : date.toLocaleString('en-GB'); };
+   conflictBox.querySelector('#ftConflictTimes').textContent = `This device: ${formatTime(conflict.localUpdatedAt)} · Cloud: ${formatTime(conflict.cloudUpdatedAt)}`;
+   const resolve = async choice => {
+    const buttons = [...conflictBox.querySelectorAll('button')];
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+     await window.vaultSync.resolveConflict(choice);
+     conflictBox.remove();
+     window.toast?.(choice === 'local' ? 'This device is now the synced copy' : 'Cloud copy restored and synced');
+    } catch (error) {
+     buttons.forEach(button => { button.disabled = false; });
+     window.toast?.(error.message || 'Could not resolve sync conflict. Both copies remain available.');
+    }
+   };
+   conflictBox.querySelector('#ftKeepDevice').onclick = () => resolve('local');
+   conflictBox.querySelector('#ftUseCloud').onclick = () => resolve('cloud');
+   conflictBox.querySelector('#ftExportConflict').onclick = () => {
+    const current = window.vaultSync?.readPendingConflict?.();
+    if (!current) return;
+    downloadJson('finance-tracker-sync-conflict.json', {
+     app: 'Finance Tracker sync conflict', exportedAt: new Date().toISOString(),
+     local: current.local, cloud: current.cloud
+    });
    };
   }
  } else if(conflictBox) conflictBox.remove();
