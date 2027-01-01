@@ -1237,3 +1237,23 @@ test('salary edits validate a draft before mutating saved records', () => {
   assert.match(source, /draft\.pensionPct > 100/);
   assert.doesNotMatch(source, /sal\.employer =/);
 });
+
+
+test('new properties start mortgage history with their opening mortgage snapshot', () => {
+  const addStart = properties.indexOf('function addProperty()');
+  const addEnd = properties.indexOf('\nfunction togglePropMortgageFields', addStart);
+  const addSource = properties.slice(addStart, addEnd);
+  assert.match(addSource, /mortgageLedger: gV\('propMortgageType'\) !== 'none' \? \[\{/);
+  assert.match(addSource, /balance: gM\('propMortgageBalance'/);
+  assert.match(addSource, /rate: gF\('propMortgageRate'/);
+});
+
+test('salary person labels are escaped in selectors and person tabs', () => {
+  assert.match(salary, /personNames\.map\(\(p, i\) => `<option value="\$\{i\}">\$\{escSalaryText\(p\)\}<\/option>`\)/);
+  assert.match(salary, /isHousehold \? '📊 ' \+ escSalaryText\(p\) : escSalaryText\(p\)/);
+});
+
+test('ISA wrapper detail also ignores contributions from a previous tax year', () => {
+  assert.match(tax, /function currentIsaContribution\(account, date = new Date\(\)\)/);
+  assert.match(tax, /used = Math\.min\(currentIsaContribution\(a\), info\.limit\)/);
+});
