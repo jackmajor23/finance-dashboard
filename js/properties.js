@@ -164,19 +164,12 @@ function _mortgagePlanningResources(mode, personIndex) {
   }, 0);
   const hasPremiumBondsAccount = accounts.some(account => account.type === 'premium-bonds-acc');
   const premiumBonds = hasPremiumBondsAccount ? 0 : Math.max(0, Number(S.premiumBonds?.amount) || 0);
-  const today = new Date().toISOString().slice(0, 10);
-  const currentSalaryByPerson = new Map();
-  (Array.isArray(S.salaries) ? S.salaries : []).filter(Boolean).forEach(salary => {
-    const start = salary.startDate || '';
-    const end = salary.endDate || (salary.ongoing === false ? '' : '9999-12-31');
-    if ((start && start > today) || !end || end < today) return;
-    const key = salary.person ?? 0;
-    const existing = currentSalaryByPerson.get(key);
-    if (!existing || (start || '') > (existing.startDate || '')) currentSalaryByPerson.set(key, salary);
-  });
-  const income = [...currentSalaryByPerson.entries()]
-    .filter(([person]) => mode === 'household' || Number(person) === Number(personIndex))
-    .reduce((sum, [, salary]) => sum + Math.max(0, Number(salary.gross) || 0), 0);
+  const currentSalaries = typeof selectCurrentPropertySalaryRecords === 'function'
+    ? selectCurrentPropertySalaryRecords(S.salaries || [])
+    : (Array.isArray(S.salaries) ? S.salaries : []);
+  const income = currentSalaries
+    .filter(salary => mode === 'household' || Number(salary.person || 0) === Number(personIndex))
+    .reduce((sum, salary) => sum + Math.max(0, Number(salary.gross) || 0), 0);
   return { savings: savings + premiumBonds, income };
 }
 
