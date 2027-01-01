@@ -154,7 +154,7 @@ function renderGoals() {
       : (g.linkedAccountId != null && S.accounts[g.linkedAccountId] ? [{ accountId: g.linkedAccountId, amount: 0 }] : []);
     if (linkedFunding.length) accountLabel = linkedFunding.map(item => {
       const acc = S.accounts[item.accountId];
-      return `<span class="goal-funding-chip">${acc.name}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
+      return `<span class="goal-funding-chip">${escHtml(acc.name || '')}${Number(item.amount || 0) > 0 ? ` · ${fmt(item.amount)}` : ''}</span>`;
     }).join('');
 
     // ── Schedule badge ────────────────────────────────
