@@ -1447,12 +1447,18 @@ function addHolding() {
   if (marketAsset && !isValidMarketEntry(ticker, buyPrice, shares)) { toast('Enter a valid ticker, positive buy price and positive share/unit quantity.'); return false; }
   if (type === 'cash' && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 100)) { toast('Enter a valid interest rate between 0 and 100%.'); return false; }
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
-  const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds: [] };
+  const selectedAccountIds = [...document.querySelectorAll('#hAccountOptions input[type="checkbox"]:checked')].map(input => String(input.value)).filter(Boolean);
+  const linkedAccountIds = defaultInvestmentAccountIdsForHolding(type, selectedAccountIds);
+  if (linkedAccountIds.length > 1) { toast('A holding can belong to one investment account only.'); return false; }
+  ensureInvestmentAccountCashBalances();
+  const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds };
   S.holdings.push(holding);
-  _addTx({ txtype: 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id });
+  if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -current);
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   save();
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hCategory', 'hInterest', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
   if (field('hType')) field('hType').value = 'stocks';
+  document.querySelectorAll('#hAccountOptions input[type="checkbox"]').forEach(input => { input.checked = false; });
   if (field('hWrapper')) field('hWrapper').value = '';
   if (typeof updateMainHoldingFields === 'function') updateMainHoldingFields();
   refreshInvestmentViews();
@@ -1997,7 +2003,7 @@ function renderInvestmentAccountsPanel() {
   }
   const mainOptions = document.getElementById('hAccountOptions');
   if (mainOptions && mainOptions.dataset.initialized !== 'true') {
-    renderInvestmentAccountOptions('hAccountOptions', [], true);
+    renderInvestmentAccountOptions('hAccountOptions', [], false);
     mainOptions.dataset.initialized = 'true';
   }
   renderInvestmentAccountLedger();
