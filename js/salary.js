@@ -8,6 +8,7 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
   const pensionAmt = gross * (pensionPct || 0) / 100;
   const taxable = Math.max(0, gross - pensionAmt); // simplified: ignoring salary sacrifice nuance
   const totalIncome = taxable + (bonus || 0);
+  const grossTotalIncome = Math.max(0, gross + (bonus || 0));
 
   // Income tax. The personal allowance tapers by £1 for every £2 above £100,000.
   let incomeTax = 0;
@@ -38,7 +39,7 @@ function calcUKTax(gross, pensionPct, bonus, studentLoanPlans = 'none') {
 
   const totalDeductions = incomeTax + ni + pensionAmt + slRepayment;
   const takeHome = gross + (bonus || 0) - totalDeductions;
-  return { gross, bonus: bonus || 0, totalIncome, pensionAmt, incomeTax, ni, slRepayment, totalDeductions, takeHome, takeHomeMonthly: takeHome / 12 };
+  return { gross, bonus: bonus || 0, totalIncome, grossTotalIncome, pensionAmt, incomeTax, ni, slRepayment, totalDeductions, takeHome, takeHomeMonthly: takeHome / 12 };
 }
 
 let currentPersonIdx = 0;
@@ -386,7 +387,7 @@ function renderPersonSalary(el, personIdx) {
       <div class="sal-card"><div class="sal-label">${salaryReferenceLabel}</div><div class="sal-val val">${fmt(calc.gross)}</div><div class="sal-sub">per year · ${escSalaryText(sal.employer || '—')}</div></div>
       <div class="sal-card"><div class="sal-label">Bonus</div><div class="sal-val val">${fmt(calc.bonus)}</div><div class="sal-sub">${getSalaryBonuses(sal).length > 1 ? getSalaryBonuses(sal).length + ' payments' : 'annual'}</div>${bonusBreakdown}</div>
             ${getTaxCodeCard()}
-      <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.totalIncome)}</div><div class="sal-sub">salary + bonus</div></div>
+      <div class="sal-card"><div class="sal-label">Total income</div><div class="sal-val val">${fmt(calc.grossTotalIncome)}</div><div class="sal-sub">gross salary + bonus · before pension</div></div>
       <div class="sal-card"><div class="sal-label">Income tax</div><div class="sal-val neg val">${fmt(calc.incomeTax)}</div><div class="sal-sub">PAYE ${UK_TAX_YEAR_LABEL}</div></div>
       <div class="sal-card"><div class="sal-label">National Insurance</div><div class="sal-val neg val">${fmt(calc.ni)}</div><div class="sal-sub">employee NI</div></div>
       <div class="sal-card"><div class="sal-label">Pension (yours)</div><div class="sal-val val">${fmt(calc.pensionAmt)}</div><div class="sal-sub">${sal.pensionPct || 0}% of gross</div></div>

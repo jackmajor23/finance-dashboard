@@ -88,15 +88,15 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-account-card-color-validation-19/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270101-overview-contrast-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270101-finance-card-contrast-3/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
-  assert.match(html, /js\/salary\.js\?v=20270101-salary-global-scope-fix-22/);
+  assert.match(html, /js\/salary\.js\?v=20270101-gross-total-income-23/);
   assert.ok(html.includes('js/overview.js?v=20270101-tax-year-aware-forecast-28'));
   assert.ok(html.includes('js/bills.js?v=20270101-bill-end-date-validation-19'));
   assert.ok(html.includes('js/pension.js?v=20270101-pension-type-html-escaping-4'));
   assert.ok(html.includes('js/stocks.js?v=20270101-stock-html-escaping-1'));
-  assert.ok(html.includes('js/tax.js?v=20270101-tax-ni-gross-pay-3'));
-  assert.ok(html.includes('js/salary.js?v=20270101-salary-global-scope-fix-22'));
+  assert.ok(html.includes('js/tax.js?v=20270101-tax-pension-comment-4'));
+  assert.ok(html.includes('js/salary.js?v=20270101-gross-total-income-23'));
 });
 
 
@@ -209,6 +209,29 @@ test('Personal Assets edit click fills the existing asset into the edit form', (
   assert.equal(elements.personalAssetFormTitle.textContent, 'Edit personal asset');
   assert.equal(elements.paCancelEdit.hidden, false);
   assert.equal(elements.personalAssetModal.opened, true);
+});
+
+test('salary total income shows gross salary plus bonus while tax uses pension-adjusted income', () => {
+  const start = salary.indexOf('function calcUKTax(');
+  const end = salary.indexOf('\n}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    UK_TAX: {
+      personalAllowance: 12570,
+      bands: [{ from: 0, to: Infinity, rate: 20 }],
+      ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
+    },
+    UK_STUDENT_LOAN_RULES: {}
+  };
+  const calc = vm.runInNewContext(salary.slice(start, end) + '\ncalcUKTax;', context)(30000, 5, 2010);
+  assert.equal(calc.grossTotalIncome, 32010);
+  assert.equal(calc.totalIncome, 30510);
+  assert.match(salary, /fmt\(calc\.grossTotalIncome\)/);
+  assert.match(salary, /gross salary \+ bonus · before pension/);
+});
+
+test('finance outstanding summary amount uses white text on its coloured card', () => {
+  assert.match(qualityCss, /\.finance-outstanding-card \.stat-val \{color:#fff!important;\}/);
 });
 
 test('Personal Assets uses the standard modal and the requested green summary card', () => {
@@ -763,7 +786,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20270101-tax-ni-gross-pay-3/);
+  assert.match(html, /js\/tax\.js\?v=20270101-tax-pension-comment-4/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
