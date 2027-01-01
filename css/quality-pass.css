@@ -2263,7 +2263,6 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-account-toggle{align-items:center}
 #page-investments .investment-account-toggle-arrow{align-self:center;display:inline-flex;align-items:center;justify-content:center;line-height:1;height:20px;min-width:20px}
 #page-investments .investment-account-card-top{align-items:center;flex-wrap:wrap}
-#page-investments .investment-account-edit{margin-left:auto;flex-shrink:0}
 #page-investments .investment-net-deposits{margin:0 0 14px}
 #page-investments .investment-accounts-panel .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #page-investments .investment-deposit-fields .money-field{display:grid;gap:5px;position:relative}
