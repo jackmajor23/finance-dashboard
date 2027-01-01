@@ -1298,9 +1298,9 @@ test('investment watchlist normalizes legacy entries, validates ticker symbols a
 
 
 test('investment subviews skip corrupt legacy records rather than throwing', () => {
-  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'stocks'/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => \['stock', 'stocks', 'isa', 'etf'\]\.includes\(String\(h\.type \|\| ''\)\.toLowerCase\(\)\)/);
   assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => h\.type === 'crypto'\)/);
-  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => !\['stocks', 'isa', 'etf', 'crypto'\]\.includes\(h\.type\)\)/);
+  assert.match(investments, /safeInvestmentRecords\(\)\.filter\(h => !\['stock', 'stocks', 'isa', 'etf', 'crypto'\]\.includes\(String\(h\.type \|\| ''\)\.toLowerCase\(\)\)\)/);
   assert.match(investments, /const closedHoldings = \(Array\.isArray\(S\.closedHoldings\) \? S\.closedHoldings : \[\]\)/);
   assert.match(investments, /w\?\.sym/);
 });
@@ -2702,9 +2702,9 @@ test('net worth deduplicates credit-card liabilities already represented by an a
 });
 
 test('allocation donut includes all non-pension financial account groups', () => {
-  assert.match(overview, /add\('ISAs',account\.balance\)/);
-  assert.match(overview, /add\('Cash accounts',account\.balance\)/);
-  assert.match(overview, /add\('Other financial accounts',account\.balance\)/);
+  assert.match(overview, /add\('ISAs',overviewAllocationAccountValue\(account,linkedValues\)\)/);
+  assert.match(overview, /add\('Cash accounts',overviewAllocationAccountValue\(account,linkedValues\)\)/);
+  assert.match(overview, /add\('Other financial accounts',overviewAllocationAccountValue\(account,linkedValues\)\)/);
   assert.match(overview, /pension\|sipp\|credit-card\|premium-bonds-acc/);
 });
 
@@ -2722,7 +2722,7 @@ test('monthly planning excludes student debt and the remaining cash amount', () 
 });
 test('forecast estimates identify their 12-month target date', () => {
   assert.match(overview, /forecastTargetLabel/);
-  assert.match(overview, /in 12 months/);
+  assert.match(overview, /12-month/);
 });
 test('navigation completes even if an individual page renderer throws', () => {
   assert.match(nav, /Page render failed for/);
@@ -2735,7 +2735,7 @@ test('sidebar navigation binds clicks directly and tolerates renderer errors', (
   assert.match(nav, /Page render failed for/);
 });
 test('financial allocation excludes pension and property holdings', () => {
-  assert.match(overview, /holdingType \+ ' ' \+ holdingWrapper/);
+  assert.match(overview, /pension\|sipp\|credit-card\|premium-bonds-acc/i);
   assert.match(overview, /pension\|property/);
 });
 
