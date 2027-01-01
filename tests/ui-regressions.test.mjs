@@ -3114,3 +3114,43 @@ test('investment disclosures share one stable chevron geometry across pages', ()
   assert.match(bills, /shared-toggle-chevron/);
   assert.match(bills, /aria-expanded="false"/);
 });
+
+
+test('stock and crypto renderers default to the saved holdings collection', () => {
+  const start = investments.indexOf('function normalizeInvestmentHoldingRecord(');
+  const end = investments.indexOf('\nfunction ensureInvestmentHoldingIds()', start);
+  assert.ok(start >= 0 && end > start, 'investment record normalizer and safe reader must exist');
+  const context = { S: { holdings: [
+    { id: 'stock-1', name: 'Example stock', ticker: 'EXM', type: 'stocks', invested: 100, current: 120 },
+    { id: 'coin-1', name: 'Example coin', ticker: 'EXM-USD', type: 'crypto', invested: 50, current: 60 }
+  ] } };
+  vm.runInNewContext(investments.slice(start, end), context);
+  assert.deepEqual(Array.from(context.safeInvestmentRecords(), item => item.id), ['stock-1', 'coin-1']);
+  assert.deepEqual(Array.from(context.safeInvestmentRecords().map(item => item.type)), ['stocks', 'crypto']);
+});
+
+test('holding charts show average cost overlays, selectable periods and an expanded view', () => {
+  assert.match(investments, /let invHoldingChartPeriods = \{\}/);
+  assert.match(investments, /Average cost per share/);
+  assert.match(investments, /data-chart-action="period"/);
+  assert.match(investments, /data-chart-action="expand"/);
+  assert.match(investments, /\['1M','3M','6M','1Y','ALL'\]/);
+  assert.match(qualityCss, /investment-holding-chart-card\.is-expanded/);
+});
+
+test('ISA allowance summary applies the shared £20,000 limit across adult wrappers', () => {
+  assert.match(tax, /calculateAdultIsaAllowanceUsage\(relevant\)/);
+  assert.match(tax, /Adult ISA allowance \(shared\)/);
+  assert.match(tax, /Lifetime ISA also has its own £4,000 sub-limit/);
+  assert.match(tax, /shared allowance/);
+  assert.match(tax, /Math\.max\(0, adultLimit - adultUsed\)/);
+});
+
+test('page actions and rental form leave clearance for the fixed privacy eye control', () => {
+  assert.match(qualityCss, /#page-properties > \.page-header \{ padding-right:78px; \}/);
+  assert.match(qualityCss, /#page-pension > \.page-header \{ padding-right:78px; \}/);
+  assert.match(qualityCss, /#page-personal-assets > \.page-header \{ padding-right:78px; \}/);
+  assert.match(qualityCss, /#page-tax > \.page-header \{ padding-right:78px; \}/);
+  assert.match(qualityCss, /form-modal-content #addRentedPropertyCard \.rented-home-form-grid/);
+  assert.match(qualityCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
