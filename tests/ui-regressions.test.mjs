@@ -85,7 +85,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-view-legacy-data-escaping-14/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
-  assert.match(html, /js\/properties\.js\?v=20270101-property-delete-undo-bill-links-25/);
+  assert.match(html, /js\/properties\.js\?v=20270101-close-ended-property-tenant-timeline-26/);
   assert.match(html, /js\/accounts\.js\?v=20270101-prevent-isa-history-owner-transfer-18/);
   assert.match(html, /css\/quality-pass\.css\?v=20261231-goal-modal-css-cleanup-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
@@ -1361,7 +1361,7 @@ test('watchlist retains USD and EUR selectors before the first live quote', () =
 
 
 test('property mortgage history records the payoff transition instead of omitting it', () => {
-  const start = properties.indexOf('function syncPropertyLedgers(');
+  const start = properties.indexOf('function syncPropertyTenantTimeline(');
   const end = properties.indexOf('\n// ─── Add property form', start);
   const source = properties.slice(start, end);
   const context = { Date };
