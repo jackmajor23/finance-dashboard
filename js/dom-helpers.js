@@ -12,15 +12,15 @@ function renderHoldingRow(h, originalIndex) {
   const lp = h.ticker ? livePrices[h.ticker.toUpperCase()] : null;
   
   return `<tr>
-    <td><span style="font-variation-settings:'wght' 600;">${h.name}</span>${h.ticker ? `<span class="ticker-badge">${h.ticker}</span>` : ''}</td>
-    <td><span class="pill p-${h.type}">${h.type}</span></td>
+    <td><span style="font-variation-settings:'wght' 600;">${escHtml(h.name || '')}</span>${h.ticker ? `<span class="ticker-badge">${escHtml(h.ticker)}</span>` : ''}</td>
+    <td><span class="pill p-${escHtml(h.type || '')}">${escHtml(h.type || '')}</span></td>
     <td class="val">${h.buyPrice ? CUR() + parseFloat(h.buyPrice).toFixed(2) : '—'}</td>
     <td>${fmtDate(h.buyDate)}</td>
     <td class="val">${fmt(h.invested)}</td>
     <td class="val">${fmt(h.current)}${lp ? ` <span style="font-size:10px;color:var(--muted);">(live)</span>` : ''}</td>
     <td class="${cls(pl)} val">${fmtS(pl)}</td>
     <td class="${cls(ret)}">${fmtP(ret)}</td>
-    <td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;">${h.notes || '—'}</td>
+    <td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;">${escHtml(h.notes || '—')}</td>
     <td style="white-space:nowrap;">
       <button class="icon-btn" onclick="moveHoldingUp(${originalIndex})" title="Move up">▲</button>
       <button class="icon-btn" onclick="moveHoldingDown(${originalIndex})" title="Move down">▼</button>
