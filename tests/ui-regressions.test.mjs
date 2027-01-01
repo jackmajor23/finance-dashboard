@@ -2216,7 +2216,9 @@ test('investment views escape legacy holding labels and safely encode identifier
 test('salary bonus input distinguishes blank rows from invalid non-empty amounts', () => {
   const start = salary.indexOf('function hasValidSalaryBonuses(');
   const end = salary.indexOf('\nfunction normalizeSalaryRecord', start);
-  const source = salary.slice(start, end);
+  const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
+  const helperEnd = salary.indexOf('\\nfunction readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + '\\n' + salary.slice(helperStart, helperEnd);
   const context = { parseMoney: value => {
     const cleaned = String(value).replace(/[^0-9.-]/g, '');
     if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
