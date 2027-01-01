@@ -1403,3 +1403,19 @@ test('account balance edits respect overdraft limits across quick, full and add 
   assert.match(accounts, /if \(!isValidAccountBalance\(account\.type, balance, account\.overdraft\)\)/);
   assert.match(accounts, /if \(!isValidAccountBalance\(type, balance, overdraft\)\)/);
 });
+
+
+test('properties without a mortgage do not retain stale mortgage debt or payments', () => {
+  const start = properties.indexOf('function calcPropertyMetrics(');
+  const end = properties.indexOf('\n// ─── Person tabs', start);
+  const calc = vm.runInNewContext(properties.slice(start, end) + '\ncalcPropertyMetrics', { calcSDLT: () => 0 });
+  const metrics = calc({ purchasePrice: 400000, estValue: 500000, mortgageType: 'none', mortgageBalance: 120000, mortgageMonthly: 800 });
+  assert.equal(metrics.mortgageBalance, 0);
+  assert.equal(metrics.mortgageMonthly, 0);
+  assert.equal(metrics.equity, 500000);
+  const editStart = properties.indexOf('function saveEditProperty(');
+  const editEnd = properties.indexOf('\nfunction syncPropertyLedgers', editStart);
+  const editSource = properties.slice(editStart, editEnd);
+  assert.match(editSource, /if \(p\.mortgageType === 'none'\) \{[\s\S]*?p\.mortgageBalance = 0;[\s\S]*?p\.mortgageMonthly = 0;/);
+  assert.match(properties, /mortgageBalance: mortgageType === 'none' \? 0 : gM\('propMortgageBalance'\)/);
+});
