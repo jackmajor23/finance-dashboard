@@ -2252,7 +2252,7 @@ test('salary and bill views escape stored person labels, invoice statuses and bi
   const tabsStart = bills.indexOf('function _renderBillsPersonTabs()');
   const tabsEnd = bills.indexOf('\nfunction ', tabsStart + 10);
   assert.match(bills.slice(tabsStart, tabsEnd), /_escapeBillHtml\(p\)/);
-  const tickerStart = bills.indexOf('function renderBillsTicker');
+  const tickerStart = bills.indexOf('function _renderBillsTicker');
   const tickerEnd = bills.indexOf('\nfunction ', tickerStart + 10);
   assert.match(bills.slice(tickerStart, tickerEnd), /_escapeBillHtml\(emoji\)/);
 });
