@@ -233,8 +233,21 @@ function renderTaxYearChanges() {
   `;
 }
 
+function calculateAdultIsaAllowanceUsage(accounts = [], date = new Date()) {
+  const adultTypes = new Set(['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa']);
+  const taxYear = typeof currentAccountTaxYear === 'function'
+    ? currentAccountTaxYear(date)
+    : (() => { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; })();
+  return (Array.isArray(accounts) ? accounts : []).reduce((sum, account) => {
+    if (!adultTypes.has(account?.type)) return sum;
+    if (account.contribTaxYear && account.contribTaxYear !== taxYear) return sum;
+    const contribution = Number(account.contrib);
+    return sum + (Number.isFinite(contribution) && contribution > 0 ? contribution : 0);
+  }, 0);
+}
+
 function renderTax() {
-  const isaUsed = S.accounts.filter(a => ISA_INFO[a.type]).reduce((s, a) => s + (a.contrib || 0), 0);
+  const isaUsed = calculateAdultIsaAllowanceUsage(S.accounts);
   const isaLimit = 20000, isaLeft = Math.max(0, isaLimit - isaUsed);
   const now = new Date();
   const taxYearPnl = calculateTaxYearRealisedPnl(S.closedHoldings, now);
