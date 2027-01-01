@@ -277,7 +277,7 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
 });
 
 test('Investment value inputs and table headings identify GBP amounts', () => {
-  assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Total cost incl\. fees \(£\)"/);
+  assert.match(htmlSource, /stockInlineInvested[^>]*placeholder="Total GBP cost for these shares \(£\)"/);
   assert.match(htmlSource, /Buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
   assert.match(htmlSource, /Value \(£\)/);
