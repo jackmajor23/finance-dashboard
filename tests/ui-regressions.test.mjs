@@ -2692,3 +2692,32 @@ test('salary editor global is declared once and cloud sign-in does not block loc
   assert.doesNotMatch(coreInit, /setTimeout\(\(\) => window\.openVaultAuth/);
   assert.match(html, /aria-label="Close cloud sync sign-in"/);
 });
+
+
+test('net worth does not deduct the same credit-card liability from both account and debt records', () => {
+  const start = overview.indexOf('function computeOverviewFinancials() {');
+  const end = overview.indexOf('function computeFinancialForecast', start);
+  const source = overview.slice(start, end);
+  const totals = vm.runInNewContext(source + '\\ncomputeOverviewFinancials()', {
+    S: {
+      holdings: [],
+      accounts: [{ id: 'card-1', name: 'Visa', type: 'credit-card', balance: 500 }],
+      premiumBonds: { amount: 0 }, properties: [], personalAssets: [],
+      debts: [
+        { id: 'card-debt', name: 'Visa', type: 'Credit-card', remaining: 500 },
+        { id: 'loan', name: 'Personal loan', type: 'Loan', remaining: 100 }
+      ]
+    },
+    Math, Number, Array, String
+  });
+  assert.equal(totals.creditCardBal, 500);
+  assert.equal(totals.netWorthDebtTot, 100);
+  assert.equal(totals.netWorth, -600);
+});
+
+test('allocation donut includes all non-pension financial account groups', () => {
+  assert.match(overview, /add\('ISAs',account\.balance\)/);
+  assert.match(overview, /add\('Cash accounts',account\.balance\)/);
+  assert.match(overview, /add\('Other financial accounts',account\.balance\)/);
+  assert.match(overview, /pension\|sipp\|credit-card\|premium-bonds-acc/);
+});
