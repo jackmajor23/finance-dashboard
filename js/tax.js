@@ -235,23 +235,39 @@ function renderTaxYearChanges() {
   `;
 }
 
-function currentIsaContribution(account, date = new Date()) {
+function currentIsaContribution(account, date = new Date(), transactions = S.transactions) {
   const year = typeof currentAccountTaxYear === 'function'
     ? currentAccountTaxYear(date)
     : (() => { const current = date.getFullYear(); const start = date >= new Date(current, 3, 6) ? current : current - 1; return `${start}-${start + 1}`; })();
+  const ledger = (Array.isArray(transactions) ? transactions : []).filter(tx =>
+    tx?.source === 'investment-account'
+    && String(tx.txtype || '').toLowerCase() === 'deposit'
+    && tx.accountId != null
+    && String(tx.accountId) === String(account?.id)
+    && /^\d{4}-\d{2}-\d{2}$/.test(String(tx.date || ''))
+  );
+  // Once an account has ledger-backed deposits, use those dated deposits as
+  // the source of truth. Otherwise retain its manually maintained contribution.
+  if (ledger.length) {
+    return ledger.reduce((sum, tx) => {
+      const txDate = new Date(String(tx.date) + 'T12:00:00');
+      const txYear = typeof currentAccountTaxYear === 'function'
+        ? currentAccountTaxYear(txDate)
+        : (() => { const y = txDate.getFullYear(); const start = txDate >= new Date(y, 3, 6) ? y : y - 1; return `${start}-${start + 1}`; })();
+      const amount = Number(tx.amount);
+      return txYear === year && Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
+    }, 0);
+  }
   if (account?.contribTaxYear && account.contribTaxYear !== year) return 0;
   const amount = Number(account?.contrib);
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
 }
 
-function calculateAdultIsaAllowanceUsage(accounts = [], date = new Date()) {
+function calculateAdultIsaAllowanceUsage(accounts = [], date = new Date(), transactions = S.transactions) {
   const adultTypes = new Set(['stocks-isa', 'cash-isa', 'innovative-isa', 'lifetime-isa']);
-  const taxYear = typeof currentAccountTaxYear === 'function'
-    ? currentAccountTaxYear(date)
-    : (() => { const year = date.getFullYear(); const start = date >= new Date(year, 3, 6) ? year : year - 1; return `${start}-${start + 1}`; })();
   return (Array.isArray(accounts) ? accounts : []).reduce((sum, account) => {
     if (!adultTypes.has(account?.type)) return sum;
-    return sum + currentIsaContribution(account, date);
+    return sum + currentIsaContribution(account, date, transactions);
   }, 0);
 }
 
