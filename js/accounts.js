@@ -441,6 +441,10 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
     const info = ISA_INFO[a.type];
     const contrib = a.contrib || 0, limit = info ? info.limit : null;
     const pf = limit ? Math.min((contrib / limit) * 100, 100) : null;
+    const htbOwnerAccounts = a.type === 'help-to-buy-isa' ? S.accounts.filter(account => account.type === 'help-to-buy-isa' && Number(account.person || 0) === Number(a.person || 0)) : [];
+    const htbOwnerBalance = htbOwnerAccounts.reduce((sum, account) => sum + Math.max(0, Number(account.balance) || 0), 0);
+    const htbOwnerContributions = htbOwnerAccounts.reduce((sum, account) => sum + Math.max(0, Number(account.lifetimeContrib) || 0) + Math.max(0, Number(account.contrib) || 0), 0);
+    const htbCapReached = a.type === 'help-to-buy-isa' && (htbOwnerBalance >= 12000 || htbOwnerContributions >= 12000);
     const col = ACC_COL[a.type] || 'var(--muted2)';
     const isCreditCard = a.type === 'credit-card';
     const overdraft = Number(a.overdraft || 0);
@@ -460,7 +464,7 @@ ${key === 'help-to-buy-isa' ? '</details>' : ''}          </div>`;
       ${interestRate ? `<div class="text-xs val" style="margin-top:4px;">Interest rate: ${interestRate.toFixed(2)}%</div>` : ''}
       ${overdraft > 0 ? `<div class="text-xs" style="margin-top:4px;">Overdraft limit: <span class="val">${fmt(overdraft)}</span>${exceedsOverdraft ? ' · exceeded' : ''}</div>` : ''}
       ${isCreditCard && maxCreditLimit > 0 ? `<div class="text-xs" style="margin-top:4px;">Credit limit: <span class="val">${fmt(maxCreditLimit)}</span> · <span class="val">${fmt(Math.max(0, maxCreditLimit - Math.abs(a.balance || 0)))}</span> available</div>` : ''}
-      ${info ? `<div class="text-sm text-muted" style="margin-top:8px;">Contributed this tax year: <span class="val">${fmt(contrib)}</span></div><div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;"></div></div><div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(Math.max(0,limit - contrib))}</span> left of <span class="val">${fmt(limit)}</span></span></div>` : `<div class="text-sm text-muted" style="margin-top:8px;">${isCreditCard ? 'Outstanding balance' : 'Account balance'}</div>`}
+      ${htbCapReached ? `<div class="text-sm text-muted" style="margin-top:8px;">Help to Buy qualifying savings cap reached</div><div class="text-sm val" style="margin-top:4px;">Combined balance: ${fmt(htbOwnerBalance)}</div>` : info ? `<div class="text-sm text-muted" style="margin-top:8px;">Contributed this tax year: <span class="val">${fmt(contrib)}</span></div><div class="acc-bar"><div class="acc-bar-fill" style="width:${pf.toFixed(1)}%;"></div></div><div class="acc-bar-lbl"><span class="val">${fmt(contrib)} used</span><span><span class="val">${fmt(Math.max(0,limit - contrib))}</span> left of <span class="val">${fmt(limit)}</span></span></div>` : `<div class="text-sm text-muted" style="margin-top:8px;">${isCreditCard ? 'Outstanding balance' : 'Account balance'}</div>`}
     </div>`;
   }).join('');
 }
