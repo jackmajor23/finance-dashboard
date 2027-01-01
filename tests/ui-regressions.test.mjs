@@ -211,6 +211,29 @@ test('Personal Assets edit click fills the existing asset into the edit form', (
   assert.equal(elements.personalAssetModal.opened, true);
 });
 
+test('salary total income shows gross salary plus bonus while tax uses pension-adjusted income', () => {
+  const start = salary.indexOf('function calcUKTax(');
+  const end = salary.indexOf('\n}', start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    UK_TAX: {
+      personalAllowance: 12570,
+      bands: [{ from: 0, to: Infinity, rate: 20 }],
+      ni: { ptWeekly: 242, uelWeekly: 967, mainRate: 8, upperRate: 2 }
+    },
+    UK_STUDENT_LOAN_RULES: {}
+  };
+  const calc = vm.runInNewContext(salary.slice(start, end) + '\ncalcUKTax;', context)(30000, 5, 2010);
+  assert.equal(calc.grossTotalIncome, 32010);
+  assert.equal(calc.totalIncome, 30510);
+  assert.match(salary, /fmt\(calc\.grossTotalIncome\)/);
+  assert.match(salary, /gross salary \+ bonus · before pension/);
+});
+
+test('finance outstanding summary amount uses white text on its coloured card', () => {
+  assert.match(qualityCss, /\.finance-outstanding-card \.stat-val \{color:#fff!important;\}/);
+});
+
 test('Personal Assets uses the standard modal and the requested green summary card', () => {
   const page = html.slice(html.indexOf('id="page-personal-assets"'), html.indexOf('id="page-properties"'));
   assert.match(page, /id="personalAssetModal"/);
