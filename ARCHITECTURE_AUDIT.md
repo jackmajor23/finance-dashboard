@@ -19,9 +19,12 @@ Reviewed the large classic-script modules, their responsibilities, function boun
 ## Cross-cutting findings
 
 - Script order is a runtime API: new classic scripts must load before their consumers and preserve global names used by inline HTML handlers.
+- Classic scripts share a global lexical scope. A duplicate top-level `let` declaration in `salary.js` conflicted with `state.js` and prevented the entire salary module from executing; the editor state now has one owner in `state.js`.
+- Cloud authentication is optional for the local-first app. The auth modal is now opened only by an explicit sign-in action and can be dismissed; initialising sync must not block local navigation.
 - Persisted records are user data. Do not rewrite or normalize the full store during a structural refactor; normalize at read/calculation boundaries and preserve unknown fields.
 - The market quote integration is an unofficial Yahoo Finance endpoint via a third-party CORS proxy. Treat it as optional, rate-limited external data; saved manual/last-known prices must remain available when it fails.
 - Existing tests are primarily Node `node:test` + `vm` behavior/regression checks. They are useful for deterministic domain logic but do not replace a browser run.
+- Chromium browser checks found and drove fixes for the duplicate global declaration, forced sign-in modal, low-contrast muted text, and nested interactive debt card. Desktop/mobile smoke coverage now exercises these paths.
 - `core/sync.js` remains high-risk and should not be changed for UI/module decomposition.
 
 ## Sequencing
