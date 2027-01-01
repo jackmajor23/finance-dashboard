@@ -108,6 +108,14 @@ function enhanceMobileDropdownSections() {
 }
 
 function initMobileNavigation() {
+  // Bind navigation directly instead of depending on inline onclick attributes.
+  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+    item.removeAttribute('onclick');
+    item.addEventListener('click', event => {
+      event.preventDefault();
+      nav(item.dataset.page, item);
+    });
+  });
   const btn = document.getElementById('mobileMenuBtn');
   const backdrop = document.getElementById('mobileNavBackdrop');
   btn?.addEventListener('click', (e) => {

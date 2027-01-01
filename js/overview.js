@@ -998,6 +998,9 @@ function _renderAllocationChart() {
   const add = (key, value) => { const amount = Math.max(0, Number(value) || 0); if (amount > 0) groups[key] = (groups[key] || 0) + amount; };
   const allocationLinkedValues = new Map();
   (S.holdings || []).forEach(h => {
+    const holdingType = String(h.type || '').toLowerCase();
+    const holdingWrapper = String(h.wrapper || '').toLowerCase();
+    if (/pension|property/.test(holdingType + ' ' + holdingWrapper)) return;
     add(h.type || 'investments', overviewHoldingCurrentValue(h));
     const ids = [...new Set((Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds : []).filter(id => id != null).map(String))];
     if (ids.length) ids.forEach(id => allocationLinkedValues.set(id, (allocationLinkedValues.get(id) || 0) + Math.max(0, overviewHoldingCurrentValue(h)) / ids.length));

@@ -2727,3 +2727,13 @@ test('navigation completes even if an individual page renderer throws', () => {
   assert.match(nav, /Page render failed for/);
   assert.match(nav, /try \{ applyMobileSectionDisclosure\(\); \}/);
 });
+
+test('sidebar navigation binds clicks directly and tolerates renderer errors', () => {
+  assert.match(nav, /removeAttribute\('onclick'\)/);
+  assert.match(nav, /item\.addEventListener\('click'/);
+  assert.match(nav, /Page render failed for/);
+});
+test('financial allocation excludes pension and property holdings', () => {
+  assert.match(overview, /holdingType \+ ' ' \+ holdingWrapper/);
+  assert.match(overview, /pension\|property/);
+});
