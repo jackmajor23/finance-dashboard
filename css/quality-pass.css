@@ -2370,3 +2370,18 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 .form-modal-content #addRentedPropertyCard .rented-home-form-note { margin:0 2px 12px;line-height:1.5; }
 .form-modal-content #addRentedPropertyCard .rented-home-form-actions { padding:13px 2px 2px;background:transparent;border-top:1px solid var(--border); }
 @media(max-width:560px) { .form-modal-content #addRentedPropertyCard .rented-home-form-grid { grid-template-columns:1fr;gap:12px; } .form-modal-content #addRentedPropertyCard .rented-form-wide { grid-column:auto; } }
+
+
+/* Keep holding cards quiet; put chart controls and legends in the expanded overlay only. */
+#page-investments .investment-holding-chart-card { position:relative; }
+#page-investments .investment-chart-head-actions { padding-right:30px; }
+#page-investments .investment-chart-expand { position:absolute;top:10px;right:10px;width:25px;height:25px;min-width:25px;flex-basis:25px;border:0;border-radius:7px;background:transparent;color:var(--muted2);font-size:16px;opacity:.72; }
+#page-investments .investment-chart-expand:hover,#page-investments .investment-chart-expand:focus-visible { background:var(--surface2);color:var(--text);opacity:1; }
+#page-investments .investment-holding-chart-card:not(.is-expanded) .investment-holding-chart-meta { display:none; }
+#page-investments .investment-holding-chart-card:not(.is-expanded) .investment-chart-periods,
+#page-investments .investment-holding-chart-card:not(.is-expanded) .investment-chart-expanded-tools { display:none; }
+#page-investments .investment-chart-expanded-tools { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 6px; }
+#page-investments .investment-chart-expanded-tools .investment-chart-periods { margin:0; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions { padding-right:34px; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-expand { top:14px;right:14px;width:30px;height:30px;font-size:20px; }
+#page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions .investment-chart-value { font-size:18px; }
