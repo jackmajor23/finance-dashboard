@@ -35,20 +35,21 @@ function renderStocks() {
   grid.innerHTML = all.map(t => {
     const p = _fetchPrice(t);
     const id = t.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const tickerArg = escHtml(JSON.stringify(String(t)));
     const currency = p?.currency || 'GBP';
     const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '£';
     const isWatch = !(S.holdings || []).some(h => (h.ticker || '').toUpperCase() === t);
     return `<div class="stock-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div><div class="stock-ticker">${t}</div><div class="stock-name">${p?.name || 'Manual price'}</div></div>
-        ${isWatch ? `<button class="icon-btn del" onclick="removeWatch('${t}')">✕</button>` : ''}
+        <div><div class="stock-ticker">${escHtml(t)}</div><div class="stock-name">${escHtml(p?.name || 'Manual price')}</div></div>
+        ${isWatch ? `<button class="icon-btn del" onclick="removeWatch(${tickerArg})">✕</button>` : ''}
       </div>
       <div class="stock-price val">${p ? symbol + Number(p.price).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:4}) : 'No price entered'}</div>
       <div style="font-size:10px;color:var(--muted);margin:5px 0 8px;">${p?.updatedAt ? 'Updated ' + new Date(p.updatedAt).toLocaleString('en-GB') : 'Enter a price below'}</div>
       <div style="display:flex;gap:6px;">
         <select id="stock-currency-${id}" aria-label="Currency"><option value="GBP" ${currency==='GBP'?'selected':''}>GBP £</option><option value="USD" ${currency==='USD'?'selected':''}>USD $</option><option value="EUR" ${currency==='EUR'?'selected':''}>EUR €</option></select>
-        <input id="stock-price-${id}" type="number" min="0" step="any" placeholder="Price" value="${p?.price ?? ''}" aria-label="Price for ${t}" />
-        <button class="btn btn-primary btn-sm" onclick="saveStockManualPrice('${t}')">Save</button>
+        <input id="stock-price-${id}" type="number" min="0" step="any" placeholder="Price" value="${p?.price ?? ''}" aria-label="Price for ${escHtml(t)}" />
+        <button class="btn btn-primary btn-sm" onclick="saveStockManualPrice(${tickerArg})">Save</button>
       </div>
     </div>`;
   }).join('');
