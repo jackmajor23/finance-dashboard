@@ -1590,3 +1590,17 @@ test('debt creation and editing reject negative monthly payments and invalid int
   assert.match(debts, /if \(!isValidDebtTerms\(monthly, rate, type === 'Student'\)\)/);
   assert.match(debts, /if \(!isValidDebtTerms\(nextMonthly, nextRate, nextType === 'Student'\)\)/);
 });
+
+
+test('account interest rates must be finite and non-negative on add and edit', () => {
+  const start = accounts.indexOf('function isValidAccountInterestRate(');
+  const end = accounts.indexOf('\nfunction isValidAccountBalance', start);
+  const valid = vm.runInNewContext(accounts.slice(start, end) + '\nisValidAccountInterestRate', {});
+  assert.equal(valid(0), true);
+  assert.equal(valid(4.5), true);
+  assert.equal(valid(-0.01), false);
+  assert.equal(valid(NaN), false);
+  assert.equal(valid(Infinity), false);
+  assert.match(accounts, /if \(!isValidAccountInterestRate\(interestRate\)\)/);
+  assert.match(accounts, /interestRate,cardColor:/);
+});
