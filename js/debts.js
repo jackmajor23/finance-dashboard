@@ -7,6 +7,14 @@ function isValidDebtBalance(total, remaining) {
   return Number.isFinite(original) && original > 0 && Number.isFinite(current) && current >= 0 && current <= original;
 }
 
+function isValidDebtTerms(monthly, rate, isStudentLoan = false) {
+  const payment = Number(monthly);
+  if (!Number.isFinite(payment) || payment < 0) return false;
+  if (rate == null) return true;
+  const interest = Number(rate);
+  return Number.isFinite(interest) && interest >= 0 && (!isStudentLoan || interest <= 15);
+}
+
 function _escapeDebtHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -777,6 +785,7 @@ function addDebt() {
     { id: 'dTotal', type: 'money' },
   ], 'Please enter name and total amount.')) return;
   if (!isValidDebtBalance(total, remaining)) { toast('Current debt balance must be between £0 and the original balance.'); return; }
+  if (!isValidDebtTerms(monthly, rate, type === 'Student')) { toast('Monthly payments and interest rates must be valid non-negative values; student loan rates must not exceed 15%.'); return; }
 
   S.debts.push({ 
     name, 
@@ -909,14 +918,23 @@ function saveEditDebt() {
   const d = S.debts[editingDebtIdx];
   if (!d) return;
   const nextName = document.getElementById('ed-name').value.trim();
+  const nextType = document.getElementById('ed-type').value;
   const nextTotal = parseMoney(document.getElementById('ed-total').value);
   const nextRemaining = parseMoney(document.getElementById('ed-remaining').value);
+  const monthlyInput = document.getElementById('ed-monthly')?.value ?? '';
+  const nextMonthly = nextType === 'Student' ? 0 : (monthlyInput.trim() === '' ? 0 : parseMoney(monthlyInput));
+  const rateInput = document.getElementById('ed-rate')?.value ?? '';
+  const nextRate = rateInput.trim() === '' ? null : Number(rateInput);
   if (!nextName || !isValidDebtBalance(nextTotal, nextRemaining)) {
     toast('Enter a debt name, an original balance above £0, and a current balance between £0 and the original balance.');
     return;
   }
+  if (!isValidDebtTerms(nextMonthly, nextRate, nextType === 'Student')) {
+    toast('Monthly payments and interest rates must be valid non-negative values; student loan rates must not exceed 15%.');
+    return;
+  }
   d.name = nextName;
-  d.type = document.getElementById('ed-type').value;
+  d.type = nextType;
   d.total = nextTotal;
   d.remaining = nextRemaining;
   d.start = document.getElementById('ed-start').value;
