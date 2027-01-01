@@ -693,7 +693,7 @@ test('personal asset currency inputs accept formatted pound values and render di
 test('Overview distinguishes the liquid cash graph from the total-asset projection', () => {
   assert.match(overview, /Estimated total assets in 12 months/);
   assert.match(overview, /Starting recorded assets plus estimated monthly surplus and pension contributions/);
-  assert.match(overview, /_buildCashForecastChart\(forecast, cashAvailable\)/);
+  assert.match(overview, /_buildCashForecastChart\(forecast, cashAvailable, totals\.totalAssets\)/);
 });
 
 test('quarterly bills recur every three months from their creation month', () => {
