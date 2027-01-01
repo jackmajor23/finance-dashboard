@@ -419,8 +419,8 @@ function addDividend() {
   const amount = parseMoney(document.getElementById('divAmount')?.value || '');
   const notes = (document.getElementById('divNotes')?.value || '').trim();
   const holding = S.holdings.find(h => Number(h.id) === holdingId);
-  if (!holding || !['stocks', 'etf', 'isa'].includes(holding.type) || !Number.isFinite(amount) || amount <= 0) {
-    toast('Select a stock or ETF and enter a dividend amount greater than zero.');
+  if (!holding || !Number.isFinite(amount) || amount <= 0) {
+    toast('Select a holding and enter a dividend amount greater than zero.');
     return;
   }
   S.dividends.push({ id: Date.now(), holdingId, date, amount, notes });
@@ -463,7 +463,7 @@ function renderDividends() {
   // Populate holding select
   const sel = document.getElementById('divHolding');
   if (sel) {
-    const stockHoldings = (S.holdings || []).filter(h => ['stocks', 'etf', 'isa'].includes(h.type));
+    const stockHoldings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h => h && h.id != null);
     const previous = sel.value;
     sel.innerHTML = '<option value="">Select stock / ETF…</option>' +
       stockHoldings.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.name)}${h.ticker ? ' (' + escHtml(h.ticker) + ')' : ''}</option>`).join('');
@@ -695,6 +695,27 @@ function renderInvestments() {
 }
 
 
+function renderInvestmentHistoryNotes(notes) {
+  const raw = String(notes || '');
+  const linked = raw.match(/(?:^|\s)Linked account IDs:\s*(.+)$/i);
+  if (!linked) return escHtml(raw || '—');
+  const ids = linked[1].split(',').map(id => id.trim()).filter(Boolean);
+  const names = ids.map(id => (S.accounts || []).find(account => String(account?.id) === id)?.name || id);
+  const prefix = raw.slice(0, linked.index).trim();
+  return (prefix ? escHtml(prefix) + ' · ' : '') + 'Linked account: ' + names.map(escHtml).join(', ');
+}
+
+function deleteInvestmentHistory(id) {
+  if (!Array.isArray(S.transactions)) return;
+  const index = S.transactions.findIndex(tx => String(tx?.id) === String(id));
+  if (index < 0) return;
+  if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
+  S.transactions.splice(index, 1);
+  save();
+  renderInvestmentHistory();
+  toast('Investment history entry removed');
+}
+
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
@@ -703,7 +724,7 @@ function renderInvestmentHistory() {
     .slice()
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));
   if (!transactions.length) {
-    body.innerHTML = '<tr><td colspan="6"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
+    body.innerHTML = '<tr><td colspan="7"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
     return;
   }
   body.innerHTML = transactions.map(tx => {
@@ -717,7 +738,8 @@ function renderInvestmentHistory() {
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
       <td class="val ${pnl == null ? '' : cls(pnl)}">${pnl == null ? '—' : fmtS(pnl)}</td>
-      <td>${escHtml(tx.notes || '—')}</td>
+      <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
+      <td><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory('${escHtml(String(tx.id))}')" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
     </tr>`;
   }).join('');
 }
