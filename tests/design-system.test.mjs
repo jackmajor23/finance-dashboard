@@ -15,9 +15,9 @@ test('startup scripts load without parser blocking and the app shell reveals aft
   const scriptTags = htmlSource.split('<script ').slice(1).map(part => '<script ' + part.split('</script>')[0] + '</script>');
   const externalStartupScripts = scriptTags.filter(tag => tag.includes('src="js/') || tag.includes('src="https://cdnjs.cloudflare.com/'));
   assert.ok(externalStartupScripts.length > 0, 'expected external startup scripts');
-  for (const tag of externalStartupScripts) assert.match(tag, /\\bdefer\\b/, 'external scripts should defer');
-  assert.match(htmlSource, /document\\.addEventListener\\("DOMContentLoaded",reveal/);
-  assert.doesNotMatch(htmlSource, /document\\.fonts\\?\\.ready\\.then\\(reveal/);
+  for (const tag of externalStartupScripts) assert.ok(tag.includes(' defer '), 'external scripts should defer');
+  assert.ok(htmlSource.includes('document.addEventListener("DOMContentLoaded",reveal'));
+  assert.ok(!htmlSource.includes('document.fonts?.ready'), 'font loading must not delay app visibility');
 });
 
 test('shared popup controller parses and is loaded by the application', () => {
