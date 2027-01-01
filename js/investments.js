@@ -1255,6 +1255,11 @@ function updateMainHoldingFields() {
   const addedDate = document.getElementById('hBuyDate');
   if (addedDate && !addedDate.value) addedDate.value = new Date().toISOString().slice(0, 10);
   const type = document.getElementById('hType')?.value || 'stocks';
+  const accountOptions = document.getElementById('hAccountOptions');
+  if (accountOptions) {
+    const selectedIds = [...accountOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value));
+    renderInvestmentAccountOptions('hAccountOptions', selectedIds, ['stocks', 'isa', 'etf'].includes(type));
+  }
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
   const wrapperAsset = ['isa', 'pension'].includes(type);
   [['hTickerField', marketAsset], ['hBuyPriceField', marketAsset], ['hSharesField', marketAsset], ['hWrapperField', wrapperAsset], ['hCategoryField', ['property', 'other'].includes(type)], ['hInterestField', type === 'cash']]
@@ -1263,6 +1268,11 @@ function updateMainHoldingFields() {
 
 function updateQuickHoldingFields() {
   const type = document.getElementById('qhType')?.value || 'other';
+  const accountOptions = document.getElementById('qhAccountOptions');
+  if (accountOptions) {
+    const selectedIds = [...accountOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value));
+    renderInvestmentAccountOptions('qhAccountOptions', selectedIds, ['stocks', 'isa', 'etf'].includes(type));
+  }
   const show = (id, visible) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !visible); };
   const marketAsset = ['stocks', 'etf', 'crypto'].includes(type);
   show('qhTickerField', marketAsset);
