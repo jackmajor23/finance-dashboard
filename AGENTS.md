@@ -59,3 +59,16 @@ A change is complete only when:
 - the full test suite passes, or remaining failures are clearly identified as pre-existing and independently verified;
 - the final diff and commit are inspected; and
 - the handoff states what changed, what was tested, and what was not tested.
+
+## Mandatory pre-commit and release gate
+
+These checks are required for every code change; a small diff is not an exemption.
+
+1. Run `npm run check:syntax` to parse every JavaScript file in the repository. A syntax failure blocks the change.
+2. Run `npm test`; add or update regression coverage for the defect being fixed.
+3. For UI, navigation, rendering, async-loading, or responsive changes, run the Playwright browser suite (`npx playwright test`) and inspect its report. Exercise the affected page in desktop and mobile viewports.
+4. For script-order or cache-busting changes, verify the final `index.html` script order and query versions against the files actually changed. Search for stale references and duplicate/conflicting globals.
+5. Review the final diff and run the checks again against the exact final tree. Do not push a knowingly failing or unverified change as complete.
+6. If a required check cannot be run, state that explicitly and leave the work marked unverified. Never substitute source inspection for runtime/browser verification.
+
+The Tests workflow runs the repository-wide JavaScript syntax check and unit tests on pushes to `main` and pull requests. The Browser quality workflow runs the Playwright desktop/mobile checks. Treat failures as release blockers; do not dismiss or bypass them without documenting a verified reason.
