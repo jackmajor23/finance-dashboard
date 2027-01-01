@@ -1902,7 +1902,7 @@ function sellHolding() {
   const oldInvested = Math.max(0, Number(h.invested) || 0);
   const disposedCost = oldInvested * fraction;
   const currentValue = Math.max(0, Number(h.current) || 0);
-  const estimatedProceeds = sellPriceRaw.trim() ? sellPrice * quantity : currentValue * fraction;
+  const estimatedProceeds = currentValue * fraction;
   const totalRaw = document.getElementById('editSellTotal')?.value ?? '';
   const proceeds = String(totalRaw).trim() === '' ? estimatedProceeds : parseMoney(totalRaw);
   if (!Number.isFinite(proceeds) || proceeds < 0) { toast('Enter a valid sale total of £0 or more.'); return; }
