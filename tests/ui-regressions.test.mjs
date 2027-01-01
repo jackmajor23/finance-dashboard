@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
 const state = read('../js/state.js');
+const settings = read('../js/settings.js');
 const investments = read('../js/investments.js');
 const domHelpers = read('../js/dom-helpers.js');
 const personalAssets = read('../js/personal-assets.js');
@@ -79,7 +80,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 });
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
-  assert.match(html, /js\/state\.js\?v=20261231-freelance-modal-1/);
+  assert.match(html, /js\/state\.js\?v=20270101-person-removal-linked-data-2/);
   assert.match(html, /js\/investments\.js\?v=20270101-investment-entry-validation-10/);
   assert.ok(html.includes('js/personal-assets.js?v=20261231-currency-summary-cards-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-property-delete-bill-links-24/);
@@ -2092,4 +2093,5 @@ test('removing a person cleans and shifts invoices, rented properties, bills and
   assert.deepEqual(Array.from(context.S.bills[4].splitParticipants), ['A', 'C']);
   assert.deepEqual(Array.from(context.S.bills[4].splitAmounts), [10, 30]);
   assert.equal(context.S.bills[4].splitCount, 2);
+  assert.match(settings, /removePersonLinkedData\(i, removedName\)/);
 });
