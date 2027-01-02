@@ -3186,6 +3186,7 @@ test('portfolio value reconciles net deposits, realised gains, unrealised gains 
     },
     computeWithLive: () => ({ invested: 500, current: 700 }),
     investmentAccountRecords: () => [{ id: 'isa-1' }],
+    investmentAccountCash: () => 43000,
     getLivePrice: () => null, displayCcySymbol: () => '£',
     fmt2: value => Number(value).toFixed(2), toDisplayCcy: value => value,
     holdingUnitsForValue: () => 0, marketPriceInGBP: () => 0
