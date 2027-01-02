@@ -2580,9 +2580,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-investments #portfolioSnapshot .snap-lifetime-return .snap-val { color:#fff!important; }
 
 /* The toolbar shares the table's horizontal scroll width and the outer rounded frame. */
-#page-investments .table-wrap:has(> .table-toolbar) { overflow-x:auto!important;overflow-y:hidden; }
-#page-investments .table-toolbar { width:max-content;min-width:100%;box-sizing:border-box;border-radius:0!important;margin-bottom:0!important; }
+#page-investments .table-wrap:has(> .table-toolbar) { display:grid;grid-template-columns:max-content;align-items:start;overflow-x:auto!important;overflow-y:hidden;border-radius:14px!important; }
+#page-investments .table-toolbar { width:100%;min-width:0;box-sizing:border-box;border-radius:0!important;margin:0!important; }
 #page-investments .table-toolbar + table { margin-top:0!important; }
-#page-investments .table-wrap:has(> .table-toolbar) > .table-toolbar { border-top-left-radius:14px!important;border-top-right-radius:14px!important; }
-#page-investments .table-wrap:has(> .table-toolbar) { border-radius:14px!important; }
 #page-investments .investment-portfolio-trade-events { align-items:center; }
