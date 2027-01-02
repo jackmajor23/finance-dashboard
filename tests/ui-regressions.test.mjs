@@ -3417,6 +3417,16 @@ test('investment share trades are excluded from bank transaction activity', () =
   assert.match(manual, /investment-ledger events/);
 });
 
+test('investment history columns are sortable and default to newest date first', () => {
+  assert.match(investments, /let investmentHistorySort = \{ key: 'date', direction: 'desc' \}/);
+  assert.match(investments, /function sortInvestmentHistory\(key\)/);
+  assert.match(investments, /updateInvestmentHistorySortHeadings\(\)/);
+  assert.match(investments, /investmentHistorySort\.direction === 'asc' \? comparison : -comparison/);
+  for (const key of ['date', 'action', 'investment', 'amount', 'buyPrice', 'shares', 'pnl', 'notes']) {
+    assert.match(html, new RegExp('data-sort-key="' + key + '"'));
+  }
+});
+
 test('investment history contains share purchases and sales, not account cash movements', () => {
   const start = investments.indexOf('function renderInvestmentHistory()');
   const end = investments.indexOf('\nfunction renderStockTrend', start);
