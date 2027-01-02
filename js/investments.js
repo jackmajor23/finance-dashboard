@@ -1220,8 +1220,44 @@ function deleteInvestmentHistory(sourceIndex) {
   const tx = Number.isInteger(index) && index >= 0 ? S.transactions[index] : null;
   const type = String(tx?.txtype || '').toLowerCase();
   if (!tx || !(['buy', 'sell'].includes(type) || (type === 'opening' && tx.source === 'investment') || tx.source === 'investment-account')) return;
-  if (!confirm('Remove this investment history entry? This does not change your current holdings.')) return;
+  if (!confirm(type === 'sell'
+    ? 'Remove this sale and restore its units and cost basis to the active holding?'
+    : 'Remove this investment history entry? This does not automatically change other holdings.')) return;
   const transactionType = String(tx.txtype || '').toLowerCase();
+  // Undo the position impact of a deleted sale. Full sales live in
+  // closedHoldings; partial sales leave the unsold balance in S.holdings.
+  if (transactionType === 'sell' && tx.source === 'investment' && tx.sourceId != null) {
+    const closedIndex = (Array.isArray(S.closedHoldings) ? S.closedHoldings : [])
+      .findIndex(item => String(item.saleTransactionId) === String(tx.id)
+        || (String(item.id) === String(tx.sourceId)
+          && String(item.sellDate || '') === String(tx.date || '')
+          && Number(item.saleQuantity) === Number(tx.shares)));
+    const closed = closedIndex >= 0 ? S.closedHoldings[closedIndex] : null;
+    const units = Number(tx.shares) > 0 ? Number(tx.shares) : Number(closed?.saleQuantity);
+    const costMatch = String(tx.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+    const disposedCost = Number.isFinite(Number(closed?.invested)) ? Number(closed.invested)
+      : costMatch ? Number(costMatch[1].replace(/,/g, '')) : NaN;
+    let holding = _findHoldingById(tx.sourceId);
+    if (!holding && closed && Number.isFinite(units) && units > 0 && Number.isFinite(disposedCost)) {
+      holding = { ...closed, shares: String(units), invested: disposedCost,
+        current: Math.max(0, Number(closed.current) || 0), buyPrice: disposedCost / units };
+      delete holding.sellPrice;
+      delete holding.sellDate;
+      delete holding.soldFor;
+      delete holding.saleQuantity;
+      delete holding.remainingSharesAfterSale;
+      delete holding.saleTransactionId;
+      S.holdings.push(holding);
+    } else if (holding && Number.isFinite(units) && units > 0 && Number.isFinite(disposedCost)) {
+      const priorUnits = Math.max(0, Number(holding.shares) || 0);
+      const restoredUnits = priorUnits + units;
+      holding.shares = String(restoredUnits);
+      holding.invested = Math.max(0, Number(holding.invested) || 0) + disposedCost;
+      holding.current = Math.max(0, Number(holding.current) || 0) + Math.max(0, Number(closed?.current) || 0);
+      holding.buyPrice = restoredUnits > 0 ? holding.invested / restoredUnits : 0;
+    }
+    if (closedIndex >= 0) S.closedHoldings.splice(closedIndex, 1);
+  }
   const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
   const accountCashEntry = accountId != null && ['deposit', 'withdrawal'].includes(transactionType);
   if (accountCashEntry) {
