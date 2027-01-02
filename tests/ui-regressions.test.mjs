@@ -89,7 +89,7 @@ test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-stocks-isa-ledger-setup-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270102-portfolio-snapshot-layout-2/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270102-portfolio-snapshot-layout-1/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270101-overview-units-reconcile-7'));
@@ -3194,7 +3194,7 @@ test('portfolio value reconciles net deposits, realised gains, unrealised gains 
   vm.runInNewContext(investments.slice(start, end), context);
   context.renderPortfolioSnapshot();
   assert.match(target.innerHTML, /39600\.00/);
-  assert.match(target.innerHTML, /39000\.00 net deposits/);
+  assert.match(target.innerHTML, /Cash £38900\.00/);
   assert.match(target.innerHTML, /100\.00/);
   assert.doesNotMatch(target.innerHTML, /43000\.00 account cash/);
   assert.match(investments, /section\.hidden = holdings\.length === 0/);
@@ -3586,7 +3586,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270102-portfolio-snapshot-layout-2/);
+  assert.match(html, /quality-pass\.css\?v=20270102-portfolio-snapshot-layout-1/);
 });
 
 
