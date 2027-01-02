@@ -2695,7 +2695,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     grid-row:auto;
     justify-self:stretch;
     display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
     align-items:stretch!important;
     justify-content:stretch!important;
     width:100%!important;
