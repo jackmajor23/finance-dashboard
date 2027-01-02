@@ -3901,3 +3901,17 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   assert.match(renderer, /eventNames\[event\.type\]/);
   assert.match(chartCode, /deposit: 'Deposit'/);
 });
+
+
+test('portfolio chart current-day point prefers refreshed snapshot with live unrealised value', () => {
+  const start = investments.indexOf('function renderInvestmentCharts()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const renderer = investments.slice(start, end);
+  assert.match(renderer, /const currentSnapshot = snapshots[\s\S]*?if \(currentSnapshot\) chartValues\.set\(today, Number\(currentSnapshot\.totalValue\)\)/);
+  assert.match(renderer, /current-day snapshot[\s\S]*?live holding/);
+});
+
+test('mobile page header action grids remove hidden actions instead of leaving empty cells', () => {
+  assert.match(qualityCss, /\.salary-header-actions > \.hidden[\s\S]*?display:none!important/);
+  assert.match(qualityCss, /\.salary-header-actions > \[hidden\][\s\S]*?display:none!important/);
+});
