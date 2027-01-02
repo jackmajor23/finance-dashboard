@@ -2378,7 +2378,8 @@ test('deleting a dividend removes only the selected source entry even when IDs c
   const end = investments.indexOf('\nfunction renderDividends()', start);
   const source = investments.slice(start, end);
   const context = {
-    findDividendHolding: holdingId => context.S.holdings.find(holding => String(holding.id) === String(holdingId)) || null,\n    S: {\n      dividends: [
+    findDividendHolding: holdingId => context.S.holdings.find(holding => String(holding.id) === String(holdingId)) || null,
+    S: {\n      dividends: [
         { id: 42, holdingId: '1', amount: 10 },
         { id: 42, holdingId: '1', amount: 20 }
       ],
