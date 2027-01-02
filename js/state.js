@@ -510,7 +510,7 @@ function confirmModalAction() {
 let _privacyObserver=null;
 function applyPrivacyMask(root=document){
   if(!document.body.classList.contains('hidden-vals')||!root)return;
-  const selector='.val,.stat-val,.stat-sub,.hm-val,.card-price,.card-change-row,.range-bar-wrap,.week52-row,.investment-chart-value,.rented-home-history-row strong,.rented-home-stat-value,[data-sensitive="true"],td,dd,output,span,div';
+  const selector='*';
   const nodes=[];if(root.nodeType===1&&root.matches(selector))nodes.push(root);if(root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
   const numericValue=/(?:[£$€]\s*[-+]?\d[\d,]*(?:\.\d+)?|[-+]?\d[\d,]*(?:\.\d+)?\s*%|^\s*[-+]?\d[\d,]*(?:\.\d+)?\s*$)/;
   nodes.forEach(el=>{if(el.closest('input,textarea,select,button,.nav-item,.user-info,.page-header'))return;
