@@ -352,7 +352,7 @@ test('bills versus take-home includes rent and mortgage without duplicate proper
   const end = overview.indexOf('function _openStatModal', start);
   assert.ok(start >= 0 && end > start);
   const source = overview.slice(start, end);
-  const context = {
+  const context = {\n    overviewAllocationAccountValue: account => Number(account.balance) || 0,
     S: {
       salaries: [{ person: 0, gross: 60000, studentLoan: 'none' }],
       bills: [
