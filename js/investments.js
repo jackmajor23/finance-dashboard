@@ -2862,51 +2862,38 @@ function toggleInvestmentAccountsArea() {
 // Rebuild dated cash balances from the account's current cash and every recorded
 // cash-affecting investment event. Stored accountCashAfter values are capture-time
 // snapshots, so they are not reliable when users enter transactions out of date order.
-function investmentAccountLedgerCashAfter(transactions, accountId, currentCash) {
+// The Deposit and withdrawal history's "Cash after" column is a running
+// total of net contributions only. It deliberately excludes buys, sells and
+// market value: those belong to the separate available-cash/portfolio ledger.
+function investmentAccountLedgerCashAfter(transactions, accountId) {
   const events = [];
   (Array.isArray(transactions) ? transactions : []).forEach((tx, index) => {
-    if (!tx || !/^\d{4}-\d{2}-\d{2}$/.test(String(tx.date || ''))) return;
+    if (!tx || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(tx.date || ''))) return;
     const source = String(tx.source || '');
-    if (!['investment-account', 'investment', 'dividend'].includes(source)) return;
+    if (!['investment-account', 'investment'].includes(source)) return;
     const linkedId = tx.accountId ?? (source === 'investment-account' ? tx.sourceId : null);
     if (String(linkedId ?? '') !== String(accountId)) return;
     const type = String(tx.txtype || '').toLowerCase();
+    if (!['deposit', 'withdrawal'].includes(type)) return;
     const amount = Math.abs(Number(tx.amount) || 0);
     if (!amount) return;
-    let delta = 0;
-    if (type === 'deposit' || type === 'sell') delta = amount;
-    else if (type === 'withdrawal' || type === 'buy' || type === 'opening') delta = -amount;
-    else return;
-    events.push({ tx, index, date: String(tx.date), delta });
+    events.push({ tx, index, date: String(tx.date), delta: type === 'deposit' ? amount : -amount });
   });
-  const totalMovement = events.reduce((sum, event) => sum + event.delta, 0);
-  // A deposit/withdrawal-only ledger defines the cash balance from zero.
-  // Do not anchor historical rows to a stale account balance (for example,
-  // one that still includes a deleted holding). Where trades exist, retain
-  // the current-balance back-calculation so intervening buys and sells count.
-  const hasTradeHistory = events.some(event =>
-    ['buy', 'sell', 'opening'].includes(String(event.tx.txtype || '').toLowerCase()));
-  let cash = hasTradeHistory ? (Number(currentCash) || 0) - totalMovement : 0;
   const byDate = new Map();
   events.forEach(event => {
     if (!byDate.has(event.date)) byDate.set(event.date, []);
     byDate.get(event.date).push(event);
   });
+  let netContributions = 0;
   const result = new Map();
   [...byDate.keys()].sort().forEach(date => {
     const dayEvents = byDate.get(date);
-    cash += dayEvents.reduce((sum, event) => sum + event.delta, 0);
-    // Transactions only store a calendar date, not a time. Show end-of-day cash
-    // for every deposit/withdrawal on that date rather than inventing an order.
-    dayEvents.forEach(event => {
-      if (['deposit', 'withdrawal'].includes(String(event.tx.txtype || '').toLowerCase())) {
-        result.set(event.tx, cash);
-      }
-    });
+    netContributions += dayEvents.reduce((sum, event) => sum + event.delta, 0);
+    // All entries on the same date show the same end-of-day net contribution.
+    dayEvents.forEach(event => result.set(event.tx, netContributions));
   });
   return result;
 }
-
 function renderInvestmentAccountLedger() {
   const body = document.getElementById('investmentAccountLedgerBody');
   if (!body) return;
@@ -2927,7 +2914,7 @@ function renderInvestmentAccountLedger() {
   accountIds.forEach(accountId => {
     const account = (S.accounts || []).find(item => String(item.id) === accountId);
     if (!account) return;
-    investmentAccountLedgerCashAfter(S.transactions, accountId, investmentAccountCash(account))
+    investmentAccountLedgerCashAfter(S.transactions, accountId)
       .forEach((cashAfter, transaction) => cashAfterByTransaction.set(transaction, cashAfter));
   });
   body.innerHTML = rows.length ? rows.map(tx => {
