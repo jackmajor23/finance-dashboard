@@ -3593,7 +3593,8 @@ test('portfolio chart includes exact buy and sell dates without inventing histor
   assert.match(renderer, /investmentPortfolioTradeEvents/);
   assert.match(renderer, /tradeEvents\.map\(event => event\.date\)/);
   assert.match(renderer, /id: 'investmentTradeTimeline'/);
-  assert.match(renderer, /snapshotValues\.has\(date\) \? snapshotValues\.get\(date\) : null/);
+  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /chartValues\.has\(date\) \? chartValues\.get\(date\) : null/);
 });
 
 test('portfolio valuation chart reuses its chart instance when refreshed instead of rebuilding it', () => {
