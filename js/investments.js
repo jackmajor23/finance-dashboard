@@ -579,7 +579,7 @@ function investmentLifetimePerformance(holdings) {
     return total + (type === 'deposit' ? amount : -amount);
   }, 0);
   const realised = transactions.reduce((total, tx) => {
-    if (!tx || tx.source !== 'investment' || String(tx.txtype || '').toLowerCase() !== 'sell') return total;
+    if (!tx || String(tx.txtype || '').toLowerCase() !== 'sell' || tx.source === 'investment-account') return total;
     if (Number.isFinite(Number(tx.pnl))) return total + Number(tx.pnl);
     const basis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
     return total + (basis ? (Number(tx.amount) || 0) - Number(basis[1].replace(/,/g, '')) : 0);
