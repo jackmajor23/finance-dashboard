@@ -2603,3 +2603,131 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #page-investments .investment-portfolio-chart-canvas { min-height:230px;padding:8px 2px; }
   #page-investments .investment-chart-key { gap:8px 12px; }
 }
+
+
+/* Unified page header layout: content-driven titles and action groups, with a protected lane for the fixed privacy control. */
+.page .page-header {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  align-items:start!important;
+  justify-content:initial!important;
+  column-gap:16px!important;
+  row-gap:8px!important;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  padding-right:76px!important;
+  margin-bottom:18px!important;
+}
+.page .page-header > .flex-row-between { display:contents!important; }
+.page .page-header > .flex-row-between > div:first-child,
+.page .page-header > .tx-header-row,
+.page .page-header > h2,
+.page .page-header > p { grid-column:1;min-width:0; }
+.page .page-header > h2,
+.page .page-header > p { grid-column:1/-1; }
+.page .page-header h1,
+.page .page-header h2 { min-width:0;overflow-wrap:anywhere; }
+.page .page-header .page-header-actions,
+.page .page-header .investment-header-actions,
+.page .page-header .property-header-actions,
+.page .page-header .salary-header-actions,
+.page .page-header .goals-header-actions,
+.page .page-header .bills-header-actions,
+.page .page-header > .flex-row-between > .flex-row,
+.page .page-header > .btn,
+.page .page-header > button {
+  grid-column:2;
+  grid-row:1;
+  justify-self:end;
+  align-self:start;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+  width:auto;
+  min-width:0;
+  max-width:100%;
+  margin:0!important;
+}
+.page .page-header .page-header-actions > *,
+.page .page-header .investment-header-actions > *,
+.page .page-header .property-header-actions > *,
+.page .page-header .salary-header-actions > *,
+.page .page-header .goals-header-actions > *,
+.page .page-header .bills-header-actions > *,
+.page .page-header > .flex-row-between > .flex-row > * { min-width:0;max-width:100%; }
+.page .page-header .market-refresh-status { max-width:100%;white-space:normal; }
+.page .page-header .btn,
+.page .page-header .icon-btn { min-height:40px; }
+.page .page-header > .tx-header-row { grid-column:1/-1;min-width:0; }
+.page .page-header > .tx-header-row .tx-header-titles { min-width:0; }
+#page-overview > .page-header,
+#page-tax > .page-header,
+#page-settings > .page-header { grid-template-columns:minmax(0,1fr); }
+#page-tax > .page-header > p { grid-column:1; }
+
+@media(max-width:760px) {
+  .page .page-header {
+    grid-template-columns:minmax(0,1fr);
+    row-gap:7px!important;
+    column-gap:0!important;
+    padding-right:56px!important;
+    margin-bottom:16px!important;
+  }
+  .page .page-header > .flex-row-between { display:contents!important; }
+  .page .page-header > .flex-row-between > div:first-child,
+  .page .page-header > .tx-header-row,
+  .page .page-header > h2,
+  .page .page-header > p { grid-column:1; }
+  .page .page-header .page-header-actions,
+  .page .page-header .investment-header-actions,
+  .page .page-header .property-header-actions,
+  .page .page-header .salary-header-actions,
+  .page .page-header .goals-header-actions,
+  .page .page-header .bills-header-actions,
+  .page .page-header > .flex-row-between > .flex-row {
+    grid-column:1;
+    grid-row:auto;
+    justify-self:stretch;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    width:100%!important;
+    max-width:100%!important;
+    gap:6px!important;
+  }
+  .page .page-header .page-header-actions > *,
+  .page .page-header .investment-header-actions > *,
+  .page .page-header .property-header-actions > *,
+  .page .page-header .salary-header-actions > *,
+  .page .page-header .goals-header-actions > *,
+  .page .page-header .bills-header-actions > *,
+  .page .page-header > .flex-row-between > .flex-row > * {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    justify-content:center;
+    white-space:normal;
+    text-align:center;
+  }
+  .page .page-header .market-refresh-status { grid-column:1/-1;width:100%; }
+  .page .page-header > .btn,
+  .page .page-header > button {
+    grid-column:1;
+    grid-row:auto;
+    justify-self:start;
+    width:calc(50% - 3px);
+    max-width:100%;
+  }
+  .page .page-header h1,
+  .page .page-header h2 { font-size:20px!important;line-height:1.2; }
+  .page .page-header p { max-width:100%;overflow-wrap:anywhere; }
+}
+@media(max-width:380px) {
+  .page .page-header { padding-right:52px!important; }
+  .page .page-header .btn,.page .page-header .icon-btn { font-size:11px; }
+}
