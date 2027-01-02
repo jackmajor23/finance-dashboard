@@ -3698,3 +3698,43 @@ test('investment cash reconciles from deposits when a stale deleted holding is n
   assert.match(source, /account\.investmentCashBalance = ledgerCash/);
   assert.match(source, /account\.balance = ledgerCash/);
 });
+
+
+test('monthly cash-flow chart uses consolidated generated transactions and excludes investment/internal transfers', () => {
+  let chartConfig = null;
+  const canvas = { style: {}, closest: () => ({ querySelector: () => ({ style: { display: 'none' } }) }) };
+  class Chart { constructor(_canvas, config) { chartConfig = config; } destroy() {} }
+  const date = new Date();
+  const currentMonth = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-10';
+  const context = {
+    Date, Chart, cashFlowChart: null, S: { transactions: [] },
+    generateAllTransactions: () => [
+      { date: currentMonth, amount: 3200, txtype: 'income', source: 'salary' },
+      { date: currentMonth, amount: -900, txtype: 'payment', source: 'bill' },
+      { date: currentMonth, amount: -250, txtype: 'payment', source: 'debt' },
+      { date: currentMonth, amount: -500, txtype: 'buy', source: 'investment' },
+      { date: currentMonth, amount: -200, txtype: 'transfer', source: 'manual' },
+      { date: currentMonth, amount: 100, txtype: 'deposit', source: 'investment-account' }
+    ],
+    document: { getElementById: id => id === 'cashFlowChart' ? canvas : null },
+    fmt: value => String(value)
+  };
+  vm.runInNewContext(overview, context);
+  context._renderMonthlyCashFlow();
+  assert.equal(chartConfig.data.datasets[0].data.at(-1), 3200);
+  assert.equal(chartConfig.data.datasets[1].data.at(-1), 1150);
+});
+
+test('transaction creation preserves investment share quantity and calculated buy price', () => {
+  const context = { S: { transactions: [] } };
+  const start = transactions.indexOf('function _addTx(');
+  const end = transactions.indexOf('\\nfunction _parseLocalDate', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(transactions.slice(start, end), context);
+  context._addTx({
+    txtype: 'buy', date: '2027-01-02', desc: 'Bought Tesla (TSLA)',
+    amount: 1000, shares: 4, buyPrice: 250, source: 'investment', sourceId: 'holding-1'
+  });
+  assert.equal(context.S.transactions[0].shares, 4);
+  assert.equal(context.S.transactions[0].buyPrice, 250);
+});
