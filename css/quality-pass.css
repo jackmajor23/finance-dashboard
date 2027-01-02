@@ -2550,3 +2550,16 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-investments .investment-chart-expand { position:absolute!important;top:10px;right:10px;z-index:2; }
 #page-investments .investment-holding-chart-card.is-expanded .investment-chart-head-actions { padding-right:36px!important; }
 #page-investments .investment-holding-chart-card.is-expanded .investment-chart-expand { position:absolute!important;top:14px;right:14px; }
+
+
+/* Investment history: sortable headings, compact action controls and Bond-style pagination. */
+#page-investments .investment-history-sort { display:inline-flex;align-items:center;gap:5px;padding:5px 4px;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;white-space:nowrap;cursor:pointer; }
+#page-investments .investment-history-sort:hover,#page-investments .investment-history-sort:focus-visible { color:var(--accent);outline:none; }
+#page-investments .investment-history-row-actions { display:inline-flex;align-items:center;gap:6px;white-space:nowrap; }
+#page-investments .investment-history-row-actions .icon-btn { margin:0; }
+#page-investments .investment-history-section .pill.p-buy { color:#a52b35!important;background:rgba(196,65,75,.12)!important;border:1px solid rgba(196,65,75,.24); }
+#page-investments .investment-history-section .pill.p-sell { color:#187447!important;background:rgba(33,134,90,.12)!important;border:1px solid rgba(33,134,90,.24); }
+#investmentHistoryPagination { margin-top:12px; }
+#investmentHistoryPagination .pb-pagination { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 2px; }
+#investmentHistoryPagination .pb-pagination > div { display:flex;align-items:center;gap:10px; }
+#investmentHistoryPagination .pb-pagination > span,#investmentHistoryPagination .pb-pagination > div > span { color:var(--muted2);font-size:11px; }
