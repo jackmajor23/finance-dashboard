@@ -633,7 +633,7 @@ function renderPortfolioSnapshot() {
   }
   const sym = displayCcySymbol();
   el.innerHTML = `
-    <div class="snap-card snap-accent snap-portfolio-value snap-cash-holdings">
+    <div class="snap-card snap-accent snap-portfolio-value">
       <div class="snap-label">Portfolio Value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
       <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} · ${sym}${fmt2(toDisplayCcy(performance.netContributions))} net deposits + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
