@@ -2568,11 +2568,13 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-investments #portfolioSnapshot .snap-lifetime-return .snap-val { color:#fff!important; }
 
 /* The toolbar shares the table's horizontal scroll width and the outer rounded frame. */
-#page-investments .table-wrap:has(> .table-toolbar) { display:grid;grid-template-columns:max-content;align-items:start;overflow-x:auto!important;overflow-y:hidden;border-radius:14px!important; }
+#page-investments .table-wrap:has(> .table-toolbar) { display:grid;grid-template-columns:minmax(0,1fr);align-items:start;overflow-x:auto!important;overflow-y:hidden;border-radius:14px!important; }
 #page-investments .table-toolbar { width:100%;min-width:0;box-sizing:border-box;border-radius:0!important;margin:0!important; }
 #page-investments .table-toolbar + table { margin-top:0!important; }
 #page-investments .investment-portfolio-trade-events { align-items:center; }
 
 /* Bills history row actions stay compact and usable in the horizontally scrolling ledger. */
-#page-bills .bill-history-actions { white-space:nowrap;min-width:112px; }
-#page-bills .bill-history-actions .btn { margin:0 3px 0 0;padding:5px 8px;font-size:10px; }
+#page-bills .bill-history-actions { white-space:nowrap;min-width:78px; }
+#page-bills .bill-history-actions .icon-btn { margin:0; }
+#page-bills .bills-history-section th[data-bill-sort] { cursor:pointer;user-select:none; }
+#page-bills .bills-history-section th[data-bill-sort]:hover { color:var(--accent); }
