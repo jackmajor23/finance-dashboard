@@ -3821,7 +3821,7 @@ test('transaction creation preserves investment share quantity and calculated bu
 
 test('investment chart trade-event key is limited to the ten latest trades and labels the selection', () => {
   assert.match(investments, /const recentTradeEvents = tradeEvents\.slice\(-10\)/);
-  assert.match(investments, /Last ' \+ recentTradeEvents\.length \+ ' trades/);
+  assert.match(investments, /Last ' \+ recentTradeEvents\.length \+ ' transactions/);
   assert.match(investments, /\['1M','3M','6M','1Y'\]\.map\(value =>/);
   assert.doesNotMatch(investments, /\['1M','3M','6M','1Y','ALL'\]/);
 });
