@@ -1243,6 +1243,19 @@ function updateInvestmentTransactionDate(sourceIndex, nextDate) {
   return true;
 }
 
+function setSellAllRemainingShares() {
+  const holding = _findHoldingById(editingId);
+  const quantity = document.getElementById('editSellQuantity');
+  const units = Number(holding?.shares);
+  if (!holding || !quantity || !Number.isFinite(units) || units <= 0) {
+    toast('No remaining shares or units available to sell.');
+    return false;
+  }
+  quantity.value = String(units);
+  quantity.focus?.();
+  return true;
+}
+
 function markHoldingAsSold(id) {
   openEditHolding(id);
   const holding = _findHoldingById(id);
@@ -1775,11 +1788,24 @@ function toggleThesis(id) {
 }
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket, feeAmount, fxFeeAmount }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket, feeAmount, fxFeeAmount, shares, buyPrice, originalCurrency, originalUnitPrice, originalAmount, fxRateToGBP }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
-  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(Number(feeAmount) > 0 ? { feeAmount: Number(feeAmount) } : {}), ...(Number(fxFeeAmount) > 0 ? { fxFeeAmount: Number(fxFeeAmount) } : {}), ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}), ...(accountId != null ? { accountId } : {}), ...(contributionBucket ? { contributionBucket } : {}) });
+  const transaction = { id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' };
+  if (Number.isFinite(Number(shares)) && Number(shares) > 0) transaction.shares = Number(shares);
+  if (Number.isFinite(Number(buyPrice)) && Number(buyPrice) > 0) transaction.buyPrice = Number(buyPrice);
+  if (originalCurrency) transaction.originalCurrency = String(originalCurrency).toUpperCase();
+  if (Number.isFinite(Number(originalUnitPrice)) && Number(originalUnitPrice) > 0) transaction.originalUnitPrice = Number(originalUnitPrice);
+  if (Number.isFinite(Number(originalAmount)) && Number(originalAmount) > 0) transaction.originalAmount = Number(originalAmount);
+  if (Number.isFinite(Number(fxRateToGBP)) && Number(fxRateToGBP) > 0) transaction.fxRateToGBP = Number(fxRateToGBP);
+  if (Number(feeAmount) > 0) transaction.feeAmount = Number(feeAmount);
+  if (Number(fxFeeAmount) > 0) transaction.fxFeeAmount = Number(fxFeeAmount);
+  if (source) transaction.source = source;
+  if (sourceId != null) transaction.sourceId = sourceId;
+  if (accountId != null) transaction.accountId = accountId;
+  if (contributionBucket) transaction.contributionBucket = contributionBucket;
+  S.transactions.unshift(transaction);
 }
 
 function renderInvestmentAccountOptions(containerId, selectedIds, defaultToSingle) {
@@ -1880,26 +1906,27 @@ function isValidInvestmentDate(value, optional = false) {
 
 function syncInvestmentPurchaseTransaction(holding, previous) {
   if (!Array.isArray(S.transactions) || !holding || !previous) return false;
-  const matches = S.transactions.filter(tx =>
-    String(tx?.txtype || '').toLowerCase() === 'buy' &&
-    tx.source !== 'investment' && tx.source !== 'manual' &&
-    String(tx?.date || '') === String(previous.buyDate || '') &&
-    Number(tx?.amount) === Number(previous.invested) &&
-    (String(tx?.desc || '') === 'Bought ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : '') ||
-     String(tx?.desc || '') === 'Added ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : ''))
-  );
-  let transaction = S.transactions.find(tx =>
-    String(tx?.txtype || '').toLowerCase() === 'buy' &&
+  const linkedPurchases = S.transactions.filter(tx =>
+    tx && String(tx.sourceId) === String(holding.id) &&
     tx.source === 'investment' &&
-    String(tx.sourceId) === String(holding.id)
+    ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase())
   );
-  if (!transaction && matches.length === 1) transaction = matches[0];
-  if (!transaction) return false;
-  transaction.source = 'investment';
-  transaction.sourceId = holding.id;
+  const linkedSales = S.transactions.some(tx =>
+    tx && String(tx.sourceId) === String(holding.id) &&
+    tx.source === 'investment' &&
+    String(tx.txtype || '').toLowerCase() === 'sell'
+  );
+  // Editing an aggregate holding must never overwrite one of several real
+  // purchases, or rewrite a purchase after sales have already been recorded.
+  if (linkedPurchases.length !== 1 || linkedSales) return false;
+  const transaction = linkedPurchases[0];
   transaction.date = holding.buyDate || transaction.date;
   transaction.desc = 'Bought ' + holding.name + (holding.ticker ? ' (' + holding.ticker + ')' : '');
-  transaction.amount = Number(holding.invested);
+  transaction.amount = Number(holding.invested) || 0;
+  const shares = Number(holding.shares);
+  const buyPrice = Number(holding.buyPrice);
+  if (Number.isFinite(shares) && shares > 0) transaction.shares = shares;
+  if (Number.isFinite(buyPrice) && buyPrice > 0) transaction.buyPrice = buyPrice;
   return true;
 }
 
@@ -3283,11 +3310,24 @@ function toggleThesis(id) {
 }
 
 // ─── Add / edit / sell modals ─────────────────────────────────────
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket, feeAmount, fxFeeAmount }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, contributionBucket, feeAmount, fxFeeAmount, shares, buyPrice, originalCurrency, originalUnitPrice, originalAmount, fxRateToGBP }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
-  S.transactions.unshift({ id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '', ...(Number(feeAmount) > 0 ? { feeAmount: Number(feeAmount) } : {}), ...(Number(fxFeeAmount) > 0 ? { fxFeeAmount: Number(fxFeeAmount) } : {}), ...(source ? { source } : {}), ...(sourceId != null ? { sourceId } : {}), ...(accountId != null ? { accountId } : {}), ...(contributionBucket ? { contributionBucket } : {}) });
+  const transaction = { id, txtype, date, desc, amount, pnl: pnl || 0, notes: notes || '' };
+  if (Number.isFinite(Number(shares)) && Number(shares) > 0) transaction.shares = Number(shares);
+  if (Number.isFinite(Number(buyPrice)) && Number(buyPrice) > 0) transaction.buyPrice = Number(buyPrice);
+  if (originalCurrency) transaction.originalCurrency = String(originalCurrency).toUpperCase();
+  if (Number.isFinite(Number(originalUnitPrice)) && Number(originalUnitPrice) > 0) transaction.originalUnitPrice = Number(originalUnitPrice);
+  if (Number.isFinite(Number(originalAmount)) && Number(originalAmount) > 0) transaction.originalAmount = Number(originalAmount);
+  if (Number.isFinite(Number(fxRateToGBP)) && Number(fxRateToGBP) > 0) transaction.fxRateToGBP = Number(fxRateToGBP);
+  if (Number(feeAmount) > 0) transaction.feeAmount = Number(feeAmount);
+  if (Number(fxFeeAmount) > 0) transaction.fxFeeAmount = Number(fxFeeAmount);
+  if (source) transaction.source = source;
+  if (sourceId != null) transaction.sourceId = sourceId;
+  if (accountId != null) transaction.accountId = accountId;
+  if (contributionBucket) transaction.contributionBucket = contributionBucket;
+  S.transactions.unshift(transaction);
 }
 
 function renderInvestmentAccountOptions(containerId, selectedIds, defaultToSingle) {
@@ -3388,26 +3428,27 @@ function isValidInvestmentDate(value, optional = false) {
 
 function syncInvestmentPurchaseTransaction(holding, previous) {
   if (!Array.isArray(S.transactions) || !holding || !previous) return false;
-  const matches = S.transactions.filter(tx =>
-    String(tx?.txtype || '').toLowerCase() === 'buy' &&
-    tx.source !== 'investment' && tx.source !== 'manual' &&
-    String(tx?.date || '') === String(previous.buyDate || '') &&
-    Number(tx?.amount) === Number(previous.invested) &&
-    (String(tx?.desc || '') === 'Bought ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : '') ||
-     String(tx?.desc || '') === 'Added ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : ''))
-  );
-  let transaction = S.transactions.find(tx =>
-    String(tx?.txtype || '').toLowerCase() === 'buy' &&
+  const linkedPurchases = S.transactions.filter(tx =>
+    tx && String(tx.sourceId) === String(holding.id) &&
     tx.source === 'investment' &&
-    String(tx.sourceId) === String(holding.id)
+    ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase())
   );
-  if (!transaction && matches.length === 1) transaction = matches[0];
-  if (!transaction) return false;
-  transaction.source = 'investment';
-  transaction.sourceId = holding.id;
+  const linkedSales = S.transactions.some(tx =>
+    tx && String(tx.sourceId) === String(holding.id) &&
+    tx.source === 'investment' &&
+    String(tx.txtype || '').toLowerCase() === 'sell'
+  );
+  // Editing an aggregate holding must never overwrite one of several real
+  // purchases, or rewrite a purchase after sales have already been recorded.
+  if (linkedPurchases.length !== 1 || linkedSales) return false;
+  const transaction = linkedPurchases[0];
   transaction.date = holding.buyDate || transaction.date;
   transaction.desc = 'Bought ' + holding.name + (holding.ticker ? ' (' + holding.ticker + ')' : '');
-  transaction.amount = Number(holding.invested);
+  transaction.amount = Number(holding.invested) || 0;
+  const shares = Number(holding.shares);
+  const buyPrice = Number(holding.buyPrice);
+  if (Number.isFinite(shares) && shares > 0) transaction.shares = shares;
+  if (Number.isFinite(buyPrice) && buyPrice > 0) transaction.buyPrice = buyPrice;
   return true;
 }
 
