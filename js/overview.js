@@ -971,18 +971,22 @@ function _renderMonthlyCashFlow() {
   if (!el) return;
   if (typeof cashFlowChart !== 'undefined' && cashFlowChart && typeof cashFlowChart.destroy === 'function') cashFlowChart.destroy();
 
-  // Build from S.transactions if available, else show placeholder
-  const txns = S.transactions || [];
-  if (!txns.length) {
-    el.closest?.('.chart-section')?.querySelector?.('.chart-empty')?.style && (el.closest('.chart-section').querySelector('.chart-empty').style.display = 'block');
-    el.style.display = 'none';
-    return;
-  }
+  // Use the same consolidated transaction source as Transaction History so
+  // salary, bills, debt, rent and property cash flows are represented.
+  const generated = typeof generateAllTransactions === 'function'
+    ? generateAllTransactions()
+    : (Array.isArray(S.transactions) ? S.transactions : []);
+  const excludedTypes = new Set(['buy', 'sell', 'opening', 'deposit', 'withdrawal', 'transfer']);
+  const txns = generated.filter(tx => {
+    if (!tx || excludedTypes.has(String(tx.txtype || '').toLowerCase())) return false;
+    const amount = Number(tx.amount);
+    return Number.isFinite(amount) && amount !== 0 && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(tx.date || ''));
+  });
 
-  // Aggregate last 6 months
+  // Aggregate the last six calendar months, including the current month.
+  const now = new Date();
   const months = [];
   for (let i = 5; i >= 0; i--) {
-    const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({
       label: d.toLocaleDateString('en-GB', { month: 'short' }),
@@ -991,16 +995,24 @@ function _renderMonthlyCashFlow() {
       income: 0, expense: 0
     });
   }
-  txns.forEach(t => {
-    const d = new Date(t.date);
-    const m = months.find(m => m.year === d.getFullYear() && m.month === d.getMonth());
-    if (!m) return;
-    if (t.amount > 0) m.income += t.amount; else m.expense += Math.abs(t.amount);
+  txns.forEach(transaction => {
+    // Parse YYYY-MM-DD as a local calendar date to avoid UTC timezone shifts.
+    const [year, month, day] = String(transaction.date).split('-').map(Number);
+    const d = new Date(year, month - 1, day);
+    const bucket = months.find(item => item.year === d.getFullYear() && item.month === d.getMonth());
+    if (!bucket) return;
+    const amount = Number(transaction.amount);
+    if (amount > 0) bucket.income += amount;
+    else bucket.expense += Math.abs(amount);
   });
 
   const labels = months.map(m => m.label);
-  const income = months.map(m => Math.round(m.income));
-  const expense = months.map(m => Math.round(m.expense));
+  const income = months.map(m => Math.round(m.income * 100) / 100);
+  const expense = months.map(m => Math.round(m.expense * 100) / 100);
+  const empty = el.closest?.('.chart-section')?.querySelector?.('.chart-empty');
+  if (empty) empty.style.display = txns.length ? 'none' : 'block';
+  el.style.display = txns.length ? '' : 'none';
+  if (!txns.length) return;
 
   if (typeof Chart === 'undefined') return;
   cashFlowChart = new Chart(el, {
