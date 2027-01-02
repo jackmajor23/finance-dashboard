@@ -101,3 +101,41 @@ test('bill payment history rows retain source indexes for safe edit and delete a
   assert.equal(rows[0].entryIndex, 0);
   assert.equal(rows[1].entryIndex, 1);
 });
+
+
+const billUiSource = readFileSync(new URL('../js/bills.js', import.meta.url), 'utf8');
+
+test('marking a manual bill unpaid removes its active payment instead of logging a reopened transaction', () => {
+  const bill = { id: 'manual-1', amount: 90, paid: false, paymentHistory: [] };
+  const context = {
+    S: { bills: [bill] }, Date,
+    save() {}, renderBills() {}, toast() {}
+  };
+  const start = billUiSource.indexOf('function toggleBillPaid(');
+  const end = billUiSource.indexOf('// ── Delete bill', start);
+  vm.runInNewContext(billUiSource.slice(start, end) + '\nglobalThis.toggle = toggleBillPaid;', context);
+  context.toggle(0);
+  assert.equal(bill.paid, true);
+  assert.equal(bill.paymentHistory.length, 1);
+  assert.equal(bill.paymentHistory[0].paid, true);
+  context.toggle(0);
+  assert.equal(bill.paid, false);
+  assert.equal(bill.paymentHistory.length, 0);
+  context.toggle(0);
+  assert.equal(bill.paid, true);
+  assert.equal(bill.paymentHistory.length, 1);
+  assert.equal(bill.paymentHistory[0].amount, 90);
+});
+
+test('bill amount corrections update the active payment record without rewriting older payments', () => {
+  const current = { id: 'current', date: '2027-01-02', paid: true, amount: 80 };
+  const previous = { id: 'previous', date: '2026-12-02', paid: true, amount: 75 };
+  const bill = { paid: true, paidAt: '2027-01-02', paymentHistoryEntryId: 'current', paymentHistory: [previous, current] };
+  const start = billUiSource.indexOf('function _syncCurrentBillPaymentAmount(');
+  const end = billUiSource.indexOf('\nfunction ', start + 10);
+  const context = { Number, Array };
+  vm.runInNewContext(billUiSource.slice(start, end) + '\nglobalThis.sync = _syncCurrentBillPaymentAmount;', context);
+  context.sync(bill, 95);
+  assert.equal(current.amount, 95);
+  assert.equal(previous.amount, 75);
+});
