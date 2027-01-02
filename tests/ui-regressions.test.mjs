@@ -2942,7 +2942,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /Only verified portfolio snapshots are plotted/);
+  assert.match(html, /Recorded portfolio history/);
 });
 
 test('portfolio timeline reconstructs deposit steps and subsequent holding price movements', () => {
@@ -3909,7 +3909,7 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const chartCode = investments.slice(start, end);
   assert.match(chartCode, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
-  assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell'\]/);
+  assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell', 'dividend', 'interest'\]/);
   const rendererStart = investments.indexOf('function renderInvestmentCharts()');
   const rendererEnd = investments.indexOf('// ─── Portfolio snapshot bar', rendererStart);
   const renderer = investments.slice(rendererStart, rendererEnd);
