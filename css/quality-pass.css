@@ -2724,7 +2724,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     grid-column:1;
     grid-row:auto;
     justify-self:start;
-    width:calc(50% - 3px);
+    width:auto;
     max-width:100%;
   }
   #mainContent .page-header h1,
