@@ -2797,6 +2797,43 @@ function investmentAccountCash(account) {
   return Number(account.investmentCashBalance) || 0;
 }
 
+// Match the cash component used by Portfolio Value, rather than trusting a
+// legacy investmentCashBalance that may have been initialised from a stale
+// wrapper account balance.
+function investmentAccountDisplayCash(account) {
+  if (!account) return 0;
+  const accountId = String(account.id);
+  const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
+    Array.isArray(holding?.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === accountId));
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  const movements = transactions.filter(tx => {
+    const source = String(tx?.source || '');
+    const linkedId = tx?.accountId ?? (source === 'investment-account' ? tx?.sourceId : null);
+    return String(linkedId ?? '') === accountId
+      && ['investment-account', 'investment'].includes(source)
+      && ['deposit', 'withdrawal'].includes(String(tx?.txtype || '').toLowerCase());
+  });
+  if (!movements.length) return investmentAccountCash(account);
+  const netContributions = movements.reduce((total, tx) => {
+    const amount = Math.abs(Number(tx.amount) || 0);
+    return total + (String(tx.txtype).toLowerCase() === 'deposit' ? amount : -amount);
+  }, 0);
+  const holdingIds = new Set(holdings.map(holding => String(holding.id)));
+  const realised = transactions.reduce((total, tx) => {
+    if (!tx || String(tx.txtype || '').toLowerCase() !== 'sell' || tx.source === 'investment-account') return total;
+    const holding = tx.source === 'investment' ? (Array.isArray(S.holdings) ? S.holdings : []).find(item => String(item.id) === String(tx.sourceId)) : null;
+    const txAccountId = tx.accountId != null ? String(tx.accountId) : null;
+    if (txAccountId !== accountId && (!holding || !holdingIds.has(String(holding.id)))) return total;
+    if (tx.pnl != null && Number.isFinite(Number(tx.pnl))) return total + Number(tx.pnl);
+    const basis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
+    return total + (basis ? (Number(tx.amount) || 0) - Number(basis[1].replace(/,/g, '')) : 0);
+  }, 0);
+  const dividends = (Array.isArray(S.dividends) ? S.dividends : []).reduce((total, item) =>
+    item?.accountId != null && String(item.accountId) === accountId ? total + (Number(item.amount) || 0) : total, 0);
+  const costBasis = holdings.reduce((total, holding) => total + (Number(holding.invested) || 0), 0);
+  return netContributions + realised + dividends - costBasis;
+}
+
 function investmentAccountTotalValue(account) {
   if (!account) return 0;
   return investmentAccountCash(account) + investmentAccountLinkedValue(account.id);
@@ -3043,7 +3080,7 @@ function renderInvestmentAccountsPanel() {
   };
   list.innerHTML = accounts.length ? accounts.map(account => {
     const linked = accountHoldings(account);
-    const cash = investmentAccountCash(account);
+    const cash = investmentAccountDisplayCash(account);
     const investedValue = linked.reduce((sum, holding) => sum + investmentHoldingValue(holding), 0);
     const costBasis = linked.reduce((sum, holding) => sum + (Number(holding.invested) || 0), 0);
     const total = cash + investedValue;
