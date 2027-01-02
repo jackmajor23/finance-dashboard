@@ -2991,8 +2991,8 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
 
 test('portfolio timeline does not import an unrelated current cash balance as historical opening cash', () => {
   const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
-  const end = investments.indexOf('\\nfunction renderInvestmentCharts()', start);
-  const source = investments.slice(start, end) + '\\nbuildInvestmentPortfolioTimeline';
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
   const S = {
     accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 77655 }],
     holdings: [],
@@ -3007,7 +3007,7 @@ test('portfolio timeline does not import an unrelated current cash balance as hi
     investmentAccountRecords: () => S.accounts,
     investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
     holdingUnitsForValue: () => 0,
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     marketPriceInGBP: quote => Number(quote.price),
     Date
   })();
