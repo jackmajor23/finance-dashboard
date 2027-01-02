@@ -596,33 +596,42 @@ function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
 
-  // Rebuild account cash from the investment-account ledger before valuing
-  // the portfolio. Trade cash movements are reflected in the account cash
-  // balance; holdings are valued independently from their remaining units.
-  ensureInvestmentAccountCashBalances();
   const holdings = computeWithLive(S.holdings);
   const performance = investmentLifetimePerformance(holdings);
   const currentPL = performance.unrealised;
   const lifetimePL = performance.lifetimeProfit;
   const ret = performance.returnPct;
-  const cashValue = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  // Dividends paid into a linked investment account are already included in
-  // its cash balance. Only add dividends not credited to investment-account cash.
+
+  // When contribution history exists, derive portfolio value from the ledger:
+  // net deposits/withdrawals + realised P&L + current unrealised P&L + dividends.
+  // This avoids treating a stale account.balance (which may already include
+  // holdings) as cash and then adding the holdings a second time.
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  const hasContributionHistory = transactions.some(tx => {
+    const source = String(tx?.source || '');
+    const type = String(tx?.txtype || '').toLowerCase();
+    return (source === 'investment-account' || (source === 'investment' && tx?.accountId != null))
+      && ['deposit', 'withdrawal'].includes(type);
+  });
+  const legacyCash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
   const investmentAccountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
   const dividendsAlreadyInCash = (Array.isArray(S.dividends) ? S.dividends : []).reduce((sum, item) => {
     return item?.accountId != null && investmentAccountIds.has(String(item.accountId))
       ? sum + (Number(item.amount) || 0) : sum;
   }, 0);
   const uncreditedDividends = Math.max(0, Number(performance.dividends || 0) - dividendsAlreadyInCash);
-  const accountValue = cashValue + Number(holdings.current || 0) + uncreditedDividends;
+  const accountValue = hasContributionHistory
+    ? Number(performance.portfolioValue || 0)
+    : legacyCash + Number(holdings.current || 0) + uncreditedDividends;
+  const cashValue = accountValue - Number(holdings.current || 0);
   const sym = displayCcySymbol();
   el.innerHTML = `
-    <div class="snap-card snap-portfolio-value snap-cash-holdings">
+    <div class="snap-card snap-accent snap-portfolio-value snap-cash-holdings">
       <div class="snap-label">Portfolio Value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
-      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))} + uncredited dividends ${sym}${fmt2(toDisplayCcy(uncreditedDividends))}</div>
+      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
     </div>
-    <div class="snap-card snap-accent">
+    <div class="snap-card snap-green">
       <div class="snap-label">Current holdings value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
       <div class="snap-sub">Buy cost ${sym}${fmt2(toDisplayCcy(holdings.invested))}</div>
