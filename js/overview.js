@@ -72,7 +72,7 @@ function renderOverview() {
     summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
       <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(cashAvailable)}</div>
-      <div class="stat-sub">Bank cash, other accounts, investment account cash, ISAs and Premium Bonds</div><div class="card-expand-hint">View cash breakdown ↗</div>
+      <div class="stat-sub">Spendable cash and Premium Bonds. Excludes <strong>${fmt(Math.max(0, Number(totCur) || 0))}</strong> in investment holdings, which are included in Liquid Assets.</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
@@ -662,7 +662,7 @@ function _openStatModal(type, totals) {
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
       const value = overviewIsInvestmentAccount(a) ? overviewInvestmentAccountTotalValue(a) : overviewAllocationAccountValue(a);
-      addLiquidRow({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA including investments</span>`, value, color: 'pos' });
+      addLiquidRow({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${overviewIsInvestmentAccount(a) ? 'ISA including investments' : 'ISA'}</span>`, value, color: 'pos' });
     });
     (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
       addLiquidRow({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account including holdings</span>`, value: overviewInvestmentAccountTotalValue(a), color: 'pos' });
