@@ -2918,14 +2918,6 @@ function addInvestmentDeposit() {
   toast('Deposit logged to ' + (account.name || 'investment account'));
   return true;
 }
- : priceCurrency === 'EUR' ? '€' : '£') + buyPrice.toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 8}) : '—') : '—'}</td>
-      <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(shares) && shares > 0 ? shares.toLocaleString('en-GB', { maximumFractionDigits: 8 }) : '—') : '—'}</td>
-      <td class="val ${type === 'sell' && pnl != null ? cls(pnl) : ''}">${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
-      <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
-      <td><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
-    </tr>`;
-  }).join('');
-}
 
 function renderStockTrend(ticker) {
   const sym = String(ticker || '').trim().toUpperCase();
