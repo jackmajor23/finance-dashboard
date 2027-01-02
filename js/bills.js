@@ -1080,27 +1080,127 @@ function addBill() {
 }
 
 
+let editingBillPaymentHistory = null;
+
 function renderBillsHistory(bills = S.bills || []) {
   const body = document.getElementById('billsHistoryBody');
   if (!body) return;
   const rows = typeof getBillPaymentHistoryRows === 'function'
     ? getBillPaymentHistoryRows(bills)
-    : bills.flatMap(bill => (bill.paymentHistory || []).map(entry => ({ bill, entry, date: entry.paidDate || entry.date || '', paid: entry.paid !== false, amount: Number(entry.amount ?? bill.amount ?? 0) || 0 })));
-  body.innerHTML = rows.length ? rows.map(({ bill, date, paid, amount }) => `<tr><td>${date ? fmtDate(date) : '<span class="text-muted">Date not recorded</span>'}</td><td>${_escapeBillHtml(bill.name || 'Bill')}</td><td><span class="pill ${paid ? 'p-income' : 'p-payment'}">${paid ? 'Paid' : 'Reopened'}</span></td><td class="val">${fmtBillAmount(amount)}</td></tr>`).join('') : '<tr><td colspan="4"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
+    : bills.flatMap((bill, billIndex) => (bill.paymentHistory || []).map((entry, entryIndex) => ({ bill, billIndex, entry, entryIndex, date: entry.paidDate || entry.date || '', paid: entry.paid !== false, amount: Number(entry.amount ?? bill.amount ?? 0) || 0 })));
+  body.innerHTML = rows.length ? rows.map(({ bill, billIndex, entryIndex, date, paid, amount }) => `<tr>
+    <td>${date ? fmtDate(date) : '<span class="text-muted">Date not recorded</span>'}</td>
+    <td>${_escapeBillHtml(bill.name || 'Bill')}</td>
+    <td><span class="pill ${paid ? 'p-income' : 'p-payment'}">${paid ? 'Paid' : 'Reopened'}</span></td>
+    <td class="val">${fmtBillAmount(amount)}</td>
+    <td class="bill-history-actions"><button type="button" class="btn btn-secondary btn-xs" onclick="editBillPaymentHistory(${billIndex},${entryIndex === null ? 'null' : entryIndex})">Edit</button> <button type="button" class="btn btn-danger btn-xs" onclick="deleteBillPaymentHistoryEntry(${billIndex},${entryIndex === null ? 'null' : entryIndex})">Delete</button></td>
+  </tr>`).join('') : '<tr><td colspan="5"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
+}
+
+function editBillPaymentHistory(billIndex, entryIndex) {
+  const bill = S.bills?.[billIndex];
+  if (!bill) return;
+  const entry = entryIndex === null ? null : bill.paymentHistory?.[entryIndex];
+  const date = entry?.paidDate || entry?.date || bill.paidAt || '';
+  const amount = Number(entry?.amount ?? bill.amount ?? 0);
+  let modal = document.getElementById('billHistoryEditModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'billHistoryEditModal';
+    modal.className = 'modal-overlay hidden';
+    modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="billHistoryEditTitle">
+      <div class="modal-header"><span class="modal-title" id="billHistoryEditTitle">Edit bill payment</span><button type="button" class="icon-btn" onclick="closeModal('billHistoryEditModal')" aria-label="Close">✕</button></div>
+      <div class="modal-body"><div class="form-grid">
+        <div class="ff"><label for="billHistoryEditDate">Payment date</label><input type="date" id="billHistoryEditDate"></div>
+        <div class="ff money-field"><label for="billHistoryEditAmount">Amount</label><input type="number" min="0.01" step="0.01" id="billHistoryEditAmount"></div>
+      </div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal('billHistoryEditModal')">Cancel</button><button type="button" class="btn btn-primary" onclick="saveBillPaymentHistoryEdit()">Save changes</button></div></div>
+    </div>`;
+    document.body.appendChild(modal);
+  }
+  editingBillPaymentHistory = { billIndex, entryIndex };
+  const dateInput = document.getElementById('billHistoryEditDate');
+  const amountInput = document.getElementById('billHistoryEditAmount');
+  if (dateInput) dateInput.value = date;
+  if (amountInput) amountInput.value = amount.toFixed(2);
+  modal.classList.remove('hidden');
+}
+
+function saveBillPaymentHistoryEdit() {
+  if (!editingBillPaymentHistory) return;
+  const { billIndex, entryIndex } = editingBillPaymentHistory;
+  const bill = S.bills?.[billIndex];
+  const date = document.getElementById('billHistoryEditDate')?.value || '';
+  const amount = Number(document.getElementById('billHistoryEditAmount')?.value);
+  if (!bill || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !isValidBillAmount(amount)) {
+    toast('Enter a valid payment date and amount.');
+    return;
+  }
+  if (!Array.isArray(bill.paymentHistory)) bill.paymentHistory = [];
+  let entry = entryIndex === null ? null : bill.paymentHistory[entryIndex];
+  if (!entry) {
+    entry = { paid: true, legacyCurrentStatus: true };
+    bill.paymentHistory.push(entry);
+  }
+  entry.date = date;
+  entry.paidDate = date;
+  entry.amount = amount;
+  entry.paid = true;
+  delete entry.legacyCurrentStatus;
+  if (bill.paid && (!bill.paidAt || bill.paidAt === date || entryIndex === null)) bill.paidAt = date;
+  editingBillPaymentHistory = null;
+  save();
+  closeModal('billHistoryEditModal');
+  renderBills();
+  toast('Bill payment updated');
+}
+
+function deleteBillPaymentHistoryEntry(billIndex, entryIndex) {
+  const bill = S.bills?.[billIndex];
+  if (!bill || !confirm('Delete this bill payment from history?')) return;
+  if (entryIndex === null) {
+    bill.paid = false;
+    bill.paidAt = null;
+  } else {
+    const removed = bill.paymentHistory?.splice(entryIndex, 1)?.[0];
+    if (removed && bill.paid && (removed.id && removed.id === bill.paymentHistoryEntryId || !removed.id && (removed.paidDate || removed.date) === bill.paidAt)) {
+      bill.paid = false;
+      bill.paidAt = null;
+      bill.paymentHistoryEntryId = null;
+    }
+  }
+  save();
+  renderBills();
+  toast('Bill payment removed from history');
 }
 
 function toggleBillPaid(index) {
   const bill = S.bills[index];
   if (!bill) return;
-  const wasPaid = !!bill.paid;
-  bill.paid = !wasPaid;
-  bill.paidAt = bill.paid ? new Date().toISOString().slice(0, 10) : null;
   bill.paymentHistory = Array.isArray(bill.paymentHistory) ? bill.paymentHistory : [];
-  const paidDate = new Date().toISOString().slice(0, 10);
-  bill.paymentHistory.push({ date: paidDate, paidDate, paid: bill.paid, amount: Number(bill.amount || 0) });
+  if (bill.paid) {
+    const currentDate = bill.paidAt || '';
+    let currentIndex = bill.paymentHistory.findIndex(entry => entry?.id && entry.id === bill.paymentHistoryEntryId);
+    if (currentIndex < 0) {
+      for (let i = bill.paymentHistory.length - 1; i >= 0; i--) {
+        const entry = bill.paymentHistory[i];
+        if (entry?.paid !== false && (!currentDate || (entry.paidDate || entry.date || '') === currentDate)) { currentIndex = i; break; }
+      }
+    }
+    if (currentIndex >= 0) bill.paymentHistory.splice(currentIndex, 1);
+    bill.paid = false;
+    bill.paidAt = null;
+    bill.paymentHistoryEntryId = null;
+  } else {
+    const paidDate = new Date().toISOString().slice(0, 10);
+    const entryId = `bill-payment-${bill.id || index}-${Date.now()}`;
+    bill.paymentHistory.push({ id: entryId, date: paidDate, paidDate, paid: true, amount: Number(bill.amount || 0) });
+    bill.paid = true;
+    bill.paidAt = paidDate;
+    bill.paymentHistoryEntryId = entryId;
+  }
   save();
   renderBills();
-  toast(bill.paid ? 'Bill marked as paid · use “Mark as unpaid” to undo' : 'Bill payment undone');
+  toast(bill.paid ? 'Bill marked as paid' : 'Bill payment undone');
 }
 
 // ── Delete bill ───────────────────────────────────────
@@ -1187,6 +1287,18 @@ function openEditBillV2(i) {
   modal.classList.remove('hidden');
 }
 
+function _syncCurrentBillPaymentAmount(bill, amount) {
+  if (!bill?.paid || !Array.isArray(bill.paymentHistory)) return;
+  let entry = bill.paymentHistory.find(item => item?.id && item.id === bill.paymentHistoryEntryId);
+  if (!entry) {
+    for (let i = bill.paymentHistory.length - 1; i >= 0; i--) {
+      const candidate = bill.paymentHistory[i];
+      if (candidate?.paid !== false && (!bill.paidAt || (candidate.paidDate || candidate.date || '') === bill.paidAt)) { entry = candidate; break; }
+    }
+  }
+  if (entry) entry.amount = Number(amount) || 0;
+}
+
 function saveEditBillV2() {
   if (editingBillIdx === null) return;
   const b = S.bills[editingBillIdx];
@@ -1221,6 +1333,7 @@ function saveEditBillV2() {
   const firstPayment = hasDiff ? parseMoney(document.getElementById('eb-first-amount')?.value || '') : null;
   if (hasDiff && !isValidBillFirstPaymentAmount(firstPayment)) { window.setFormFieldError?.('eb-first-amount', 'Enter a valid first payment amount.'); return; }
 
+  const previousAmount = Number(b.amount) || 0;
   Object.assign(b, {
     name,
     category: document.getElementById('eb-category')?.value || b.category,
@@ -1243,6 +1356,11 @@ function saveEditBillV2() {
     splitAmounts: split.splitAmounts,
     firstPaymentAmount: hasDiff ? firstPayment : null
   });
+  if (previousAmount !== amount) {
+    if (!Array.isArray(b.costHistory)) b.costHistory = [];
+    b.costHistory.push({ date: new Date().toISOString().slice(0, 10), amount, previousAmount, reason: 'Updated bill amount' });
+    _syncCurrentBillPaymentAmount(b, amount);
+  }
   save();
   closeModal('editBillModalV2');
   renderBills();
@@ -1258,8 +1376,10 @@ function _logCostChange() {
   if (!isValidBillAmount(newAmt)) { toast('Please enter a new amount greater than zero.'); return; }
 
   if (!b.costHistory) b.costHistory = [];
-  b.costHistory.push({ date, amount: newAmt, reason, previousAmount: b.amount });
+  const previousAmount = Number(b.amount) || 0;
+  b.costHistory.push({ date, amount: newAmt, reason, previousAmount });
   b.amount = newAmt;
+  _syncCurrentBillPaymentAmount(b, newAmt);
 
   // Clear fields
   const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
