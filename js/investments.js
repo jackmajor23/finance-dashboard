@@ -339,7 +339,10 @@ function buildInvestmentPortfolioTimeline() {
   const accounts = investmentAccountRecords();
   const accountEvents = [];
   const dates = new Set();
-  const cashBaseline = new Map();
+  // Rebuild cash from the recorded ledger only. Never infer an opening balance
+  // by subtracting transactions from today's balance: incomplete imports can
+  // turn an unrelated current balance into a fictitious historical baseline.
+  const cashBaseline = new Map(accounts.map(account => [String(account.id), 0]));
 
   accounts.forEach(account => {
     const accountId = String(account.id);
@@ -348,19 +351,13 @@ function buildInvestmentPortfolioTimeline() {
       if (!isValidInvestmentDate(String(tx.date || ''))) return false;
       const source = String(tx.source || '');
       if (!['investment-account', 'investment', 'dividend'].includes(source)) return false;
-      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase());
+      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell', 'dividend', 'interest'].includes(String(tx.txtype || '').toLowerCase());
     }).map(tx => {
       const type = String(tx.txtype || '').toLowerCase();
       const amount = Math.abs(Number(tx.amount) || 0);
-      const delta = ['deposit', 'sell'].includes(type) ? amount : -amount;
+      const delta = ['deposit', 'sell', 'dividend', 'interest'].includes(type) ? amount : -amount;
       return { date: String(tx.date), delta, type, tx };
     });
-    const netMovement = events.reduce((sum, event) => sum + event.delta, 0);
-    // Reconstruct the opening cash balance from today's ledger balance and
-    // every dated cash movement. This preserves pre-history cash as well as
-    // deposits/withdrawals and prevents an artificial negative starting point.
-    const baseline = investmentAccountCash(account) - netMovement;
-    cashBaseline.set(accountId, baseline);
     events.forEach(event => { accountEvents.push(event); dates.add(event.date); });
   });
 
@@ -398,7 +395,9 @@ function buildInvestmentPortfolioTimeline() {
     const investedNow = Math.max(0, Number(holding.invested) || 0);
     const storedCurrent = Number(holding.current);
     const fallbackCurrent = Number.isFinite(storedCurrent) ? Math.max(0, storedCurrent) : investedNow;
-    const fallbackUnitCost = sharesNow > 0 ? fallbackCurrent / sharesNow : 0;
+    // Where no historical quote exists yet, use recorded acquisition cost,
+    // not today's market value projected backwards across the whole history.
+    const fallbackUnitCost = sharesNow > 0 ? (ticker ? investedNow : fallbackCurrent) / sharesNow : 0;
     return { holding, ticker, trades, history, sharesNow, fallbackUnitCost };
   });
 
@@ -424,7 +423,9 @@ function buildInvestmentPortfolioTimeline() {
       const accountId = String(event.tx.accountId ?? (event.tx.source === 'investment-account' ? event.tx.sourceId : ''));
       cash.set(accountId, (cash.get(accountId) || 0) + event.delta);
     });
-    const cashValue = [...cash.values()].reduce((sum, value) => sum + value, 0);
+    // Negative reconstructed cash indicates missing or out-of-order ledger
+    // history. Do not let it create negative portfolio values.
+    const cashValue = Math.max(0, [...cash.values()].reduce((sum, value) => sum + value, 0));
     const holdingsValue = holdingModels.reduce((sum, model) => {
       const { holding, ticker, trades, history, sharesNow, fallbackUnitCost } = model;
       const futureTrades = trades.filter(trade => trade.date > date);
@@ -462,23 +463,20 @@ function isTrustedInvestmentPortfolioSnapshot(item) {
 }
 
 function renderInvestmentCharts() {
-  // Refresh today's point from the same holdings + account-cash totals used by
-  // the Investments summary. Older daily points remain historical snapshots.
-  if (recordInvestmentPortfolioSnapshot()) save();
   const canvas = document.getElementById('investmentPortfolioChart');
   const empty = document.getElementById('investmentPortfolioChartEmpty');
-  // Only schema-v2 snapshots are trusted chart points. Earlier releases
-  // reconstructed historical cash from today's balance and an incomplete
-  // transaction ledger, which could fabricate large or negative values.
-  // Legacy snapshots are deliberately excluded rather than presented as fact.
-  const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : [])
-    .filter(isTrustedInvestmentPortfolioSnapshot);
+  // Revalue the portfolio on every dated transaction and historical market
+  // quote. Cash is accumulated from the transaction ledger, while holdings
+  // are rebuilt from dated buys/sells and the available price history.
+  const timeline = buildInvestmentPortfolioTimeline()
+    .filter(point => Number.isFinite(point.totalValue) && point.totalValue >= 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
   const portfolioEvents = (Array.isArray(S.transactions) ? S.transactions : [])
     .filter(tx => {
       if (!tx || !isValidInvestmentDate(String(tx.date || ''))) return false;
       const type = String(tx.txtype || '').toLowerCase();
       const source = String(tx.source || '');
-      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell'].includes(type)
+      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell', 'dividend', 'interest'].includes(type)
         && (['investment-account', 'investment', 'dividend'].includes(source));
     })
     .map(tx => {
@@ -488,13 +486,11 @@ function renderInvestmentCharts() {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
   const tradeEvents = portfolioEvents;
-  // Plot only complete, validated snapshots. Transaction dates are retained
-  // in the event list/tooltip but are not fabricated as portfolio valuations.
-  const chartLabels = [...new Set(snapshots.map(item => String(item.date)))].sort();
-  const chartValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
+  const chartLabels = [...new Set(timeline.map(point => String(point.date)))].sort();
+  const chartValues = new Map(timeline.map(point => [String(point.date), Number(point.totalValue)]));
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   const recentTradeEvents = tradeEvents.slice(-10);
-  const eventNames = { deposit: 'Deposit', withdrawal: 'Withdrawal', buy: 'Buy', sell: 'Sell' };
+  const eventNames = { deposit: 'Deposit', withdrawal: 'Withdrawal', buy: 'Buy', sell: 'Sell', dividend: 'Dividend', interest: 'Interest' };
   if (eventList) eventList.innerHTML = '<div class="investment-chart-key" aria-label="Portfolio chart key"><span class="investment-chart-key-title">Chart key</span><span class="investment-chart-key-item"><i class="investment-chart-key-line"></i>Portfolio value</span><span class="investment-chart-key-item"><i class="investment-chart-key-marker money-in"></i>Money in / buy</span><span class="investment-chart-key-item"><i class="investment-chart-key-marker money-out"></i>Money out / sell</span></div>' + (recentTradeEvents.length ? '<div class="investment-chart-transactions"><span class="investment-trade-events-label">Recent transactions</span>' + recentTradeEvents.slice().reverse().map(event => '<span class="investment-trade-event ' + event.type + '" title="' + escHtml(event.desc) + '"><span>' + (eventNames[event.type] || 'Transaction') + ' · £' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('') + '</div>' : '<span class="investment-chart-no-transactions">No dated transactions recorded yet.</span>');
   const tradeMarkerPlugin = {
     id: 'investmentTradeTimeline',
@@ -536,7 +532,7 @@ function renderInvestmentCharts() {
       invPortfolioChart = new Chart(canvas, {
         type: 'line',
         data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#247b58', backgroundColor: context => { const area = context.chart.chartArea; if (!area) return 'rgba(36,123,88,.10)'; const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom); gradient.addColorStop(0, 'rgba(36,123,88,.24)'); gradient.addColorStop(1, 'rgba(36,123,88,.015)'); return gradient; }, fill: true, tension: .32, cubicInterpolationMode: 'monotone', spanGaps: false, pointRadius, pointHoverRadius: 5, pointHitRadius: 12, pointBackgroundColor: '#fff', pointBorderColor: '#247b58', pointBorderWidth: 2, borderWidth: 2.5 }] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { position: 'nearest', yAlign: 'top', clamp: true, backgroundColor: '#163b2a', titleColor: '#ffffff', bodyColor: '#ffffff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1, padding: 10, caretPadding: 8, displayColors: false, titleFont: { size: 12, weight: '700' }, bodyFont: { size: 12, weight: '600' }, callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { min: 0, beginAtZero: true, grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { position: 'nearest', yAlign: 'bottom', clamp: true, backgroundColor: '#163b2a', titleColor: '#ffffff', bodyColor: '#ffffff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1, padding: 10, caretPadding: 8, displayColors: false, titleFont: { size: 12, weight: '700' }, bodyFont: { size: 12, weight: '600' }, callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { min: 0, beginAtZero: true, grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
         plugins: [tradeMarkerPlugin]
       });
     } else {
@@ -554,10 +550,10 @@ function renderInvestmentCharts() {
   }
   if (empty) {
     empty.textContent = chartValues.size > 1
-      ? 'Showing verified portfolio snapshots only. Missing dates are left blank rather than estimated from incomplete transaction history.'
+      ? 'Reconstructed from recorded investment transactions and available historical market prices. Opening cash before the first recorded transaction is assumed to be £0; values before available price history use recorded acquisition cost.'
       : chartValues.size === 1
-        ? 'One verified portfolio snapshot is available. More points will appear as new snapshots are recorded; unverified historical estimates are hidden.'
-        : 'No verified portfolio snapshots are available yet. A new point will be recorded as your portfolio data is validated.';
+        ? 'One dated portfolio value could be reconstructed from the available transaction and price history.'
+        : 'No dated investment transactions or historical market prices are available to build the portfolio timeline yet.';
     empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && chartValues.size > 1);
   }
   const container = document.getElementById('investmentHoldingCharts');

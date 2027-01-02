@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-property-privacy-mask-2/);
-  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-verified-snapshots-4/);
+  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-transaction-history-5/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270102-responsive-page-headers-10/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270102-portfolio-tooltip-layer-11/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270102-investments-in-cash-1'));
@@ -2942,7 +2942,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /Only verified portfolio snapshots are plotted/);
+  assert.match(html, /Recorded portfolio history/);
 });
 
 test('portfolio timeline reconstructs deposit steps and subsequent holding price movements', () => {
@@ -2987,6 +2987,32 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
   assert.equal(first.totalValue, 500, 'cash, stock and crypto all reconcile on the purchase date');
   assert.equal(second.totalValue, 526, 'the crypto and stock price histories both contribute');
   assert.ok(points.length >= 3, 'timeline includes dated events, market history and today');
+});
+
+test('portfolio timeline does not import an unrelated current cash balance as historical opening cash', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 77655 }],
+    holdings: [],
+    transactions: [
+      { id: 'deposit-1', source: 'investment-account', accountId: 'isa', txtype: 'deposit', date: '2026-12-28', amount: 100 }
+    ],
+    marketHistory: {},
+    marketQuotes: {}
+  };
+  const points = vm.runInNewContext(source, {
+    S,
+    investmentAccountRecords: () => S.accounts,
+    investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
+    holdingUnitsForValue: () => 0,
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
+    marketPriceInGBP: quote => Number(quote.price),
+    Date
+  })();
+  assert.equal(points.find(point => point.date === '2026-12-28').totalValue, 100);
+  assert.ok(points.every(point => point.totalValue < 1000), 'current £77,655 wrapper balance must not leak into historical points');
 });
 
 test('investment summary uses lifetime performance rather than saved account cash', () => {
@@ -3603,7 +3629,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-10/);
+  assert.match(html, /quality-pass\.css\?v=20270102-portfolio-tooltip-layer-11/);
 });
 
 
@@ -3705,15 +3731,15 @@ test('holding chart uses its P&L summary, compact collapse icon and line-style l
   assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
 });
 
-test('portfolio chart includes exact buy and sell dates without inventing historical valuations', () => {
+test('portfolio chart uses the reconstructed transaction and market-history timeline', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
+  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /timeline\.map\(point => String\(point\.date\)\)/);
   assert.match(renderer, /investmentPortfolioTradeEvents/);
-  assert.match(renderer, /snapshots\.map\(item => String\(item\.date\)\)/);
   assert.match(renderer, /id: 'investmentTradeTimeline'/);
-  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
-  assert.match(renderer, /chartValues\.has\(date\) \? chartValues\.get\(date\) : null/);
+  assert.match(renderer, /yAlign: 'bottom'/);
 });
 
 test('portfolio valuation chart reuses its chart instance when refreshed instead of rebuilding it', () => {
@@ -3723,7 +3749,7 @@ test('portfolio valuation chart reuses its chart instance when refreshed instead
   assert.match(renderer, /invPortfolioChart\.update\('none'\)/);
   assert.match(renderer, /\$investmentTradeEvents = tradeEvents/);
   assert.match(renderer, /if \(invPortfolioChart && invPortfolioChart\.canvas !== canvas\)/);
-  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const snapshots')), /invPortfolioChart\.destroy\(\)/);
+  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const timeline')), /invPortfolioChart\.destroy\(\)/);
 });
 
 
@@ -3908,8 +3934,8 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const chartCode = investments.slice(start, end);
-  assert.match(chartCode, /const baseline = investmentAccountCash\(account\) - netMovement/);
-  assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell'\]/);
+  assert.match(chartCode, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
+  assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell', 'dividend', 'interest'\]/);
   const rendererStart = investments.indexOf('function renderInvestmentCharts()');
   const rendererEnd = investments.indexOf('// ─── Portfolio snapshot bar', rendererStart);
   const renderer = investments.slice(rendererStart, rendererEnd);
@@ -3919,7 +3945,7 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   assert.match(renderer, /eventNames\[event\.type\]/);
   assert.match(chartCode, /deposit: 'Deposit'/);
   assert.match(renderer, /backgroundColor: '#163b2a'/);
-  assert.match(renderer, /position: 'nearest', yAlign: 'top', clamp: true/);
+  assert.match(renderer, /position: 'nearest', yAlign: 'bottom', clamp: true/);
   assert.match(renderer, /titleColor: '#ffffff', bodyColor: '#ffffff'/);
 });
 
@@ -4017,20 +4043,17 @@ test('portfolio snapshot validation rejects legacy, negative and internally inco
   assert.equal(validate({ schemaVersion: 2, date: 'not-a-date', holdingsValue: 10, cashValue: 5, totalValue: 15 }), false);
 });
 
-test('portfolio chart uses only validated non-negative snapshots and never reconstructs unverified dates', () => {
+test('portfolio chart reconstructs dated values from the transaction ledger and market history', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
-  assert.match(investments, /schemaVersion: 2/);
-  assert.match(investments, /\.filter\(isTrustedInvestmentPortfolioSnapshot\)/);
-
-
-
-  assert.match(renderer, /const chartValues = new Map\(snapshots\.map/);
-  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(investments, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
+  assert.match(investments, /fallbackUnitCost = sharesNow > 0 \? \(ticker \? investedNow : fallbackCurrent\) \/ sharesNow : 0/);
+  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /const chartValues = new Map\(timeline\.map/);
   assert.match(renderer, /spanGaps: false/);
   assert.match(renderer, /min: 0, beginAtZero: true/);
-  assert.match(renderer, /Missing dates are left blank rather than estimated/);
+  assert.match(renderer, /Opening cash before the first recorded transaction is assumed to be £0/);
 });
 
 test('mobile page header action grids remove hidden actions instead of leaving empty cells', () => {
