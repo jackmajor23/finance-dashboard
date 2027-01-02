@@ -3456,7 +3456,9 @@ test('investment history uses an accessible in-app edit form rather than browser
   assert.match(investments, /investmentHistoryEditAmount/);
   assert.doesNotMatch(investments.slice(investments.indexOf('function editInvestmentHistoryEntry('), investments.indexOf('function renderInvestmentHistory()')), /window\.prompt/);
   assert.match(html, /id="investmentHistoryEditModal"/);
+  for (const field of ['Date', 'Account', 'Amount', 'Shares', 'Price', 'Description', 'Notes']) assert.match(html, new RegExp('id="investmentHistoryEdit' + field + '"'));
   assert.match(html, /onclick="saveInvestmentHistoryEntry\(\)"/);
+  assert.doesNotMatch(investments, /notes: 'Inline entry'/);
 });
 
 
@@ -3520,7 +3522,11 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     investmentHistoryEditModal: { classList: { remove() {} } },
     investmentHistoryEditAmount: { value: '150', focus() {} },
     investmentHistoryEditDescription: { value: 'Bought fund adjusted' },
-    investmentHistoryEditNotes: { value: 'Updated cost basis' }
+    investmentHistoryEditNotes: { value: 'Updated cost basis' },
+    investmentHistoryEditDate: { value: '2026-12-31' },
+    investmentHistoryEditShares: { value: '10' },
+    investmentHistoryEditPrice: { value: '10' },
+    investmentHistoryEditAccount: { value: 'broker-1', innerHTML: '', set value(v) { this._value = v; }, get value() { return this._value; } }
   };
   const cashMovements = [];
   const context = {
@@ -3528,6 +3534,9 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     document: { getElementById: id => fields[id] || null },
     _findHoldingById: id => String(id) === holding.id ? holding : null,
     parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    investmentAccountRecords: () => [{ id: 'broker-1', name: 'Broker' }],
+    escHtml: value => String(value),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
     closeModal() {}, save() {}, refreshInvestmentViews() {}, toast() {}
   };
