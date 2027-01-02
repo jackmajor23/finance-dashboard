@@ -1111,7 +1111,7 @@ function ensureInvestmentHoldingIds() {
       if (remainingCost > purchaseCost + 0.01) return;
       holding.shares = String(remainingUnits);
       holding.invested = remainingCost;
-      holding.buyPrice = remainingUnits ? remainingCost / remainingUnits : 0;
+      holding.buyPrice = remainingUnits ? averageUnitCost : 0;
       if (remainingUnits === 0) holding.current = 0;
     });
     S._investmentLedgerReconciliationVersion = 2;
