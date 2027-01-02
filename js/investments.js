@@ -1306,14 +1306,14 @@ function saveInvestmentHistoryEntry() {
   const oldAccountId = tx.accountId == null ? '' : String(tx.accountId);
   const delta = nextAmount - oldAmount;
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return false; }
-  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
+  if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && oldAccountId === nextAccountId) {
     const holding = _findHoldingById(tx.sourceId);
     if (!holding) { toast('The linked holding is no longer available; amount cannot be reconciled safely.'); return false; }
     holding.invested = Math.max(0, (Number(holding.invested) || 0) + delta);
     const units = Number(holding.shares) || 0;
     if (units > 0) holding.buyPrice = String(holding.invested / units);
     if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, -delta);
-  } else if (Math.abs(delta) > 1e-9 && type === 'sell') {
+  } else if (Math.abs(delta) > 1e-9 && type === 'sell' && oldAccountId === nextAccountId) {
     const closed = (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).find(item => String(item.saleTransactionId) === String(tx.id));
     if (!closed) { toast('The linked closed position is unavailable; amount cannot be reconciled safely.'); return false; }
     closed.soldFor = nextAmount; closed.current = nextAmount;
