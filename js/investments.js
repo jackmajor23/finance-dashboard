@@ -1264,11 +1264,20 @@ function editInvestmentHistoryEntry(sourceIndex) {
   const amount = document.getElementById('investmentHistoryEditAmount');
   const description = document.getElementById('investmentHistoryEditDescription');
   const notes = document.getElementById('investmentHistoryEditNotes');
-  if (!modal || !amount || !description || !notes) { toast('The investment editor is unavailable. Please refresh the page.'); return; }
+  const date = document.getElementById('investmentHistoryEditDate');
+  const shares = document.getElementById('investmentHistoryEditShares');
+  const price = document.getElementById('investmentHistoryEditPrice');
+  const account = document.getElementById('investmentHistoryEditAccount');
+  if (!modal || !amount || !description || !notes || !date || !shares || !price || !account) { toast('The investment editor is unavailable. Please refresh the page.'); return; }
   editingInvestmentHistoryIndex = index;
   amount.value = String(Math.max(0, Number(tx.amount) || 0));
   description.value = String(tx.desc || '');
   notes.value = String(tx.notes || '');
+  date.value = String(tx.date || '');
+  shares.value = tx.shares == null ? '' : String(tx.shares);
+  price.value = tx.buyPrice == null ? '' : String(tx.buyPrice);
+  account.innerHTML = '<option value="">No linked account</option>' + investmentAccountRecords().map(item => `<option value="${escHtml(String(item.id))}">${escHtml(item.name || item.provider || item.type || 'Investment account')}</option>`).join('');
+  account.value = tx.accountId == null ? '' : String(tx.accountId);
   modal.classList.remove('hidden');
   amount.focus();
 }
@@ -1282,9 +1291,19 @@ function saveInvestmentHistoryEntry() {
   const nextAmount = parseMoney(amountText);
   const description = String(document.getElementById('investmentHistoryEditDescription')?.value || '').trim();
   const notes = String(document.getElementById('investmentHistoryEditNotes')?.value || '').trim();
+  const nextDate = String(document.getElementById('investmentHistoryEditDate')?.value || '');
+  const sharesText = String(document.getElementById('investmentHistoryEditShares')?.value || '').trim();
+  const nextShares = sharesText === '' ? null : Number(sharesText);
+  const priceText = String(document.getElementById('investmentHistoryEditPrice')?.value || '').trim();
+  const nextPrice = priceText === '' ? null : parseMoney(priceText);
+  const nextAccountId = String(document.getElementById('investmentHistoryEditAccount')?.value || '');
+  if (!isValidInvestmentDate(nextDate)) { toast('Enter a valid transaction date.'); return false; }
+  if (nextShares !== null && (!Number.isFinite(nextShares) || nextShares < 0)) { toast('Enter a valid non-negative share quantity.'); return false; }
+  if (nextPrice !== null && (!Number.isFinite(nextPrice) || nextPrice < 0)) { toast('Enter a valid non-negative price per share.'); return false; }
   if (!Number.isFinite(nextAmount) || nextAmount < 0) { toast('Enter a valid non-negative transaction amount.'); return false; }
   if (!description) { toast('Enter an investment description.'); return false; }
   const oldAmount = Math.max(0, Number(tx.amount) || 0);
+  const oldAccountId = tx.accountId == null ? '' : String(tx.accountId);
   const delta = nextAmount - oldAmount;
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type) && (Array.isArray(S.closedHoldings) ? S.closedHoldings : []).some(item => String(item.id) === String(tx.sourceId))) { toast('This holding has sales recorded; its historical purchase amount cannot be changed safely.'); return false; }
   if (Math.abs(delta) > 1e-9 && ['buy', 'opening'].includes(type)) {
@@ -1301,7 +1320,24 @@ function saveInvestmentHistoryEntry() {
     tx.pnl = nextAmount - (Number(closed.invested) || 0);
     if (tx.accountId != null) applyInvestmentCashMovement(tx.accountId, delta);
   }
-  tx.amount = nextAmount; tx.desc = description; tx.notes = notes;
+  if (oldAccountId !== nextAccountId) {
+    if (oldAccountId) applyInvestmentCashMovement(oldAccountId, ['buy', 'opening'].includes(type) ? oldAmount : -oldAmount);
+    if (nextAccountId) applyInvestmentCashMovement(nextAccountId, ['buy', 'opening'].includes(type) ? -nextAmount : nextAmount);
+  } else if (Math.abs(delta) > 1e-9 && nextAccountId && type === 'sell') {
+    // Sale amount adjustments were already applied above.
+  }
+  tx.amount = nextAmount; tx.desc = description; tx.notes = notes; tx.date = nextDate;
+  tx.accountId = nextAccountId || undefined;
+  if (nextShares !== null) tx.shares = nextShares;
+  if (nextPrice !== null) tx.buyPrice = nextPrice;
+  const linkedHolding = _findHoldingById(tx.sourceId);
+  if (linkedHolding && ['buy', 'opening'].includes(type)) {
+    if (nextShares !== null) linkedHolding.shares = String(nextShares);
+    if (nextPrice !== null) linkedHolding.buyPrice = String(nextPrice);
+    else if (Number(linkedHolding.shares) > 0) linkedHolding.buyPrice = String((Number(linkedHolding.invested) || 0) / Number(linkedHolding.shares));
+    if (nextDate) linkedHolding.buyDate = nextDate;
+    linkedHolding.linkedAccountIds = nextAccountId ? [nextAccountId] : [];
+  }
   editingInvestmentHistoryIndex = null;
   closeModal('investmentHistoryEditModal');
   save(); refreshInvestmentViews();
@@ -2028,7 +2064,7 @@ function addInlineHolding(kind) {
     S.holdings.push(holding);
   }
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
-  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, shares: Number(shares), buyPrice: Number(shares) > 0 ? invested / Number(shares) : null, pnl: 0, notes: 'Inline entry', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: `Bought ${name}${ticker ? ' (' + ticker + ')' : ''}`, amount: invested, shares: Number(shares), buyPrice: Number(shares) > 0 ? invested / Number(shares) : null, pnl: 0, notes: '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   ['Name', 'Ticker', 'Invested', ...(kind === 'crypto' ? ['Current'] : []), 'Shares', 'Date'].forEach(suffix => { const el = field(suffix); if (el) el.value = ''; });
   save();
   refreshInvestmentViews();
