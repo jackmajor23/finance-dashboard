@@ -3728,7 +3728,7 @@ test('monthly cash-flow chart uses consolidated generated transactions and exclu
 test('transaction creation preserves investment share quantity and calculated buy price', () => {
   const context = { S: { transactions: [] } };
   const start = transactions.indexOf('function _addTx(');
-  const end = transactions.indexOf('\\nfunction _parseLocalDate', start);
+  const end = transactions.indexOf('function _parseLocalDate', start);
   assert.ok(start >= 0 && end > start);
   vm.runInNewContext(transactions.slice(start, end), context);
   context._addTx({
