@@ -96,7 +96,7 @@ test('page headers keep consistent alignment and clear the privacy control acros
       if (!(await actionGroup.count())) actionGroup = header.locator(':scope > .flex-row-between > .flex-row').first();
       if (await actionGroup.count()) {
         const columns = await actionGroup.evaluate(element => getComputedStyle(element).gridTemplateColumns);
-        expect(columns.trim().split(/\\s+/).length, `mobile action group on ${pageId} should have two columns`).toBe(2);
+        expect(columns.trim().split(/\s+/).length, `mobile action group on ${pageId} should have two columns`).toBe(2);
       }
     }
   }
@@ -182,7 +182,7 @@ test('every dashboard page remains navigable, accessible and within the viewport
       .analyze();
     for (const violation of results.violations.filter(item => ['critical', 'serious'].includes(item.impact))) {
       const examples = violation.nodes.slice(0, 8).map(node =>
-        `${node.target.join(' ')} — ${(node.failureSummary || '').replace(/\\s+/g, ' ').slice(0, 650)}`
+        `${node.target.join(' ')} — ${(node.failureSummary || '').replace(/\s+/g, ' ').slice(0, 650)}`
       );
       findings.push(`${pageId}: ${violation.impact} ${violation.id} (${violation.nodes.length} nodes): ${examples.join(' | ')}`);
     }
