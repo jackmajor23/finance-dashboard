@@ -4644,6 +4644,8 @@ body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body
   display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end;
   gap:4px; min-width:0; margin:0;
 }
+/* Respect the hidden attribute; the field's flex layout must not override it. */
+#page-investments .inline-ingest-row .inline-ingest-field[hidden] { display:none !important; }
 #page-investments .inline-ingest-row .inline-ingest-field-label,
 #page-investments .inline-ingest-row .inline-ingest-money-label {
   display:block; color:var(--text-muted); font-size:10px; font-weight:650;
