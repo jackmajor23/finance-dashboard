@@ -577,7 +577,7 @@ function renderPortfolioSnapshot() {
   const dayPL = S.holdings.reduce((sum, h) => {
     const d = getLivePrice(h.ticker);
     if (!d || !d.changePct) return sum;
-    const val = marketPriceInGBP(d) * (parseFloat(h.shares) || 1);
+    const val = marketPriceInGBP(d) * holdingUnitsForValue(h);
     return sum + (val * d.changePct / 100);
   }, 0);
   const div = (S.dividends || []).reduce((s, d) => s + d.amount, 0);
@@ -1060,28 +1060,62 @@ function ensureInvestmentHoldingIds() {
   });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
 
-  // One-time correction for the legacy TSLA position whose recorded buy/sell
-  // ledger shows it as fully disposed. Persist a migration flag so future TSLA
-  // purchases retain their genuine cost basis on subsequent renders.
-  if (!S._tslaLegacyCostBasisCorrected) {
-    let foundTsla = false;
-    let correctedTslaCostBasis = false;
+  // One-time, ticker-independent migration: rebuild active market-holding
+  // units and weighted-average cost basis from complete linked buy/sell ledgers.
+  // We only touch holdings whose every linked trade has a valid unit quantity
+  // and whose ledger does not imply an impossible negative position.
+  if (S._investmentLedgerReconciliationVersion !== 1) {
+    let changed = false;
+    const transactions = Array.isArray(S.transactions) ? S.transactions : [];
     S.holdings.forEach(holding => {
-      if (!holding || typeof holding !== 'object' || String(holding.ticker || '').trim().toUpperCase() !== 'TSLA') return;
-      foundTsla = true;
-      if ((Number(holding.invested) || 0) !== 0) {
-        holding.invested = 0;
-        correctedTslaCostBasis = true;
-      }
-      if (holding.buyPrice != null && Number(holding.buyPrice) !== 0) {
-        holding.buyPrice = 0;
-        correctedTslaCostBasis = true;
-      }
+      if (!holding || typeof holding !== 'object' || holding.id == null) return;
+      const linked = transactions.filter(tx => tx && tx.sourceId != null
+        && String(tx.sourceId) === String(holding.id)
+        && String(tx.source || '').toLowerCase() === 'investment'
+        && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase()));
+      const buys = linked.filter(tx => ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase()));
+      const sells = linked.filter(tx => String(tx.txtype || '').toLowerCase() === 'sell');
+      if (!buys.length) return;
+      const unitsOf = tx => {
+        const direct = Number(tx.shares);
+        if (Number.isFinite(direct) && direct > 0) return direct;
+        const match = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+        if (!match) return NaN;
+        return Number(match[1].replace(/,/g, ''));
+      };
+      const purchaseUnits = buys.reduce((sum, tx) => {
+        const units = unitsOf(tx);
+        return Number.isFinite(units) && units > 0 ? sum + units : NaN;
+      }, 0);
+      const purchaseCost = buys.reduce((sum, tx) => {
+        const amount = Number(tx.amount);
+        return Number.isFinite(amount) && amount >= 0 ? sum + amount : NaN;
+      }, 0);
+      const soldUnits = sells.reduce((sum, tx) => {
+        const units = unitsOf(tx);
+        return Number.isFinite(units) && units > 0 ? sum + units : NaN;
+      }, 0);
+      if (![purchaseUnits, purchaseCost, soldUnits].every(Number.isFinite) || purchaseUnits <= 0) return;
+      let remainingUnits = purchaseUnits - soldUnits;
+      const roundingTolerance = Math.max(0.0001, purchaseUnits * 1e-8);
+      if (remainingUnits < -roundingTolerance) return;
+      if (remainingUnits <= roundingTolerance) remainingUnits = 0;
+      const averageUnitCost = purchaseCost / purchaseUnits;
+      const remainingCost = remainingUnits === 0 ? 0 : averageUnitCost * remainingUnits;
+      const previousUnits = Number(holding.shares);
+      const previousCost = Number(holding.invested) || 0;
+      const previousPrice = Number(holding.buyPrice) || 0;
+      if (!Number.isFinite(previousUnits) || Math.abs(previousUnits - remainingUnits) > roundingTolerance
+        || Math.abs(previousCost - remainingCost) > 0.005
+        || Math.abs(previousPrice - (remainingUnits ? averageUnitCost : 0)) > 0.000001) changed = true;
+      holding.shares = String(remainingUnits);
+      holding.invested = remainingCost;
+      holding.buyPrice = remainingUnits ? averageUnitCost : 0;
+      if (remainingUnits === 0) holding.current = 0;
     });
-    if (foundTsla) {
-      S._tslaLegacyCostBasisCorrected = true;
-      if (typeof save === 'function') save();
-    }
+    S._investmentLedgerReconciliationVersion = 1;
+    changed = true;
+    if (changed && typeof save === 'function') save();
   }
 }
 
@@ -1723,13 +1757,22 @@ function marketPriceInGBP(quote) {
   return quote?.currency === 'USD' && Number(fxRate) > 0 ? price / fxRate : price;
 }
 
+// Preserve an explicitly recorded zero-unit position as zero rather than
+// treating it as a legacy missing quantity of one unit.
+function holdingUnitsForValue(holding) {
+  const raw = holding?.shares;
+  if (raw === '' || raw == null) return 1;
+  const units = Number.parseFloat(raw);
+  return Number.isFinite(units) && units >= 0 ? units : 1;
+}
+
 function computeWithLive(holdings) {
   return (Array.isArray(holdings) ? holdings : []).reduce((acc, h) => {
     if (!h || typeof h !== 'object') return acc;
     const invested = Number(h.invested) || 0;
     const storedCurrent = Number(h.current) || 0;
     const live = getLivePrice(h.ticker);
-    const shares = Number.parseFloat(h.shares) || 1;
+    const shares = holdingUnitsForValue(h);
     const cur = live ? marketPriceInGBP(live) * shares : storedCurrent;
     acc.invested += invested;
     acc.current += Number.isFinite(cur) ? cur : 0;
