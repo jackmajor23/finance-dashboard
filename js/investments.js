@@ -466,7 +466,7 @@ function renderInvestmentCharts() {
       invPortfolioChart = new Chart(canvas, {
         type: 'line',
         data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, spanGaps: true, pointRadius, borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: value => fmt(value) } } } },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 14, boxHeight: 2, usePointStyle: true, pointStyle: 'line', color: '#7b877f', font: { size: 10 }, padding: 12 } }, tooltip: { callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
         plugins: [tradeMarkerPlugin]
       });
     } else {
@@ -3014,7 +3014,7 @@ function renderInvestmentAccountsPanel() {
   if (accountLabel) accountLabel.hidden = accounts.length <= 1;
   const holdings = Array.isArray(S.holdings) ? S.holdings : [];
   const transactions = Array.isArray(S.transactions) ? S.transactions : [];
-  const money = value => fmt(Number(value) || 0);
+  const money = value => '£' + (Number(value) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const accountHoldings = account => holdings.filter(holding =>
     Array.isArray(holding.linkedAccountIds) && holding.linkedAccountIds.some(id => String(id) === String(account.id)));
   const accountActivity = account => transactions.filter(tx => tx && (
