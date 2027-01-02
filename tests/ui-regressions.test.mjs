@@ -3929,7 +3929,7 @@ test('portfolio timeline values legacy unit-less holdings from their stored curr
   const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
   const S = {
     accounts: [],
-    holdings: [{ id: 'legacy', type: 'other', ticker: 'LEGACY', current: 150, invested: 120, buyDate: '2025-01-01' }],
+    holdings: [{ id: 'legacy', type: 'other', current: 150, invested: 120, buyDate: '2025-01-01' }],
     transactions: [],
     marketHistory: {},
     marketQuotes: {}
