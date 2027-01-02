@@ -53,7 +53,7 @@
       const reveal = () => root.classList.add("app-ready");
       window.addEventListener("finance:app-ready", reveal, { once: true });
       window.addEventListener("pageshow", () => { if (root.classList.contains("app-ready")) reveal(); });
-      window.setTimeout(reveal, 12000);
+      window.setTimeout(reveal,12000);
     })();
   </script>
 </head>
