@@ -4003,15 +4003,29 @@ test('Premium Bonds mobile actions use the shared two-column header grid', () =>
   assert.match(qualityCss, /#mainContent #page-premium-bonds \.page-header > \.flex-row-between > \.flex-row\.gap-8[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 });
 
+test('portfolio snapshot validation rejects legacy, negative and internally inconsistent records', () => {
+  const start = investments.indexOf('function isTrustedInvestmentPortfolioSnapshot(');
+  const end = investments.indexOf('\\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\\nisTrustedInvestmentPortfolioSnapshot';
+  const validate = vm.runInNewContext(source, {
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+  });
+  assert.equal(validate({ date: '2025-12-28', holdingsValue: 70000, cashValue: 7669.6, totalValue: 77669.6 }), false);
+  assert.equal(validate({ schemaVersion: 2, date: '2025-12-28', holdingsValue: 70000, cashValue: 7669.6, totalValue: 77669.6 }), true);
+  assert.equal(validate({ schemaVersion: 2, date: '2025-12-28', holdingsValue: 70000, cashValue: -1, totalValue: 69999 }), false);
+  assert.equal(validate({ schemaVersion: 2, date: '2025-12-28', holdingsValue: 70000, cashValue: 10, totalValue: 77669.6 }), false);
+  assert.equal(validate({ schemaVersion: 2, date: 'not-a-date', holdingsValue: 10, cashValue: 5, totalValue: 15 }), false);
+});
+
 test('portfolio chart uses only validated non-negative snapshots and never reconstructs unverified dates', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
   assert.match(investments, /schemaVersion: 2/);
-  assert.match(investments, /Number\(item\.schemaVersion\) === 2/);
-  assert.match(renderer, /Number\(item\.holdingsValue\) >= 0/);
-  assert.match(renderer, /Number\(item\.cashValue\) >= 0/);
-  assert.match(renderer, /Number\(item\.totalValue\) >= 0/);
+  assert.match(investments, /\.filter\(isTrustedInvestmentPortfolioSnapshot\)/);
+
+
+
   assert.match(renderer, /const chartValues = new Map\(snapshots\.map/);
   assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
   assert.match(renderer, /spanGaps: false/);
