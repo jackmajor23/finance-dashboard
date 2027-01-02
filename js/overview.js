@@ -72,7 +72,7 @@ function renderOverview() {
     summaryCards.innerHTML = `
     <div class="stat-card sc-accent clickable-card" data-modal="liquid" role="button" tabindex="0">
       <div class="stat-label">Cash available now</div><div class="stat-val val">${fmt(cashAvailable)}</div>
-      <div class="stat-sub">Spendable cash and Premium Bonds. Excludes <strong>${fmt(Math.max(0, Number(totCur) || 0))}</strong> in investment holdings, which are included in Liquid Assets.</div><div class="card-expand-hint">View cash breakdown ↗</div>
+      <div class="stat-sub">Cash and cash-like balances, including Premium Bonds (which must be cashed in). Excludes <strong>${fmt(Math.max(0, Number(totCur) || 0))}</strong> in invested holdings, shown in Liquid Assets.</div><div class="card-expand-hint">View cash breakdown ↗</div>
     </div>
     <div class="stat-card sc-green clickable-card" data-modal="forecast" role="button" tabindex="0">
       <div class="stat-label">Estimated monthly surplus</div><div class="stat-val ${cls(forecast.monthlySurplus)} val">${fmtS(forecast.monthlySurplus)}</div>
