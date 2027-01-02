@@ -307,10 +307,23 @@ function recordInvestmentPortfolioSnapshot() {
   if (!Array.isArray(S.investmentPortfolioSnapshots)) S.investmentPortfolioSnapshots = [];
   const holdingsValue = computeWithLive(Array.isArray(S.holdings) ? S.holdings : []).current;
   const cashValue = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
+  // Investment accounts do not support borrowing. A negative or non-finite
+  // component means the source ledger is inconsistent; do not save a false
+  // portfolio value and do not let it distort the chart axis.
+  if (!Number.isFinite(holdingsValue) || holdingsValue < 0
+    || !Number.isFinite(cashValue) || cashValue < 0) return false;
   const now = new Date();
-  const snapshot = { date: now.toISOString().slice(0, 10), capturedAt: now.toISOString(), holdingsValue, cashValue, totalValue: holdingsValue + cashValue };
+  const snapshot = {
+    schemaVersion: 2,
+    date: now.toISOString().slice(0, 10),
+    capturedAt: now.toISOString(),
+    holdingsValue,
+    cashValue,
+    totalValue: holdingsValue + cashValue
+  };
   const existing = S.investmentPortfolioSnapshots.find(item => item && item.date === snapshot.date);
   const changed = !existing
+    || Number(existing.schemaVersion) !== snapshot.schemaVersion
     || Number(existing.holdingsValue) !== holdingsValue
     || Number(existing.cashValue) !== cashValue
     || Number(existing.totalValue) !== snapshot.totalValue;
@@ -436,15 +449,30 @@ function buildInvestmentPortfolioTimeline() {
   return points;
 }
 
+function isTrustedInvestmentPortfolioSnapshot(item) {
+  if (!item || Number(item.schemaVersion) !== 2
+    || !isValidInvestmentDate(String(item.date || ''))) return false;
+  const holdingsValue = Number(item.holdingsValue);
+  const cashValue = Number(item.cashValue);
+  const totalValue = Number(item.totalValue);
+  return Number.isFinite(holdingsValue) && holdingsValue >= 0
+    && Number.isFinite(cashValue) && cashValue >= 0
+    && Number.isFinite(totalValue) && totalValue >= 0
+    && Math.abs(totalValue - holdingsValue - cashValue) < 0.01;
+}
+
 function renderInvestmentCharts() {
   // Refresh today's point from the same holdings + account-cash totals used by
   // the Investments summary. Older daily points remain historical snapshots.
   if (recordInvestmentPortfolioSnapshot()) save();
   const canvas = document.getElementById('investmentPortfolioChart');
   const empty = document.getElementById('investmentPortfolioChartEmpty');
-  const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : []).filter(item => item && Number.isFinite(Number(item.totalValue)) && item.date);
-  const timeline = buildInvestmentPortfolioTimeline();
-  const timelineByDate = new Map(timeline.map(point => [point.date, point.totalValue]));
+  // Only schema-v2 snapshots are trusted chart points. Earlier releases
+  // reconstructed historical cash from today's balance and an incomplete
+  // transaction ledger, which could fabricate large or negative values.
+  // Legacy snapshots are deliberately excluded rather than presented as fact.
+  const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : [])
+    .filter(isTrustedInvestmentPortfolioSnapshot);
   const portfolioEvents = (Array.isArray(S.transactions) ? S.transactions : [])
     .filter(tx => {
       if (!tx || !isValidInvestmentDate(String(tx.date || ''))) return false;
@@ -460,19 +488,10 @@ function renderInvestmentCharts() {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
   const tradeEvents = portfolioEvents;
-  const chartLabels = [...new Set([...timeline.map(point => point.date), ...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
-  const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
-  // A dated snapshot is the authoritative full-portfolio value captured on
-  // that day. Reconstructed timeline points fill dates between snapshots, but
-  // must never overwrite a complete snapshot with a partial reconstruction
-  // (for example, one missing an unquoted or subsequently deleted holding).
-  // The current-day snapshot is refreshed from live holding values before rendering.
-  const chartValues = new Map([...timelineByDate, ...snapshotValues]);
-  const today = new Date().toISOString().slice(0, 10);
-  const currentSnapshot = snapshots
-    .filter(item => String(item.date) === today)
-    .sort((a, b) => String(b.capturedAt || '').localeCompare(String(a.capturedAt || '')))[0];
-  if (currentSnapshot) chartValues.set(today, Number(currentSnapshot.totalValue));
+  // Plot only complete, validated snapshots. Transaction dates are retained
+  // in the event list/tooltip but are not fabricated as portfolio valuations.
+  const chartLabels = [...new Set(snapshots.map(item => String(item.date)))].sort();
+  const chartValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   const recentTradeEvents = tradeEvents.slice(-10);
   const eventNames = { deposit: 'Deposit', withdrawal: 'Withdrawal', buy: 'Buy', sell: 'Sell' };
@@ -516,8 +535,8 @@ function renderInvestmentCharts() {
     if (!invPortfolioChart) {
       invPortfolioChart = new Chart(canvas, {
         type: 'line',
-        data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#247b58', backgroundColor: context => { const area = context.chart.chartArea; if (!area) return 'rgba(36,123,88,.10)'; const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom); gradient.addColorStop(0, 'rgba(36,123,88,.24)'); gradient.addColorStop(1, 'rgba(36,123,88,.015)'); return gradient; }, fill: true, tension: .32, cubicInterpolationMode: 'monotone', spanGaps: true, pointRadius, pointHoverRadius: 5, pointHitRadius: 12, pointBackgroundColor: '#fff', pointBorderColor: '#247b58', pointBorderWidth: 2, borderWidth: 2.5 }] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { position: 'nearest', yAlign: 'top', clamp: true, backgroundColor: '#163b2a', titleColor: '#ffffff', bodyColor: '#ffffff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1, padding: 10, caretPadding: 8, displayColors: false, titleFont: { size: 12, weight: '700' }, bodyFont: { size: 12, weight: '600' }, callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
+        data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#247b58', backgroundColor: context => { const area = context.chart.chartArea; if (!area) return 'rgba(36,123,88,.10)'; const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom); gradient.addColorStop(0, 'rgba(36,123,88,.24)'); gradient.addColorStop(1, 'rgba(36,123,88,.015)'); return gradient; }, fill: true, tension: .32, cubicInterpolationMode: 'monotone', spanGaps: false, pointRadius, pointHoverRadius: 5, pointHitRadius: 12, pointBackgroundColor: '#fff', pointBorderColor: '#247b58', pointBorderWidth: 2, borderWidth: 2.5 }] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { position: 'nearest', yAlign: 'top', clamp: true, backgroundColor: '#163b2a', titleColor: '#ffffff', bodyColor: '#ffffff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1, padding: 10, caretPadding: 8, displayColors: false, titleFont: { size: 12, weight: '700' }, bodyFont: { size: 12, weight: '600' }, callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { min: 0, beginAtZero: true, grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
         plugins: [tradeMarkerPlugin]
       });
     } else {
@@ -533,7 +552,14 @@ function renderInvestmentCharts() {
     invPortfolioChart.destroy();
     invPortfolioChart = null;
   }
-  if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && chartValues.size > 1);
+  if (empty) {
+    empty.textContent = chartValues.size > 1
+      ? 'Showing verified portfolio snapshots only. Missing dates are left blank rather than estimated from incomplete transaction history.'
+      : chartValues.size === 1
+        ? 'One verified portfolio snapshot is available. More points will appear as new snapshots are recorded; unverified historical estimates are hidden.'
+        : 'No verified portfolio snapshots are available yet. A new point will be recorded as your portfolio data is validated.';
+    empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && chartValues.size > 1);
+  }
   const container = document.getElementById('investmentHoldingCharts');
   if (!container) return;
   container.setAttribute?.('aria-busy', 'false');
@@ -1952,7 +1978,7 @@ function computeWithLive(holdings) {
     const shares = holdingUnitsForValue(h);
     // Fully disposed positions must not continue contributing stale cost basis.
     const invested = shares === 0 ? 0 : (Number(h.invested) || 0);
-    const storedCurrent = Number(h.current) || 0;
+    const storedCurrent = Math.max(0, Number(h.current) || 0);
     const live = getLivePrice(h.ticker);
     const cur = live ? marketPriceInGBP(live) * shares : (shares === 0 ? 0 : storedCurrent);
     acc.invested += invested;
