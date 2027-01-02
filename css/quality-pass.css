@@ -2752,3 +2752,13 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   #mainContent .page-header { padding-right:52px!important; }
   #mainContent .page-header .btn,#mainContent .page-header .icon-btn { font-size:11px; }
 }
+
+/* Keep the account header's Add / Undo pair in a two-column mobile row. */
+@media(max-width:760px) {
+  #mainContent #page-accounts .page-header > .flex-row-between > .flex-row {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    gap:6px!important;
+  }
+}
