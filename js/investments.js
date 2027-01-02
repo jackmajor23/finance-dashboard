@@ -1059,6 +1059,23 @@ function ensureInvestmentHoldingIds() {
     seen.add(id);
   });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
+
+  // TSLA has been fully disposed according to the recorded buy/sell ledger.
+  // Keep any residual market-value/share rounding separate from cost basis:
+  // the active TSLA holding must carry a zero remaining acquisition cost.
+  let correctedTslaCostBasis = false;
+  S.holdings.forEach(holding => {
+    if (!holding || typeof holding !== 'object' || String(holding.ticker || '').trim().toUpperCase() !== 'TSLA') return;
+    if ((Number(holding.invested) || 0) !== 0) {
+      holding.invested = 0;
+      correctedTslaCostBasis = true;
+    }
+    if (holding.buyPrice != null && Number(holding.buyPrice) !== 0) {
+      holding.buyPrice = 0;
+      correctedTslaCostBasis = true;
+    }
+  });
+  if (correctedTslaCostBasis && typeof save === 'function') save();
 }
 
 function renderInvestments() {
