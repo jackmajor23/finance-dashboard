@@ -85,7 +85,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-property-privacy-mask-2/);
-  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-live-snapshot-3/);
+  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-verified-snapshots-4/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
@@ -4003,14 +4003,20 @@ test('Premium Bonds mobile actions use the shared two-column header grid', () =>
   assert.match(qualityCss, /#mainContent #page-premium-bonds \.page-header > \.flex-row-between > \.flex-row\.gap-8[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 });
 
-test('portfolio chart current-day point prefers refreshed snapshot with live unrealised value', () => {
+test('portfolio chart uses only validated non-negative snapshots and never reconstructs unverified dates', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /const chartValues = new Map\(\[\.\.\.timelineByDate, \.\.\.snapshotValues\]\)/,
-    'complete dated snapshots must override partial reconstructions');
-  assert.match(renderer, /const currentSnapshot = snapshots[\s\S]*?if \(currentSnapshot\) chartValues\.set\(today, Number\(currentSnapshot\.totalValue\)\)/);
-  assert.match(renderer, /current-day snapshot[\s\S]*?live holding/);
+  assert.match(investments, /schemaVersion: 2/);
+  assert.match(investments, /Number\(item\.schemaVersion\) === 2/);
+  assert.match(renderer, /Number\(item\.holdingsValue\) >= 0/);
+  assert.match(renderer, /Number\(item\.cashValue\) >= 0/);
+  assert.match(renderer, /Number\(item\.totalValue\) >= 0/);
+  assert.match(renderer, /const chartValues = new Map\(snapshots\.map/);
+  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /spanGaps: false/);
+  assert.match(renderer, /min: 0, beginAtZero: true/);
+  assert.match(renderer, /Missing dates are left blank rather than estimated/);
 });
 
 test('mobile page header action grids remove hidden actions instead of leaving empty cells', () => {
