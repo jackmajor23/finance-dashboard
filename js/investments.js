@@ -352,10 +352,13 @@ function buildInvestmentPortfolioTimeline() {
   // Every quoted holding contributes to the live portfolio total, regardless
   // of its label (notably crypto). Use the same legacy-unit default as
   // computeWithLive so older records without an explicit quantity reconcile.
+  // Keep unquoted/manual holdings in the reconstructed value as well. They
+  // have no market history, so their last stored current value is the best
+  // available estimate between full portfolio snapshots.
   const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
-    holding && String(holding.ticker || '').trim());
+    holding && typeof holding === 'object');
   const holdingModels = holdings.map(holding => {
-    const ticker = String(holding.ticker).trim().toUpperCase();
+    const ticker = String(holding.ticker || '').trim().toUpperCase();
     const trades = transactions.filter(tx => tx && tx.source === 'investment'
       && String(tx.sourceId) === String(holding.id)
       && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase())
@@ -365,9 +368,10 @@ function buildInvestmentPortfolioTimeline() {
         const amount = Math.abs(Number(tx.amount) || 0);
         const shares = Math.abs(Number(tx.shares) || (Number(tx.buyPrice) > 0 ? amount / Number(tx.buyPrice) : 0));
         return { date: String(tx.date), type, amount, shares };
-      });
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
     trades.forEach(trade => dates.add(trade.date));
-    const savedHistory = S.marketHistory?.[ticker] || S.marketHistory?.[holding.ticker];
+    const savedHistory = ticker ? (S.marketHistory?.[ticker] || S.marketHistory?.[holding.ticker]) : [];
     const history = (Array.isArray(savedHistory) ? savedHistory : [])
       .filter(point => point && Number(point.price) > 0 && isValidInvestmentDate(String(point.date || '').slice(0, 10)))
       .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
