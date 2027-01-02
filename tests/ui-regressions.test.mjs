@@ -3947,15 +3947,14 @@ test('portfolio timeline values legacy unit-less holdings from their stored curr
 });
 
 test('startup keeps Material Symbols source ligatures hidden until the icon font is ready', () => {
-  assert.match(html, /html:not\\(\\.material-symbols-ready\\) \\.material-symbols-outlined[\\s\\S]*?visibility:hidden!important/);
-  assert.match(html, /document\\.fonts\\.load\\('24px "Material Symbols Outlined"'\\)/);
-  assert.match(html, /html:not\\(\\.app-ready\\) #eyeBtn/);
+  assert.match(html, /html:not\(\.material-symbols-ready\) \.material-symbols-outlined[\s\S]*?visibility:hidden!important/);
+  assert.match(html, /document\.fonts\.load\('24px "Material Symbols Outlined"'\)/);
+  assert.match(html, /html:not\(\.app-ready\) #eyeBtn/);
 });
 
 test('Premium Bonds mobile actions use the shared two-column header grid', () => {
-  assert.match(qualityCss, /#mainContent #page-premium-bonds \\.page-header > \\.flex-row-between > \\.flex-row\\.gap-8[\\s\\S]*?grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
+  assert.match(qualityCss, /#mainContent #page-premium-bonds \.page-header > \.flex-row-between > \.flex-row\.gap-8[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 });
-
 
 test('portfolio chart current-day point prefers refreshed snapshot with live unrealised value', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
