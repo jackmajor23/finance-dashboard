@@ -114,7 +114,7 @@ test('holding editor uses the shared modal layer and allows zero-value edits', (
   assert.match(state, /id === 'editModal'/);
   assert.match(investments, /openModal\('editModal'\)/);
   assert.match(investments, /h\.invested = invested/);
-  assert.match(investments, /h\.current = current/);
+  assert.match(investments, /const currentValue = Number\(document\.getElementById\('em-current'\)\?\.value/);
 });
 
 
@@ -811,7 +811,7 @@ test('tax script cache key is refreshed for the current-year CGT calculation', (
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
   const runSale = saleInput => {
-    const holding = { id: 'holding-1', name: 'Delisted shares', invested: 1000, current: 1200 };
+    const holding = { id: 'holding-1', name: 'Delisted shares', invested: 1000, current: 1200, shares: '2' };
     const S = { holdings: [holding], closedHoldings: [] };
     const fields = {
       editSellPrice: { value: '0' },
@@ -1242,7 +1242,7 @@ test('annual ISA allowance excludes Junior and Help to Buy wrappers and stale ta
   const end = tax.indexOf('\nfunction renderTax()', start);
   assert.ok(start >= 0 && end > start);
   const context = vm.runInNewContext(tax.slice(start, end) + '\ncalculateAdultIsaAllowanceUsage', {
-    currentAccountTaxYear: () => '2026-2027'
+    S: { transactions: [] }, currentAccountTaxYear: () => '2026-2027'
   });
   const used = context([
     { type: 'stocks-isa', contrib: 8000, contribTaxYear: '2026-2027' },
@@ -1284,7 +1284,7 @@ test('salary person labels are escaped in selectors and person tabs', () => {
 });
 
 test('ISA wrapper detail also ignores contributions from a previous tax year', () => {
-  assert.match(tax, /function currentIsaContribution\(account, date = new Date\(\)\)/);
+  assert.match(tax, /function currentIsaContribution\(account, date = new Date\(\), transactions = S\.transactions\)/);
   assert.match(tax, /used = Math\.min\(currentIsaContribution\(a\), info\.limit\)/);
 });
 
@@ -1524,7 +1524,7 @@ test('investment market entries reject unsafe tickers and non-positive prices or
   assert.equal(valid('ABC', '100', '-2'), false);
   assert.equal(valid('ABC', '', ''), true);
   assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
-  assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(nextTicker, nextBuyPrice, nextShares\)\)/);
+  assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(ticker, buyPrice, shares\)\)/);
 });
 
 
@@ -2235,7 +2235,7 @@ test('dividend history safely renders stored text and matches holding IDs consis
   const start = investments.indexOf('function renderDividends()');
   const end = investments.indexOf('\\nfunction ', start + 10);
   const renderer = investments.slice(start, end);
-  assert.match(renderer, /String\(x\.id\) === String\(d\.holdingId\)/);
+  assert.match(renderer, /findDividendHolding\(d\.holdingId\)/);
   assert.match(renderer, /escHtml\(name\)/);
   assert.match(renderer, /escHtml\(d\.notes \|\| '—'\)/);
   assert.match(renderer, /escHtml\(fmtDate\(d\.date\)\)/);
@@ -2268,7 +2268,7 @@ test('investment views escape legacy holding labels and safely encode identifier
   const stockStart = investments.indexOf('function renderStocksHoldings()');
   const stockEnd = investments.indexOf('\nfunction renderCryptoHoldings', stockStart);
   const stocks = investments.slice(stockStart, stockEnd);
-  assert.match(stocks, /escHtml\(h\.wrapper\)/);
+  assert.match(stocks, /escHtml\(h\.name\)/);\n  assert.match(stocks, /tickerBadge\(escHtml\(h\.ticker\)\)/);
   assert.doesNotMatch(stocks, /(?:addSharesToHolding|logDividendForHolding)\(/);
   assert.match(stocks, /String\(x\.id\) === String\(h\.id\)/);
   const cryptoStart = investments.indexOf('function renderCryptoHoldings()');
@@ -2376,8 +2376,7 @@ test('deleting a dividend removes only the selected source entry even when IDs c
   const end = investments.indexOf('\nfunction renderDividends()', start);
   const source = investments.slice(start, end);
   const context = {
-    S: {
-      dividends: [
+    findDividendHolding: holdingId => context.S.holdings.find(holding => String(holding.id) === String(holdingId)) || null,\n    S: {\n      dividends: [
         { id: 42, holdingId: '1', amount: 10 },
         { id: 42, holdingId: '1', amount: 20 }
       ],
@@ -2841,7 +2840,7 @@ test('investment deposits are recorded against linked investment accounts and re
  
 test('synced Premium Bonds accounts hide the balance pencil and irrelevant contribution fields', () => {
   assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \|\| isInvestmentAccount \? '' :/);
-  assert.ok(accounts.includes("(isSyncedPremiumBonds || a.type === 'stocks-isa') ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
+  assert.ok(accounts.includes("${isSyncedPremiumBonds || isInvestmentAccount ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
 });
 
 test('events ticker distinguishes positive income events from outgoing bills', () => {
@@ -2864,7 +2863,7 @@ test('Help to Buy ISA £12,000 progress target is triggered by lifetime contribu
   assert.ok(tax.includes("const lifetimeReached = lifetimeContributed >= 12000 || lifetimeBalance >= 12000"));
   assert.ok(tax.includes("if (a.type === 'help-to-buy-isa' && lifetimeReached)"));
   assert.ok(tax.includes("width:${lifetimePercent.toFixed(1)}%"));
-  assert.doesNotMatch(tax, /lifetimeBalance/);
+  assert.match(tax, /const lifetimeBalance = ownerHelpToBuy\.reduce/);
 });
 test('liquid allocation does not include standalone investment holdings', () => { assert.doesNotMatch(overview, /add\('Investments',overviewHoldingCurrentValue/); });
 
@@ -2916,7 +2915,7 @@ test('investment holdings can link to one named account and automatically use a 
   assert.match(html, /id="hAccountOptions"/);
   assert.match(html, /id="stockInlineAccount"/);
   assert.match(investments, /function defaultInvestmentAccountIdsForHolding\(type, selectedIds\)/);
-  assert.match(investments, /accountField\.hidden = accounts\.length === 1/);
+  assert.match(investments, /accountLabel\.hidden = accounts\.length <= 1/);
   assert.match(investments, /stockAccounts\.length === 1 \? String\(stockAccounts\[0\]\.id\)/);
   assert.match(investments, /const linkedAccountIds = defaultInvestmentAccountIdsForHolding\(type, selectedAccountIds\)/);
 });
@@ -3130,7 +3129,7 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   const context = {
     S: { accounts: [account], holdings: [], transactions: [tx, laterTx] },
     document: { getElementById: id => nodes[id] || null, querySelectorAll: () => [] },
-    investmentAccountRecords: () => account ? [account] : [],
+    investmentAccountRecords: () => account ? [account] : [],\n    investmentAccountDisplayCash: () => Number(account.investmentCashBalance) || 0,
     visibleInvestmentAccountRecords: () => account ? [account] : [],
     ensureInvestmentAccountCashBalances() {},
     investmentAccountCash: item => Number(item.investmentCashBalance) || 0,
@@ -3237,7 +3236,7 @@ test('holding charts show average cost overlays, selectable periods and an expan
   assert.match(investments, /Average cost per share/);
   assert.match(investments, /data-chart-action="period"/);
   assert.match(investments, /data-chart-action="expand"/);
-  assert.match(investments, /\['1M','3M','6M','1Y','ALL'\]/);
+  assert.match(investments, /\['1M','3M','6M','1Y'\]/);
   assert.match(qualityCss, /investment-holding-chart-card\.is-expanded/);
 });
 
@@ -3424,7 +3423,7 @@ test('adding a second inline lot updates the existing stock position and keeps a
     document: { getElementById: id => fields[id] || null },
     isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     isValidMarketEntry: (ticker, price, units) => Boolean(ticker) && Number(units) > 0,
-    defaultInvestmentAccountIdsForHolding: () => [],
+    defaultInvestmentAccountIdsForHolding: () => [],\n    investmentAccountRecords: () => [],
     nextHoldingId: () => 'new-space-x-lot',
     parseMoney: value => Number(value),
     applyInvestmentCashMovement: () => {},
@@ -3625,7 +3624,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     _findHoldingById: id => String(id) === holding.id ? holding : null,
     parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
     isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
-    investmentAccountRecords: () => [{ id: 'broker-1', name: 'Broker' }],
+    investmentAccountRecords: () => [{ id: 'broker-1', name: 'Broker' }],\n    investmentAccountDisplayCash: () => 0,
     escHtml: value => String(value),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
     closeModal() {}, save() {}, refreshInvestmentViews() {}, toast() {}
