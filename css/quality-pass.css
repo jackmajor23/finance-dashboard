@@ -2563,3 +2563,26 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #investmentHistoryPagination .pb-pagination { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 2px; }
 #investmentHistoryPagination .pb-pagination > div { display:flex;align-items:center;gap:10px; }
 #investmentHistoryPagination .pb-pagination > span,#investmentHistoryPagination .pb-pagination > div > span { color:var(--muted2);font-size:11px; }
+
+
+/* Investment snapshot: cash + holdings lead card, lifetime-return amber card. */
+#page-investments #portfolioSnapshot .snap-cash-holdings { display:flex;align-items:center; }
+#page-investments #portfolioSnapshot .snap-value-pair { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;width:100%; }
+#page-investments #portfolioSnapshot .snap-value-pair > div { min-width:0; }
+#page-investments #portfolioSnapshot .snap-value-pair .snap-val { font-size:clamp(16px,2vw,23px); }
+#page-investments #portfolioSnapshot .snap-value-plus { font-size:20px;font-weight:700;opacity:.8; }
+#page-investments #portfolioSnapshot .snap-card.snap-lifetime-return {
+  background-color:#b9843c!important;
+  background-image:linear-gradient(135deg,#153c2b 0%,#b9843c 100%)!important;
+  border-color:#b9843c!important;color:#fff!important;
+}
+#page-investments #portfolioSnapshot .snap-lifetime-return .snap-label,
+#page-investments #portfolioSnapshot .snap-lifetime-return .snap-val { color:#fff!important; }
+
+/* The toolbar shares the table's horizontal scroll width and the outer rounded frame. */
+#page-investments .table-wrap:has(> .table-toolbar) { overflow-x:auto!important;overflow-y:hidden; }
+#page-investments .table-toolbar { width:max-content;min-width:100%;box-sizing:border-box;border-radius:0!important;margin-bottom:0!important; }
+#page-investments .table-toolbar + table { margin-top:0!important; }
+#page-investments .table-wrap:has(> .table-toolbar) > .table-toolbar { border-top-left-radius:14px!important;border-top-right-radius:14px!important; }
+#page-investments .table-wrap:has(> .table-toolbar) { border-radius:14px!important; }
+#page-investments .investment-portfolio-trade-events { align-items:center; }
