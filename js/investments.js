@@ -595,32 +595,39 @@ function investmentLifetimePerformance(holdings) {
 function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
+
+  // Rebuild account cash from the investment-account ledger before valuing
+  // the portfolio. Trade cash movements are reflected in the account cash
+  // balance; holdings are valued independently from their remaining units.
+  ensureInvestmentAccountCashBalances();
   const holdings = computeWithLive(S.holdings);
   const performance = investmentLifetimePerformance(holdings);
-  const pl = performance.unrealised;
+  const currentPL = performance.unrealised;
+  const lifetimePL = performance.lifetimeProfit;
   const ret = performance.returnPct;
   const cashValue = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : [])
-    .filter(item => item && item.date && Number.isFinite(Number(item.totalValue)))
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - 30);
-  const cutoffDate = cutoff.toISOString().slice(0, 10);
-  const baseline = snapshots.find(item => String(item.date) >= cutoffDate) || snapshots[0];
-  const thirtyDayMove = baseline && Number.isFinite(Number(baseline.holdingsValue))
-    ? Number(holdings.current) - Number(baseline.holdingsValue) : 0;
+  // Dividends live in their own ledger and are added once to account value.
+  const accountValue = cashValue + Number(holdings.current || 0) + Number(performance.dividends || 0);
   const sym = displayCcySymbol();
   el.innerHTML = `
     <div class="snap-card snap-portfolio-value snap-cash-holdings">
-      <div class="snap-value-pair">
-        <div><div class="snap-label">Cash</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(cashValue))}</div></div>
-        <span class="snap-value-plus" aria-hidden="true">+</span>
-        <div><div class="snap-label">Current holdings value</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div></div>
-      </div>
+      <div class="snap-label">Portfolio Value</div>
+      <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
+      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))} + dividends ${sym}${fmt2(toDisplayCcy(performance.dividends))}</div>
     </div>
-    <div class="snap-card snap-accent"><div class="snap-label">Current holdings value</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div></div>
-    <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Lifetime unrealised P&amp;L</div><div class="snap-val val">${pl >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
-    <div class="snap-card ${thirtyDayMove >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Last 30 days move</div><div class="snap-val val">${thirtyDayMove >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(thirtyDayMove)))}</div></div>
+    <div class="snap-card snap-accent">
+      <div class="snap-label">Current holdings value</div>
+      <div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
+      <div class="snap-sub">Buy cost ${sym}${fmt2(toDisplayCcy(holdings.invested))}</div>
+    </div>
+    <div class="snap-card ${currentPL >= 0 ? 'snap-green' : 'snap-red'}">
+      <div class="snap-label">Current P&amp;L</div>
+      <div class="snap-val val">${currentPL >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(currentPL)))}</div>
+    </div>
+    <div class="snap-card ${lifetimePL >= 0 ? 'snap-green' : 'snap-red'}">
+      <div class="snap-label">Lifetime P&amp;L</div>
+      <div class="snap-val val">${lifetimePL >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(lifetimePL)))}</div>
+    </div>
     <div class="snap-card snap-lifetime-return"><div class="snap-label">Lifetime Return %</div><div class="snap-val val">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%</div></div>
     <div class="snap-card snap-blue"><div class="snap-label">Dividends received</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(performance.dividends))}</div></div>
   `;
