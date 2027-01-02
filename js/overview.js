@@ -980,7 +980,7 @@ function _renderMonthlyCashFlow() {
   const txns = generated.filter(tx => {
     if (!tx || excludedTypes.has(String(tx.txtype || '').toLowerCase())) return false;
     const amount = Number(tx.amount);
-    return Number.isFinite(amount) && amount !== 0 && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(tx.date || ''));
+    return Number.isFinite(amount) && amount !== 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(tx.date || ''));
   });
 
   // Aggregate the last six calendar months, including the current month.
