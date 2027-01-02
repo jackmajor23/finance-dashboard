@@ -610,13 +610,13 @@ function renderPortfolioSnapshot() {
     return sum + (val * d.changePct / 100);
   }, 0);
   const sym = displayCcySymbol();
-  el.innerHTML = \`
+  el.innerHTML = `
     <div class="snap-card snap-accent"><div class="snap-label">Current holdings cost basis</div><div class="snap-val val">\${sym}\${fmt2(toDisplayCcy(invested))}</div></div>
     <div class="snap-card snap-portfolio-value"><div class="snap-label">Portfolio value</div><div class="snap-val val \${performance.lifetimeProfit >= 0 ? 'pos' : 'neg'}">\${sym}\${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="snap-sub">\${ret >= 0 ? '+' : ''}\${ret.toFixed(2)}% lifetime return · \${sym}\${fmt2(toDisplayCcy(performance.netContributions))} net deposits</div></div>
     <div class="snap-card \${pl >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Unrealised P&amp;L</div><div class="snap-val val \${pl >= 0 ? 'pos' : 'neg'}">\${pl >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
     <div class="snap-card \${dayPL > 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Today's move</div><div class="snap-val val \${dayPL >= 0 ? 'pos' : 'neg'}">\${dayPL >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(dayPL)))}</div></div>
     <div class="snap-card snap-blue"><div class="snap-label">Dividends received</div><div class="snap-val val">\${sym}\${fmt2(toDisplayCcy(performance.dividends))}</div></div>
-  \`;
+  `;
 }
 
 // ─── Heatmap ──────────────────────────────────────────────────────
@@ -1508,7 +1508,7 @@ function updateInvestmentHistorySortHeadings() {
     const active = investmentHistorySort.key === key;
     th.setAttribute('aria-sort', active ? (investmentHistorySort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
     const label = th.dataset.sortLabel || th.textContent.trim();
-    th.innerHTML = '<button type="button" class="investment-history-sort" onclick="sortInvestmentHistory(\\'' + key + '\\')" aria-label="Sort by ' + label + '">' + label + (active ? (investmentHistorySort.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕') + '</button>';
+    th.innerHTML = '<button type="button" class="investment-history-sort" onclick="sortInvestmentHistory(\'' + key + '\')" aria-label="Sort by ' + label + '">' + label + (active ? (investmentHistorySort.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕') + '</button>';
   });
 }
 
@@ -1518,8 +1518,8 @@ function investmentHistoryValue(tx, key) {
   const recordedShares = Number(tx?.shares);
   const originalAmount = Number(tx?.originalAmount);
   const originalUnitPrice = Number(tx?.originalUnitPrice);
-  const noteUnits = String(tx?.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
-  const noteCostBasis = String(tx?.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+  const noteUnits = String(tx?.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
+  const noteCostBasis = String(tx?.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
   const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
   const costBasis = noteCostBasis ? Number(noteCostBasis[1].replace(/,/g, '')) : NaN;
   const buyPrice = type === 'sell' ? (Number(tx?.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN) : Number(originalUnitPrice > 0 ? originalUnitPrice : tx?.buyPrice ?? (shares > 0 ? amount / shares : NaN));
@@ -1562,13 +1562,13 @@ function renderInvestmentHistory() {
     const type = String(tx.txtype || 'transaction').toLowerCase(), action = type === 'sell' ? 'Sell' : 'Buy';
     const amount = Number(tx.amount || 0), pnl = tx.pnl == null ? null : Number(tx.pnl);
     const recordedShares = Number(tx.shares), originalAmount = Number(tx.originalAmount), originalUnitPrice = Number(tx.originalUnitPrice);
-    const noteUnits = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
-    const noteCostBasis = String(tx.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+    const noteUnits = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
+    const noteCostBasis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
     const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
     const costBasis = noteCostBasis ? Number(noteCostBasis[1].replace(/,/g, '')) : NaN;
     const buyPrice = type === 'sell' ? (Number(tx.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN) : Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     const priceCurrency = String(tx.originalCurrency || 'GBP').toUpperCase();
-    return \`<tr>
+    return `<tr>
       <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="\${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for \${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(\${sourceIndex}, this.value)" /></td>
       <td><span class="pill p-\${type === 'buy' || type === 'opening' ? 'buy' : 'sell'}">\${escHtml(action)}</span></td>
       <td>\${escHtml(tx.desc || 'Investment transaction')}</td>
@@ -1578,9 +1578,9 @@ function renderInvestmentHistory() {
       <td class="val \${type === 'sell' && pnl != null ? cls(pnl) : ''}">\${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
       <td>\${renderInvestmentHistoryNotes(tx.notes)}</td>
       <td><div class="investment-history-row-actions"><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(\${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(\${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></div></td>
-    </tr>\`;
+    </tr>`;
   }).join('');
-  if (pagination) pagination.innerHTML = transactions.length > INVESTMENT_HISTORY_PAGE_SIZE ? \`<div class="pb-pagination" aria-label="Investment history pages"><span>Showing \${start + 1}–\${Math.min(start + INVESTMENT_HISTORY_PAGE_SIZE, transactions.length)} of \${transactions.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage - 1})" \${investmentHistoryPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page \${investmentHistoryPage} of \${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage + 1})" \${investmentHistoryPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>\` : '';
+  if (pagination) pagination.innerHTML = transactions.length > INVESTMENT_HISTORY_PAGE_SIZE ? `<div class="pb-pagination" aria-label="Investment history pages"><span>Showing \${start + 1}–\${Math.min(start + INVESTMENT_HISTORY_PAGE_SIZE, transactions.length)} of \${transactions.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage - 1})" \${investmentHistoryPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page \${investmentHistoryPage} of \${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage + 1})" \${investmentHistoryPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>` : '';
 }
 
 function renderStockTrend(ticker) {
