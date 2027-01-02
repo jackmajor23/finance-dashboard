@@ -3982,7 +3982,7 @@ test('portfolio history converts USD prices with the GBP/USD rate for the same d
 
 test('portfolio history refresh requests include crypto tickers and GBP/USD history', () => {
   const start = investments.indexOf('function _portfolioHistorySymbols()');
-  const end = investments.indexOf('\nasync function refreshMarketPrices()', start);
+  const end = investments.indexOf('\nasync function refreshMarketPrices(', start);
   const source = investments.slice(start, end) + '\n_portfolioHistorySymbols';
   const build = vm.runInNewContext(source, {
     S: {
