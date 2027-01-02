@@ -2955,29 +2955,6 @@ function addInvestmentDeposit() {
 }
 
 
-function renderStockTrend(ticker) {
-  const sym = String(ticker || '').trim().toUpperCase();
-  const history = S.marketHistory?.[sym] || S.marketQuotes?.[sym]?.history || [];
-  const values = history.map(point => Number(point?.price)).filter(value => Number.isFinite(value) && value > 0);
-  if (values.length < 2) return '<span class="stock-trend-empty">Refresh for 1Y trend</span>';
-  const width = 116, height = 32, pad = 3;
-  const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
-  const points = values.map((value, index) => {
-    const x = pad + index * (width - pad * 2) / (values.length - 1);
-    const y = height - pad - ((value - min) / span) * (height - pad * 2);
-    return x.toFixed(1) + ',' + y.toFixed(1);
-  }).join(' ');
-  const up = values[values.length - 1] >= values[0];
-  const stroke = up ? '#16834a' : '#c34b4b';
-  const firstDate = history[0]?.date || '';
-  const lastDate = history[history.length - 1]?.date || '';
-  return '<span class="stock-trend-wrap" title="1Y history: ' + firstDate + ' to ' + lastDate + '">' +
-    '<svg class="stock-trend-chart" viewBox="0 0 116 32" role="img" aria-label="One-year stock price trend">' +
-    '<polyline points="' + points + '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-    '<small>1Y</small></span>';
-}
-
-// ─── Holdings rendering — Stocks tab ─────────────────────────────
 function renderStocksHoldings() {
   ensureInvestmentHoldingIds();
   document.getElementById('page-investments')?.setAttribute('data-inv-tab', 'stocks');
