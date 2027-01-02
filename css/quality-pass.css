@@ -2771,4 +2771,24 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     width:100%!important;
     gap:6px!important;
   }
+
+  /* Premium Bonds has three actions but should retain the shared two-column
+     mobile rhythm rather than falling back to its desktop flex row. */
+  #mainContent #page-premium-bonds .page-header > .flex-row-between > .flex-row.gap-8 {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin:0!important;
+    gap:6px!important;
+  }
+  #mainContent #page-premium-bonds .page-header > .flex-row-between > .flex-row.gap-8 > * {
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    justify-content:center;
+  }
 }
