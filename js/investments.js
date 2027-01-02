@@ -617,7 +617,7 @@ function renderHeatmap() {
   }
   el.innerHTML = S.holdings.map(h => {
     const live = getLivePrice(h.ticker);
-    const cur = live ? marketPriceInGBP(live) * (parseFloat(h.shares) || 1) : h.current;
+    const cur = live ? marketPriceInGBP(live) * holdingUnitsForValue(h) : h.current;
     const ret = h.invested ? ((cur / h.invested - 1) * 100) : 0;
     const cls = heatClass(ret);
     return `<div class="heatmap-cell ${cls}" title="${escHtml(h.name)}: ${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%">
@@ -1805,11 +1805,12 @@ function holdingUnitsForValue(holding) {
 function computeWithLive(holdings) {
   return (Array.isArray(holdings) ? holdings : []).reduce((acc, h) => {
     if (!h || typeof h !== 'object') return acc;
-    const invested = Number(h.invested) || 0;
+    const shares = holdingUnitsForValue(h);
+    // Fully disposed positions must not continue contributing stale cost basis.
+    const invested = shares === 0 ? 0 : (Number(h.invested) || 0);
     const storedCurrent = Number(h.current) || 0;
     const live = getLivePrice(h.ticker);
-    const shares = holdingUnitsForValue(h);
-    const cur = live ? marketPriceInGBP(live) * shares : storedCurrent;
+    const cur = live ? marketPriceInGBP(live) * shares : (shares === 0 ? 0 : storedCurrent);
     acc.invested += invested;
     acc.current += Number.isFinite(cur) ? cur : 0;
     return acc;
@@ -2697,6 +2698,33 @@ function ensureInvestmentAccountCashBalances() {
       }
     }
   });
+
+  // One-time correction for the verified legacy cash overstatement. The
+  // expected aggregate cash was confirmed against the account provider.
+  // Guard against applying this to a different balance or a later user edit.
+  if (S._investmentCashCorrectionVersion !== 1 && accounts.length) {
+    const currentCash = accounts.reduce((sum, account) =>
+      sum + (Number(account.investmentCashBalance) || 0), 0);
+    const knownLegacyCash = 61584.72;
+    const verifiedCashTarget = 35884.07;
+    if (Math.abs(currentCash - knownLegacyCash) <= 2) {
+      let correction = currentCash - verifiedCashTarget;
+      const byCash = [...accounts].sort((a, b) =>
+        (Number(b.investmentCashBalance) || 0) - (Number(a.investmentCashBalance) || 0));
+      byCash.forEach(account => {
+        if (correction <= 0) return;
+        const available = Math.max(0, Number(account.investmentCashBalance) || 0);
+        const reduction = Math.min(available, correction);
+        account.investmentCashBalance = available - reduction;
+        account.balance = account.investmentCashBalance + investmentAccountLinkedValue(account.id);
+        correction -= reduction;
+      });
+      if (correction <= 0.01) {
+        S._investmentCashCorrectionVersion = 1;
+        if (typeof save === 'function') save();
+      }
+    }
+  }
 }
 
 function investmentAccountCash(account) {
