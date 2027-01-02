@@ -72,7 +72,7 @@ test('page headers keep consistent alignment and clear the privacy control acros
     const layout = await header.evaluate(element => {
       const style = getComputedStyle(element);
       const eyeRect = document.querySelector('#eyeBtn')?.getBoundingClientRect();
-      const rects = [...element.querySelectorAll('h1,h2,.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions,.flex-row-between > .flex-row')].map(node => {
+      const rects = [...element.querySelectorAll('h1,h2,button,.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions,.flex-row-between > .flex-row')].map(node => {
         const rect = node.getBoundingClientRect();
         return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, columns: getComputedStyle(node).gridTemplateColumns };
       }).filter(rect => rect.right > rect.left && rect.bottom > rect.top);
