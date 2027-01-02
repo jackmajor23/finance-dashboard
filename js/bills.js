@@ -617,7 +617,7 @@ function _buildBillsPageStructure(pageEl) {
     <div id="billsGridV2" class="bills-grid-v2"></div>
     <section class="bills-history-section" aria-labelledby="billsHistoryTitle">
       <div class="section-label" id="billsHistoryTitle">Bills history</div>
-      <div class="table-wrap" role="region" aria-label="Bills history table" tabindex="0"><table><thead><tr><th>Date</th><th>Bill</th><th>Status</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="billsHistoryBody"></tbody></table></div>
+      <div class="table-wrap" role="region" aria-label="Bills history table" tabindex="0"><table><thead><tr><th data-bill-sort="date" onclick="setBillHistorySort('date')">Date <span class="sort-arrow">↕</span></th><th data-bill-sort="bill" onclick="setBillHistorySort('bill')">Bill <span class="sort-arrow">↕</span></th><th data-bill-sort="status" onclick="setBillHistorySort('status')">Status <span class="sort-arrow">↕</span></th><th data-bill-sort="amount" onclick="setBillHistorySort('amount')">Amount <span class="sort-arrow">↕</span></th><th>Actions</th></tr></thead><tbody id="billsHistoryBody"></tbody></table></div>
     </section>
 
   `;
