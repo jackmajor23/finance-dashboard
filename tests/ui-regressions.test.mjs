@@ -3860,3 +3860,24 @@ test('liquid assets show only Trading 212 ISA cash while retaining linked invest
   assert.equal(result.totCur, 60000);
   assert.equal(result.totalAssets, 61585);
 });
+
+
+test('overview uses portfolio-ledger cash instead of stale Trading 212 wrapper balances', () => {
+  const context = {
+    S: {
+      accounts: [{ id: 't212', name: 'Trading 212 ISA', type: 'stocks-isa', balance: 101738, investmentCashBalance: 77655 }],
+      holdings: [{ id: 'fund-1', name: 'ETF', ticker: 'VUSA.L', invested: 15000, current: 16070.60, shares: '100', linkedAccountIds: ['t212'] }],
+      properties: [], personalAssets: [], debts: [], premiumBonds: { amount: 0 }, transactions: []
+    },
+    overviewHoldingCurrentValue: holding => Number(holding.current) || 0,
+    investmentAccountDisplayCash: () => 34640.26,
+    isIsaType: type => String(type).includes('isa'),
+    getPersonalAssetFinanceBalance: () => 0
+  };
+  vm.runInNewContext(overview, context);
+  const result = context.computeOverviewFinancials();
+  assert.equal(context.overviewAllocationAccountValue(context.S.accounts[0]), 34640.26);
+  assert.equal(result.isaBal, 34640.26);
+  assert.equal(result.totCur, 16070.60);
+  assert.equal(result.totalAssets, 50710.86);
+});
