@@ -3816,3 +3816,24 @@ test('transaction creation preserves investment share quantity and calculated bu
   assert.equal(context.S.transactions[0].shares, 4);
   assert.equal(context.S.transactions[0].buyPrice, 250);
 });
+
+
+test('investment chart trade-event key is limited to the ten latest trades and labels the selection', () => {
+  assert.match(investments, /const recentTradeEvents = tradeEvents\.slice\(-10\)/);
+  assert.match(investments, /Last ' \+ recentTradeEvents\.length \+ ' trades/);
+  assert.match(investments, /\['1M','3M','6M','1Y'\]\.map\(value =>/);
+  assert.doesNotMatch(investments, /\['1M','3M','6M','1Y','ALL'\]/);
+});
+
+test('portfolio snapshot separates cash and current holdings and shows lifetime return and dividends', () => {
+  const start = investments.indexOf('function renderPortfolioSnapshot()');
+  const end = investments.indexOf('// ─── Heatmap', start);
+  const renderer = investments.slice(start, end);
+  for (const label of ['Cash', 'Current holdings value', 'Lifetime unrealised P&amp;L', 'Last 30 days move', 'Lifetime Return %', 'Dividends received']) {
+    assert.ok(renderer.includes(label), 'missing snapshot card: ' + label);
+  }
+  assert.match(renderer, /investmentAccountRecords\(\)\.reduce/);
+  assert.match(qualityCss, /#b9843c/);
+  assert.match(qualityCss, /grid-template-columns:max-content/);
+  assert.match(qualityCss, /margin:0!important/);
+});
