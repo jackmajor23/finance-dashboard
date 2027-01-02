@@ -89,3 +89,15 @@ test('automatic weekly and fortnightly schedules return the latest scheduled dat
   assert.equal(getMostRecentBillDueDate({ occurrence: 'weekly', paymentDayOfWeek: 5, createdDate: '2026-12-01' }, new Date('2027-01-01T12:00:00')), '2027-01-01');
   assert.equal(getMostRecentBillDueDate({ occurrence: 'fortnightly', paymentDate: '2026-12-18' }, new Date('2027-01-01T12:00:00')), '2027-01-01');
 });
+
+
+test('bill payment history rows retain source indexes for safe edit and delete actions', () => {
+  const bills = [{ name: 'Council tax', amount: 150, paymentHistory: [
+    { date: '2027-01-01', paid: true, amount: 150 },
+    { date: '2026-12-01', paid: true, amount: 140 }
+  ] }];
+  const rows = getBillPaymentHistoryRows(bills);
+  assert.equal(rows[0].billIndex, 0);
+  assert.equal(rows[0].entryIndex, 0);
+  assert.equal(rows[1].entryIndex, 1);
+});
