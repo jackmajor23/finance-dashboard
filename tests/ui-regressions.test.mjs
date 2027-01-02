@@ -3705,15 +3705,15 @@ test('holding chart uses its P&L summary, compact collapse icon and line-style l
   assert.match(renderer, /usePointStyle: false, boxWidth: 18, boxHeight: 2/);
 });
 
-test('portfolio chart includes exact buy and sell dates without inventing historical valuations', () => {
+test('portfolio chart uses the reconstructed transaction and market-history timeline', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
+  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /timeline\.map\(point => String\(point\.date\)\)/);
   assert.match(renderer, /investmentPortfolioTradeEvents/);
-  assert.match(renderer, /snapshots\.map\(item => String\(item\.date\)\)/);
   assert.match(renderer, /id: 'investmentTradeTimeline'/);
-  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
-  assert.match(renderer, /chartValues\.has\(date\) \? chartValues\.get\(date\) : null/);
+  assert.match(renderer, /yAlign: 'bottom'/);
 });
 
 test('portfolio valuation chart reuses its chart instance when refreshed instead of rebuilding it', () => {
@@ -3908,7 +3908,7 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const chartCode = investments.slice(start, end);
-  assert.match(chartCode, /const baseline = investmentAccountCash\(account\) - netMovement/);
+  assert.match(chartCode, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
   assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell'\]/);
   const rendererStart = investments.indexOf('function renderInvestmentCharts()');
   const rendererEnd = investments.indexOf('// ─── Portfolio snapshot bar', rendererStart);
@@ -3919,7 +3919,7 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   assert.match(renderer, /eventNames\[event\.type\]/);
   assert.match(chartCode, /deposit: 'Deposit'/);
   assert.match(renderer, /backgroundColor: '#163b2a'/);
-  assert.match(renderer, /position: 'nearest', yAlign: 'top', clamp: true/);
+  assert.match(renderer, /position: 'nearest', yAlign: 'bottom', clamp: true/);
   assert.match(renderer, /titleColor: '#ffffff', bodyColor: '#ffffff'/);
 });
 
@@ -4017,20 +4017,17 @@ test('portfolio snapshot validation rejects legacy, negative and internally inco
   assert.equal(validate({ schemaVersion: 2, date: 'not-a-date', holdingsValue: 10, cashValue: 5, totalValue: 15 }), false);
 });
 
-test('portfolio chart uses only validated non-negative snapshots and never reconstructs unverified dates', () => {
+test('portfolio chart reconstructs dated values from the transaction ledger and market history', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
-  assert.match(investments, /schemaVersion: 2/);
-  assert.match(investments, /\.filter\(isTrustedInvestmentPortfolioSnapshot\)/);
-
-
-
-  assert.match(renderer, /const chartValues = new Map\(snapshots\.map/);
-  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(investments, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
+  assert.match(investments, /fallbackUnitCost = sharesNow > 0 \? investedNow \/ sharesNow : 0/);
+  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.match(renderer, /const chartValues = new Map\(timeline\.map/);
   assert.match(renderer, /spanGaps: false/);
   assert.match(renderer, /min: 0, beginAtZero: true/);
-  assert.match(renderer, /Missing dates are left blank rather than estimated/);
+  assert.match(renderer, /Opening cash before the first recorded transaction is assumed to be £0/);
 });
 
 test('mobile page header action grids remove hidden actions instead of leaving empty cells', () => {
