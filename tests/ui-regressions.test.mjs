@@ -3720,10 +3720,10 @@ test('investment account cash-after values are reconstructed by transaction date
   const start = investments.indexOf('function investmentAccountLedgerCashAfter(');
   const end = investments.indexOf('\nfunction renderInvestmentAccountLedger()', start);
   const calculate = vm.runInNewContext(investments.slice(start, end) + '\ninvestmentAccountLedgerCashAfter', context);
-  // Current cash: 5k + 5k - 10k + 4k - 1k + 2k = 5k.
+  // This history is net contributions only; share trades do not reduce the contribution total.
   const result = calculate(rows, 't212', 5000);
-  assert.equal(result.get(rows[0]), 5000);
-  assert.equal(result.get(rows[1]), 0);
+  assert.equal(result.get(rows[0]), 15000);
+  assert.equal(result.get(rows[1]), 10000);
   assert.equal(result.get(rows[3]), 5000);
   // Same-day deposit and withdrawal show end-of-day cash for that date.
   assert.equal(result.get(rows[4]), 1000);
