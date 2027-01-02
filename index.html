@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-final-ui-quality-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270102-responsive-page-headers-8">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270102-responsive-page-headers-9">
   <style>
     html:not(.app-ready) body{visibility:visible}
     html:not(.app-ready) .app{visibility:hidden}
@@ -34,8 +34,28 @@
     @keyframes app-boot-shimmer{to{background-position-x:-220%}}
     @media(prefers-reduced-motion:reduce){.app-boot-card{animation:none}}
     @media(max-width:480px){.app-boot-grid{grid-template-columns:1fr}.app-boot-card{height:84px}}
+    /* Keep fixed controls and ligature icons out of the first paint. A missing
+       icon font must never expose its source words as visible UI text. */
+    html:not(.app-ready) #mobileMenuBtn,
+    html:not(.app-ready) #mobileNavBackdrop,
+    html:not(.app-ready) #eyeBtn { visibility:hidden!important; }
+    html:not(.material-symbols-ready) .material-symbols-outlined,
+    html:not(.material-symbols-ready) .material-symbols-rounded { visibility:hidden!important; }
   </style>
-  <script>(()=>{const reveal=()=>document.documentElement.classList.add("app-ready");window.addEventListener("finance:app-ready",reveal,{once:true});window.addEventListener("pageshow",()=>{if(document.documentElement.classList.contains("app-ready"))reveal();});window.setTimeout(reveal,12000);})();</script>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      if (document.fonts?.load) {
+        document.fonts.load('24px "Material Symbols Outlined"')
+          .then(faces => { if (faces.length) root.classList.add("material-symbols-ready"); })
+          .catch(() => {});
+      }
+      const reveal = () => root.classList.add("app-ready");
+      window.addEventListener("finance:app-ready", reveal, { once: true });
+      window.addEventListener("pageshow", () => { if (root.classList.contains("app-ready")) reveal(); });
+      window.setTimeout(reveal, 12000);
+    })();
+  </script>
 </head>
 
 <body>
@@ -1691,7 +1711,7 @@
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
   <script defer src="js/state.js?v=20270102-property-privacy-mask-2"></script>
   <script defer src="js/overview.js?v=20270102-investments-in-cash-1"></script>
-  <script defer src="js/investments.js?v=20270102-portfolio-chart-live-snapshot-1"></script>
+  <script defer src="js/investments.js?v=20270102-portfolio-chart-live-snapshot-2"></script>
   <script defer src="js/accounts.js?v=20270101-help-to-buy-balance-target-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-salary-reconciliation-2"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-prefill-format-3-a11y-1"></script>
