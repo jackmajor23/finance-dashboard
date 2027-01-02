@@ -96,8 +96,22 @@ test('page headers keep consistent alignment and clear the privacy control acros
       let actionGroup = header.locator('.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions').first();
       if (!(await actionGroup.count())) actionGroup = header.locator(':scope > .flex-row-between > .flex-row').first();
       if (await actionGroup.count()) {
-        const columns = await actionGroup.evaluate(element => getComputedStyle(element).gridTemplateColumns);
-        expect(columns.trim().split(/\s+/).length, `mobile action group on ${pageId} should have two columns`).toBe(2);
+        const columns = await actionGroup.evaluate(element => {
+          const template = getComputedStyle(element).gridTemplateColumns.trim();
+          const repeated = template.match(/^repeat\((\d+),/);
+          if (repeated) return Number(repeated[1]);
+          let depth = 0, tracks = 0, inTrack = false;
+          for (const character of template) {
+            if (character === '(') depth++;
+            else if (character === ')') depth--;
+            if (/\s/.test(character) && depth === 0) {
+              if (inTrack) tracks++;
+              inTrack = false;
+            } else inTrack = true;
+          }
+          return tracks + (inTrack ? 1 : 0);
+        });
+        expect(columns, `mobile action group on ${pageId} should have two columns`).toBe(2);
       }
     }
   }
