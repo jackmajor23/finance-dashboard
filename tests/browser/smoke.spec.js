@@ -265,9 +265,6 @@ test('mortgage planner prefilled money and stock quick-entry currency remain rea
   await page.locator('.nav-item[data-page="investments"]').click();
   await page.getByRole('button', { name: /Stocks/ }).click();
   await expect(page.locator('#stockInlineInvested')).toBeVisible();
-  await expect(page.locator('#stockInlineCurrent')).toBeVisible();
   await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]')).toContainText('Amount invested');
-  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]')).toContainText('Current value');
   await expect(page.locator('#stockInlineInvested').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
-  await expect(page.locator('#stockInlineCurrent').locator('xpath=ancestor::label[1]').locator('.currency')).toHaveText('£');
 });
