@@ -2003,7 +2003,8 @@ function addInlineHolding(kind) {
   if (!isValidInvestmentDate(buyDate)) { toast('Enter a valid transaction date.'); field('Date')?.focus(); return false; }
   const invested = Number.isNaN(investedParsed) ? currentParsed : investedParsed;
   const current = Number.isNaN(currentParsed) ? invested : currentParsed;
-  const selectedAccountId = kind === 'stocks' ? (document.getElementById('stockInlineAccount')?.value || '') : '';
+  const stockAccounts = kind === 'stocks' ? investmentAccountRecords() : [];
+  const selectedAccountId = kind === 'stocks' ? (document.getElementById('stockInlineAccount')?.value || (stockAccounts.length === 1 ? String(stockAccounts[0].id) : '')) : '';
   const linkedAccountIds = defaultInvestmentAccountIdsForHolding(kind, selectedAccountId ? [selectedAccountId] : []);
   const wrapper = kind === 'stocks' ? 'GIA' : '';
   const key = kind === 'stocks' ? ticker : '';
@@ -2772,6 +2773,8 @@ function renderInvestmentAccountsPanel() {
   if (amountInput) amountInput.disabled = accounts.length === 0;
   const inlineSelect = document.getElementById('stockInlineAccount');
   if (inlineSelect) {
+    const accountField = inlineSelect.closest('.inline-ingest-field');
+    if (accountField) accountField.hidden = accounts.length === 1;
     const previousInline = inlineSelect.value;
     inlineSelect.innerHTML = '<option value="">Account (optional)</option>' + accounts.map(account => '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
     if (accounts.some(account => String(account.id) === previousInline)) inlineSelect.value = previousInline;
