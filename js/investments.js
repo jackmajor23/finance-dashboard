@@ -1375,7 +1375,45 @@ function updateInvestmentHistorySortHeadings() {
   });
 }
 
+function repairRepeatedInvestmentTradeQuantities() {
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  let changed = false;
+  const groups = new Map();
+  transactions.forEach(tx => {
+    if (!tx || tx.source !== 'investment' || !['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase()) || tx.sourceId == null) return;
+    const key = String(tx.sourceId);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(tx);
+  });
+  groups.forEach((trades, holdingId) => {
+    if (trades.length < 2) return;
+    const holding = _findHoldingById(holdingId);
+    const holdingShares = Number(holding?.shares) || 0;
+    if (!(holdingShares > 0)) return;
+    const repeated = trades.filter(tx => Math.abs((Number(tx.shares) || 0) - holdingShares) < 1e-7);
+    if (repeated.length < 2) return;
+    // Older editor versions copied the holding-wide total into each trade.
+    // Rebuild each trade's units from its own amount and recorded unit price.
+    trades.forEach(tx => {
+      const amount = Math.abs(Number(tx.amount) || 0);
+      const unitPrice = Number(tx.buyPrice) > 0 ? Number(tx.buyPrice)
+        : Number(holding.buyPrice) > 0 ? Number(holding.buyPrice)
+        : holdingShares > 0 ? (Number(holding.invested) || 0) / holdingShares : 0;
+      if (!(amount > 0) || !(unitPrice > 0)) return;
+      const units = amount / unitPrice;
+      if (Math.abs((Number(tx.shares) || 0) - units) > 1e-7 || !(Number(tx.buyPrice) > 0)) {
+        tx.shares = units;
+        tx.buyPrice = unitPrice;
+        changed = true;
+      }
+    });
+  });
+  if (changed && typeof save === 'function') save();
+  return changed;
+}
+
 function renderInvestmentHistory() {
+  repairRepeatedInvestmentTradeQuantities();
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
   body.setAttribute?.('aria-busy', 'false');
