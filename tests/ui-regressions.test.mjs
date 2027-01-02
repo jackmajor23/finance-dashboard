@@ -3576,7 +3576,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     document: { getElementById: id => fields[id] || null },
     _findHoldingById: id => String(id) === holding.id ? holding : null,
     parseMoney: value => Number(String(value).replace(/[£$,]/g, '')),
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     investmentAccountRecords: () => [{ id: 'broker-1', name: 'Broker' }],
     escHtml: value => String(value),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
