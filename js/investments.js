@@ -2836,7 +2836,9 @@ function investmentAccountDisplayCash(account) {
 
 function investmentAccountTotalValue(account) {
   if (!account) return 0;
-  return investmentAccountCash(account) + investmentAccountLinkedValue(account.id);
+  // Keep account cards aligned with Portfolio Value: ledger-derived cash plus
+  // the current value of holdings linked to this account.
+  return investmentAccountDisplayCash(account) + investmentAccountLinkedValue(account.id);
 }
 
 function captureInvestmentAccountSnapshot(account, transaction) {
