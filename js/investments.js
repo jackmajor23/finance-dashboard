@@ -1260,6 +1260,20 @@ function deleteInvestmentHistory(sourceIndex) {
   }
   const accountId = tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : null);
   const accountCashEntry = accountId != null && ['deposit', 'withdrawal'].includes(transactionType);
+  // A deleted trade must reverse its original cash movement as well as its
+  // position effect. Otherwise every removed buy/sale leaves cash permanently
+  // out of sync with the transaction ledger.
+  const accountTradeEntry = accountId != null && tx.source === 'investment'
+    && ['buy', 'opening', 'sell'].includes(transactionType);
+  if (accountTradeEntry) {
+    const amount = Math.max(0, Number(tx.amount) || 0);
+    const reversal = ['buy', 'opening'].includes(transactionType) ? amount : -amount;
+    const account = investmentAccountRecords().find(item => String(item.id) === String(accountId));
+    if (account) {
+      applyInvestmentCashMovement(account.id, reversal);
+      account.lastUpdated = new Date().toISOString();
+    }
+  }
   if (accountCashEntry) {
     const account = (Array.isArray(S.accounts) ? S.accounts : []).find(item => String(item.id) === String(accountId));
     const amount = Math.max(0, Number(tx.amount) || 0);
@@ -2699,32 +2713,7 @@ function ensureInvestmentAccountCashBalances() {
     }
   });
 
-  // One-time correction for the verified legacy cash overstatement. The
-  // expected aggregate cash was confirmed against the account provider.
-  // Guard against applying this to a different balance or a later user edit.
-  if (S._investmentCashCorrectionVersion !== 1 && accounts.length) {
-    const currentCash = accounts.reduce((sum, account) =>
-      sum + (Number(account.investmentCashBalance) || 0), 0);
-    const knownLegacyCash = 61584.72;
-    const verifiedCashTarget = 35884.07;
-    if (Math.abs(currentCash - knownLegacyCash) <= 2) {
-      let correction = currentCash - verifiedCashTarget;
-      const byCash = [...accounts].sort((a, b) =>
-        (Number(b.investmentCashBalance) || 0) - (Number(a.investmentCashBalance) || 0));
-      byCash.forEach(account => {
-        if (correction <= 0) return;
-        const available = Math.max(0, Number(account.investmentCashBalance) || 0);
-        const reduction = Math.min(available, correction);
-        account.investmentCashBalance = available - reduction;
-        account.balance = account.investmentCashBalance + investmentAccountLinkedValue(account.id);
-        correction -= reduction;
-      });
-      if (correction <= 0.01) {
-        S._investmentCashCorrectionVersion = 1;
-        if (typeof save === 'function') save();
-      }
-    }
-  }
+
 }
 
 function investmentAccountCash(account) {
