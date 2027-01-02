@@ -1888,11 +1888,11 @@ function renderInvestmentStats() {
   if (!el) return;
   const sym = displayCcySymbol();
   el.className = 'investment-stat-row';
-  el.innerHTML = \`
-    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">\${sym}\${fmt2(toDisplayCcy(invested))}</div></div>
-    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val \${cls(performance.lifetimeProfit)} val">\${sym}\${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="stat-sub">\${sym}\${fmt2(toDisplayCcy(performance.netContributions))} net deposits + realised gains/losses + unrealised P&amp;L + dividends</div></div>
-    <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val \${cls(pl)} val">\${pl >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">Unrealised · \${fmt2(toDisplayCcy(current))} current holdings value</div></div>
-  \`;
+  el.innerHTML = `
+    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(performance.lifetimeProfit)} val">${sym}${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="stat-sub">${sym}${fmt2(toDisplayCcy(performance.netContributions))} net deposits + realised gains/losses + unrealised P&amp;L + dividends</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">Unrealised · ${fmt2(toDisplayCcy(current))} current holdings value</div></div>
+  `;
 }
 function renderOtherStats() {
   const { invested, current } = computeWithLive(S.holdings.filter(h => !['stock','stocks','isa','etf','crypto'].includes(String(h?.type || '').toLowerCase())));
