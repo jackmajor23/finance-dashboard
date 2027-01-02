@@ -449,6 +449,18 @@ function buildInvestmentPortfolioTimeline() {
   return points;
 }
 
+function isTrustedInvestmentPortfolioSnapshot(item) {
+  if (!item || Number(item.schemaVersion) !== 2
+    || !isValidInvestmentDate(String(item.date || ''))) return false;
+  const holdingsValue = Number(item.holdingsValue);
+  const cashValue = Number(item.cashValue);
+  const totalValue = Number(item.totalValue);
+  return Number.isFinite(holdingsValue) && holdingsValue >= 0
+    && Number.isFinite(cashValue) && cashValue >= 0
+    && Number.isFinite(totalValue) && totalValue >= 0
+    && Math.abs(totalValue - holdingsValue - cashValue) < 0.01;
+}
+
 function renderInvestmentCharts() {
   // Refresh today's point from the same holdings + account-cash totals used by
   // the Investments summary. Older daily points remain historical snapshots.
@@ -460,12 +472,7 @@ function renderInvestmentCharts() {
   // transaction ledger, which could fabricate large or negative values.
   // Legacy snapshots are deliberately excluded rather than presented as fact.
   const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : [])
-    .filter(item => item && Number(item.schemaVersion) === 2
-      && isValidInvestmentDate(String(item.date || ''))
-      && Number.isFinite(Number(item.holdingsValue)) && Number(item.holdingsValue) >= 0
-      && Number.isFinite(Number(item.cashValue)) && Number(item.cashValue) >= 0
-      && Number.isFinite(Number(item.totalValue)) && Number(item.totalValue) >= 0
-      && Math.abs(Number(item.totalValue) - Number(item.holdingsValue) - Number(item.cashValue)) < 0.01);
+    .filter(isTrustedInvestmentPortfolioSnapshot);
   const portfolioEvents = (Array.isArray(S.transactions) ? S.transactions : [])
     .filter(tx => {
       if (!tx || !isValidInvestmentDate(String(tx.date || ''))) return false;
