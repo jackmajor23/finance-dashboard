@@ -446,7 +446,7 @@ function renderInvestmentCharts() {
   // that day. Reconstructed timeline points fill dates between snapshots, but
   // must never overwrite a complete snapshot with a partial reconstruction
   // (for example, one missing an unquoted or subsequently deleted holding).
-  // Today's snapshot is refreshed from live holding values before rendering.
+  // The current-day snapshot is refreshed from live holding values before rendering.
   const chartValues = new Map([...timelineByDate, ...snapshotValues]);
   const today = new Date().toISOString().slice(0, 10);
   const currentSnapshot = snapshots
