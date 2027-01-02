@@ -1275,11 +1275,8 @@ function editInvestmentHistoryEntry(sourceIndex) {
   description.value = String(tx.desc || '');
   notes.value = String(tx.notes || '');
   date.value = String(tx.date || '');
-  const holdingShares = Number(linkedHolding?.shares) || 0;
-  const effectiveShares = tx.shares ?? (holdingShares > 0 ? holdingShares : null);
-  const effectivePrice = tx.buyPrice ?? linkedHolding?.buyPrice ?? (holdingShares > 0 && Number(linkedHolding?.invested) > 0 ? Number(linkedHolding.invested) / holdingShares : null);
-  shares.value = effectiveShares == null ? '' : String(effectiveShares);
-  price.value = effectivePrice == null ? '' : String(effectivePrice);
+  shares.value = tx.shares == null ? '' : String(tx.shares);
+  price.value = tx.buyPrice == null ? '' : String(tx.buyPrice);
   account.innerHTML = '<option value="">No linked account</option>' + investmentAccountRecords().map(item => `<option value="${escHtml(String(item.id))}">${escHtml(item.name || item.provider || item.type || 'Investment account')}</option>`).join('');
   account.value = tx.accountId == null ? '' : String(tx.accountId);
   modal.classList.remove('hidden');
@@ -1336,9 +1333,13 @@ function saveInvestmentHistoryEntry() {
   if (nextPrice !== null) tx.buyPrice = nextPrice;
   const linkedHolding = _findHoldingById(tx.sourceId);
   if (linkedHolding && ['buy', 'opening'].includes(type)) {
-    if (nextShares !== null) linkedHolding.shares = String(nextShares);
-    if (nextPrice !== null) linkedHolding.buyPrice = String(nextPrice);
-    else if (Number(linkedHolding.shares) > 0) linkedHolding.buyPrice = String((Number(linkedHolding.invested) || 0) / Number(linkedHolding.shares));
+    const oldShares = Number(tx.shares) || 0;
+    if (nextShares !== null) {
+      const aggregateShares = Number(linkedHolding.shares) || 0;
+      linkedHolding.shares = String(Math.max(0, aggregateShares + nextShares - oldShares));
+    }
+    const aggregateShares = Number(linkedHolding.shares) || 0;
+    if (aggregateShares > 0) linkedHolding.buyPrice = String((Number(linkedHolding.invested) || 0) / aggregateShares);
     if (nextDate) linkedHolding.buyDate = nextDate;
     linkedHolding.linkedAccountIds = nextAccountId ? [nextAccountId] : [];
   }
