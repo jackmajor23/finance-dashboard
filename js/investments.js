@@ -432,8 +432,16 @@ function renderInvestmentCharts() {
   const chartLabels = [...new Set([...timeline.map(point => point.date), ...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
   const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
   // Reconstructed dated cash, trade and market-price history takes precedence
-  // over old snapshots that may contain a stale deleted-holding value.
+  // over old snapshots that may contain a stale deleted-holding value. The
+  // current-day snapshot is the exception: it is refreshed from live holding
+  // values and must win over the last historical quote (including unrealised
+  // gains/losses that have not yet been captured in marketHistory).
   const chartValues = new Map([...snapshotValues, ...timelineByDate]);
+  const today = new Date().toISOString().slice(0, 10);
+  const currentSnapshot = snapshots
+    .filter(item => String(item.date) === today)
+    .sort((a, b) => String(b.capturedAt || '').localeCompare(String(a.capturedAt || '')))[0];
+  if (currentSnapshot) chartValues.set(today, Number(currentSnapshot.totalValue));
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   const recentTradeEvents = tradeEvents.slice(-10);
   const eventNames = { deposit: 'Deposit', withdrawal: 'Withdrawal', buy: 'Buy', sell: 'Sell' };
