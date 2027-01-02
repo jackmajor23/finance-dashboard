@@ -223,9 +223,23 @@ function overviewLinkedInvestmentValues() {
   });
   return linkedValues;
 }
+function overviewIsInvestmentAccount(account) {
+  const type = String(account?.type || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')
+    || ['investment', 'brokerage', 'trading', 'stocks'].includes(type)
+    || (typeof isIsaType === 'function' && isIsaType(type) && type !== 'help-to-buy-isa');
+}
+
 function overviewAllocationAccountValue(account, linkedValues = overviewLinkedInvestmentValues()) {
+  const linkedHoldings = account?.id == null ? 0 : (linkedValues.get(String(account.id)) || 0);
+  // Investment/Stocks & Shares ISA account.balance is the wrapper's total value.
+  // Holdings are shown separately in assets, so only the residual cash belongs
+  // in liquid/ISA account rows. Do not trust a stale cached cash field here.
+  if (overviewIsInvestmentAccount(account)) {
+    return Math.max(0, (Number(account?.balance) || 0) - linkedHoldings);
+  }
   if (Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')) return Number(account.investmentCashBalance) || 0;
-  return Math.max(0, (Number(account?.balance) || 0) - (account?.id == null ? 0 : (linkedValues.get(String(account.id)) || 0)));
+  return Math.max(0, (Number(account?.balance) || 0) - linkedHoldings);
 }
 
 function computeOverviewFinancials() {
@@ -244,10 +258,7 @@ function computeOverviewFinancials() {
     const share = positive(typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : holding.current);
     ids.forEach(id => linkedInvestmentByAccount.set(id, (linkedInvestmentByAccount.get(id) || 0) + share));
   });
-  const accountValueExcludingLinkedHoldings = account => {
-    if (Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')) return amount(account.investmentCashBalance);
-    return Math.max(0, amount(account.balance) - (account.id == null ? 0 : (linkedInvestmentByAccount.get(String(account.id)) || 0)));
-  };
+  const accountValueExcludingLinkedHoldings = account => overviewAllocationAccountValue(account, linkedInvestmentByAccount);
 
   const totInv = holdings.reduce((sum, holding) => sum + amount(holding.invested), 0);
   const totCur = holdings.reduce((sum, holding) => sum + (typeof overviewHoldingCurrentValue === 'function' ? overviewHoldingCurrentValue(holding) : amount(holding.current)), 0);
