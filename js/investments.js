@@ -2846,7 +2846,9 @@ function renderInvestmentAccountsPanel() {
   const inlineSelect = document.getElementById('stockInlineAccount');
   if (inlineSelect) {
     const accountField = inlineSelect.closest('.inline-ingest-field');
-    if (accountField) accountField.hidden = accounts.length === 1;
+    // The selector is only useful when the user has a choice. A single connected
+    // account is still selected automatically by addInlineHolding().
+    if (accountField) accountField.hidden = accounts.length <= 1;
     const previousInline = inlineSelect.value;
     inlineSelect.innerHTML = '<option value="">Account (optional)</option>' + accounts.map(account => '<option value="' + escHtml(String(account.id)) + '">' + escHtml(account.name || account.provider || account.type) + '</option>').join('');
     if (accounts.some(account => String(account.id) === previousInline)) inlineSelect.value = previousInline;
