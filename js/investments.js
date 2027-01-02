@@ -319,6 +319,90 @@ function recordInvestmentPortfolioSnapshot() {
   return changed;
 }
 
+function buildInvestmentPortfolioTimeline() {
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  const accounts = investmentAccountRecords();
+  const accountEvents = [];
+  const dates = new Set();
+  const cashBaseline = new Map();
+
+  accounts.forEach(account => {
+    const accountId = String(account.id);
+    const events = transactions.filter(tx => {
+      if (!tx || String(tx.accountId ?? (tx.source === 'investment-account' ? tx.sourceId : '')) !== accountId) return false;
+      if (!isValidInvestmentDate(String(tx.date || ''))) return false;
+      const source = String(tx.source || '');
+      if (!['investment-account', 'investment', 'dividend'].includes(source)) return false;
+      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase());
+    }).map(tx => {
+      const type = String(tx.txtype || '').toLowerCase();
+      const amount = Math.abs(Number(tx.amount) || 0);
+      const delta = ['deposit', 'sell'].includes(type) ? amount : -amount;
+      return { date: String(tx.date), delta, type, tx };
+    });
+    const hasTrades = events.some(event => ['buy', 'opening', 'sell'].includes(event.type));
+    const netMovement = events.reduce((sum, event) => sum + event.delta, 0);
+    const baseline = hasTrades ? investmentAccountCash(account) - netMovement
+      : events.length ? 0 : investmentAccountCash(account);
+    cashBaseline.set(accountId, baseline);
+    events.forEach(event => { accountEvents.push(event); dates.add(event.date); });
+  });
+
+  const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h =>
+    h && h.ticker && ['stock', 'stocks', 'isa', 'etf'].includes(String(h.type || '').toLowerCase()));
+  const holdingModels = holdings.map(holding => {
+    const trades = transactions.filter(tx => tx && tx.source === 'investment'
+      && String(tx.sourceId) === String(holding.id)
+      && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase())
+      && isValidInvestmentDate(String(tx.date || '')))
+      .map(tx => {
+        const type = String(tx.txtype).toLowerCase();
+        const amount = Math.abs(Number(tx.amount) || 0);
+        const shares = Math.abs(Number(tx.shares) || (Number(tx.buyPrice) > 0 ? amount / Number(tx.buyPrice) : 0));
+        return { date: String(tx.date), type, amount, shares };
+      });
+    trades.forEach(trade => dates.add(trade.date));
+    const history = (Array.isArray(S.marketHistory?.[holding.ticker]) ? S.marketHistory[holding.ticker] : [])
+      .filter(point => point && Number(point.price) > 0 && isValidInvestmentDate(String(point.date || '').slice(0, 10)))
+      .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    history.forEach(point => dates.add(point.date));
+    const sharesNow = Math.max(0, Number(holding.shares) || 0);
+    const investedNow = Math.max(0, Number(holding.invested) || 0);
+    const fallbackUnitCost = sharesNow > 0 ? investedNow / sharesNow : 0;
+    return { holding, trades, history, sharesNow, fallbackUnitCost };
+  });
+
+  if (!dates.size) return [];
+  const sortedDates = [...dates].sort();
+  const today = new Date().toISOString().slice(0, 10);
+  dates.add(today);
+  const labels = [...dates].sort();
+  const cash = new Map(cashBaseline);
+  const points = [];
+  labels.forEach(date => {
+    accountEvents.filter(event => event.date === date).forEach(event => {
+      const accountId = String(event.tx.accountId ?? (event.tx.source === 'investment-account' ? event.tx.sourceId : ''));
+      cash.set(accountId, (cash.get(accountId) || 0) + event.delta);
+    });
+    const cashValue = [...cash.values()].reduce((sum, value) => sum + value, 0);
+    const holdingsValue = holdingModels.reduce((sum, model) => {
+      const { holding, trades, history, sharesNow, fallbackUnitCost } = model;
+      const futureTrades = trades.filter(trade => trade.date > date);
+      const shares = Math.max(0, sharesNow - futureTrades.reduce((total, trade) =>
+        total + (trade.type === 'sell' ? -trade.shares : trade.shares), 0));
+      if (!shares) return sum;
+      const firstTrade = trades.length ? trades[0].date : String(holding.buyDate || holding.date || '').slice(0, 10);
+      if (firstTrade && isValidInvestmentDate(firstTrade) && date < firstTrade) return sum;
+      const quote = [...history].reverse().find(point => point.date <= date);
+      const price = quote ? marketPriceInGBP({ price: quote.price, currency: S.marketQuotes?.[holding.ticker]?.currency || 'GBP' }) : fallbackUnitCost;
+      return sum + shares * (Number(price) || 0);
+    }, 0);
+    points.push({ date, totalValue: cashValue + holdingsValue, cashValue, holdingsValue });
+  });
+  return points;
+}
+
 function renderInvestmentCharts() {
   // Refresh today's point from the same holdings + account-cash totals used by
   // the Investments summary. Older daily points remain historical snapshots.
@@ -326,12 +410,17 @@ function renderInvestmentCharts() {
   const canvas = document.getElementById('investmentPortfolioChart');
   const empty = document.getElementById('investmentPortfolioChartEmpty');
   const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : []).filter(item => item && Number.isFinite(Number(item.totalValue)) && item.date);
+  const timeline = buildInvestmentPortfolioTimeline();
+  const timelineByDate = new Map(timeline.map(point => [point.date, point.totalValue]));
   const tradeEvents = (Array.isArray(S.transactions) ? S.transactions : [])
     .filter(tx => tx && tx.source === 'investment' && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase()) && isValidInvestmentDate(String(tx.date || '')))
     .map(tx => ({ date: String(tx.date), type: String(tx.txtype).toLowerCase() === 'sell' ? 'sell' : 'buy', desc: String(tx.desc || ''), amount: Number(tx.amount) || 0 }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const chartLabels = [...new Set([...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
+  const chartLabels = [...new Set([...timeline.map(point => point.date), ...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
   const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
+  // Reconstructed dated cash, trade and market-price history takes precedence
+  // over old snapshots that may contain a stale deleted-holding value.
+  const chartValues = new Map([...snapshotValues, ...timelineByDate]);
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   if (eventList) eventList.innerHTML = tradeEvents.length
     ? '<span class="investment-trade-events-label">Trade dates</span>' + tradeEvents.map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
@@ -365,9 +454,9 @@ function renderInvestmentCharts() {
       ctx.restore();
     }
   };
-  if (canvas && typeof Chart !== 'undefined' && snapshots.length) {
-    const chartData = chartLabels.map(date => snapshotValues.has(date) ? snapshotValues.get(date) : null);
-    const pointRadius = chartLabels.map(date => snapshotValues.has(date) ? (snapshots.length > 1 ? 1.5 : 4) : 0);
+  if (canvas && typeof Chart !== 'undefined' && chartValues.size) {
+    const chartData = chartLabels.map(date => chartValues.has(date) ? chartValues.get(date) : null);
+    const pointRadius = chartLabels.map(date => chartValues.has(date) ? (chartValues.size > 1 ? 1.5 : 4) : 0);
     if (invPortfolioChart && invPortfolioChart.canvas !== canvas) {
       invPortfolioChart.destroy();
       invPortfolioChart = null;
@@ -392,7 +481,7 @@ function renderInvestmentCharts() {
     invPortfolioChart.destroy();
     invPortfolioChart = null;
   }
-  if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && snapshots.length > 1);
+  if (empty) empty.hidden = Boolean(canvas && typeof Chart !== 'undefined' && chartValues.size > 1);
   const container = document.getElementById('investmentHoldingCharts');
   if (!container) return;
   container.setAttribute?.('aria-busy', 'false');
