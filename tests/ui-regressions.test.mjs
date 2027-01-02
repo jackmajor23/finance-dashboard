@@ -2942,7 +2942,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /Portfolio trend combines dated deposits and withdrawals, investment trades and saved market prices/);
+  assert.match(html, /Only verified portfolio snapshots are plotted/);
 });
 
 test('portfolio timeline reconstructs deposit steps and subsequent holding price movements', () => {
@@ -3710,9 +3710,9 @@ test('portfolio chart includes exact buy and sell dates without inventing histor
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
   assert.match(renderer, /investmentPortfolioTradeEvents/);
-  assert.match(renderer, /tradeEvents\.map\(event => event\.date\)/);
+  assert.match(renderer, /snapshots\.map\(item => String\(item\.date\)\)/);
   assert.match(renderer, /id: 'investmentTradeTimeline'/);
-  assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
+  assert.doesNotMatch(renderer, /buildInvestmentPortfolioTimeline\(\)/);
   assert.match(renderer, /chartValues\.has\(date\) \? chartValues\.get\(date\) : null/);
 });
 
