@@ -58,6 +58,49 @@ test('navigation and sign-in dismissal work at desktop and mobile viewports', as
   await expect(page.locator('#page-overview')).toHaveClass(/active/);
 });
 
+
+test('page headers keep consistent alignment and clear the privacy control across navigation', async ({ page, isMobile }) => {
+  await openDashboard(page);
+  const pageIds = ['overview', 'investments', 'personal-assets', 'accounts', 'properties', 'premium-bonds', 'salary', 'bills', 'pension', 'debts', 'goals', 'transactions', 'tax', 'settings'];
+  for (const pageId of pageIds) {
+    if (isMobile) await page.locator('#mobileMenuBtn').click();
+    await page.locator(`.nav-item[data-page="${pageId}"]`).click();
+    await expect(page.locator(`#page-${pageId}`)).toHaveClass(/active/);
+    const header = page.locator(`#page-${pageId} .page-header`).first();
+    if (!(await header.count())) continue;
+    await expect(header).toBeVisible();
+    const layout = await header.evaluate(element => {
+      const style = getComputedStyle(element);
+      const eyeRect = document.querySelector('#eyeBtn')?.getBoundingClientRect();
+      const rects = [...element.querySelectorAll('h1,h2,.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions,.flex-row-between > .flex-row')].map(node => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, columns: getComputedStyle(node).gridTemplateColumns };
+      }).filter(rect => rect.right > rect.left && rect.bottom > rect.top);
+      return {
+        display: style.display,
+        paddingRight: parseFloat(style.paddingRight),
+        eye: eyeRect ? { left: eyeRect.left, right: eyeRect.right, top: eyeRect.top, bottom: eyeRect.bottom } : null,
+        rects
+      };
+    });
+    expect(layout.display).toBe('grid');
+    expect(layout.paddingRight).toBeGreaterThanOrEqual(isMobile ? 52 : 76);
+    if (layout.eye) {
+      for (const rect of layout.rects) {
+        const overlapsEye = rect.left < layout.eye.right && rect.right > layout.eye.left && rect.top < layout.eye.bottom && rect.bottom > layout.eye.top;
+        expect(overlapsEye, `header content on ${pageId} must not overlap the privacy control`).toBe(false);
+      }
+    }
+    if (isMobile) {
+      const actionGroup = header.locator('.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions,.flex-row-between > .flex-row').first();
+      if (await actionGroup.count()) {
+        const columns = await actionGroup.evaluate(element => getComputedStyle(element).gridTemplateColumns);
+        expect(columns.trim().split(/\\s+/).length).toBe(2);
+      }
+    }
+  }
+});
+
 test('overview has no serious or critical WCAG 2.1 AA violations', async ({ page }) => {
   await openDashboard(page);
   const results = await new AxeBuilder({ page })
