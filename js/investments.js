@@ -1079,7 +1079,7 @@ function ensureInvestmentHoldingIds() {
       const unitsOf = tx => {
         const direct = Number(tx.shares);
         if (Number.isFinite(direct) && direct > 0) return direct;
-        const match = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+        const match = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
         if (!match) return NaN;
         return Number(match[1].replace(/,/g, ''));
       };
