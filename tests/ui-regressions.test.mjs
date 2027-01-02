@@ -3946,6 +3946,53 @@ test('portfolio timeline values legacy unit-less holdings from their stored curr
   assert.equal(points.find(point => point.date === '2025-01-01').holdingsValue, 150);
 });
 
+test('portfolio history converts USD prices with the GBP/USD rate for the same date', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [],
+    holdings: [{ id: 'usd', type: 'stocks', ticker: 'USDSTOCK', shares: 1, current: 80, invested: 70, buyDate: '2025-01-01' }],
+    transactions: [],
+    marketHistory: {
+      USDSTOCK: [
+        { date: '2025-01-01', price: 100, currency: 'USD' },
+        { date: '2025-02-01', price: 100, currency: 'USD' }
+      ],
+      'GBPUSD=X': [
+        { date: '2025-01-01', price: 2, currency: 'USD' },
+        { date: '2025-02-01', price: 1.25, currency: 'USD' }
+      ]
+    },
+    marketQuotes: { USDSTOCK: { currency: 'USD' } }
+  };
+  const context = {
+    S,
+    investmentAccountRecords: () => [],
+    investmentAccountCash: () => 0,
+    holdingUnitsForValue: holding => Number(holding.shares) || 0,
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
+    marketPriceInGBP: (quote, rate) => quote.currency === 'USD' ? Number(quote.price) / Number(rate) : Number(quote.price),
+    fxRate: 1.25
+  };
+  const points = vm.runInNewContext(source, context)();
+  assert.equal(points.find(point => point.date === '2025-01-01').holdingsValue, 50);
+  assert.equal(points.find(point => point.date === '2025-02-01').holdingsValue, 80);
+});
+
+test('portfolio history refresh requests include crypto tickers and GBP/USD history', () => {
+  const start = investments.indexOf('function _portfolioHistorySymbols()');
+  const end = investments.indexOf('\nasync function refreshMarketPrices()', start);
+  const source = investments.slice(start, end) + '\n_portfolioHistorySymbols';
+  const build = vm.runInNewContext(source, {
+    S: {
+      holdings: [{ type: 'crypto', ticker: 'BTC-USD' }, { type: 'other', ticker: 'ABC' }],
+      watchlist: [{ type: 'crypto', sym: 'ETH-USD' }]
+    }
+  });
+  assert.deepEqual([...build()].sort(), ['ABC', 'BTC-USD', 'ETH-USD', 'GBPUSD=X'].sort());
+});
+
 test('startup keeps Material Symbols source ligatures hidden until the icon font is ready', () => {
   assert.match(html, /html:not\(\.material-symbols-ready\) \.material-symbols-outlined[\s\S]*?visibility:hidden!important/);
   assert.match(html, /document\.fonts\.load\('24px "Material Symbols Outlined"'\)/);
