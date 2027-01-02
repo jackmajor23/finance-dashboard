@@ -2762,3 +2762,13 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     gap:6px!important;
   }
 }
+
+@media(max-width:760px) {
+  #mainContent #page-properties .page-header .property-header-actions {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    width:100%!important;
+    gap:6px!important;
+  }
+}
