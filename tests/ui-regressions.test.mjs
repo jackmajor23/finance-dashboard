@@ -3447,6 +3447,36 @@ test('holding chart shows live profit and loss and expands in normal document fl
 });
 
 
+test('investment transaction writer preserves share and original-currency purchase details', () => {
+  const context = { S: { transactions: [] }, Date: { now: () => 123 }, Number, String, Array, Object };
+  const writer = vm.runInNewContext(investments.slice(investments.indexOf('function _addTx('), investments.indexOf('\nfunction renderInvestmentAccountOptions')) + '\n_addTx', context);
+  writer({ txtype: 'buy', date: '2026-12-31', desc: 'Bought test', amount: 250, shares: 2.5, buyPrice: 100, originalCurrency: 'USD', originalUnitPrice: 125, originalAmount: 312.5, fxRateToGBP: 0.8 });
+  assert.deepEqual(JSON.parse(JSON.stringify(context.S.transactions[0])), {
+    id: 123, txtype: 'buy', date: '2026-12-31', desc: 'Bought test', amount: 250, pnl: 0, notes: '',
+    shares: 2.5, buyPrice: 100, originalCurrency: 'USD', originalUnitPrice: 125, originalAmount: 312.5, fxRateToGBP: 0.8
+  });
+});
+
+test('sell all remaining shares button fills the quantity field without submitting a sale', () => {
+  const holding = { id: 'holding-1', shares: '12.345' };
+  const field = { value: '', focus() { this.focused = true; } };
+  const context = { editingId: 'holding-1', _findHoldingById: () => holding, document: { getElementById: id => id === 'editSellQuantity' ? field : null }, toast() {} };
+  const fn = vm.runInNewContext(investments.slice(investments.indexOf('function setSellAllRemainingShares()'), investments.indexOf('\nfunction markHoldingAsSold')) + '\nsetSellAllRemainingShares', context);
+  assert.equal(fn(), true);
+  assert.equal(field.value, '12.345');
+  assert.equal(field.focused, true);
+});
+
+test('editing an aggregated holding does not overwrite one of multiple historical purchases', () => {
+  const first = { source: 'investment', sourceId: 'holding-1', txtype: 'buy', amount: 2000 };
+  const second = { source: 'investment', sourceId: 'holding-1', txtype: 'buy', amount: 3000 };
+  const context = { S: { transactions: [first, second] }, String, Number, Array };
+  const fn = vm.runInNewContext(investments.slice(investments.indexOf('function syncInvestmentPurchaseTransaction('), investments.indexOf('\nfunction isValidMarketEntry')) + '\nsyncInvestmentPurchaseTransaction', context);
+  assert.equal(fn({ id: 'holding-1', name: 'Tesla', ticker: 'TSLA', invested: 4000, shares: '20', buyPrice: '200' }, { invested: 5000 }), false);
+  assert.equal(first.amount, 2000);
+  assert.equal(second.amount, 3000);
+});
+
 test('partial investment sales allocate invested cost proportionally and retain remaining units', () => {
   assert.match(investments, /function sellHolding\(\)[\s\S]*?const disposedCost = oldInvested \* fraction/);
   assert.match(investments, /h\.invested = Math\.max\(0, oldInvested - disposedCost\)/);
