@@ -85,7 +85,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-property-privacy-mask-2/);
-  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-verified-snapshots-4/);
+  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-transaction-history-5/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
@@ -3749,7 +3749,7 @@ test('portfolio valuation chart reuses its chart instance when refreshed instead
   assert.match(renderer, /invPortfolioChart\.update\('none'\)/);
   assert.match(renderer, /\$investmentTradeEvents = tradeEvents/);
   assert.match(renderer, /if \(invPortfolioChart && invPortfolioChart\.canvas !== canvas\)/);
-  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const snapshots')), /invPortfolioChart\.destroy\(\)/);
+  assert.doesNotMatch(renderer.slice(0, renderer.indexOf('const timeline')), /invPortfolioChart\.destroy\(\)/);
 });
 
 
