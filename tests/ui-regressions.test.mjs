@@ -3841,3 +3841,22 @@ test('portfolio snapshot separates cash and current holdings and shows lifetime 
   assert.match(qualityCss, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(qualityCss, /margin:0!important/);
 });
+
+test('liquid assets show only Trading 212 ISA cash while retaining linked investments in total assets', () => {
+  const context = {
+    S: {
+      accounts: [{ id: 't212', name: 'Trading 212 ISA', type: 'stocks-isa', balance: 61585, investmentCashBalance: 61585 }],
+      holdings: [{ id: 'fund-1', name: 'ETF', ticker: 'VUSA.L', invested: 50000, current: 60000, shares: '100', linkedAccountIds: ['t212'] }],
+      properties: [], personalAssets: [], debts: [], premiumBonds: { amount: 0 }, transactions: []
+    },
+    overviewHoldingCurrentValue: holding => Number(holding.current) || 0,
+    isIsaType: type => String(type).includes('isa'),
+    getPersonalAssetFinanceBalance: () => 0
+  };
+  vm.runInNewContext(overview, context);
+  const result = context.computeOverviewFinancials();
+  assert.equal(context.overviewAllocationAccountValue(context.S.accounts[0]), 1585);
+  assert.equal(result.isaBal, 1585);
+  assert.equal(result.totCur, 60000);
+  assert.equal(result.totalAssets, 61585);
+});
