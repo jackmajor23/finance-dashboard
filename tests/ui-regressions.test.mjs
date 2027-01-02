@@ -85,7 +85,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-privacy-mask-coverage-1/);
-  assert.match(html, /js\/investments\.js\?v=20270102-precision-chart-privacy-1/);
+  assert.match(html, /js\/investments\.js\?v=20270102-account-card-ledger-cash-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
