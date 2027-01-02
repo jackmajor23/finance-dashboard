@@ -2805,3 +2805,8 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     grid-row:auto!important;
   }
 }
+
+
+/* Keep the portfolio hover card above the active point, away from the x-axis labels. */
+#page-investments .investment-portfolio-chart-canvas { position:relative;isolation:isolate; }
+#page-investments .investment-portfolio-chart-canvas canvas { position:relative;z-index:1; }
