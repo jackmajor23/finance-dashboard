@@ -236,6 +236,11 @@ function overviewAllocationAccountValue(account, linkedValues = overviewLinkedIn
   // Holdings are shown separately in assets, so only the residual cash belongs
   // in liquid/ISA account rows. Do not trust a stale cached cash field here.
   if (overviewIsInvestmentAccount(account)) {
+    // Use the same transaction-ledger cash calculation as the Portfolio Value
+    // snapshot. account.balance is a stale wrapper total in older imports.
+    if (typeof investmentAccountDisplayCash === 'function') {
+      return Math.max(0, Number(investmentAccountDisplayCash(account)) || 0);
+    }
     return Math.max(0, (Number(account?.balance) || 0) - linkedHoldings);
   }
   if (Object.prototype.hasOwnProperty.call(account || {}, 'investmentCashBalance')) return Number(account.investmentCashBalance) || 0;
