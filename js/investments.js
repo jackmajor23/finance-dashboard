@@ -350,9 +350,13 @@ function buildInvestmentPortfolioTimeline() {
     events.forEach(event => { accountEvents.push(event); dates.add(event.date); });
   });
 
-  const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(h =>
-    h && h.ticker && ['stock', 'stocks', 'isa', 'etf'].includes(String(h.type || '').toLowerCase()));
+  // Every quoted holding contributes to the live portfolio total, regardless
+  // of its label (notably crypto). Use the same legacy-unit default as
+  // computeWithLive so older records without an explicit quantity reconcile.
+  const holdings = (Array.isArray(S.holdings) ? S.holdings : []).filter(holding =>
+    holding && String(holding.ticker || '').trim());
   const holdingModels = holdings.map(holding => {
+    const ticker = String(holding.ticker).trim().toUpperCase();
     const trades = transactions.filter(tx => tx && tx.source === 'investment'
       && String(tx.sourceId) === String(holding.id)
       && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase())
@@ -364,19 +368,21 @@ function buildInvestmentPortfolioTimeline() {
         return { date: String(tx.date), type, amount, shares };
       });
     trades.forEach(trade => dates.add(trade.date));
-    const history = (Array.isArray(S.marketHistory?.[holding.ticker]) ? S.marketHistory[holding.ticker] : [])
+    const savedHistory = S.marketHistory?.[ticker] || S.marketHistory?.[holding.ticker];
+    const history = (Array.isArray(savedHistory) ? savedHistory : [])
       .filter(point => point && Number(point.price) > 0 && isValidInvestmentDate(String(point.date || '').slice(0, 10)))
       .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
       .sort((a, b) => a.date.localeCompare(b.date));
     history.forEach(point => dates.add(point.date));
-    const sharesNow = Math.max(0, Number(holding.shares) || 0);
+    const sharesNow = holdingUnitsForValue(holding);
     const investedNow = Math.max(0, Number(holding.invested) || 0);
-    const fallbackUnitCost = sharesNow > 0 ? investedNow / sharesNow : 0;
-    return { holding, trades, history, sharesNow, fallbackUnitCost };
+    const storedCurrent = Number(holding.current);
+    const fallbackCurrent = Number.isFinite(storedCurrent) ? Math.max(0, storedCurrent) : investedNow;
+    const fallbackUnitCost = sharesNow > 0 ? fallbackCurrent / sharesNow : 0;
+    return { holding, ticker, trades, history, sharesNow, fallbackUnitCost };
   });
 
   if (!dates.size) return [];
-  const sortedDates = [...dates].sort();
   const today = new Date().toISOString().slice(0, 10);
   dates.add(today);
   const labels = [...dates].sort();
@@ -389,7 +395,7 @@ function buildInvestmentPortfolioTimeline() {
     });
     const cashValue = [...cash.values()].reduce((sum, value) => sum + value, 0);
     const holdingsValue = holdingModels.reduce((sum, model) => {
-      const { holding, trades, history, sharesNow, fallbackUnitCost } = model;
+      const { holding, ticker, trades, history, sharesNow, fallbackUnitCost } = model;
       const futureTrades = trades.filter(trade => trade.date > date);
       const shares = Math.max(0, sharesNow - futureTrades.reduce((total, trade) =>
         total + (trade.type === 'sell' ? -trade.shares : trade.shares), 0));
@@ -397,7 +403,7 @@ function buildInvestmentPortfolioTimeline() {
       const firstTrade = trades.length ? trades[0].date : String(holding.buyDate || holding.date || '').slice(0, 10);
       if (firstTrade && isValidInvestmentDate(firstTrade) && date < firstTrade) return sum;
       const quote = [...history].reverse().find(point => point.date <= date);
-      const price = quote ? marketPriceInGBP({ price: quote.price, currency: S.marketQuotes?.[holding.ticker]?.currency || 'GBP' }) : fallbackUnitCost;
+      const price = quote ? marketPriceInGBP({ price: quote.price, currency: S.marketQuotes?.[ticker]?.currency || 'GBP' }) : fallbackUnitCost;
       return sum + shares * (Number(price) || 0);
     }, 0);
     points.push({ date, totalValue: cashValue + holdingsValue, cashValue, holdingsValue });
@@ -431,12 +437,11 @@ function renderInvestmentCharts() {
   const tradeEvents = portfolioEvents;
   const chartLabels = [...new Set([...timeline.map(point => point.date), ...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
   const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
-  // Reconstructed dated cash, trade and market-price history takes precedence
-  // over old snapshots that may contain a stale deleted-holding value. The
-  // current-day snapshot is the exception: it is refreshed from live holding
-  // values and must win over the last historical quote (including unrealised
-  // gains/losses that have not yet been captured in marketHistory).
-  const chartValues = new Map([...snapshotValues, ...timelineByDate]);
+  // A dated snapshot is the authoritative full-portfolio value captured on
+  // that day. Reconstructed timeline points fill dates between snapshots, but
+  // must never overwrite a complete snapshot with a partial reconstruction
+  // (for example, one missing an unquoted or subsequently deleted holding).
+  const chartValues = new Map([...timelineByDate, ...snapshotValues]);
   const today = new Date().toISOString().slice(0, 10);
   const currentSnapshot = snapshots
     .filter(item => String(item.date) === today)
@@ -486,7 +491,7 @@ function renderInvestmentCharts() {
       invPortfolioChart = new Chart(canvas, {
         type: 'line',
         data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#247b58', backgroundColor: context => { const area = context.chart.chartArea; if (!area) return 'rgba(36,123,88,.10)'; const gradient = context.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom); gradient.addColorStop(0, 'rgba(36,123,88,.24)'); gradient.addColorStop(1, 'rgba(36,123,88,.015)'); return gradient; }, fill: true, tension: .32, cubicInterpolationMode: 'monotone', spanGaps: true, pointRadius, pointHoverRadius: 5, pointHitRadius: 12, pointBackgroundColor: '#fff', pointBorderColor: '#247b58', pointBorderWidth: 2, borderWidth: 2.5 }] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { position: 'nearest', yAlign: 'top', clamp: true, backgroundColor: '#163b2a', titleColor: '#ffffff', bodyColor: '#ffffff', borderColor: 'rgba(255,255,255,.22)', borderWidth: 1, padding: 10, caretPadding: 8, displayColors: false, titleFont: { size: 12, weight: '700' }, bodyFont: { size: 12, weight: '600' }, callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
         plugins: [tradeMarkerPlugin]
       });
     } else {
