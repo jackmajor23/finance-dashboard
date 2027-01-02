@@ -17,5 +17,5 @@ test('salary entry fields have explicit labels, including conditional pay-day an
 });
 
 test('the ongoing salary checkbox keeps its wrapping label', () => {
-  assert.match(html, /<label class="cb-row"><input type="checkbox" id="salOngoing" checked/);
+  assert.match(html, /<label class="cb-row"><input type="checkbox" id="salOngoing"[^>]*checked/);
 });
