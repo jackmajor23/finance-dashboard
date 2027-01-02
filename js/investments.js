@@ -613,23 +613,30 @@ function renderPortfolioSnapshot() {
     return (source === 'investment-account' || (source === 'investment' && tx?.accountId != null))
       && ['deposit', 'withdrawal'].includes(type);
   });
-  const legacyCash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  const investmentAccountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
-  const dividendsAlreadyInCash = (Array.isArray(S.dividends) ? S.dividends : []).reduce((sum, item) => {
-    return item?.accountId != null && investmentAccountIds.has(String(item.accountId))
-      ? sum + (Number(item.amount) || 0) : sum;
-  }, 0);
-  const uncreditedDividends = Math.max(0, Number(performance.dividends || 0) - dividendsAlreadyInCash);
-  const accountValue = hasContributionHistory
-    ? Number(performance.portfolioValue || 0)
-    : legacyCash + Number(holdings.current || 0) + uncreditedDividends;
-  const cashValue = accountValue - Number(holdings.current || 0);
+  let accountValue;
+  let cashValue;
+  if (hasContributionHistory) {
+    accountValue = Number(performance.portfolioValue || 0);
+    cashValue = accountValue - Number(holdings.current || 0);
+  } else {
+    // Legacy fallback for accounts imported before deposit/withdrawal history
+    // was tracked. Keep linked dividends out of this fallback cash total.
+    const legacyCash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
+    const investmentAccountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
+    const dividendsAlreadyInCash = (Array.isArray(S.dividends) ? S.dividends : []).reduce((sum, item) => {
+      return item?.accountId != null && investmentAccountIds.has(String(item.accountId))
+        ? sum + (Number(item.amount) || 0) : sum;
+    }, 0);
+    const uncreditedDividends = Math.max(0, Number(performance.dividends || 0) - dividendsAlreadyInCash);
+    cashValue = legacyCash + uncreditedDividends;
+    accountValue = cashValue + Number(holdings.current || 0);
+  }
   const sym = displayCcySymbol();
   el.innerHTML = `
     <div class="snap-card snap-accent snap-portfolio-value snap-cash-holdings">
       <div class="snap-label">Portfolio Value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
-      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
+      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} · ${sym}${fmt2(toDisplayCcy(performance.netContributions))} net deposits + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
     </div>
     <div class="snap-card snap-green">
       <div class="snap-label">Current holdings value</div>
