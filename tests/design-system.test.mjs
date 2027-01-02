@@ -280,7 +280,7 @@ test('Freelance invoice dates have explicit labels and goal edit modal has close
 test('Investment value inputs and table headings identify GBP amounts', () => {
   assert.match(htmlSource, /inline-ingest-money-label">Amount invested/);
   assert.match(htmlSource, /id="stockInlineInvested"[^>]*placeholder="0.00"/);
-  assert.match(htmlSource, /id="stockInlineCurrent"[^>]*placeholder="0.00"/);
+  assert.doesNotMatch(htmlSource, /id="stockInlineCurrent"/);
   assert.match(htmlSource, /inline-ingest-money-control"><span class="currency" aria-hidden="true">£/);
   assert.match(htmlSource, /Avg. buy price \(£\)/);
   assert.match(htmlSource, /Invested \(£\)/);
