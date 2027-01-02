@@ -61,3 +61,11 @@ test('privacy toggle reflects the saved privacy setting on initial load', () => 
   }
   assert.match(html, /js\/init\.js\?v=20261231-undo-editable-fields-1/);
 });
+
+
+test('privacy mask scans numeric leaf elements across dynamically rendered property cards', () => {
+  assert.match(state, /const selector='\*'/);
+  assert.match(state, /el\.children\.length===0&&numericValue\.test/);
+  assert.match(state, /_privacyObserver=new MutationObserver/);
+  assert.match(state, /_privacyObserver\.observe\(document\.body/);
+});
