@@ -373,6 +373,8 @@ function buildInvestmentPortfolioTimeline() {
       .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
       .sort((a, b) => a.date.localeCompare(b.date));
     history.forEach(point => dates.add(point.date));
+    const firstTradeDate = trades.length ? trades[0].date : String(holding.buyDate || holding.date || '').slice(0, 10);
+    if (firstTradeDate && isValidInvestmentDate(firstTradeDate)) dates.add(firstTradeDate);
     const sharesNow = holdingUnitsForValue(holding);
     const investedNow = Math.max(0, Number(holding.invested) || 0);
     const storedCurrent = Number(holding.current);
