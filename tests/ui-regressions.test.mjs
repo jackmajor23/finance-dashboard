@@ -4048,7 +4048,7 @@ test('portfolio chart reconstructs dated values from the transaction ledger and 
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
   assert.match(investments, /cashBaseline = new Map\(accounts\.map\(account => \[String\(account\.id\), 0\]\)\)/);
-  assert.match(investments, /fallbackUnitCost = sharesNow > 0 \? investedNow \/ sharesNow : 0/);
+  assert.match(investments, /fallbackUnitCost = sharesNow > 0 \? \(ticker \? investedNow : fallbackCurrent\) \/ sharesNow : 0/);
   assert.match(renderer, /buildInvestmentPortfolioTimeline\(\)/);
   assert.match(renderer, /const chartValues = new Map\(timeline\.map/);
   assert.match(renderer, /spanGaps: false/);
