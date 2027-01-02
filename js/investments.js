@@ -342,8 +342,10 @@ function buildInvestmentPortfolioTimeline() {
     });
     const hasTrades = events.some(event => ['buy', 'opening', 'sell'].includes(event.type));
     const netMovement = events.reduce((sum, event) => sum + event.delta, 0);
-    const baseline = hasTrades ? investmentAccountCash(account) - netMovement
-      : events.length ? 0 : investmentAccountCash(account);
+    // Reconstruct the opening cash balance from today's ledger balance and
+    // every dated cash movement. This preserves pre-history cash as well as
+    // deposits/withdrawals and prevents an artificial negative starting point.
+    const baseline = investmentAccountCash(account) - netMovement;
     cashBaseline.set(accountId, baseline);
     events.forEach(event => { accountEvents.push(event); dates.add(event.date); });
   });
@@ -412,10 +414,21 @@ function renderInvestmentCharts() {
   const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : []).filter(item => item && Number.isFinite(Number(item.totalValue)) && item.date);
   const timeline = buildInvestmentPortfolioTimeline();
   const timelineByDate = new Map(timeline.map(point => [point.date, point.totalValue]));
-  const tradeEvents = (Array.isArray(S.transactions) ? S.transactions : [])
-    .filter(tx => tx && tx.source === 'investment' && ['buy', 'opening', 'sell'].includes(String(tx.txtype || '').toLowerCase()) && isValidInvestmentDate(String(tx.date || '')))
-    .map(tx => ({ date: String(tx.date), type: String(tx.txtype).toLowerCase() === 'sell' ? 'sell' : 'buy', desc: String(tx.desc || ''), amount: Number(tx.amount) || 0 }))
+  const portfolioEvents = (Array.isArray(S.transactions) ? S.transactions : [])
+    .filter(tx => {
+      if (!tx || !isValidInvestmentDate(String(tx.date || ''))) return false;
+      const type = String(tx.txtype || '').toLowerCase();
+      const source = String(tx.source || '');
+      return ['deposit', 'withdrawal', 'buy', 'opening', 'sell'].includes(type)
+        && (['investment-account', 'investment', 'dividend'].includes(source));
+    })
+    .map(tx => {
+      const rawType = String(tx.txtype || '').toLowerCase();
+      const type = rawType === 'opening' ? 'buy' : rawType;
+      return { date: String(tx.date), type, desc: String(tx.desc || tx.description || ''), amount: Math.abs(Number(tx.amount) || 0), account: String(tx.accountName || '') };
+    })
     .sort((a, b) => a.date.localeCompare(b.date));
+  const tradeEvents = portfolioEvents;
   const chartLabels = [...new Set([...timeline.map(point => point.date), ...snapshots.map(item => String(item.date)), ...tradeEvents.map(event => event.date)])].sort();
   const snapshotValues = new Map(snapshots.map(item => [String(item.date), Number(item.totalValue)]));
   // Reconstructed dated cash, trade and market-price history takes precedence
@@ -423,8 +436,9 @@ function renderInvestmentCharts() {
   const chartValues = new Map([...snapshotValues, ...timelineByDate]);
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
   const recentTradeEvents = tradeEvents.slice(-10);
+  const eventNames = { deposit: 'Deposit', withdrawal: 'Withdrawal', buy: 'Buy', sell: 'Sell' };
   if (eventList) eventList.innerHTML = recentTradeEvents.length
-    ? '<span class="investment-trade-events-label">Last ' + recentTradeEvents.length + ' trades</span>' + recentTradeEvents.slice().reverse().map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
+    ? '<span class="investment-trade-events-label">Last ' + recentTradeEvents.length + ' transactions</span>' + recentTradeEvents.slice().reverse().map(event => '<span class="investment-trade-event ' + event.type + '" title="' + escHtml(event.desc) + '"><span>' + (eventNames[event.type] || 'Transaction') + ' · £' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
     : '';
   const tradeMarkerPlugin = {
     id: 'investmentTradeTimeline',
@@ -439,7 +453,7 @@ function renderInvestmentCharts() {
         const index = labels.indexOf(event.date);
         if (index < 0) return;
         const x = xScale.getPixelForValue(index), y = area.bottom - 4;
-        ctx.strokeStyle = event.type === 'sell' ? '#c44b4b' : '#21865a';
+        ctx.strokeStyle = ['sell', 'withdrawal'].includes(event.type) ? '#c44b4b' : event.type === 'deposit' ? '#4778a8' : '#21865a';
         ctx.fillStyle = ctx.strokeStyle;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -447,7 +461,7 @@ function renderInvestmentCharts() {
         ctx.lineTo(x, y - 3);
         ctx.stroke();
         ctx.beginPath();
-        if (event.type === 'sell') { ctx.moveTo(x, y + 3); ctx.lineTo(x - 4, y - 3); ctx.lineTo(x + 4, y - 3); }
+        if (['sell', 'withdrawal'].includes(event.type)) { ctx.moveTo(x, y + 3); ctx.lineTo(x - 4, y - 3); ctx.lineTo(x + 4, y - 3); }
         else { ctx.moveTo(x, y - 4); ctx.lineTo(x - 4, y + 2); ctx.lineTo(x + 4, y + 2); }
         ctx.closePath();
         ctx.fill();
@@ -466,7 +480,7 @@ function renderInvestmentCharts() {
       invPortfolioChart = new Chart(canvas, {
         type: 'line',
         data: { labels: chartLabels, datasets: [{ label: 'Portfolio value', data: chartData, borderColor: '#21865a', backgroundColor: 'rgba(33,134,90,.10)', fill: true, tension: .28, spanGaps: true, pointRadius, borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 14, boxHeight: 2, usePointStyle: true, pointStyle: 'line', color: '#7b877f', font: { size: 10 }, padding: 12 } }, tooltip: { callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 14, boxHeight: 2, usePointStyle: true, pointStyle: 'line', color: '#7b877f', font: { size: 10 }, padding: 12 } }, tooltip: { callbacks: { title: items => { const raw = items?.[0]?.label || ''; const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }, label: context => 'Portfolio value: £' + Number(context.parsed.y || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), afterBody: items => { const date = String(items?.[0]?.label || ''); return portfolioEvents.filter(event => event.date === date).map(event => (eventNames[event.type] || 'Transaction') + ': ' + (event.type === 'withdrawal' || event.type === 'sell' ? '−' : '+') + '£' + event.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (event.desc ? ' · ' + event.desc : '')); } } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, callback: function(value) { const raw = this.getLabelForValue(value); const date = new Date(raw + 'T12:00:00'); return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }); } } }, y: { grid: { color: context => context.tick.value === 0 ? 'rgba(100,115,105,.18)' : 'rgba(100,115,105,.07)', drawTicks: true }, ticks: { callback: value => '£' + Number(value).toLocaleString('en-GB', { maximumFractionDigits: 0 }) } } } },
         plugins: [tradeMarkerPlugin]
       });
     } else {
