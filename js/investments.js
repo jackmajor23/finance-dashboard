@@ -1345,6 +1345,31 @@ function saveInvestmentHistoryEntry() {
   toast('Investment history updated');
   return true;
 }
+let investmentHistorySort = { key: 'date', direction: 'desc' };
+
+function sortInvestmentHistory(key) {
+  if (!['date', 'action', 'investment', 'amount', 'buyPrice', 'shares', 'pnl', 'notes'].includes(key)) return;
+  if (investmentHistorySort.key === key) {
+    investmentHistorySort.direction = investmentHistorySort.direction === 'asc' ? 'desc' : 'asc';
+  } else {
+    investmentHistorySort = { key, direction: key === 'date' ? 'desc' : 'asc' };
+  }
+  renderInvestmentHistory();
+}
+
+function updateInvestmentHistorySortHeadings() {
+  const table = document.querySelector('#investmentHistoryBody')?.closest('table');
+  const headings = table?.querySelectorAll('thead th[data-sort-key]');
+  if (!headings) return;
+  headings.forEach(th => {
+    const key = th.dataset.sortKey;
+    const active = investmentHistorySort.key === key;
+    th.setAttribute('aria-sort', active ? (investmentHistorySort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+    const label = th.dataset.sortLabel || th.textContent.trim();
+    th.innerHTML = '<button type="button" class="investment-history-sort" onclick="sortInvestmentHistory(\'' + key + '\')" aria-label="Sort by ' + label + '">' + label + (active ? (investmentHistorySort.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕') + '</button>';
+  });
+}
+
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
   if (!body) return;
