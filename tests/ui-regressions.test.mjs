@@ -851,6 +851,8 @@ test('selling a holding preserves zero proceeds and records the full loss', () =
   assert.equal(zeroSale.S.closedHoldings[0].sellDate, '2026-12-31');
   assert.equal(zeroSale.transaction.amount, 0);
   assert.equal(zeroSale.transaction.pnl, -1000);
+  assert.equal(zeroSale.transaction.shares, 2);
+  assert.equal(zeroSale.transaction.buyPrice, 500);
   assert.equal(zeroSale.S.holdings.length, 0);
   assert.equal(zeroSale.saved, true);
 
