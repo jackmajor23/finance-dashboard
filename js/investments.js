@@ -1941,7 +1941,7 @@ function quickAddHoldingFromModal() {
   const holding = { id: nextHoldingId(), name, ticker: ['stocks','etf','crypto'].includes(type) ? ticker : '', type, invested, current, buyDate, linkedAccountIds, notes: '', thesis: '', ...(units ? { shares: units } : {}), ...(wrapper ? { wrapper } : {}), ...(category ? { category } : {}), ...(type === 'cash' ? { interestRate } : {}) };
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
-  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Added ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, ...(Number(units) > 0 ? { shares: Number(units), buyPrice: invested / Number(units) } : {}), pnl: 0, notes: linkedAccountNames.length ? 'Existing holding linked to: ' + linkedAccountNames.join(', ') : '', source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
   save();
   closeModal('addHoldingModal');
@@ -2029,7 +2029,7 @@ function addHolding() {
   const holding = { id: nextHoldingId(), name, ticker, type, invested, current, buyPrice, shares, buyDate, wrapper, category, interestRate, notes, thesis, linkedAccountIds };
   S.holdings.push(holding);
   if (linkedAccountIds.length) applyInvestmentCashMovement(linkedAccountIds[0], -invested);
-  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
+  _addTx({ txtype: linkedAccountIds.length ? 'opening' : 'buy', date: buyDate, desc: (linkedAccountIds.length ? 'Opening holding · ' : 'Bought ') + name + (ticker ? ' (' + ticker + ')' : ''), amount: invested, ...(Number(shares) > 0 ? { shares: Number(shares), buyPrice: Number(buyPrice) } : {}), pnl: 0, notes, source: 'investment', sourceId: holding.id, ...(linkedAccountIds.length ? { accountId: linkedAccountIds[0] } : {}) });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
   save();
   ['hName', 'hTicker', 'hInvested', 'hCurrent', 'hBuyPrice', 'hShares', 'hBuyDate', 'hCategory', 'hInterest', 'hNotes', 'hThesis'].forEach(id => { const el = field(id); if (el) el.value = ''; });
