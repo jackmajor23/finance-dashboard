@@ -4657,3 +4657,56 @@ body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body
 }
 #page-investments .inline-ingest-row .inline-ingest-money-control { min-width:0; }
 #page-investments .inline-ingest-row .inline-ingest-money-control input { width:100%; }
+
+
+/* Stock inline entry: protect the purchase-date control from being squeezed. */
+#page-investments #invtab-stocks .inline-ingest-row {
+  grid-template-columns: minmax(150px, 1.25fr) minmax(105px, .85fr) minmax(125px, .95fr) minmax(92px, .7fr) minmax(165px, 1.2fr) minmax(145px, 1fr) auto;
+}
+#page-investments #invtab-stocks #stockInlineDate {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding-left: 7px;
+  padding-right: 7px;
+  font-size: 12px;
+}
+@media (min-width: 941px) and (max-width: 1240px) {
+  #page-investments #invtab-stocks .inline-ingest-row {
+    grid-template-columns: minmax(150px, 1.2fr) minmax(105px, .85fr) minmax(125px, 1fr) minmax(92px, .7fr);
+  }
+  #page-investments #invtab-stocks #stockInlineDate,
+  #page-investments #invtab-stocks #stockInlineAccount {
+    grid-column: span 2;
+  }
+  #page-investments #invtab-stocks .inline-ingest-row > .btn {
+    justify-self: start;
+    align-self: end;
+  }
+}
+@media (max-width: 940px) {
+  #page-investments #invtab-stocks .inline-ingest-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #page-investments #invtab-stocks #stockInlineDate {
+    grid-column: span 2;
+    max-width: 100%;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  #page-investments #invtab-stocks #stockInlineAccount {
+    grid-column: span 2;
+  }
+  #page-investments #invtab-stocks .inline-ingest-row > .btn {
+    grid-column: span 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 420px) {
+  #page-investments #invtab-stocks #stockInlineDate {
+    min-height: 42px;
+    font-size: 14px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
