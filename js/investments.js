@@ -340,7 +340,6 @@ function buildInvestmentPortfolioTimeline() {
       const delta = ['deposit', 'sell'].includes(type) ? amount : -amount;
       return { date: String(tx.date), delta, type, tx };
     });
-    const hasTrades = events.some(event => ['buy', 'opening', 'sell'].includes(event.type));
     const netMovement = events.reduce((sum, event) => sum + event.delta, 0);
     // Reconstruct the opening cash balance from today's ledger balance and
     // every dated cash movement. This preserves pre-history cash as well as
@@ -441,6 +440,7 @@ function renderInvestmentCharts() {
   // that day. Reconstructed timeline points fill dates between snapshots, but
   // must never overwrite a complete snapshot with a partial reconstruction
   // (for example, one missing an unquoted or subsequently deleted holding).
+  // Today's snapshot is refreshed from live holding values before rendering.
   const chartValues = new Map([...timelineByDate, ...snapshotValues]);
   const today = new Date().toISOString().slice(0, 10);
   const currentSnapshot = snapshots
