@@ -568,17 +568,13 @@ function renderInvestmentCharts() {
 // ─── Portfolio snapshot bar ───────────────────────────────────────
 function investmentLifetimePerformance(holdings) {
   const transactions = Array.isArray(S.transactions) ? S.transactions : [];
-  const accountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
-  const isTrackedAccount = tx => {
-    const source = String(tx?.source || '');
-    const id = tx?.accountId ?? (source === 'investment-account' ? tx?.sourceId : null);
-    return !accountIds.size || (id != null && accountIds.has(String(id)));
-  };
   const netContributions = transactions.reduce((total, tx) => {
-    if (!tx || !isTrackedAccount(tx)) return total;
+    if (!tx) return total;
     const source = String(tx.source || '');
     const type = String(tx.txtype || '').toLowerCase();
-    if (!['investment-account', 'investment'].includes(source) || !['deposit', 'withdrawal'].includes(type)) return total;
+    const isInvestmentAccountMovement = source === 'investment-account'
+      || (source === 'investment' && tx.accountId != null);
+    if (!isInvestmentAccountMovement || !['deposit', 'withdrawal'].includes(type)) return total;
     const amount = Math.abs(Number(tx.amount) || 0);
     return total + (type === 'deposit' ? amount : -amount);
   }, 0);
