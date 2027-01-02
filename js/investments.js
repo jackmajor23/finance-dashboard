@@ -1405,7 +1405,7 @@ function renderInvestmentHistory() {
       <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
       <td>${escHtml(tx.desc || 'Investment transaction')}</td>
       <td class="val">${fmt(amount)}</td>
-      <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(buyPrice) && buyPrice > 0 ? (priceCurrency === 'USD' ? ' : '—'}</td>
+      <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(buyPrice) && buyPrice > 0 ? (priceCurrency === 'USD' ? '$' : priceCurrency === 'EUR' ? '€' : '£') + buyPrice.toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 8}) : '—') : '—'}</td>
       <td class="val">${type === 'buy' || type === 'opening' ? (Number.isFinite(shares) && shares > 0 ? shares.toLocaleString('en-GB', { maximumFractionDigits: 8 }) : '—') : '—'}</td>
       <td class="val ${type === 'sell' && pnl != null ? cls(pnl) : ''}">${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
       <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
