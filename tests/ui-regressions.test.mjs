@@ -805,7 +805,7 @@ test('Tax page applies the allowance to current-year taxable disposals, not life
 });
 
 test('tax script cache key is refreshed for the current-year CGT calculation', () => {
-  assert.match(html, /js\/tax\.js\?v=20270101-isa-shared-limit-1/);
+  assert.match(html, /js\/tax\.js\?v=20270101-help-to-buy-balance-target-1/);
 });
 
 test('selling a holding preserves zero proceeds and records the full loss', () => {
