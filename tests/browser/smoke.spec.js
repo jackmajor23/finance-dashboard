@@ -66,9 +66,10 @@ test('page headers keep consistent alignment and clear the privacy control acros
     if (isMobile) await page.locator('#mobileMenuBtn').click();
     await page.locator(`.nav-item[data-page="${pageId}"]`).click();
     await expect(page.locator(`#page-${pageId}`)).toHaveClass(/active/);
+    await settlePageAnimations(page, pageId);
     const header = page.locator(`#page-${pageId} .page-header`).first();
     if (!(await header.count())) continue;
-    await expect(header).toBeVisible();
+    await expect(header, `header on ${pageId} should be visible after navigation`).toBeVisible();
     const layout = await header.evaluate(element => {
       const style = getComputedStyle(element);
       const eyeRect = document.querySelector('#eyeBtn')?.getBoundingClientRect();
