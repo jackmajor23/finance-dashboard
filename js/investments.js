@@ -608,8 +608,8 @@ function renderPortfolioSnapshot() {
   const cutoffDate = cutoff.toISOString().slice(0, 10);
   const baseline = snapshots.find(item => String(item.date) >= cutoffDate) || snapshots[0];
   const latest = snapshots[snapshots.length - 1];
-  const thirtyDayMove = baseline && latest && baseline !== latest
-    ? Number(latest.totalValue) - Number(baseline.totalValue) : 0;
+  const thirtyDayMove = baseline && Number.isFinite(Number(baseline.holdingsValue))
+    ? Number(holdings.current) - Number(baseline.holdingsValue) : 0;
   const sym = displayCcySymbol();
   el.innerHTML = `
     <div class="snap-card snap-portfolio-value snap-cash-holdings">
