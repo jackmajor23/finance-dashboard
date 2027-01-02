@@ -1131,7 +1131,7 @@ function saveBillPaymentHistoryEdit() {
   const bill = S.bills?.[billIndex];
   const date = document.getElementById('billHistoryEditDate')?.value || '';
   const amount = Number(document.getElementById('billHistoryEditAmount')?.value);
-  if (!bill || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !isValidBillAmount(amount)) {
+  if (!bill || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isValidBillAmount(amount)) {
     toast('Enter a valid payment date and amount.');
     return;
   }
