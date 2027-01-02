@@ -3891,8 +3891,12 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   const chartCode = investments.slice(start, end);
   assert.match(chartCode, /const baseline = investmentAccountCash\(account\) - netMovement/);
   assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell'\]/);
-  assert.match(chartCode, /Last ' \+ recentTradeEvents\.length \+ ' transactions/);
-  assert.match(chartCode, /afterBody: items =>/);
-  assert.match(chartCode, /eventNames\[event\.type\]/);
+  const rendererStart = investments.indexOf('function renderInvestmentCharts()');
+  const rendererEnd = investments.indexOf('// ─── Portfolio snapshot bar', rendererStart);
+  const renderer = investments.slice(rendererStart, rendererEnd);
+  assert.match(renderer, /investment-chart-key/);
+  assert.match(renderer, /recentTradeEvents\.slice\(\)\.reverse\(\)/);
+  assert.match(renderer, /afterBody: items =>/);
+  assert.match(renderer, /eventNames\[event\.type\]/);
   assert.match(chartCode, /deposit: 'Deposit'/);
 });
