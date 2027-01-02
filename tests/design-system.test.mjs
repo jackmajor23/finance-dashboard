@@ -613,6 +613,7 @@ test('Investments All renderer displays valid and legacy holdings without one ma
     pctBadge: value => `<i>${value}</i>`,
     CUR: () => '£',
     emptyRow: (cols, message) => `<tr><td colspan="${cols}">${message}</td></tr>`,
+    save() {},
   };
   vm.runInNewContext(source + '\nrenderInvestments();', context);
   assert.match(elements.holdingsBody.innerHTML, /Index fund/);
