@@ -85,7 +85,7 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-property-privacy-mask-2/);
-  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-polish-1/);
+  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-live-snapshot-1/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
@@ -2498,7 +2498,7 @@ test('bill edit schedule is built from form values before validation', () => {
   assert.ok(editor.includes("paymentDate: document.getElementById('eb-date')"));
   assert.ok(editor.includes('if (!isValidBillSchedule(schedule))'));
   assert.ok(editor.includes('paymentDay: schedule.paymentDay'));
-  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\n    paymentMonth: schedule.paymentMonth'));
+  assert.ok(editor.includes('paymentDay: schedule.paymentDay,\n    paymentMonth: schedule.paymentMonth'));
 });
 
 test('pension account and linked salary labels escape stored text before HTML rendering', () => {
@@ -3592,7 +3592,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-5/);
+  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-7/);
 });
 
 
@@ -3624,6 +3624,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     investmentHistoryEditAccount: { value: 'broker-1', innerHTML: '', set value(v) { this._value = v; }, get value() { return this._value; } }
   };
   const cashMovements = [];
+  const messages = [];
   const context = {
     S, editingInvestmentHistoryIndex: 0,
     document: { getElementById: id => fields[id] || null },
@@ -3634,7 +3635,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
     investmentAccountDisplayCash: () => 0,
     escHtml: value => String(value),
     applyInvestmentCashMovement: (id, amount) => cashMovements.push([id, amount]),
-    closeModal() {}, save() {}, refreshInvestmentViews() {}, toast() {}
+    closeModal() {}, save() {}, refreshInvestmentViews() {}, toast: message => messages.push(message)
   };
   const start = investments.indexOf('let editingInvestmentHistoryIndex = null;');
   const end = investments.indexOf('function renderInvestmentHistory()', start);
@@ -3644,7 +3645,7 @@ test('editing a buy history amount updates the linked holding cost pool and cash
   fields.investmentHistoryEditAmount.value = '150';
   fields.investmentHistoryEditDescription.value = 'Bought fund adjusted';
   fields.investmentHistoryEditNotes.value = 'Updated cost basis';
-  assert.equal(editor.saveInvestmentHistoryEntry(), true);
+  assert.equal(editor.saveInvestmentHistoryEntry(), true, messages.join('; ') || 'no validation message was emitted');
   assert.equal(tx.amount, 150);
   assert.equal(tx.desc, 'Bought fund adjusted');
   assert.equal(tx.notes, 'Updated cost basis');
