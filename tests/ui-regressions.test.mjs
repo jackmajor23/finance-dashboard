@@ -400,6 +400,7 @@ test('overview assets include investments, cash, ISAs, Premium Bonds, pensions, 
   assert.ok(start >= 0 && end > start);
   const source = overview.slice(start, end);
   const context = {
+    overviewAllocationAccountValue: account => Number(account.balance) || 0,
     S: {
       holdings: [{ invested: 800, current: 1000 }],
       accounts: [
@@ -1190,19 +1191,19 @@ test('salary cards and edit fields escape stored employer, bonus, notes and pers
 
 
 test('overview modal and upcoming event ticker escape stored financial labels', () => {
-  assert.match(overview, /escHtml\(h\.ticker \|\| h\.name \|\| 'Holding'\)/);
-  assert.match(overview, /escHtml\(h\.type \|\| 'investment'\)/);
-  assert.match(overview, /escHtml\(d\.name \|\| 'Debt'\)/);
-  assert.match(overview, /escHtml\(d\.type \|\| 'debt'\)/);
+  assert.match(overview, /_overviewEscHtml\(h\.ticker \|\| h\.name \|\| 'Holding'\)/);
+  assert.match(overview, /_overviewEscHtml\(h\.type \|\| 'investment'\)/);
+  assert.match(overview, /_overviewEscHtml\(d\.name \|\| 'Debt'\)/);
+  assert.match(overview, /_overviewEscHtml\(d\.type \|\| 'debt'\)/);
   assert.match(overview, /_escapeOverviewText\(event\.label \|\| ''\)/);
   assert.match(overview, /_escapeOverviewText\(event\.emoji \|\| ''\)/);
 });
 
 
 test('overview goal rings and ISA mini cards escape stored labels', () => {
-  assert.match(overview, /escHtml\(g\.emoji \|\| ''\)/);
-  assert.match(overview, /escHtml\(g\.name \|\| 'Goal'\)/);
-  assert.match(overview, /escHtml\(a\.name \|\| 'ISA'\)/);
+  assert.match(overview, /_overviewEscHtml\(g\.emoji \|\| ''\)/);
+  assert.match(overview, /_overviewEscHtml\(g\.name \|\| 'Goal'\)/);
+  assert.match(overview, /_overviewEscHtml\(a\.name \|\| 'ISA'\)/);
 });
 
 
@@ -1524,7 +1525,7 @@ test('investment market entries reject unsafe tickers and non-positive prices or
   assert.equal(valid('ABC', '100', '-2'), false);
   assert.equal(valid('ABC', '', ''), true);
   assert.match(investments, /marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)/);
-  assert.match(investments, /if \(marketEntry && !isValidMarketEntry\(ticker, buyPrice, shares\)\)/);
+  assert.match(investments, /if \(marketAsset && !isValidMarketEntry\(ticker, buyPrice, shares\)\)/);
 });
 
 
