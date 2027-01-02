@@ -34,7 +34,7 @@ test('shared field validation gives invalid fields inline red feedback', () => {
 });
 
 test('page headers use a shared responsive grid and two mobile action columns', () => {
-  assert.match(qualityCss, /#mainContent \.page-header \{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,auto\)/);
+  assert.match(qualityCss, /#mainContent \.page-header \{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,min\(600px,55%\)\)/);
   assert.match(qualityCss, /padding-right:76px!important/);
   assert.match(qualityCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(qualityCss, /#mainContent \.page-header > \.flex-row-between \{ display:contents!important; \}/);
