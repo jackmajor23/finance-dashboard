@@ -636,7 +636,7 @@ function renderPortfolioSnapshot() {
     <div class="snap-card snap-accent snap-portfolio-value">
       <div class="snap-label">Portfolio Value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
-      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} · ${sym}${fmt2(toDisplayCcy(performance.netContributions))} net deposits + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))}</div>
+      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))}</div>
     </div>
     <div class="snap-card snap-green">
       <div class="snap-label">Current holdings value</div>
