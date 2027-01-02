@@ -92,10 +92,11 @@ test('page headers keep consistent alignment and clear the privacy control acros
       }
     }
     if (isMobile) {
-      const actionGroup = header.locator('.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions,.flex-row-between > .flex-row').first();
+      let actionGroup = header.locator('.page-header-actions,.investment-header-actions,.property-header-actions,.salary-header-actions,.goals-header-actions,.bills-header-actions').first();
+      if (!(await actionGroup.count())) actionGroup = header.locator(':scope > .flex-row-between > .flex-row').first();
       if (await actionGroup.count()) {
         const columns = await actionGroup.evaluate(element => getComputedStyle(element).gridTemplateColumns);
-        expect(columns.trim().split(/\\s+/).length).toBe(2);
+        expect(columns.trim().split(/\\s+/).length, `mobile action group on ${pageId} should have two columns`).toBe(2);
       }
     }
   }
