@@ -2868,7 +2868,7 @@ function toggleInvestmentAccountsArea() {
 function investmentAccountLedgerCashAfter(transactions, accountId) {
   const events = [];
   (Array.isArray(transactions) ? transactions : []).forEach((tx, index) => {
-    if (!tx || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(tx.date || ''))) return;
+    if (!tx || !/^\d{4}-\d{2}-\d{2}$/.test(String(tx.date || ''))) return;
     const source = String(tx.source || '');
     if (!['investment-account', 'investment'].includes(source)) return;
     const linkedId = tx.accountId ?? (source === 'investment-account' ? tx.sourceId : null);
