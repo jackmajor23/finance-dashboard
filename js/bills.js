@@ -1081,6 +1081,13 @@ function addBill() {
 
 
 let editingBillPaymentHistory = null;
+let billHistorySortState = { key: 'date', direction: 'desc' };
+function setBillHistorySort(key) {
+  if (!['date', 'bill', 'status', 'amount'].includes(key)) return;
+  if (billHistorySortState.key === key) billHistorySortState.direction = billHistorySortState.direction === 'asc' ? 'desc' : 'asc';
+  else { billHistorySortState.key = key; billHistorySortState.direction = key === 'date' ? 'desc' : 'asc'; }
+  renderBillsHistory();
+}
 
 function renderBillsHistory(bills = S.bills || []) {
   const body = document.getElementById('billsHistoryBody');
@@ -1088,12 +1095,21 @@ function renderBillsHistory(bills = S.bills || []) {
   const rows = typeof getBillPaymentHistoryRows === 'function'
     ? getBillPaymentHistoryRows(bills)
     : bills.flatMap((bill, billIndex) => (bill.paymentHistory || []).map((entry, entryIndex) => ({ bill, billIndex, entry, entryIndex, date: entry.paidDate || entry.date || '', paid: entry.paid !== false, amount: Number(entry.amount ?? bill.amount ?? 0) || 0 })));
+  const direction = billHistorySortState.direction === 'asc' ? 1 : -1;
+  rows.sort((a, b) => {
+    let comparison = 0;
+    if (billHistorySortState.key === 'date') comparison = String(a.date || '').localeCompare(String(b.date || ''));
+    else if (billHistorySortState.key === 'bill') comparison = String(a.bill?.name || '').localeCompare(String(b.bill?.name || ''), 'en', { sensitivity: 'base' });
+    else if (billHistorySortState.key === 'status') comparison = Number(!!a.paid) - Number(!!b.paid);
+    else if (billHistorySortState.key === 'amount') comparison = Number(a.amount || 0) - Number(b.amount || 0);
+    return comparison * direction;
+  });
   body.innerHTML = rows.length ? rows.map(({ bill, billIndex, entryIndex, date, paid, amount }) => `<tr>
     <td>${date ? fmtDate(date) : '<span class="text-muted">Date not recorded</span>'}</td>
     <td>${_escapeBillHtml(bill.name || 'Bill')}</td>
     <td><span class="pill ${paid ? 'p-income' : 'p-payment'}">${paid ? 'Paid' : 'Reopened'}</span></td>
     <td class="val">${fmtBillAmount(amount)}</td>
-    <td class="bill-history-actions"><button type="button" class="btn btn-secondary btn-xs" onclick="editBillPaymentHistory(${billIndex},${entryIndex === null ? 'null' : entryIndex})">Edit</button> <button type="button" class="btn btn-danger btn-xs" onclick="deleteBillPaymentHistoryEntry(${billIndex},${entryIndex === null ? 'null' : entryIndex})">Delete</button></td>
+    <td class="investment-history-row-actions bill-history-actions"><button type="button" class="icon-btn edit" onclick="editBillPaymentHistory(${billIndex},${entryIndex === null ? 'null' : entryIndex})" aria-label="Edit payment" title="Edit">✎</button> <button type="button" class="icon-btn del" onclick="deleteBillPaymentHistoryEntry(${billIndex},${entryIndex === null ? 'null' : entryIndex})" aria-label="Delete payment" title="Delete">×</button></td>
   </tr>`).join('') : '<tr><td colspan="5"><span class="text-muted">No bill payment history yet. Mark a bill as paid to start the log.</span></td></tr>';
 }
 
