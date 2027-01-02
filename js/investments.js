@@ -1060,22 +1060,29 @@ function ensureInvestmentHoldingIds() {
   });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
 
-  // TSLA has been fully disposed according to the recorded buy/sell ledger.
-  // Keep any residual market-value/share rounding separate from cost basis:
-  // the active TSLA holding must carry a zero remaining acquisition cost.
-  let correctedTslaCostBasis = false;
-  S.holdings.forEach(holding => {
-    if (!holding || typeof holding !== 'object' || String(holding.ticker || '').trim().toUpperCase() !== 'TSLA') return;
-    if ((Number(holding.invested) || 0) !== 0) {
-      holding.invested = 0;
-      correctedTslaCostBasis = true;
+  // One-time correction for the legacy TSLA position whose recorded buy/sell
+  // ledger shows it as fully disposed. Persist a migration flag so future TSLA
+  // purchases retain their genuine cost basis on subsequent renders.
+  if (!S._tslaLegacyCostBasisCorrected) {
+    let foundTsla = false;
+    let correctedTslaCostBasis = false;
+    S.holdings.forEach(holding => {
+      if (!holding || typeof holding !== 'object' || String(holding.ticker || '').trim().toUpperCase() !== 'TSLA') return;
+      foundTsla = true;
+      if ((Number(holding.invested) || 0) !== 0) {
+        holding.invested = 0;
+        correctedTslaCostBasis = true;
+      }
+      if (holding.buyPrice != null && Number(holding.buyPrice) !== 0) {
+        holding.buyPrice = 0;
+        correctedTslaCostBasis = true;
+      }
+    });
+    if (foundTsla) {
+      S._tslaLegacyCostBasisCorrected = true;
+      if (typeof save === 'function') save();
     }
-    if (holding.buyPrice != null && Number(holding.buyPrice) !== 0) {
-      holding.buyPrice = 0;
-      correctedTslaCostBasis = true;
-    }
-  });
-  if (correctedTslaCostBasis && typeof save === 'function') save();
+  }
 }
 
 function renderInvestments() {
