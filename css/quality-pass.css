@@ -52,7 +52,7 @@ select::-ms-expand { display:none; }
 .form-modal-close { width:36px;height:36px;border:1px solid #e1e9e2;border-radius:10px;background:#f7faf7;color:#4e6255;font-size:21px;cursor:pointer; }
 .modal-overlay .modal { width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto; }
 .modal-overlay .modal h3 { margin-top:0; }.confirm-modal .btn-danger { min-width:120px; }
-@media(max-width:1000px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.forecast-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1000px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }.forecast-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:620px) {
  .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }#summarycards .stat-card { min-height:116px;padding:14px; }
  #summarycards .stat-card:first-child .stat-val { font-size:25px; }.overview-forecast-panel { padding:15px; }
