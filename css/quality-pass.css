@@ -2580,3 +2580,26 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #page-bills .bill-history-actions .icon-btn { margin:0; }
 #page-bills .bills-history-section th[data-bill-sort] { cursor:pointer;user-select:none; }
 #page-bills .bills-history-section th[data-bill-sort]:hover { color:var(--accent); }
+
+
+/* Portfolio history: clearer value line, compact chart key and readable transaction chips. */
+#page-investments .investment-portfolio-chart-card { overflow:hidden; }
+#page-investments .investment-portfolio-chart-canvas { min-height:280px;padding:12px 10px 4px;border-radius:13px;background:linear-gradient(180deg,rgba(36,123,88,.035),rgba(36,123,88,0)); }
+#page-investments .investment-chart-key { display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;padding:12px 2px 10px;border-bottom:1px solid var(--border); }
+#page-investments .investment-chart-key-title { color:var(--muted2);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-right:2px; }
+#page-investments .investment-chart-key-item { display:inline-flex;align-items:center;gap:7px;color:var(--muted2);font-size:11px;font-weight:600; }
+#page-investments .investment-chart-key-line { display:inline-block;width:21px;height:0;border-top:3px solid #247b58;border-radius:4px;position:relative; }
+#page-investments .investment-chart-key-line:after { content:'';position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;border:2px solid #247b58;left:8px;top:-5px; }
+#page-investments .investment-chart-key-marker { display:inline-block;width:8px;height:8px;border-radius:50%; }
+#page-investments .investment-chart-key-marker.money-in { background:var(--green); }
+#page-investments .investment-chart-key-marker.money-out { background:var(--red); }
+#page-investments .investment-chart-transactions { display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 2px 2px; }
+#page-investments .investment-chart-transactions .investment-trade-events-label { flex-basis:100%;margin:0 0 1px;color:var(--muted2);font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase; }
+#page-investments .investment-chart-no-transactions { display:block;padding:10px 2px;color:var(--muted2);font-size:11px; }
+#page-investments .investment-trade-event { border-radius:8px;background:var(--surface2);padding:5px 8px; }
+#page-investments .investment-trade-event.deposit > span,#page-investments .investment-trade-event.buy > span { color:var(--green); }
+#page-investments .investment-trade-event.withdrawal > span,#page-investments .investment-trade-event.sell > span { color:var(--red); }
+@media(max-width:600px) {
+  #page-investments .investment-portfolio-chart-canvas { min-height:230px;padding:8px 2px; }
+  #page-investments .investment-chart-key { gap:8px 12px; }
+}
