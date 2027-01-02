@@ -2999,7 +2999,7 @@ test('investment history sorts all columns, paginates, styles buys red and limit
     })) },
     document: {
       getElementById: id => id === 'investmentHistoryBody' ? body : id === 'investmentHistoryPagination' ? pagination : null,
-      querySelector: () => ({ closest: () => null, querySelectorAll: () => headings })
+      querySelector: () => ({ closest: () => ({ querySelectorAll: () => headings }) })
     },
     investmentHistorySort: undefined,
     isValidInvestmentDate: () => true,
