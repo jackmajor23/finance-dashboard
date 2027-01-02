@@ -3830,9 +3830,12 @@ test('portfolio snapshot separates cash and current holdings and shows lifetime 
   const start = investments.indexOf('function renderPortfolioSnapshot()');
   const end = investments.indexOf('// ─── Heatmap', start);
   const renderer = investments.slice(start, end);
-  for (const label of ['Cash', 'Current holdings value', 'Lifetime unrealised P&amp;L', 'Last 30 days move', 'Lifetime Return %', 'Dividends received']) {
+  for (const label of ['Cash', 'Current holdings value', 'Current P&amp;L', 'Lifetime P&amp;L', 'Lifetime Return %', 'Dividends received']) {
     assert.ok(renderer.includes(label), 'missing snapshot card: ' + label);
   }
+  assert.match(renderer, /snap-card snap-accent snap-portfolio-value/);
+  assert.match(renderer, /snap-card snap-green/);
+  assert.match(renderer, /performance\.portfolioValue/);
   assert.match(renderer, /investmentAccountRecords\(\)\.reduce/);
   assert.match(qualityCss, /#b9843c/);
   assert.match(qualityCss, /grid-template-columns:max-content/);
