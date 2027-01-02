@@ -1916,10 +1916,24 @@ function syncInvestmentPurchaseTransaction(holding, previous) {
     tx.source === 'investment' &&
     String(tx.txtype || '').toLowerCase() === 'sell'
   );
-  // Editing an aggregate holding must never overwrite one of several real
-  // purchases, or rewrite a purchase after sales have already been recorded.
-  if (linkedPurchases.length !== 1 || linkedSales) return false;
-  const transaction = linkedPurchases[0];
+  // Never overwrite one of several real purchases, or rewrite purchase history
+  // after sales have been recorded against the holding.
+  if (linkedPurchases.length > 1 || linkedSales) return false;
+  let transaction = linkedPurchases[0] || null;
+  if (!transaction) {
+    const legacyMatches = S.transactions.filter(tx =>
+      tx && ['buy', 'opening'].includes(String(tx.txtype || '').toLowerCase()) &&
+      tx.source !== 'manual' && tx.source !== 'investment' &&
+      String(tx.date || '') === String(previous.buyDate || '') &&
+      Number(tx.amount) === Number(previous.invested) &&
+      (String(tx.desc || '') === 'Bought ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : '') ||
+       String(tx.desc || '') === 'Added ' + previous.name + (previous.ticker ? ' (' + previous.ticker + ')' : ''))
+    );
+    if (legacyMatches.length !== 1) return false;
+    transaction = legacyMatches[0];
+    transaction.source = 'investment';
+    transaction.sourceId = holding.id;
+  }
   transaction.date = holding.buyDate || transaction.date;
   transaction.desc = 'Bought ' + holding.name + (holding.ticker ? ' (' + holding.ticker + ')' : '');
   transaction.amount = Number(holding.invested) || 0;
