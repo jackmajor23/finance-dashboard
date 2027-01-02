@@ -3629,7 +3629,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-10/);
+  assert.match(html, /quality-pass\.css\?v=20270102-portfolio-tooltip-layer-11/);
 });
 
 
