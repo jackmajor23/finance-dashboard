@@ -635,7 +635,7 @@ function _openStatModal(type, totals) {
       rows.push({ label: `${_overviewEscHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
       rows.push({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
