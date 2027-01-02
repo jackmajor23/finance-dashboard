@@ -1268,14 +1268,18 @@ function editInvestmentHistoryEntry(sourceIndex) {
   const shares = document.getElementById('investmentHistoryEditShares');
   const price = document.getElementById('investmentHistoryEditPrice');
   const account = document.getElementById('investmentHistoryEditAccount');
+  const linkedHolding = _findHoldingById(tx.sourceId);
   if (!modal || !amount || !description || !notes || !date || !shares || !price || !account) { toast('The investment editor is unavailable. Please refresh the page.'); return; }
   editingInvestmentHistoryIndex = index;
   amount.value = String(Math.max(0, Number(tx.amount) || 0));
   description.value = String(tx.desc || '');
   notes.value = String(tx.notes || '');
   date.value = String(tx.date || '');
-  shares.value = tx.shares == null ? '' : String(tx.shares);
-  price.value = tx.buyPrice == null ? '' : String(tx.buyPrice);
+  const holdingShares = Number(linkedHolding?.shares) || 0;
+  const effectiveShares = tx.shares ?? (holdingShares > 0 ? holdingShares : null);
+  const effectivePrice = tx.buyPrice ?? linkedHolding?.buyPrice ?? (holdingShares > 0 && Number(linkedHolding?.invested) > 0 ? Number(linkedHolding.invested) / holdingShares : null);
+  shares.value = effectiveShares == null ? '' : String(effectiveShares);
+  price.value = effectivePrice == null ? '' : String(effectivePrice);
   account.innerHTML = '<option value="">No linked account</option>' + investmentAccountRecords().map(item => `<option value="${escHtml(String(item.id))}">${escHtml(item.name || item.provider || item.type || 'Investment account')}</option>`).join('');
   account.value = tx.accountId == null ? '' : String(tx.accountId);
   modal.classList.remove('hidden');
