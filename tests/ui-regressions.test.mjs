@@ -4005,10 +4005,10 @@ test('Premium Bonds mobile actions use the shared two-column header grid', () =>
 
 test('portfolio snapshot validation rejects legacy, negative and internally inconsistent records', () => {
   const start = investments.indexOf('function isTrustedInvestmentPortfolioSnapshot(');
-  const end = investments.indexOf('\\nfunction renderInvestmentCharts()', start);
-  const source = investments.slice(start, end) + '\\nisTrustedInvestmentPortfolioSnapshot';
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nisTrustedInvestmentPortfolioSnapshot';
   const validate = vm.runInNewContext(source, {
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value)
   });
   assert.equal(validate({ date: '2025-12-28', holdingsValue: 70000, cashValue: 7669.6, totalValue: 77669.6 }), false);
   assert.equal(validate({ schemaVersion: 2, date: '2025-12-28', holdingsValue: 70000, cashValue: 7669.6, totalValue: 77669.6 }), true);
