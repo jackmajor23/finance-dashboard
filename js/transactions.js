@@ -27,7 +27,7 @@ function _generatedSourceKey(id, index, items = []) {
   return duplicates ? `${key}-duplicate-${index}` : key;
 }
 
-function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId }) {
+function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, accountId, shares, buyPrice }) {
   if (!Array.isArray(S.transactions)) S.transactions = [];
   let id = Date.now();
   while (S.transactions.some(tx => String(tx?.id) === String(id))) id += 1;
@@ -42,6 +42,8 @@ function _addTx({ txtype, date, desc, amount, pnl, notes, source, sourceId, acco
     ...(source ? { source } : {}),
     ...(sourceId != null ? { sourceId } : {}),
     ...(accountId != null ? { accountId } : {}),
+    ...(Number.isFinite(Number(shares)) && Number(shares) > 0 ? { shares: Number(shares) } : {}),
+    ...(Number.isFinite(Number(buyPrice)) && Number(buyPrice) > 0 ? { buyPrice: Number(buyPrice) } : {}),
   });
 }
 
