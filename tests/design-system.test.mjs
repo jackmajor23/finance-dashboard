@@ -477,7 +477,7 @@ test('investment add flows refresh every holding view and expose all supported t
   assert.match(source, /renderHoldingsWithLive\(\)/);
   assert.match(source, /function addInlineHolding\(kind\)/);
   assert.match(source, /!\['stock', 'stocks', 'isa', 'etf', 'crypto'\]\.includes\(String\(h\.type \|\| ''\)\.toLowerCase\(\)\)/);
-  assert.match(source, /'cash', 'pension', 'property', 'other'/);
+  assert.match(source, /\['cash','Cash investment'\]/);\n  assert.match(source, /\['property','Property'\]/);\n  assert.match(source, /\['other','Other'\]/);
   assert.match(source, /function nextHoldingId\(\)/);
 });
 
@@ -519,7 +519,7 @@ test('Help to Buy ISA tracker separates linked balances from lifetime contributi
   const css = readFileSync(new URL('../css/quality-pass.css', import.meta.url), 'utf8');
   assert.match(accounts, /Combined account balance:/);
   assert.match(accounts, /Lifetime contributions recorded:/);
-  assert.match(accounts, /Balance can include interest or growth/);
+  assert.match(accounts, /Interest and growth can contribute to this balance/);
   assert.match(accounts, /Lifetime contributions paid in before this tax year/);
   assert.match(css, /\.isa-linked-accounts/);
   assert.match(accounts, /Lifetime contributions paid in before this tax year/);
