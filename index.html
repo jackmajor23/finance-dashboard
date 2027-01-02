@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=compat-tokens-3">
   <link rel="stylesheet" href="css/layout.css?v=polish-1">
   <link rel="stylesheet" href="css/experience.css?v=20270101-final-ui-quality-1">
-  <link rel="stylesheet" href="css/quality-pass.css?v=20270102-portfolio-transaction-key-1">
+  <link rel="stylesheet" href="css/quality-pass.css?v=20270102-portfolio-chart-key-polish-1">
   <style>
     html:not(.app-ready) body{visibility:visible}
     html:not(.app-ready) .app{visibility:hidden}
@@ -390,7 +390,7 @@
         <!-- ── Portfolio snapshot bar ── -->
         <div class="portfolio-snapshot" id="portfolioSnapshot"></div>
         <section class="investment-charts-section" aria-label="Investment performance charts">
-          <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded portfolio snapshots · buy and sell markers show the exact transaction dates</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Portfolio value snapshots with buy and sell date markers"></canvas></div><div id="investmentPortfolioTradeEvents" class="investment-portfolio-trade-events" aria-label="Investment purchase and sale dates"></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Portfolio trend combines dated deposits and withdrawals, investment trades and saved market prices. Where historical prices are unavailable, holdings are shown at recorded cost.</p></article>
+          <article class="investment-portfolio-chart-card"><div class="investment-chart-section-head"><div><h3>Portfolio value over time</h3><p>Recorded portfolio history · markers show deposits, withdrawals, buys and sells</p></div></div><div class="investment-portfolio-chart-canvas"><canvas id="investmentPortfolioChart" aria-label="Portfolio value over time with deposit, withdrawal, buy and sell markers"></canvas></div><div id="investmentPortfolioTradeEvents" class="investment-portfolio-trade-events" aria-label="Investment purchase and sale dates"></div><p id="investmentPortfolioChartEmpty" class="investment-chart-empty">Portfolio trend combines dated deposits and withdrawals, investment trades and saved market prices. Where historical prices are unavailable, holdings are shown at recorded cost.</p></article>
           <section class="investment-holding-charts-section" id="investmentHoldingChartsSection" hidden><div class="investment-chart-section-head"><div><h3>Current positions</h3><p>Share-price history, units held and current position value</p></div></div><div id="investmentHoldingCharts" class="investment-holding-charts" aria-busy="true"><div class="skeleton-card"><div class="skeleton skeleton-line medium"></div><div class="skeleton skeleton-line short"></div></div></div></section>
         </section>
         <!-- ── Tab navigation ── -->
@@ -1689,9 +1689,9 @@
 
   <!-- App modules (load order matters - globals must exist before use) -->
   <script defer src="js/constants.js?v=20270101-help-to-buy-isa-cap-guidance-2"></script>
-  <script defer src="js/state.js?v=20270102-privacy-mask-coverage-1"></script>
-  <script defer src="js/overview.js?v=20270102-liquid-assets-isa-total-1"></script>
-  <script defer src="js/investments.js?v=20270102-portfolio-transactions-key-1"></script>
+  <script defer src="js/state.js?v=20270102-property-privacy-mask-2"></script>
+  <script defer src="js/overview.js?v=20270102-liquid-assets-clarity-2"></script>
+  <script defer src="js/investments.js?v=20270102-portfolio-chart-polish-1"></script>
   <script defer src="js/accounts.js?v=20270101-help-to-buy-balance-target-1"></script>
   <script defer src="js/property-calculations.js?v=20270101-salary-reconciliation-2"></script>
   <script defer src="js/properties.js?v=20270101-mortgage-prefill-format-3-a11y-1"></script>
