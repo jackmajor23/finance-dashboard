@@ -3611,7 +3611,7 @@ test('global boot skeleton hides uninitialized app content until DOM readiness',
 
 test('editing a buy history amount updates the linked holding cost pool and cash ledger through the edit form', () => {
   const holding = { id: 'edit-pool', shares: '10', invested: 100, buyPrice: '10' };
-  const tx = { id: 'buy-edit-1', source: 'investment', sourceId: 'edit-pool', txtype: 'buy', amount: 100, accountId: 'broker-1', desc: 'Bought fund', notes: '' };
+  const tx = { id: 'buy-edit-1', source: 'investment', sourceId: 'edit-pool', txtype: 'buy', amount: 100, date: '2026-12-31', accountId: 'broker-1', desc: 'Bought fund', notes: '' };
   const S = { holdings: [holding], closedHoldings: [], transactions: [tx] };
   const fields = {
     investmentHistoryEditModal: { classList: { remove() {} } },
