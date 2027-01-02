@@ -2958,7 +2958,7 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
     S,
     investmentAccountRecords: () => S.accounts,
     investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     marketPriceInGBP: quote => Number(quote.price)
   };
   const build = vm.runInNewContext(source, context);
