@@ -1259,8 +1259,8 @@ test('salary edits validate a draft before mutating saved records', () => {
   const start = salary.indexOf('function saveEditSalary() {');
   const end = salary.indexOf('\nfunction toggleFreelancerMode', start);
   const helperStart = salary.indexOf('function parseSalaryBonusAmount(');
-  const helperEnd = salary.indexOf('\\nfunction readSalaryBonusRows', helperStart);
-  const source = salary.slice(start, end) + '\\n' + salary.slice(helperStart, helperEnd);
+  const helperEnd = salary.indexOf('\nfunction readSalaryBonusRows', helperStart);
+  const source = salary.slice(start, end) + '\n' + salary.slice(helperStart, helperEnd);
   assert.match(source, /const draft = \{/);
   assert.match(source, /Object\.assign\(sal, draft\)/);
   assert.ok(source.indexOf('toast(\'Enter employer') < source.indexOf('Object.assign(sal, draft)'));
@@ -2234,7 +2234,7 @@ test('investment transaction notes use readable linked account names instead of 
 
 test('dividend history safely renders stored text and matches holding IDs consistently', () => {
   const start = investments.indexOf('function renderDividends()');
-  const end = investments.indexOf('\\nfunction ', start + 10);
+  const end = investments.indexOf('\nfunction ', start + 10);
   const renderer = investments.slice(start, end);
   assert.match(renderer, /findDividendHolding\(d\.holdingId\)/);
   assert.match(renderer, /escHtml\(name\)/);
@@ -2249,10 +2249,10 @@ test('dividend history safely renders stored text and matches holding IDs consis
 
 test('price alerts validate ticker symbols and safely render stored alert values', () => {
   const addStart = investments.indexOf('function addPriceAlert()');
-  const addEnd = investments.indexOf('\\nfunction removeAlert', addStart);
+  const addEnd = investments.indexOf('\nfunction removeAlert', addStart);
   const add = investments.slice(addStart, addEnd);
   const renderStart = investments.indexOf('function renderAlertsList()');
-  const renderEnd = investments.indexOf('\\n// ─── Dividend tracker', renderStart);
+  const renderEnd = investments.indexOf('\n// ─── Dividend tracker', renderStart);
   const render = investments.slice(renderStart, renderEnd);
   assert.match(add, /\^\[A-Z0-9\.\^=_-\]\{1,24\}\$/);
   assert.match(add, /\['above', 'below'\]\.includes\(dir\)/);
@@ -2498,7 +2498,7 @@ test('bill edit schedule is built from form values before validation', () => {
   assert.ok(editor.includes("paymentDate: document.getElementById('eb-date')"));
   assert.ok(editor.includes('if (!isValidBillSchedule(schedule))'));
   assert.ok(editor.includes('paymentDay: schedule.paymentDay'));
-  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\\n    paymentMonth: schedule.paymentMonth'));
+  assert.ok(!editor.includes('paymentDay: schedule.paymentDay,\n    paymentMonth: schedule.paymentMonth'));
 });
 
 test('pension account and linked salary labels escape stored text before HTML rendering', () => {
