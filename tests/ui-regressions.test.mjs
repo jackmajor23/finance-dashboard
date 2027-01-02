@@ -3881,3 +3881,16 @@ test('overview uses portfolio-ledger cash instead of stale Trading 212 wrapper b
   assert.equal(result.totCur, 16070.60);
   assert.equal(result.totalAssets, 50710.86);
 });
+
+
+test('portfolio chart includes deposit and withdrawal markers and transaction-level tooltip details', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
+  const chartCode = investments.slice(start, end);
+  assert.match(chartCode, /const baseline = investmentAccountCash\(account\) - netMovement/);
+  assert.match(chartCode, /\['deposit', 'withdrawal', 'buy', 'opening', 'sell'\]/);
+  assert.match(chartCode, /Last ' \+ recentTradeEvents\.length \+ ' transactions/);
+  assert.match(chartCode, /afterBody: items =>/);
+  assert.match(chartCode, /eventNames\[event\.type\]/);
+  assert.match(chartCode, /'deposit': 'Deposit'/);
+});
