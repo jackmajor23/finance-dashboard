@@ -566,46 +566,57 @@ function renderInvestmentCharts() {
 }
 
 // ─── Portfolio snapshot bar ───────────────────────────────────────
+function investmentLifetimePerformance(holdings) {
+  const transactions = Array.isArray(S.transactions) ? S.transactions : [];
+  const accountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
+  const isTrackedAccount = tx => {
+    const source = String(tx?.source || '');
+    const id = tx?.accountId ?? (source === 'investment-account' ? tx?.sourceId : null);
+    return !accountIds.size || (id != null && accountIds.has(String(id)));
+  };
+  const netContributions = transactions.reduce((total, tx) => {
+    if (!tx || !isTrackedAccount(tx)) return total;
+    const source = String(tx.source || '');
+    const type = String(tx.txtype || '').toLowerCase();
+    if (!['investment-account', 'investment'].includes(source) || !['deposit', 'withdrawal'].includes(type)) return total;
+    const amount = Math.abs(Number(tx.amount) || 0);
+    return total + (type === 'deposit' ? amount : -amount);
+  }, 0);
+  const realised = transactions.reduce((total, tx) => {
+    if (!tx || tx.source !== 'investment' || String(tx.txtype || '').toLowerCase() !== 'sell') return total;
+    if (Number.isFinite(Number(tx.pnl))) return total + Number(tx.pnl);
+    const basis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
+    return total + (basis ? (Number(tx.amount) || 0) - Number(basis[1].replace(/,/g, '')) : 0);
+  }, 0);
+  const dividends = (Array.isArray(S.dividends) ? S.dividends : []).reduce((total, item) => total + (Number(item?.amount) || 0), 0);
+  const totals = holdings || computeWithLive(S.holdings || []);
+  const unrealised = (Number(totals.current) || 0) - (Number(totals.invested) || 0);
+  const lifetimeProfit = realised + unrealised + dividends;
+  return { netContributions, realised, dividends, unrealised, lifetimeProfit, portfolioValue: netContributions + lifetimeProfit, returnPct: netContributions ? lifetimeProfit / netContributions * 100 : 0 };
+}
+
 function renderPortfolioSnapshot() {
   const el = document.getElementById('portfolioSnapshot');
   if (!el) return;
-  const { invested, current } = computeWithLive(S.holdings);
-  const cash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  const portfolioValue = current + cash;
-  const pl = current - invested;
-  const ret = invested ? ((current / invested - 1) * 100) : 0;
+  const holdings = computeWithLive(S.holdings);
+  const performance = investmentLifetimePerformance(holdings);
+  const { invested } = holdings;
+  const pl = performance.unrealised;
+  const ret = performance.returnPct;
   const dayPL = S.holdings.reduce((sum, h) => {
     const d = getLivePrice(h.ticker);
     if (!d || !d.changePct) return sum;
     const val = marketPriceInGBP(d) * holdingUnitsForValue(h);
     return sum + (val * d.changePct / 100);
   }, 0);
-  const div = (S.dividends || []).reduce((s, d) => s + d.amount, 0);
   const sym = displayCcySymbol();
-
-  el.innerHTML = `
-    <div class="snap-card snap-accent">
-      <div class="snap-label">Current holdings cost basis</div>
-      <div class="snap-val val">${sym}${fmt2(toDisplayCcy(invested))}</div>
-    </div>
-    <div class="snap-card snap-portfolio-value">
-      <div class="snap-label">Portfolio value</div>
-      <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div>
-      <div class="snap-sub">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% holdings return · includes ${sym}${fmt2(toDisplayCcy(cash))} account cash</div>
-    </div>
-    <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}">
-      <div class="snap-label">Unrealised P&amp;L</div>
-      <div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div>
-    </div>
-    <div class="snap-card ${dayPL > 0 ? 'snap-green' : 'snap-red'}">
-      <div class="snap-label">Today's move</div>
-      <div class="snap-val val ${dayPL >= 0 ? 'pos' : 'neg'}">${dayPL >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(dayPL)))}</div>
-    </div>
-    <div class="snap-card snap-blue">
-      <div class="snap-label">Dividends received</div>
-      <div class="snap-val val">${sym}${fmt2(toDisplayCcy(div))}</div>
-    </div>
-  `;
+  el.innerHTML = \`
+    <div class="snap-card snap-accent"><div class="snap-label">Current holdings cost basis</div><div class="snap-val val">\${sym}\${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="snap-card snap-portfolio-value"><div class="snap-label">Portfolio value</div><div class="snap-val val \${performance.lifetimeProfit >= 0 ? 'pos' : 'neg'}">\${sym}\${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="snap-sub">\${ret >= 0 ? '+' : ''}\${ret.toFixed(2)}% lifetime return · \${sym}\${fmt2(toDisplayCcy(performance.netContributions))} net deposits</div></div>
+    <div class="snap-card \${pl >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Unrealised P&amp;L</div><div class="snap-val val \${pl >= 0 ? 'pos' : 'neg'}">\${pl >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
+    <div class="snap-card \${dayPL > 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Today's move</div><div class="snap-val val \${dayPL >= 0 ? 'pos' : 'neg'}">\${dayPL >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(dayPL)))}</div></div>
+    <div class="snap-card snap-blue"><div class="snap-label">Dividends received</div><div class="snap-val val">\${sym}\${fmt2(toDisplayCcy(performance.dividends))}</div></div>
+  \`;
 }
 
 // ─── Heatmap ──────────────────────────────────────────────────────
@@ -1472,14 +1483,19 @@ function saveInvestmentHistoryEntry() {
   return true;
 }
 let investmentHistorySort = { key: 'date', direction: 'desc' };
+let investmentHistoryPage = 1;
+const INVESTMENT_HISTORY_PAGE_SIZE = 20;
+
+function setInvestmentHistoryPage(page) {
+  investmentHistoryPage = Math.max(1, Number(page) || 1);
+  renderInvestmentHistory();
+}
 
 function sortInvestmentHistory(key) {
   if (!['date', 'action', 'investment', 'amount', 'buyPrice', 'shares', 'pnl', 'notes'].includes(key)) return;
-  if (investmentHistorySort.key === key) {
-    investmentHistorySort.direction = investmentHistorySort.direction === 'asc' ? 'desc' : 'asc';
-  } else {
-    investmentHistorySort = { key, direction: key === 'date' ? 'desc' : 'asc' };
-  }
+  if (investmentHistorySort.key === key) investmentHistorySort.direction = investmentHistorySort.direction === 'asc' ? 'desc' : 'asc';
+  else investmentHistorySort = { key, direction: key === 'date' ? 'desc' : 'asc' };
+  investmentHistoryPage = 1;
   renderInvestmentHistory();
 }
 
@@ -1492,53 +1508,79 @@ function updateInvestmentHistorySortHeadings() {
     const active = investmentHistorySort.key === key;
     th.setAttribute('aria-sort', active ? (investmentHistorySort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
     const label = th.dataset.sortLabel || th.textContent.trim();
-    th.innerHTML = '<button type="button" class="investment-history-sort" onclick="sortInvestmentHistory(\'' + key + '\')" aria-label="Sort by ' + label + '">' + label + (active ? (investmentHistorySort.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕') + '</button>';
+    th.innerHTML = '<button type="button" class="investment-history-sort" onclick="sortInvestmentHistory(\\'' + key + '\\')" aria-label="Sort by ' + label + '">' + label + (active ? (investmentHistorySort.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕') + '</button>';
   });
 }
 
+function investmentHistoryValue(tx, key) {
+  const type = String(tx?.txtype || '').toLowerCase();
+  const amount = Number(tx?.amount) || 0;
+  const recordedShares = Number(tx?.shares);
+  const originalAmount = Number(tx?.originalAmount);
+  const originalUnitPrice = Number(tx?.originalUnitPrice);
+  const noteUnits = String(tx?.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+  const noteCostBasis = String(tx?.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+  const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
+  const costBasis = noteCostBasis ? Number(noteCostBasis[1].replace(/,/g, '')) : NaN;
+  const buyPrice = type === 'sell' ? (Number(tx?.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN) : Number(originalUnitPrice > 0 ? originalUnitPrice : tx?.buyPrice ?? (shares > 0 ? amount / shares : NaN));
+  switch (key) {
+    case 'date': return String(tx?.date || '');
+    case 'action': return type === 'sell' ? 'Sell' : 'Buy';
+    case 'investment': return String(tx?.desc || '');
+    case 'amount': return amount;
+    case 'buyPrice': return Number.isFinite(buyPrice) ? buyPrice : -Infinity;
+    case 'shares': return Number.isFinite(shares) ? shares : -Infinity;
+    case 'pnl': return Number.isFinite(Number(tx?.pnl)) ? Number(tx.pnl) : -Infinity;
+    case 'notes': return String(tx?.notes || '');
+    default: return '';
+  }
+}
 
 function renderInvestmentHistory() {
   const body = document.getElementById('investmentHistoryBody');
+  const pagination = document.getElementById('investmentHistoryPagination');
   if (!body) return;
   body.setAttribute?.('aria-busy', 'false');
-  const transactions = (Array.isArray(S.transactions) ? S.transactions : [])
-    .map((tx, sourceIndex) => ({ tx, sourceIndex }))
-    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || (tx.source === 'investment' && String(tx.txtype || '').toLowerCase() === 'opening')))
-    .sort((a, b) => String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || Number(b.tx.id || 0) - Number(a.tx.id || 0) || b.sourceIndex - a.sourceIndex);
+  const transactions = (Array.isArray(S.transactions) ? S.transactions : []).map((tx, sourceIndex) => ({ tx, sourceIndex }))
+    .filter(({ tx }) => tx && (['buy', 'sell'].includes(String(tx.txtype || '').toLowerCase()) || (tx.source === 'investment' && String(tx.txtype || '').toLowerCase() === 'opening')));
+  transactions.sort((a, b) => {
+    const av = investmentHistoryValue(a.tx, investmentHistorySort.key), bv = investmentHistoryValue(b.tx, investmentHistorySort.key);
+    const comparison = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
+    return (investmentHistorySort.direction === 'asc' ? comparison : -comparison) || String(b.tx.date || '').localeCompare(String(a.tx.date || '')) || b.sourceIndex - a.sourceIndex;
+  });
+  updateInvestmentHistorySortHeadings();
   if (!transactions.length) {
     body.innerHTML = '<tr><td colspan="9"><span class="text-muted">No investment transactions yet. New holdings and sales will appear here.</span></td></tr>';
+    if (pagination) pagination.innerHTML = '';
     return;
   }
-  body.innerHTML = transactions.map(({ tx, sourceIndex }) => {
-    const type = String(tx.txtype || 'transaction').toLowerCase();
-    const action = type === 'sell' ? 'Sell' : 'Buy';
-    const amount = Number(tx.amount || 0);
-    const pnl = tx.pnl == null ? null : Number(tx.pnl);
-    const recordedShares = Number(tx.shares);
-    const originalAmount = Number(tx.originalAmount);
-    const originalUnitPrice = Number(tx.originalUnitPrice);
-    const noteUnits = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
-    const noteCostBasis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
-    const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares
-      : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice
-        : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
+  const pageCount = Math.max(1, Math.ceil(transactions.length / INVESTMENT_HISTORY_PAGE_SIZE));
+  investmentHistoryPage = Math.min(investmentHistoryPage, pageCount);
+  const start = (investmentHistoryPage - 1) * INVESTMENT_HISTORY_PAGE_SIZE;
+  const pageRows = transactions.slice(start, start + INVESTMENT_HISTORY_PAGE_SIZE);
+  body.innerHTML = pageRows.map(({ tx, sourceIndex }) => {
+    const type = String(tx.txtype || 'transaction').toLowerCase(), action = type === 'sell' ? 'Sell' : 'Buy';
+    const amount = Number(tx.amount || 0), pnl = tx.pnl == null ? null : Number(tx.pnl);
+    const recordedShares = Number(tx.shares), originalAmount = Number(tx.originalAmount), originalUnitPrice = Number(tx.originalUnitPrice);
+    const noteUnits = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+    const noteCostBasis = String(tx.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+    const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
     const costBasis = noteCostBasis ? Number(noteCostBasis[1].replace(/,/g, '')) : NaN;
-    const buyPrice = type === 'sell'
-      ? Number(tx.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN
-      : Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
+    const buyPrice = type === 'sell' ? (Number(tx.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN) : Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     const priceCurrency = String(tx.originalCurrency || 'GBP').toUpperCase();
-    return `<tr>
-      <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
-      <td><span class="pill p-${escHtml(type)}">${escHtml(action)}</span></td>
-      <td>${escHtml(tx.desc || 'Investment transaction')}</td>
-      <td class="val">${fmt(amount)}</td>
-      <td class="val">${['buy', 'opening', 'sell'].includes(type) && Number.isFinite(buyPrice) && buyPrice > 0 ? (priceCurrency === 'USD' ? '$' : priceCurrency === 'EUR' ? '€' : '£') + buyPrice.toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 8}) : '—'}</td>
-      <td class="val">${['buy', 'opening', 'sell'].includes(type) && Number.isFinite(shares) && shares > 0 ? shares.toLocaleString('en-GB', { maximumFractionDigits: 8 }) : '—'}</td>
-      <td class="val ${type === 'sell' && pnl != null ? cls(pnl) : ''}">${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
-      <td>${renderInvestmentHistoryNotes(tx.notes)}</td>
-      <td><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></td>
-    </tr>`;
+    return \`<tr>
+      <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="\${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for \${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(\${sourceIndex}, this.value)" /></td>
+      <td><span class="pill p-\${type === 'buy' || type === 'opening' ? 'buy' : 'sell'}">\${escHtml(action)}</span></td>
+      <td>\${escHtml(tx.desc || 'Investment transaction')}</td>
+      <td class="val">\${fmt(amount)}</td>
+      <td class="val">\${['buy', 'opening', 'sell'].includes(type) && Number.isFinite(buyPrice) && buyPrice > 0 ? (priceCurrency === 'USD' ? '$' : priceCurrency === 'EUR' ? '€' : '£') + buyPrice.toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</td>
+      <td class="val">\${['buy', 'opening', 'sell'].includes(type) && Number.isFinite(shares) && shares > 0 ? shares.toLocaleString('en-GB', { maximumFractionDigits: 2 }) : '—'}</td>
+      <td class="val \${type === 'sell' && pnl != null ? cls(pnl) : ''}">\${type === 'sell' && pnl != null ? fmtS(pnl) : '—'}</td>
+      <td>\${renderInvestmentHistoryNotes(tx.notes)}</td>
+      <td><div class="investment-history-row-actions"><button type="button" class="icon-btn edit" onclick="editInvestmentHistoryEntry(\${sourceIndex})" aria-label="Edit investment history entry" title="Edit description and notes">✎</button><button type="button" class="icon-btn del" onclick="deleteInvestmentHistory(\${sourceIndex})" aria-label="Remove investment history entry" title="Remove history entry">✕</button></div></td>
+    </tr>\`;
   }).join('');
+  if (pagination) pagination.innerHTML = transactions.length > INVESTMENT_HISTORY_PAGE_SIZE ? \`<div class="pb-pagination" aria-label="Investment history pages"><span>Showing \${start + 1}–\${Math.min(start + INVESTMENT_HISTORY_PAGE_SIZE, transactions.length)} of \${transactions.length}</span><div><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage - 1})" \${investmentHistoryPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page \${investmentHistoryPage} of \${pageCount}</span><button type="button" class="btn btn-secondary btn-sm" onclick="setInvestmentHistoryPage(\${investmentHistoryPage + 1})" \${investmentHistoryPage >= pageCount ? 'disabled' : ''}>Next</button></div></div>\` : '';
 }
 
 function renderStockTrend(ticker) {
@@ -1838,22 +1880,19 @@ function getLivePrice(ticker) {
 }
 
 function renderInvestmentStats() {
-  const { invested, current } = computeWithLive(S.holdings);
-  // Portfolio value includes uninvested cash held in linked investment accounts.
-  // Performance remains based on holdings only, so deposits are not mistaken for gains.
-  const cash = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  const portfolioValue = current + cash;
-  const pl = current - invested;
-  const ret = pct(current, invested);
+  const holdings = computeWithLive(S.holdings);
+  const performance = investmentLifetimePerformance(holdings);
+  const { invested, current } = holdings;
+  const pl = performance.unrealised;
   const el = document.getElementById('investmentStats');
   if (!el) return;
   const sym = displayCcySymbol();
   el.className = 'investment-stat-row';
-  el.innerHTML = `
-    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
-    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(portfolioValue)} val">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div><div class="stat-sub">Includes ${sym}${fmt2(toDisplayCcy(cash))} uninvested account cash</div></div>
-    <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)} · holdings only</div></div>
-  `;
+  el.innerHTML = \`
+    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">\${sym}\${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val \${cls(performance.lifetimeProfit)} val">\${sym}\${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="stat-sub">\${sym}\${fmt2(toDisplayCcy(performance.netContributions))} net deposits + realised gains/losses + unrealised P&amp;L + dividends</div></div>
+    <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val \${cls(pl)} val">\${pl >= 0 ? '+' : ''}\${sym}\${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">Unrealised · \${fmt2(toDisplayCcy(current))} current holdings value</div></div>
+  \`;
 }
 function renderOtherStats() {
   const { invested, current } = computeWithLive(S.holdings.filter(h => !['stock','stocks','isa','etf','crypto'].includes(String(h?.type || '').toLowerCase())));
