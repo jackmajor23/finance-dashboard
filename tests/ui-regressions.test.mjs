@@ -654,17 +654,18 @@ test('rolling cash forecast always shows 12 months, including on 31 December', (
   assert.doesNotMatch(overview, /Estimated total assets in 12 months/);
 });
 
-test('overview cash available includes other financial accounts as well as bank, ISA and Premium Bonds', () => {
+test('overview cash available includes other financial accounts, Premium Bonds and investment holdings', () => {
   const start = overview.indexOf('function computeOverviewFinancials() {');
   const end = overview.indexOf('function computeFinancialForecast', start);
   const source = overview.slice(start, end);
   const totals = vm.runInNewContext(source + '\ncomputeOverviewFinancials()', {
-    S: { holdings: [], accounts: [
+    S: { holdings: [{ current: 1200, invested: 1000 }], accounts: [
       { type: 'current', balance: 1000 }, { type: 'other', balance: 500 },
       { type: 'isa', balance: 2000 }, { type: 'premium-bonds-acc', balance: 300 }
-    ], premiumBonds: { amount: 300 }, properties: [], personalAssets: [], debts: [] }
+    ], premiumBonds: { amount: 300 }, properties: [], personalAssets: [], debts: [] },
+    overviewAllocationAccountValue: account => Number(account.balance) || 0
   });
-  assert.equal(totals.cashAvailable, 3800);
+  assert.equal(totals.cashAvailable, 5000);
 });
 
 test('personal asset currency inputs accept formatted pound values and render distinct summary cards', () => {
