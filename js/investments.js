@@ -606,14 +606,21 @@ function renderPortfolioSnapshot() {
   const lifetimePL = performance.lifetimeProfit;
   const ret = performance.returnPct;
   const cashValue = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
-  // Dividends live in their own ledger and are added once to account value.
-  const accountValue = cashValue + Number(holdings.current || 0) + Number(performance.dividends || 0);
+  // Dividends paid into a linked investment account are already included in
+  // its cash balance. Only add dividends not credited to investment-account cash.
+  const investmentAccountIds = new Set(investmentAccountRecords().map(account => String(account.id)));
+  const dividendsAlreadyInCash = (Array.isArray(S.dividends) ? S.dividends : []).reduce((sum, item) => {
+    return item?.accountId != null && investmentAccountIds.has(String(item.accountId))
+      ? sum + (Number(item.amount) || 0) : sum;
+  }, 0);
+  const uncreditedDividends = Math.max(0, Number(performance.dividends || 0) - dividendsAlreadyInCash);
+  const accountValue = cashValue + Number(holdings.current || 0) + uncreditedDividends;
   const sym = displayCcySymbol();
   el.innerHTML = `
     <div class="snap-card snap-portfolio-value snap-cash-holdings">
       <div class="snap-label">Portfolio Value</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(accountValue))}</div>
-      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))} + dividends ${sym}${fmt2(toDisplayCcy(performance.dividends))}</div>
+      <div class="snap-sub">Cash ${sym}${fmt2(toDisplayCcy(cashValue))} + holdings ${sym}${fmt2(toDisplayCcy(holdings.current))} + uncredited dividends ${sym}${fmt2(toDisplayCcy(uncreditedDividends))}</div>
     </div>
     <div class="snap-card snap-accent">
       <div class="snap-label">Current holdings value</div>
