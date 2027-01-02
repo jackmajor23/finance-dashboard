@@ -4661,6 +4661,9 @@ body.hidden-vals .val,body.hidden-vals .stat-val,body.hidden-vals .stat-sub,body
 
 /* Stock inline entry: protect the purchase-date control from being squeezed. */
 #page-investments #invtab-stocks .inline-ingest-row {
+  grid-template-columns: minmax(150px, 1.25fr) minmax(105px, .85fr) minmax(125px, .95fr) minmax(92px, .7fr) minmax(165px, 1.2fr) auto;
+}
+#page-investments #invtab-stocks .inline-ingest-row:has(#stockInlineAccount:not([hidden])) {
   grid-template-columns: minmax(150px, 1.25fr) minmax(105px, .85fr) minmax(125px, .95fr) minmax(92px, .7fr) minmax(165px, 1.2fr) minmax(145px, 1fr) auto;
 }
 #page-investments #invtab-stocks #stockInlineDate {
