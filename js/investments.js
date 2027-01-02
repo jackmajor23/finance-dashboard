@@ -453,7 +453,7 @@ function renderInvestmentCharts() {
         const index = labels.indexOf(event.date);
         if (index < 0) return;
         const x = xScale.getPixelForValue(index), y = area.bottom - 4;
-        ctx.strokeStyle = ['sell', 'withdrawal'].includes(event.type) ? '#c44b4b' : event.type === 'deposit' ? '#4778a8' : '#21865a';
+        ctx.strokeStyle = ['sell', 'withdrawal'].includes(event.type) ? '#c44b4b' : '#21865a';
         ctx.fillStyle = ctx.strokeStyle;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
