@@ -2937,6 +2937,39 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(html, /historical portfolio values are not invented where snapshots were not recorded/);
 });
 
+test('portfolio timeline reconstructs deposit steps and subsequent holding price movements', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 300 }],
+    holdings: [{ id: 'h1', type: 'stock', ticker: 'ABC', shares: 2, invested: 200, buyDate: '2025-01-01' }],
+    transactions: [
+      { id: 'd1', source: 'investment-account', accountId: 'isa', txtype: 'deposit', date: '2025-01-01', amount: 500 },
+      { id: 'b1', source: 'investment', sourceId: 'h1', accountId: 'isa', txtype: 'buy', date: '2025-01-01', amount: 200, shares: 2 }
+    ],
+    marketHistory: { ABC: [
+      { date: '2025-01-01', price: 100 },
+      { date: '2025-02-01', price: 110 }
+    ] },
+    marketQuotes: { ABC: { currency: 'GBP' } }
+  };
+  const context = {
+    S,
+    investmentAccountRecords: () => S.accounts,
+    investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    marketPriceInGBP: quote => Number(quote.price)
+  };
+  const build = vm.runInNewContext(source, context);
+  const points = build();
+  const first = points.find(point => point.date === '2025-01-01');
+  const second = points.find(point => point.date === '2025-02-01');
+  assert.equal(first.totalValue, 500);
+  assert.equal(second.totalValue, 520);
+  assert.ok(points.length >= 3, 'timeline includes dated events, market history and today');
+});
+
 test('investment summary includes uninvested account cash in portfolio value but excludes it from holdings P&L', () => {
   const start = investments.indexOf('function renderInvestmentStats()');
   const end = investments.indexOf('\nfunction renderOtherStats()', start);
