@@ -2473,6 +2473,8 @@ body > .emoji-picker-overlay .emoji-picker-body {min-height:0;overscroll-behavio
 #page-investments .investment-trade-event > span { font-weight:750; }
 #page-investments .investment-trade-event.buy > span { color:var(--green); }
 #page-investments .investment-trade-event.sell > span { color:var(--red); }
+#page-investments .investment-trade-event.deposit > span { color:var(--blue,#4778a8); }
+#page-investments .investment-trade-event.withdrawal > span { color:var(--red); }
 #page-investments .investment-trade-event time { color:var(--muted2);font-variant-numeric:tabular-nums; }
 #page-investments .investment-portfolio-trade-events:empty { display:none; }
 
