@@ -2269,7 +2269,8 @@ test('investment views escape legacy holding labels and safely encode identifier
   const stockStart = investments.indexOf('function renderStocksHoldings()');
   const stockEnd = investments.indexOf('\nfunction renderCryptoHoldings', stockStart);
   const stocks = investments.slice(stockStart, stockEnd);
-  assert.match(stocks, /escHtml\(h\.name\)/);\n  assert.match(stocks, /tickerBadge\(escHtml\(h\.ticker\)\)/);
+  assert.match(stocks, /escHtml\(h\.name\)/);
+  assert.match(stocks, /tickerBadge\(escHtml\(h\.ticker\)\)/);
   assert.doesNotMatch(stocks, /(?:addSharesToHolding|logDividendForHolding)\(/);
   assert.match(stocks, /String\(x\.id\) === String\(h\.id\)/);
   const cryptoStart = investments.indexOf('function renderCryptoHoldings()');
