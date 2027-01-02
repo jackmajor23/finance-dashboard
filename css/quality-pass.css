@@ -2810,3 +2810,10 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 /* Keep the portfolio hover card above the active point, away from the x-axis labels. */
 #page-investments .investment-portfolio-chart-canvas { position:relative;isolation:isolate; }
 #page-investments .investment-portfolio-chart-canvas canvas { position:relative;z-index:1; }
+
+
+/* Debts: give its action group an explicit desktop grid lane, clear of the fixed privacy-eye button. */
+@media(min-width:761px){
+  #page-debts > .page-header{grid-template-columns:minmax(0,1fr) auto!important;padding-right:88px!important;}
+  #page-debts > .page-header .debt-header-actions{grid-column:2!important;grid-row:1!important;justify-self:end!important;align-self:start!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;width:auto!important;max-width:100%!important;min-width:0!important;margin:0!important;}
+}
