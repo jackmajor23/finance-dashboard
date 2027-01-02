@@ -2974,15 +2974,52 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
   assert.ok(points.length >= 3, 'timeline includes dated events, market history and today');
 });
 
-test('investment summary includes uninvested account cash in portfolio value but excludes it from holdings P&L', () => {
+test('investment summary uses lifetime performance rather than saved account cash', () => {
   const start = investments.indexOf('function renderInvestmentStats()');
-  const end = investments.indexOf('\nfunction renderOtherStats()', start);
+  const end = investments.indexOf('\\nfunction renderOtherStats()', start);
   const source = investments.slice(start, end);
-  assert.match(source, /const cash = investmentAccountRecords\(\)\.reduce/);
-  assert.match(source, /const portfolioValue = current \+ cash/);
-  assert.match(source, /const pl = current - invested/);
-  assert.match(source, /Holdings P&amp;L/);
-  assert.match(source, /uninvested account cash/);
+  assert.match(source, /investmentLifetimePerformance\\(holdings\\)/);
+  assert.match(source, /const pl = performance\\.unrealised/);
+  assert.match(source, /realised gains\\/losses \\+ unrealised P&amp;L \\+ dividends/);
+  assert.doesNotMatch(source, /investmentAccountCash|current \\+ cash/);
+});
+
+test('investment history sorts all columns, paginates, styles buys red and limits displayed precision', () => {
+  const body = { innerHTML: '', setAttribute() {} };
+  const pagination = { innerHTML: '' };
+  const headings = ['date','action','investment','amount','buyPrice','shares','pnl','notes'].map(key => ({
+    dataset: { sortKey: key, sortLabel: key }, setAttribute() {}, innerHTML: ''
+  }));
+  const context = {
+    S: { transactions: Array.from({ length: 22 }, (_, index) => ({
+      id: index + 1, txtype: index % 2 ? 'sell' : 'buy', source: 'investment',
+      date: '2026-01-' + String(index + 1).padStart(2, '0'), desc: 'Holding ' + index,
+      amount: 100 + index, buyPrice: 10.123456, shares: 1.234567, pnl: index,
+      notes: 'trade ' + index
+    })) },
+    document: {
+      getElementById: id => id === 'investmentHistoryBody' ? body : id === 'investmentHistoryPagination' ? pagination : null,
+      querySelector: () => ({ closest: () => null, querySelectorAll: () => headings })
+    },
+    investmentHistorySort: undefined,
+    isValidInvestmentDate: () => true,
+    escHtml: value => String(value ?? ''), fmt: value => '£' + value,
+    fmtS: value => '£' + value, cls: () => 'pos',
+    renderInvestmentHistoryNotes: value => value || '—'
+  };
+  const start = investments.indexOf('let investmentHistorySort =');
+  const end = investments.indexOf('\\nfunction renderStockTrend(', start);
+  vm.runInNewContext(investments.slice(start, end), context);
+  context.renderInvestmentHistory();
+  assert.equal((body.innerHTML.match(/<tr>/g) || []).length, 20);
+  assert.match(pagination.innerHTML, /Page 1 of 2/);
+  assert.match(body.innerHTML, /p-buy/);
+  assert.match(body.innerHTML, /10\\.12/);
+  assert.match(body.innerHTML, /1\\.23/);
+  assert.match(body.innerHTML, /investment-history-row-actions/);
+  context.sortInvestmentHistory('action');
+  assert.match(body.innerHTML, /p-buy/);
+  assert.match(headings.find(item => item.dataset.sortKey === 'action').innerHTML, /Sort by action/);
 });
 
 test('investment summary-card text meets readable contrast on light card surfaces', () => {
@@ -3132,25 +3169,34 @@ test('deleting investment account deposits reverses cash and the correct ISA tax
   assert.equal(account.contrib, 150, 'current-year contributions must be reduced too');
 });
 
-test('portfolio value includes linked ISA cash while current positions hide when empty', () => {
-  const start = investments.indexOf('function renderPortfolioSnapshot()');
-  const end = investments.indexOf('\n// ─── Heatmap', start);
+test('portfolio value reconciles net deposits, realised gains, unrealised gains and dividends without stale account cash', () => {
+  const start = investments.indexOf('function investmentLifetimePerformance(');
+  const end = investments.indexOf('\\n// ─── Heatmap', start);
   assert.ok(start >= 0 && end > start);
   const target = { innerHTML: '' };
   const context = {
     document: { getElementById: id => id === 'portfolioSnapshot' ? target : null },
-    S: { holdings: [], dividends: [] },
+    S: {
+      holdings: [], dividends: [{ amount: 100 }],
+      transactions: [
+        { txtype: 'deposit', source: 'investment-account', accountId: 'isa-1', amount: 40000 },
+        { txtype: 'withdrawal', source: 'investment-account', accountId: 'isa-1', amount: 1000 },
+        { txtype: 'sell', source: 'investment', accountId: 'isa-1', amount: 1500, pnl: 300 }
+      ]
+    },
     computeWithLive: () => ({ invested: 500, current: 700 }),
     investmentAccountRecords: () => [{ id: 'isa-1' }],
-    investmentAccountCash: () => 43000,
     getLivePrice: () => null, displayCcySymbol: () => '£',
-    fmt2: value => Number(value).toFixed(2), toDisplayCcy: value => value
+    fmt2: value => Number(value).toFixed(2), toDisplayCcy: value => value,
+    holdingUnitsForValue: () => 0, marketPriceInGBP: () => 0
   };
   vm.runInNewContext(investments.slice(start, end), context);
   context.renderPortfolioSnapshot();
-  assert.match(target.innerHTML, /43700\.00/);
-  assert.match(target.innerHTML, /43000\.00 account cash/);
-  assert.match(investments, /section\.hidden = holdings\.length === 0/);
+  assert.match(target.innerHTML, /39600\\.00/);
+  assert.match(target.innerHTML, /39000\\.00 net deposits/);
+  assert.match(target.innerHTML, /100\\.00/);
+  assert.doesNotMatch(target.innerHTML, /43000\\.00 account cash/);
+  assert.match(investments, /section\\.hidden = holdings\\.length === 0/);
   assert.match(html, /id="investmentHoldingChartsSection" hidden/);
 });
 
