@@ -114,7 +114,7 @@ test('holding editor uses the shared modal layer and allows zero-value edits', (
   assert.match(state, /id === 'editModal'/);
   assert.match(investments, /openModal\('editModal'\)/);
   assert.match(investments, /h\.invested = invested/);
-  assert.match(investments, /const currentValue = Number\(document\.getElementById\('em-current'\)\?\.value/);
+  assert.match(investments, /if \(!Number\.isFinite\(invested\) \|\| invested < 0\)/);
 });
 
 
@@ -2844,7 +2844,7 @@ test('investment deposits are recorded against linked investment accounts and re
  
 test('synced Premium Bonds accounts hide the balance pencil and irrelevant contribution fields', () => {
   assert.match(accounts, /a\.type === 'premium-bonds-acc' && a\.isSynced \|\| isInvestmentAccount \? '' :/);
-  assert.ok(accounts.includes("${isSyncedPremiumBonds || isInvestmentAccount ? '' : `<div class=\"ff money-field\"><label>Contribution this tax year"));
+  assert.match(accounts, /\$\{\(isSyncedPremiumBonds \|\| a\.type === 'stocks-isa'\) \? '' : `<div class="ff money-field"><label for="ea-contrib">/);
 });
 
 test('events ticker distinguishes positive income events from outgoing bills', () => {
