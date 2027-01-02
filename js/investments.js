@@ -126,20 +126,21 @@ function _marketSymbolsToRefresh() {
     .filter(sym => sym && sym.length <= 24);
 }
 
-function _stockHistorySymbols() {
+function _portfolioHistorySymbols() {
+  // Every ticker-backed holding (including crypto and manually labelled assets)
+  // needs a price series. Keep GBP/USD history too so old USD quotes can be
+  // converted using the exchange rate that applied on each historical date.
   const held = (Array.isArray(S.holdings) ? S.holdings : [])
-    .filter(h => ['stocks','etf','isa'].includes(h?.type))
-    .map(h => String(h?.ticker || '').trim().toUpperCase());
+    .map(holding => String(holding?.ticker || '').trim().toUpperCase());
   const watched = (Array.isArray(S.watchlist) ? S.watchlist : [])
-    .filter(w => typeof w === 'string' || ['stock','etf'].includes(w?.type))
-    .map(w => String(typeof w === 'string' ? w : w?.sym || '').trim().toUpperCase());
-  return new Set([...held, ...watched].filter(Boolean));
+    .map(item => String(typeof item === 'string' ? item : item?.sym || '').trim().toUpperCase());
+  return new Set([...held, ...watched, 'GBPUSD=X'].filter(Boolean));
 }
 
 async function refreshMarketPrices(options = {}) {
   if (_marketRefreshInProgress) return false;
   const symbols = _marketSymbolsToRefresh();
-  const historySymbols = _stockHistorySymbols();
+  const historySymbols = _portfolioHistorySymbols();
   if (!symbols.length) { setStatusBar('Add a ticker to refresh prices'); return false; }
   _marketRefreshInProgress = true;
   const button = document.getElementById('marketRefreshBtn');
@@ -171,7 +172,8 @@ async function refreshMarketPrices(options = {}) {
         const closes = result.indicators?.quote?.[0]?.close || [];
         const history = historyRequested ? timestamps.map((stamp, index) => ({
           date: new Date(stamp * 1000).toISOString().slice(0, 10),
-          price: Number(closes[index])
+          price: Number(closes[index]),
+          currency: meta.currency || 'USD'
         })).filter(point => Number.isFinite(point.price) && point.price > 0) : undefined;
         return {
           sym, price, currency: meta.currency || 'USD',
@@ -387,6 +389,17 @@ function buildInvestmentPortfolioTimeline() {
     return { holding, ticker, trades, history, sharesNow, fallbackUnitCost };
   });
 
+  const hasUsdHoldings = holdingModels.some(model =>
+    model.history.some(point => point.currency === 'USD')
+    || S.marketQuotes?.[model.ticker]?.currency === 'USD');
+  const fxHistory = hasUsdHoldings
+    ? (Array.isArray(S.marketHistory?.['GBPUSD=X']) ? S.marketHistory['GBPUSD=X'] : [])
+      .filter(point => point && Number(point.price) > 0 && isValidInvestmentDate(String(point.date || '').slice(0, 10)))
+      .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+    : [];
+  fxHistory.forEach(point => dates.add(point.date));
+
   if (!dates.size) return [];
   const today = new Date().toISOString().slice(0, 10);
   dates.add(today);
@@ -408,7 +421,10 @@ function buildInvestmentPortfolioTimeline() {
       const firstTrade = trades.length ? trades[0].date : String(holding.buyDate || holding.date || '').slice(0, 10);
       if (firstTrade && isValidInvestmentDate(firstTrade) && date < firstTrade) return sum;
       const quote = [...history].reverse().find(point => point.date <= date);
-      const price = quote ? marketPriceInGBP({ price: quote.price, currency: S.marketQuotes?.[ticker]?.currency || 'GBP' }) : fallbackUnitCost;
+      const currency = quote?.currency || S.marketQuotes?.[ticker]?.currency || 'GBP';
+      const fxQuote = currency === 'USD' ? [...fxHistory].reverse().find(point => point.date <= date) : null;
+      const historicalFxRate = Number(fxQuote?.price) > 0 ? Number(fxQuote.price) : fxRate;
+      const price = quote ? marketPriceInGBP({ price: quote.price, currency }, historicalFxRate) : fallbackUnitCost;
       return sum + shares * (Number(price) || 0);
     }, 0);
     points.push({ date, totalValue: cashValue + holdingsValue, cashValue, holdingsValue });
@@ -1908,12 +1924,13 @@ function removeFromWatchlist(sym) {
 }
 
 // ─── Stats cards ──────────────────────────────────────────────────
-function marketPriceInGBP(quote) {
+function marketPriceInGBP(quote, exchangeRate = fxRate) {
   const price = Number(quote?.price);
   if (!Number.isFinite(price)) return 0;
-  // Holdings are stored in GBP. Reuse the dashboard's stated USD display
-  // conversion estimate when a quote is returned in dollars.
-  return quote?.currency === 'USD' && Number(fxRate) > 0 ? price / fxRate : price;
+  // Holdings are stored in GBP. Historical portfolio reconstruction supplies
+  // the GBP/USD rate from the same date as the market quote when available.
+  const rate = Number(exchangeRate);
+  return quote?.currency === 'USD' && Number.isFinite(rate) && rate > 0 ? price / rate : price;
 }
 
 // Preserve an explicitly recorded zero-unit position as zero rather than
