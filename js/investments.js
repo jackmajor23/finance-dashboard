@@ -1500,7 +1500,7 @@ function sortInvestmentHistory(key) {
 }
 
 function updateInvestmentHistorySortHeadings() {
-  const table = document.querySelector('#investmentHistoryBody')?.closest('table');
+  const table = typeof document.querySelector === 'function' ? document.querySelector('#investmentHistoryBody')?.closest('table') : null;
   const headings = table?.querySelectorAll('thead th[data-sort-key]');
   if (!headings) return;
   headings.forEach(th => {
