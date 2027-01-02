@@ -2716,6 +2716,23 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     white-space:normal;
     text-align:center;
   }
+
+  /* Hidden responsive actions must leave the grid entirely, not reserve a cell. */
+  #mainContent .page-header .page-header-actions > .hidden,
+  #mainContent .page-header .investment-header-actions > .hidden,
+  #mainContent .page-header .property-header-actions > .hidden,
+  #mainContent .page-header .salary-header-actions > .hidden,
+  #mainContent .page-header .goals-header-actions > .hidden,
+  #mainContent .page-header .bills-header-actions > .hidden,
+  #mainContent .page-header .page-header-actions > [hidden],
+  #mainContent .page-header .investment-header-actions > [hidden],
+  #mainContent .page-header .property-header-actions > [hidden],
+  #mainContent .page-header .salary-header-actions > [hidden],
+  #mainContent .page-header .goals-header-actions > [hidden],
+  #mainContent .page-header .bills-header-actions > [hidden] {
+    display:none!important;
+  }
+
   #mainContent .page-header .market-refresh-status { grid-column:1/-1;width:100%; }
   #mainContent .page-header > .flex-row-between > .btn,
   #mainContent .page-header > .flex-row-between > button,
