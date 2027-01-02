@@ -3925,8 +3925,8 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
 
 test('portfolio timeline values legacy unit-less holdings from their stored current value', () => {
   const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
-  const end = investments.indexOf('\\nfunction renderInvestmentCharts()', start);
-  const source = investments.slice(start, end) + '\\nbuildInvestmentPortfolioTimeline';
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
   const S = {
     accounts: [],
     holdings: [{ id: 'legacy', type: 'other', ticker: 'LEGACY', current: 150, invested: 120, buyDate: '2025-01-01' }],
@@ -3939,7 +3939,7 @@ test('portfolio timeline values legacy unit-less holdings from their stored curr
     investmentAccountRecords: () => S.accounts,
     investmentAccountCash: () => 0,
     holdingUnitsForValue: holding => holding?.shares == null || holding.shares === '' ? 1 : Math.max(0, Number(holding.shares) || 0),
-    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
     marketPriceInGBP: quote => Number(quote.price)
   };
   const points = vm.runInNewContext(source, context)();
