@@ -585,7 +585,7 @@ function renderPortfolioSnapshot() {
 
   el.innerHTML = `
     <div class="snap-card snap-accent">
-      <div class="snap-label">Total invested</div>
+      <div class="snap-label">Current holdings cost basis</div>
       <div class="snap-val val">${sym}${fmt2(toDisplayCcy(invested))}</div>
     </div>
     <div class="snap-card snap-portfolio-value">
@@ -1732,7 +1732,7 @@ function renderInvestmentStats() {
   const sym = displayCcySymbol();
   el.className = 'investment-stat-row';
   el.innerHTML = `
-    <div class="stat-card sc-accent"><div class="stat-label">Total invested</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
     <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(portfolioValue)} val">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div><div class="stat-sub">Includes ${sym}${fmt2(toDisplayCcy(cash))} uninvested account cash</div></div>
     <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)} · holdings only</div></div>
   `;
@@ -3254,7 +3254,7 @@ function renderInvestmentStats() {
   const sym = displayCcySymbol();
   el.className = 'investment-stat-row';
   el.innerHTML = `
-    <div class="stat-card sc-accent"><div class="stat-label">Total invested</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
+    <div class="stat-card sc-accent"><div class="stat-label">Current holdings cost basis</div><div class="stat-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
     <div class="stat-card sc-green"><div class="stat-label">Portfolio value</div><div class="stat-val ${cls(portfolioValue)} val">${sym}${fmt2(toDisplayCcy(portfolioValue))}</div><div class="stat-sub">Includes ${sym}${fmt2(toDisplayCcy(cash))} uninvested account cash</div></div>
     <div class="stat-card sc-amber"><div class="stat-label">Holdings P&amp;L</div><div class="stat-val ${cls(pl)} val">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div><div class="stat-sub">${fmtP(ret)} · holdings only</div></div>
   `;
