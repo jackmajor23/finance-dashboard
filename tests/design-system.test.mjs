@@ -981,9 +981,12 @@ test('Bills end dates retain historical transactions and the edit modal uses cle
  assert.doesNotMatch(html,/id="billCostSummary"/);
 });
 
-test('Investment snapshot zero and negative daily moves use the red treatment', () => {
+test('Investment snapshot current and lifetime P&L use semantic positive and negative treatments', () => {
  const investments=readFileSync(new URL('../js/investments.js',import.meta.url),'utf8');
- assert.match(investments,/dayPL > 0 \? 'snap-green' : 'snap-red'/);
+ assert.match(investments,/const currentPL = performance\.unrealised/);
+ assert.match(investments,/const lifetimePL = performance\.lifetimeProfit/);
+ assert.match(investments,/currentPL >= 0 \? 'snap-green' : 'snap-red'/);
+ assert.match(investments,/lifetimePL >= 0 \? 'snap-green' : 'snap-red'/);
  assert.match(qualityCss,/#page-investments #portfolioSnapshot \.snap-card\.snap-red[\s\S]*?#b44141/);
 });
 
