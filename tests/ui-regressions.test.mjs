@@ -3892,5 +3892,5 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   assert.match(chartCode, /Last ' \+ recentTradeEvents\.length \+ ' transactions/);
   assert.match(chartCode, /afterBody: items =>/);
   assert.match(chartCode, /eventNames\[event\.type\]/);
-  assert.match(chartCode, /'deposit': 'Deposit'/);
+  assert.match(chartCode, /deposit: 'Deposit'/);
 });
