@@ -423,8 +423,12 @@ function buildInvestmentPortfolioTimeline() {
       const quote = [...history].reverse().find(point => point.date <= date);
       const currency = quote?.currency || S.marketQuotes?.[ticker]?.currency || 'GBP';
       const fxQuote = currency === 'USD' ? [...fxHistory].reverse().find(point => point.date <= date) : null;
-      const historicalFxRate = Number(fxQuote?.price) > 0 ? Number(fxQuote.price) : fxRate;
-      const price = quote ? marketPriceInGBP({ price: quote.price, currency }, historicalFxRate) : fallbackUnitCost;
+      const historicalFxRate = Number(fxQuote?.price) > 0
+        ? Number(fxQuote.price) : (Number(fxRate) > 0 ? Number(fxRate) : 1.27);
+      const price = !quote ? fallbackUnitCost
+        : currency === 'USD'
+          ? marketPriceInGBP({ price: quote.price, currency }, historicalFxRate)
+          : Number(quote.price);
       return sum + shares * (Number(price) || 0);
     }, 0);
     points.push({ date, totalValue: cashValue + holdingsValue, cashValue, holdingsValue });
