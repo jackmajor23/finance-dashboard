@@ -1327,16 +1327,16 @@ function saveInvestmentHistoryEntry() {
   } else if (Math.abs(delta) > 1e-9 && nextAccountId && type === 'sell') {
     // Sale amount adjustments were already applied above.
   }
+  const previousTransactionShares = Number(tx.shares) || 0;
   tx.amount = nextAmount; tx.desc = description; tx.notes = notes; tx.date = nextDate;
   tx.accountId = nextAccountId || undefined;
   if (nextShares !== null) tx.shares = nextShares;
   if (nextPrice !== null) tx.buyPrice = nextPrice;
   const linkedHolding = _findHoldingById(tx.sourceId);
   if (linkedHolding && ['buy', 'opening'].includes(type)) {
-    const oldShares = Number(tx.shares) || 0;
     if (nextShares !== null) {
       const aggregateShares = Number(linkedHolding.shares) || 0;
-      linkedHolding.shares = String(Math.max(0, aggregateShares + nextShares - oldShares));
+      linkedHolding.shares = String(Math.max(0, aggregateShares + nextShares - previousTransactionShares));
     }
     const aggregateShares = Number(linkedHolding.shares) || 0;
     if (aggregateShares > 0) linkedHolding.buyPrice = String((Number(linkedHolding.invested) || 0) / aggregateShares);
