@@ -1393,8 +1393,12 @@ function renderInvestmentHistory() {
     const action = type === 'sell' ? 'Sell' : 'Buy';
     const amount = Number(tx.amount || 0);
     const pnl = tx.pnl == null ? null : Number(tx.pnl);
-    const shares = Number(tx.shares);
-    const buyPrice = Number(tx.originalUnitPrice ?? tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
+    const recordedShares = Number(tx.shares);
+    const originalAmount = Number(tx.originalAmount);
+    const originalUnitPrice = Number(tx.originalUnitPrice);
+    const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares
+      : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : NaN;
+    const buyPrice = Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     const priceCurrency = String(tx.originalCurrency || 'GBP').toUpperCase();
     return `<tr>
       <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
