@@ -1664,7 +1664,6 @@ function renderStocksHoldings() {
     const dayChg = live ? `<span style="font-size:10px;color:${live.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${live.changePct >= 0 ? '▲' : '▼'}${Math.abs(live.changePct).toFixed(2)}%</span>` : '';
     return `<tr>
       <td><span class="fw6">${escHtml(h.name)}</span>${h.ticker ? tickerBadge(escHtml(h.ticker)) : ''}${holdingAccountLabel(h)}${holdingPurchaseDatesMarkup(h)}</td>
-      <td>${h.wrapper ? `<span class="pill p-isa">${escHtml(h.wrapper)}</span>` : '—'}</td>
       <td class="val">${Number(h.shares) > 0 && Number(h.invested) > 0 ? CUR() + (Number(h.invested) / Number(h.shares)).toFixed(2) : '—'}</td>
       <td class="val">${h.shares ? parseFloat(h.shares).toFixed(3) : '—'}</td>
       <td class="val">${sym}${fmt2(toDisplayCcy(h.invested))}</td>
