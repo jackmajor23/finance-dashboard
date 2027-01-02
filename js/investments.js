@@ -607,7 +607,6 @@ function renderPortfolioSnapshot() {
   cutoff.setDate(cutoff.getDate() - 30);
   const cutoffDate = cutoff.toISOString().slice(0, 10);
   const baseline = snapshots.find(item => String(item.date) >= cutoffDate) || snapshots[0];
-  const latest = snapshots[snapshots.length - 1];
   const thirtyDayMove = baseline && Number.isFinite(Number(baseline.holdingsValue))
     ? Number(holdings.current) - Number(baseline.holdingsValue) : 0;
   const sym = displayCcySymbol();
