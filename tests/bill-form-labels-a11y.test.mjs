@@ -28,7 +28,7 @@ test('the bill form script is loaded with its refreshed cache key', () => {
 });
 
 test('the bill recurrence engine loads before the Bills UI that consumes it', () => {
-  const scheduleIndex = html.indexOf('js/bill-schedule.js?v=20270102-bills-history-sort-2');
+  const scheduleIndex = html.indexOf('js/bill-schedule.js?v=20270102-bill-history-actions-1');
   const billsIndex = html.indexOf('js/bills.js?v=20270102-bills-history-sort-2');
   assert.ok(scheduleIndex >= 0 && billsIndex > scheduleIndex);
 });
