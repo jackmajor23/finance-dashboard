@@ -1396,9 +1396,15 @@ function renderInvestmentHistory() {
     const recordedShares = Number(tx.shares);
     const originalAmount = Number(tx.originalAmount);
     const originalUnitPrice = Number(tx.originalUnitPrice);
+    const noteUnits = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
+    const noteCostBasis = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
     const shares = Number.isFinite(recordedShares) && recordedShares > 0 ? recordedShares
-      : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice : NaN;
-    const buyPrice = Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
+      : originalAmount > 0 && originalUnitPrice > 0 ? originalAmount / originalUnitPrice
+        : noteUnits ? Number(noteUnits[1].replace(/,/g, '')) : NaN;
+    const costBasis = noteCostBasis ? Number(noteCostBasis[1].replace(/,/g, '')) : NaN;
+    const buyPrice = type === 'sell'
+      ? Number(tx.buyPrice) > 0 ? Number(tx.buyPrice) : costBasis > 0 && shares > 0 ? costBasis / shares : NaN
+      : Number(originalUnitPrice > 0 ? originalUnitPrice : tx.buyPrice ?? (shares > 0 ? amount / shares : NaN));
     const priceCurrency = String(tx.originalCurrency || 'GBP').toUpperCase();
     return `<tr>
       <td><input class="investment-history-date" name="investmentTransactionDate[]" type="date" value="${escHtml(typeof isValidInvestmentDate === 'function' && isValidInvestmentDate(String(tx.date || '')) ? tx.date : '')}" aria-label="Transaction date for ${escHtml(tx.desc || 'investment transaction')}" onchange="updateInvestmentTransactionDate(${sourceIndex}, this.value)" /></td>
@@ -2283,7 +2289,7 @@ function sellHolding() {
   const realised = proceeds - disposedCost;
   const accountId = Array.isArray(h.linkedAccountIds) ? h.linkedAccountIds[0] : null;
   const sold = { ...h, shares: totalUnits > 0 ? String(quantity) : h.shares, invested: disposedCost, current: proceeds, sellPrice, sellDate, soldFor: proceeds, saleQuantity: quantity, remainingSharesAfterSale: Math.max(0, totalUnits - quantity) };
-  _addTx({ txtype:'sell', date:sellDate, desc:'Sold ' + quantity + ' ' + h.name + (h.ticker ? ' (' + h.ticker + ')' : ''), amount:proceeds, pnl:realised, notes:'Units: ' + quantity + ' · Cost basis: ' + fmt(disposedCost) + ' · Proceeds: ' + fmt(proceeds), source:'investment', sourceId:h.id, ...(accountId ? {accountId} : {}) });
+  _addTx({ txtype:'sell', date:sellDate, desc:'Sold ' + quantity + ' ' + h.name + (h.ticker ? ' (' + h.ticker + ')' : ''), amount:proceeds, shares:quantity, buyPrice:quantity > 0 ? disposedCost / quantity : null, pnl:realised, notes:'Units: ' + quantity + ' · Cost basis: ' + fmt(disposedCost) + ' · Proceeds: ' + fmt(proceeds), source:'investment', sourceId:h.id, ...(accountId ? {accountId} : {}) });
   sold.saleTransactionId = S.transactions?.[0]?.id ?? null;
   S.closedHoldings.push(sold);
   if (accountId) applyInvestmentCashMovement(accountId, proceeds);
