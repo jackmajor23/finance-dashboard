@@ -1137,16 +1137,21 @@ function saveBillPaymentHistoryEdit() {
   }
   if (!Array.isArray(bill.paymentHistory)) bill.paymentHistory = [];
   let entry = entryIndex === null ? null : bill.paymentHistory[entryIndex];
+  const wasCurrentPayment = !!(bill.paid && entry && (
+    (entry.id && entry.id === bill.paymentHistoryEntryId)
+    || (!entry.id && bill.paidAt && (entry.paidDate || entry.date || '') === bill.paidAt)
+  ));
   if (!entry) {
-    entry = { paid: true, legacyCurrentStatus: true };
+    entry = { id: `bill-payment-${bill.id || billIndex}-${Date.now()}`, paid: true };
     bill.paymentHistory.push(entry);
+    bill.paymentHistoryEntryId = entry.id;
   }
   entry.date = date;
   entry.paidDate = date;
   entry.amount = amount;
   entry.paid = true;
   delete entry.legacyCurrentStatus;
-  if (bill.paid && (!bill.paidAt || bill.paidAt === date || entryIndex === null)) bill.paidAt = date;
+  if (bill.paid && (wasCurrentPayment || entryIndex === null || !bill.paidAt)) bill.paidAt = date;
   editingBillPaymentHistory = null;
   save();
   closeModal('billHistoryEditModal');
