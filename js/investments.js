@@ -422,8 +422,9 @@ function renderInvestmentCharts() {
   // over old snapshots that may contain a stale deleted-holding value.
   const chartValues = new Map([...snapshotValues, ...timelineByDate]);
   const eventList = document.getElementById('investmentPortfolioTradeEvents');
-  if (eventList) eventList.innerHTML = tradeEvents.length
-    ? '<span class="investment-trade-events-label">Trade dates</span>' + tradeEvents.map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
+  const recentTradeEvents = tradeEvents.slice(-10);
+  if (eventList) eventList.innerHTML = recentTradeEvents.length
+    ? '<span class="investment-trade-events-label">Last ' + recentTradeEvents.length + ' trades</span>' + recentTradeEvents.slice().reverse().map(event => '<span class="investment-trade-event ' + event.type + '"><span>' + (event.type === 'sell' ? 'Sell' : 'Buy') + '</span><time datetime="' + escHtml(event.date) + '">' + escHtml(fmtDate(event.date)) + '</time></span>').join('')
     : '';
   const tradeMarkerPlugin = {
     id: 'investmentTradeTimeline',
@@ -524,7 +525,7 @@ function renderInvestmentCharts() {
     const holdingPnlPct = invested > 0 ? (holdingPnl / invested) * 100 : null;
     const pnlClass = holdingPnl > 0 ? 'pos' : holdingPnl < 0 ? 'neg' : '';
     const pnlSummary = invested > 0 ? '<span class="investment-chart-performance ' + pnlClass + '">' + fmtS(holdingPnl) + ' (' + (holdingPnl > 0 ? '+' : '') + holdingPnlPct.toFixed(2) + '%)</span>' : '';
-    return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><div class="investment-chart-value-block"><strong class="investment-chart-value">' + fmt(value) + '</strong>' + pnlSummary + '</div><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Collapse chart' : 'Expand chart') + '" title="' + (expanded ? 'Collapse chart' : 'Expand chart') + '">' + (expanded ? '−' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span>' + (expanded ? '<span>Market price: ' + (price ? fmt(price) + ' / unit' : 'Unavailable') + ' · Average cost: ' + (averageCost ? fmt(averageCost) + ' / unit' : 'Unavailable') + '</span>' : '') + '</div>' + (expanded ? '<div class="investment-chart-expanded-tools"><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y','ALL'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div></div>' : '') + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
+    return '<article class="investment-holding-chart-card' + (expanded ? ' is-expanded' : '') + '"><div class="investment-holding-chart-head"><div><strong>' + escHtml(h.name || h.ticker) + '</strong><span>' + escHtml(h.ticker) + '</span></div><div class="investment-chart-head-actions"><div class="investment-chart-value-block"><strong class="investment-chart-value">' + fmt(value) + '</strong>' + pnlSummary + '</div><button type="button" class="investment-chart-expand" data-chart-action="expand" data-holding-id="' + escHtml(chartKey) + '" aria-label="' + (expanded ? 'Collapse chart' : 'Expand chart') + '" title="' + (expanded ? 'Collapse chart' : 'Expand chart') + '">' + (expanded ? '−' : '⤢') + '</button></div></div><div class="investment-holding-chart-meta"><span>' + (units ? units.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' units' : 'Units not set') + '</span>' + (expanded ? '<span>Market price: ' + (price ? fmt(price) + ' / unit' : 'Unavailable') + ' · Average cost: ' + (averageCost ? fmt(averageCost) + ' / unit' : 'Unavailable') + '</span>' : '') + '</div>' + (expanded ? '<div class="investment-chart-expanded-tools"><div class="investment-chart-periods" role="group" aria-label="Chart timescale">' + ['1M','3M','6M','1Y'].map(value => '<button type="button" data-chart-action="period" data-holding-id="' + escHtml(chartKey) + '" data-period="' + value + '" class="' + (period === value ? 'active' : '') + '" aria-pressed="' + (period === value) + '">' + value + '</button>').join('') + '</div></div>' : '') + (history.length > 1 ? '<div class="investment-holding-chart-canvas"><canvas id="' + chartId + '" aria-label="' + escHtml(h.name || h.ticker) + ' share price history with average cost per share"></canvas></div>' : '<p class="investment-chart-empty">Price history will appear after a successful market refresh.</p>') + '</article>';
   }).join('');
   if (typeof Chart === 'undefined') return;
   holdings.forEach((h, i) => {
@@ -596,21 +597,32 @@ function renderPortfolioSnapshot() {
   if (!el) return;
   const holdings = computeWithLive(S.holdings);
   const performance = investmentLifetimePerformance(holdings);
-  const { invested } = holdings;
   const pl = performance.unrealised;
   const ret = performance.returnPct;
-  const dayPL = S.holdings.reduce((sum, h) => {
-    const d = getLivePrice(h.ticker);
-    if (!d || !d.changePct) return sum;
-    const val = marketPriceInGBP(d) * holdingUnitsForValue(h);
-    return sum + (val * d.changePct / 100);
-  }, 0);
+  const cashValue = investmentAccountRecords().reduce((sum, account) => sum + investmentAccountCash(account), 0);
+  const snapshots = (Array.isArray(S.investmentPortfolioSnapshots) ? S.investmentPortfolioSnapshots : [])
+    .filter(item => item && item.date && Number.isFinite(Number(item.totalValue)))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+  const baseline = snapshots.find(item => String(item.date) >= cutoffDate) || snapshots[0];
+  const latest = snapshots[snapshots.length - 1];
+  const thirtyDayMove = baseline && latest && baseline !== latest
+    ? Number(latest.totalValue) - Number(baseline.totalValue) : 0;
   const sym = displayCcySymbol();
   el.innerHTML = `
-    <div class="snap-card snap-accent"><div class="snap-label">Current holdings cost basis</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(invested))}</div></div>
-    <div class="snap-card snap-portfolio-value"><div class="snap-label">Portfolio value</div><div class="snap-val val ${performance.lifetimeProfit >= 0 ? 'pos' : 'neg'}">${sym}${fmt2(toDisplayCcy(performance.portfolioValue))}</div><div class="snap-sub">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% lifetime return · ${sym}${fmt2(toDisplayCcy(performance.netContributions))} net deposits</div></div>
-    <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Unrealised P&amp;L</div><div class="snap-val val ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
-    <div class="snap-card ${dayPL > 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Today's move</div><div class="snap-val val ${dayPL >= 0 ? 'pos' : 'neg'}">${dayPL >= 0 ? '+' : ''}${sym}${fmt2(toDisplayCcy(Math.abs(dayPL)))}</div></div>
+    <div class="snap-card snap-portfolio-value snap-cash-holdings">
+      <div class="snap-value-pair">
+        <div><div class="snap-label">Cash</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(cashValue))}</div></div>
+        <span class="snap-value-plus" aria-hidden="true">+</span>
+        <div><div class="snap-label">Current holdings value</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div></div>
+      </div>
+    </div>
+    <div class="snap-card snap-accent"><div class="snap-label">Current holdings value</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(holdings.current))}</div></div>
+    <div class="snap-card ${pl >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Lifetime unrealised P&amp;L</div><div class="snap-val val">${pl >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(pl)))}</div></div>
+    <div class="snap-card ${thirtyDayMove >= 0 ? 'snap-green' : 'snap-red'}"><div class="snap-label">Last 30 days move</div><div class="snap-val val">${thirtyDayMove >= 0 ? '+' : '−'}${sym}${fmt2(toDisplayCcy(Math.abs(thirtyDayMove)))}</div></div>
+    <div class="snap-card snap-lifetime-return"><div class="snap-label">Lifetime Return %</div><div class="snap-val val">${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%</div></div>
     <div class="snap-card snap-blue"><div class="snap-label">Dividends received</div><div class="snap-val val">${sym}${fmt2(toDisplayCcy(performance.dividends))}</div></div>
   `;
 }
