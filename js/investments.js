@@ -376,7 +376,7 @@ function buildInvestmentPortfolioTimeline() {
     const savedHistory = ticker ? (S.marketHistory?.[ticker] || S.marketHistory?.[holding.ticker]) : [];
     const history = (Array.isArray(savedHistory) ? savedHistory : [])
       .filter(point => point && Number(point.price) > 0 && isValidInvestmentDate(String(point.date || '').slice(0, 10)))
-      .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price) }))
+      .map(point => ({ date: String(point.date).slice(0, 10), price: Number(point.price), currency: point.currency || null }))
       .sort((a, b) => a.date.localeCompare(b.date));
     history.forEach(point => dates.add(point.date));
     const firstTradeDate = trades.length ? trades[0].date : String(holding.buyDate || holding.date || '').slice(0, 10);
