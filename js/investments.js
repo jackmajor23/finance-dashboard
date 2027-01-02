@@ -1234,7 +1234,7 @@ function deleteInvestmentHistory(sourceIndex) {
           && Number(item.saleQuantity) === Number(tx.shares)));
     const closed = closedIndex >= 0 ? S.closedHoldings[closedIndex] : null;
     const units = Number(tx.shares) > 0 ? Number(tx.shares) : Number(closed?.saleQuantity);
-    const costMatch = String(tx.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+    const costMatch = String(tx.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
     const disposedCost = Number.isFinite(Number(closed?.invested)) ? Number(closed.invested)
       : costMatch ? Number(costMatch[1].replace(/,/g, '')) : NaN;
     let holding = _findHoldingById(tx.sourceId);
@@ -1253,7 +1253,7 @@ function deleteInvestmentHistory(sourceIndex) {
       const restoredUnits = priorUnits + units;
       holding.shares = String(restoredUnits);
       holding.invested = Math.max(0, Number(holding.invested) || 0) + disposedCost;
-      holding.current = Math.max(0, Number(holding.current) || 0) + Math.max(0, Number(closed?.current) || 0);
+      holding.current = priorUnits > 0 ? Math.max(0, Number(holding.current) || 0) * restoredUnits / priorUnits : Math.max(0, Number(closed?.current) || 0);
       holding.buyPrice = restoredUnits > 0 ? holding.invested / restoredUnits : 0;
     }
     if (closedIndex >= 0) S.closedHoldings.splice(closedIndex, 1);
