@@ -125,22 +125,19 @@ function getMostRecentBillDueDate(bill, now = new Date()) {
 // date is represented once if its old snapshot omitted the ledger event.
 function getBillPaymentHistoryRows(bills = []) {
   const rows = [];
-  (Array.isArray(bills) ? bills : []).forEach(bill => {
+  (Array.isArray(bills) ? bills : []).forEach((bill, billIndex) => {
     const history = Array.isArray(bill?.paymentHistory) ? bill.paymentHistory : [];
-    history.forEach(entry => rows.push({
-      bill,
-      entry,
+    history.forEach((entry, entryIndex) => rows.push({
+      bill, billIndex, entry, entryIndex,
       date: entry?.paidDate || entry?.date || '',
       paid: entry?.paid !== false,
       amount: Number(entry?.amount ?? bill?.amount ?? 0) || 0
     }));
     if (bill?.paid && !history.some(entry => entry?.paid !== false)) {
       rows.push({
-        bill,
+        bill, billIndex,
         entry: { paid: true, date: bill.paidAt || '', amount: bill.amount, legacyCurrentStatus: true },
-        date: bill.paidAt || '',
-        paid: true,
-        amount: Number(bill.amount) || 0
+        entryIndex: null, date: bill.paidAt || '', paid: true, amount: Number(bill.amount) || 0
       });
     }
   });
