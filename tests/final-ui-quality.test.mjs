@@ -33,8 +33,14 @@ test('shared field validation gives invalid fields inline red feedback', () => {
   assert.match(qualityCss, /input\[aria-invalid="true"\]/);
 });
 
-test('page actions clear the privacy eye and mobile table toolbars use compact wrapping', () => {
-  assert.match(qualityCss, /page-header-actions[\s\S]*max-width:calc\(100% - 82px\)/);
+test('page headers use a shared responsive grid and two mobile action columns', () => {
+  assert.match(qualityCss, /\.page \.page-header \{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,auto\)/);
+  assert.match(qualityCss, /padding-right:76px!important/);
+  assert.match(qualityCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(qualityCss, /\.page \.page-header > \.flex-row-between \{ display:contents!important; \}/);
+});
+
+test('mobile table toolbars continue to wrap compactly', () => {
   assert.match(qualityCss, /#page-investments \.table-toolbar[\s\S]*flex-wrap:wrap/);
 });
 
