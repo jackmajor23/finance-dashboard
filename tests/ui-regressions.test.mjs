@@ -85,11 +85,11 @@ test('property views escape stored names and free-text timeline fields', () => {
 
 test('updated JavaScript and CSS assets receive fresh cache keys', () => {
   assert.match(html, /js\/state\.js\?v=20270102-property-privacy-mask-2/);
-  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-live-snapshot-1/);
+  assert.match(html, /js\/investments\.js\?v=20270102-portfolio-chart-live-snapshot-3/);
   assert.ok(html.includes('js/personal-assets.js?v=20270101-linked-finance-debt-2'));
   assert.match(html, /js\/properties\.js\?v=20270101-mortgage-prefill-format-3/);
   assert.match(html, /js\/accounts\.js\?v=20270101-help-to-buy-balance-target-1/);
-  assert.match(html, /css\/quality-pass\.css\?v=20270102-responsive-page-headers-8/);
+  assert.match(html, /css\/quality-pass\.css\?v=20270102-responsive-page-headers-10/);
   assert.match(html, /js\/goals\.js\?v=20270101-goal-account-option-escaping-3/);
   assert.match(html, /js\/salary\.js\?v=20270101-freelance-summary-dedupe-27/);
   assert.ok(html.includes('js/overview.js?v=20270102-investments-in-cash-1'));
@@ -2950,22 +2950,33 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
   const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
   const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
   const S = {
-    accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 300 }],
-    holdings: [{ id: 'h1', type: 'stock', ticker: 'ABC', shares: 2, invested: 200, buyDate: '2025-01-01' }],
+    accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 270 }],
+    holdings: [
+      { id: 'h1', type: 'stock', ticker: 'ABC', shares: 2, invested: 200, buyDate: '2025-01-01' },
+      { id: 'h2', type: 'crypto', ticker: 'BTC-USD', shares: 3, invested: 30, buyDate: '2025-01-01' }
+    ],
     transactions: [
       { id: 'd1', source: 'investment-account', accountId: 'isa', txtype: 'deposit', date: '2025-01-01', amount: 500 },
-      { id: 'b1', source: 'investment', sourceId: 'h1', accountId: 'isa', txtype: 'buy', date: '2025-01-01', amount: 200, shares: 2 }
+      { id: 'b1', source: 'investment', sourceId: 'h1', accountId: 'isa', txtype: 'buy', date: '2025-01-01', amount: 200, shares: 2 },
+      { id: 'b2', source: 'investment', sourceId: 'h2', accountId: 'isa', txtype: 'buy', date: '2025-01-01', amount: 30, shares: 3 }
     ],
-    marketHistory: { ABC: [
-      { date: '2025-01-01', price: 100 },
-      { date: '2025-02-01', price: 110 }
-    ] },
-    marketQuotes: { ABC: { currency: 'GBP' } }
+    marketHistory: {
+      ABC: [
+        { date: '2025-01-01', price: 100 },
+        { date: '2025-02-01', price: 110 }
+      ],
+      'BTC-USD': [
+        { date: '2025-01-01', price: 10 },
+        { date: '2025-02-01', price: 12 }
+      ]
+    },
+    marketQuotes: { ABC: { currency: 'GBP' }, 'BTC-USD': { currency: 'GBP' } }
   };
   const context = {
     S,
     investmentAccountRecords: () => S.accounts,
     investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
+    holdingUnitsForValue: holding => holding?.shares == null || holding.shares === '' ? 1 : Math.max(0, Number(holding.shares) || 0),
     isValidInvestmentDate: () => true,
     marketPriceInGBP: quote => Number(quote.price)
   };
@@ -2973,8 +2984,8 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
   const points = build();
   const first = points.find(point => point.date === '2025-01-01');
   const second = points.find(point => point.date === '2025-02-01');
-  assert.equal(first.totalValue, 500);
-  assert.equal(second.totalValue, 520);
+  assert.equal(first.totalValue, 500, 'cash, stock and crypto all reconcile on the purchase date');
+  assert.equal(second.totalValue, 526, 'the crypto and stock price histories both contribute');
   assert.ok(points.length >= 3, 'timeline includes dated events, market history and today');
 });
 
@@ -3592,7 +3603,7 @@ test('investment tables collapse optional columns to fit mobile viewports', () =
   assert.match(qualityCss, /table-layout:fixed/);
   assert.match(qualityCss, /table-wrap:has\(#holdingsBody\)/);
   assert.match(qualityCss, /table-wrap:has\(#investmentHistoryBody\)/);
-  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-8/);
+  assert.match(html, /quality-pass\.css\?v=20270102-responsive-page-headers-10/);
 });
 
 
@@ -3907,13 +3918,97 @@ test('portfolio chart includes deposit and withdrawal markers and transaction-le
   assert.match(renderer, /afterBody: items =>/);
   assert.match(renderer, /eventNames\[event\.type\]/);
   assert.match(chartCode, /deposit: 'Deposit'/);
+  assert.match(renderer, /backgroundColor: '#163b2a'/);
+  assert.match(renderer, /position: 'nearest', yAlign: 'top', clamp: true/);
+  assert.match(renderer, /titleColor: '#ffffff', bodyColor: '#ffffff'/);
 });
 
+test('portfolio timeline values legacy unit-less holdings from their stored current value', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [],
+    holdings: [{ id: 'legacy', type: 'other', current: 150, invested: 120, buyDate: '2025-01-01' }],
+    transactions: [],
+    marketHistory: {},
+    marketQuotes: {}
+  };
+  const context = {
+    S,
+    investmentAccountRecords: () => S.accounts,
+    investmentAccountCash: () => 0,
+    holdingUnitsForValue: holding => holding?.shares == null || holding.shares === '' ? 1 : Math.max(0, Number(holding.shares) || 0),
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
+    marketPriceInGBP: quote => Number(quote.price)
+  };
+  const points = vm.runInNewContext(source, context)();
+  assert.equal(points.find(point => point.date === '2025-01-01').holdingsValue, 150);
+});
+
+test('portfolio history converts USD prices with the GBP/USD rate for the same date', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [],
+    holdings: [{ id: 'usd', type: 'stocks', ticker: 'USDSTOCK', shares: 1, current: 80, invested: 70, buyDate: '2025-01-01' }],
+    transactions: [],
+    marketHistory: {
+      USDSTOCK: [
+        { date: '2025-01-01', price: 100, currency: 'USD' },
+        { date: '2025-02-01', price: 100, currency: 'USD' }
+      ],
+      'GBPUSD=X': [
+        { date: '2025-01-01', price: 2, currency: 'USD' },
+        { date: '2025-02-01', price: 1.25, currency: 'USD' }
+      ]
+    },
+    marketQuotes: { USDSTOCK: { currency: 'USD' } }
+  };
+  const context = {
+    S,
+    investmentAccountRecords: () => [],
+    investmentAccountCash: () => 0,
+    holdingUnitsForValue: holding => Number(holding.shares) || 0,
+    isValidInvestmentDate: value => /^\d{4}-\d{2}-\d{2}$/.test(value),
+    marketPriceInGBP: (quote, rate) => quote.currency === 'USD' ? Number(quote.price) / Number(rate) : Number(quote.price),
+    fxRate: 1.25
+  };
+  const points = vm.runInNewContext(source, context)();
+  assert.equal(points.find(point => point.date === '2025-01-01').holdingsValue, 50);
+  assert.equal(points.find(point => point.date === '2025-02-01').holdingsValue, 80);
+});
+
+test('portfolio history refresh requests include crypto tickers and GBP/USD history', () => {
+  const start = investments.indexOf('function _portfolioHistorySymbols()');
+  const end = investments.indexOf('\nasync function refreshMarketPrices(', start);
+  const source = investments.slice(start, end) + '\n_portfolioHistorySymbols';
+  const build = vm.runInNewContext(source, {
+    S: {
+      holdings: [{ type: 'crypto', ticker: 'BTC-USD' }, { type: 'other', ticker: 'ABC' }],
+      watchlist: [{ type: 'crypto', sym: 'ETH-USD' }]
+    }
+  });
+  assert.deepEqual([...build()].sort(), ['ABC', 'BTC-USD', 'ETH-USD', 'GBPUSD=X'].sort());
+});
+
+test('startup keeps Material Symbols source ligatures hidden until the icon font is ready', () => {
+  assert.match(html, /html:not\(\.material-symbols-ready\) \.material-symbols-outlined[\s\S]*?visibility:hidden!important/);
+  assert.match(html, /document\.fonts\.load\('24px "Material Symbols Outlined"'\)/);
+  assert.match(html, /html:not\(\.app-ready\) #eyeBtn/);
+});
+
+test('Premium Bonds mobile actions use the shared two-column header grid', () => {
+  assert.match(qualityCss, /#mainContent #page-premium-bonds \.page-header > \.flex-row-between > \.flex-row\.gap-8[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+});
 
 test('portfolio chart current-day point prefers refreshed snapshot with live unrealised value', () => {
   const start = investments.indexOf('function renderInvestmentCharts()');
   const end = investments.indexOf('// ─── Portfolio snapshot bar', start);
   const renderer = investments.slice(start, end);
+  assert.match(renderer, /const chartValues = new Map\(\[\.\.\.timelineByDate, \.\.\.snapshotValues\]\)/,
+    'complete dated snapshots must override partial reconstructions');
   assert.match(renderer, /const currentSnapshot = snapshots[\s\S]*?if \(currentSnapshot\) chartValues\.set\(today, Number\(currentSnapshot\.totalValue\)\)/);
   assert.match(renderer, /current-day snapshot[\s\S]*?live holding/);
 });
