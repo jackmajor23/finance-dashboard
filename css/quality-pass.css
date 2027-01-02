@@ -2555,7 +2555,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 
 
 /* Investment snapshot: cash + holdings lead card, lifetime-return amber card. */
-#page-investments #portfolioSnapshot .snap-cash-holdings { display:flex;align-items:center; }
 #page-investments #portfolioSnapshot .snap-value-pair { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;width:100%; }
 #page-investments #portfolioSnapshot .snap-value-pair > div { min-width:0; }
 #page-investments #portfolioSnapshot .snap-value-pair .snap-val { font-size:clamp(16px,2vw,23px); }
