@@ -2934,7 +2934,7 @@ test('portfolio and holding charts use recorded portfolio snapshots and saved ma
   assert.match(investments, /function recordInvestmentPortfolioSnapshot\(\)/);
   assert.match(investments, /function renderInvestmentCharts\(\)/);
   assert.match(investments, /S\.marketHistory\?\./);
-  assert.match(html, /historical portfolio values are not invented where snapshots were not recorded/);
+  assert.match(html, /Portfolio trend combines dated deposits and withdrawals, investment trades and saved market prices/);
 });
 
 test('portfolio timeline reconstructs deposit steps and subsequent holding price movements', () => {
