@@ -397,7 +397,7 @@ function buildInvestmentPortfolioTimeline() {
     const fallbackCurrent = Number.isFinite(storedCurrent) ? Math.max(0, storedCurrent) : investedNow;
     // Where no historical quote exists yet, use recorded acquisition cost,
     // not today's market value projected backwards across the whole history.
-    const fallbackUnitCost = sharesNow > 0 ? investedNow / sharesNow : 0;
+    const fallbackUnitCost = sharesNow > 0 ? (ticker ? investedNow : fallbackCurrent) / sharesNow : 0;
     return { holding, ticker, trades, history, sharesNow, fallbackUnitCost };
   });
 
