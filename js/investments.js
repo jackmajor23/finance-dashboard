@@ -1060,12 +1060,10 @@ function ensureInvestmentHoldingIds() {
   });
   if (typeof consolidateDuplicateMarketHoldings === 'function') consolidateDuplicateMarketHoldings();
 
-  // One-time, ticker-independent migration: rebuild active market-holding
-  // units and weighted-average cost basis from complete linked buy/sell ledgers.
-  // We only touch holdings whose every linked trade has a valid unit quantity
-  // and whose ledger does not imply an impossible negative position.
-  if (S._investmentLedgerReconciliationVersion !== 1) {
-    let changed = false;
+  // Versioned, ticker-independent reconciliation. Rebuild position units and
+  // remaining cost from the linked ledger. Prefer each sale's recorded cost
+  // basis; use weighted average only for older sales without a cost-basis note.
+  if (S._investmentLedgerReconciliationVersion !== 2) {
     const transactions = Array.isArray(S.transactions) ? S.transactions : [];
     S.holdings.forEach(holding => {
       if (!holding || typeof holding !== 'object' || holding.id == null) return;
@@ -1079,9 +1077,8 @@ function ensureInvestmentHoldingIds() {
       const unitsOf = tx => {
         const direct = Number(tx.shares);
         if (Number.isFinite(direct) && direct > 0) return direct;
-        const match = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
-        if (!match) return NaN;
-        return Number(match[1].replace(/,/g, ''));
+        const match = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+        return match ? Number(match[1].replace(/,/g, '')) : NaN;
       };
       const purchaseUnits = buys.reduce((sum, tx) => {
         const units = unitsOf(tx);
@@ -1096,26 +1093,29 @@ function ensureInvestmentHoldingIds() {
         return Number.isFinite(units) && units > 0 ? sum + units : NaN;
       }, 0);
       if (![purchaseUnits, purchaseCost, soldUnits].every(Number.isFinite) || purchaseUnits <= 0) return;
+      const tolerance = Math.max(0.0001, purchaseUnits * 1e-8);
       let remainingUnits = purchaseUnits - soldUnits;
-      const roundingTolerance = Math.max(0.0001, purchaseUnits * 1e-8);
-      if (remainingUnits < -roundingTolerance) return;
-      if (remainingUnits <= roundingTolerance) remainingUnits = 0;
+      if (remainingUnits < -tolerance) return;
+      if (remainingUnits <= tolerance) remainingUnits = 0;
       const averageUnitCost = purchaseCost / purchaseUnits;
-      const remainingCost = remainingUnits === 0 ? 0 : averageUnitCost * remainingUnits;
-      const previousUnits = Number(holding.shares);
-      const previousCost = Number(holding.invested) || 0;
-      const previousPrice = Number(holding.buyPrice) || 0;
-      if (!Number.isFinite(previousUnits) || Math.abs(previousUnits - remainingUnits) > roundingTolerance
-        || Math.abs(previousCost - remainingCost) > 0.005
-        || Math.abs(previousPrice - (remainingUnits ? averageUnitCost : 0)) > 0.000001) changed = true;
+      let disposedCost = 0;
+      for (const sale of sells) {
+        const noteCost = String(sale.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+        const recordedCost = noteCost ? Number(noteCost[1].replace(/,/g, '')) : NaN;
+        const saleUnits = unitsOf(sale);
+        if (!Number.isFinite(saleUnits) || saleUnits <= 0) return;
+        disposedCost += Number.isFinite(recordedCost) && recordedCost >= 0
+          ? recordedCost : averageUnitCost * saleUnits;
+      }
+      const remainingCost = remainingUnits === 0 ? 0 : Math.max(0, purchaseCost - disposedCost);
+      if (remainingCost > purchaseCost + 0.01) return;
       holding.shares = String(remainingUnits);
       holding.invested = remainingCost;
-      holding.buyPrice = remainingUnits ? averageUnitCost : 0;
+      holding.buyPrice = remainingUnits ? remainingCost / remainingUnits : 0;
       if (remainingUnits === 0) holding.current = 0;
     });
-    S._investmentLedgerReconciliationVersion = 1;
-    changed = true;
-    if (changed && typeof save === 'function') save();
+    S._investmentLedgerReconciliationVersion = 2;
+    if (typeof save === 'function') save();
   }
 }
 
