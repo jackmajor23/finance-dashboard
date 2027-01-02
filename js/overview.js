@@ -247,6 +247,14 @@ function overviewAllocationAccountValue(account, linkedValues = overviewLinkedIn
   return Math.max(0, (Number(account?.balance) || 0) - linkedHoldings);
 }
 
+function overviewInvestmentAccountTotalValue(account, linkedValues = overviewLinkedInvestmentValues()) {
+  const cash = typeof investmentAccountDisplayCash === 'function'
+    ? Number(investmentAccountDisplayCash(account)) || 0
+    : overviewAllocationAccountValue(account, linkedValues);
+  const linkedHoldings = account?.id == null ? 0 : (linkedValues.get(String(account.id)) || 0);
+  return Math.max(0, cash) + Math.max(0, linkedHoldings);
+}
+
 function computeOverviewFinancials() {
   const holdings = Array.isArray(S.holdings) ? S.holdings : [];
   const accounts = Array.isArray(S.accounts) ? S.accounts : [];
@@ -647,18 +655,21 @@ function _openStatModal(type, totals) {
 
   else if (type === 'liquid') {
     title = 'Liquid Assets';
+    let liquidTotal = 0;
+    const addLiquidRow = (row) => { rows.push(row); liquidTotal += Number(row.value) || 0; };
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${_overviewEscHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      addLiquidRow({ label: `${_overviewEscHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      const value = overviewIsInvestmentAccount(a) ? overviewInvestmentAccountTotalValue(a) : overviewAllocationAccountValue(a);
+      addLiquidRow({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA including investments</span>`, value, color: 'pos' });
     });
     (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
-      rows.push({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      addLiquidRow({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account including holdings</span>`, value: overviewInvestmentAccountTotalValue(a), color: 'pos' });
     });
-    if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
+    if (totals.pbBal) addLiquidRow({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
     rows.push({ divider: true });
-    rows.push({ label: '<strong>Total Cash Available</strong>', value: totals.cashAvailable, color: 'pos', bold: true });
+    rows.push({ label: '<strong>Total Liquid Assets</strong>', value: liquidTotal, color: 'pos', bold: true });
   }
 
   else if (type === 'isa') {
