@@ -2913,6 +2913,8 @@ test('investment holdings can link to one named account and automatically use a 
   assert.match(html, /id="hAccountOptions"/);
   assert.match(html, /id="stockInlineAccount"/);
   assert.match(investments, /function defaultInvestmentAccountIdsForHolding\(type, selectedIds\)/);
+  assert.match(investments, /accountField\.hidden = accounts\.length === 1/);
+  assert.match(investments, /stockAccounts\.length === 1 \? String\(stockAccounts\[0\]\.id\)/);
   assert.match(investments, /const linkedAccountIds = defaultInvestmentAccountIdsForHolding\(type, selectedAccountIds\)/);
 });
 
