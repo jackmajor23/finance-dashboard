@@ -2989,6 +2989,32 @@ test('portfolio timeline reconstructs deposit steps and subsequent holding price
   assert.ok(points.length >= 3, 'timeline includes dated events, market history and today');
 });
 
+test('portfolio timeline does not import an unrelated current cash balance as historical opening cash', () => {
+  const start = investments.indexOf('function buildInvestmentPortfolioTimeline()');
+  const end = investments.indexOf('\\nfunction renderInvestmentCharts()', start);
+  const source = investments.slice(start, end) + '\\nbuildInvestmentPortfolioTimeline';
+  const S = {
+    accounts: [{ id: 'isa', type: 'investment', investmentCashBalance: 77655 }],
+    holdings: [],
+    transactions: [
+      { id: 'deposit-1', source: 'investment-account', accountId: 'isa', txtype: 'deposit', date: '2026-12-28', amount: 100 }
+    ],
+    marketHistory: {},
+    marketQuotes: {}
+  };
+  const points = vm.runInNewContext(source, {
+    S,
+    investmentAccountRecords: () => S.accounts,
+    investmentAccountCash: account => Number(account.investmentCashBalance) || 0,
+    holdingUnitsForValue: () => 0,
+    isValidInvestmentDate: value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+    marketPriceInGBP: quote => Number(quote.price),
+    Date
+  })();
+  assert.equal(points.find(point => point.date === '2026-12-28').totalValue, 100);
+  assert.ok(points.every(point => point.totalValue < 1000), 'current £77,655 wrapper balance must not leak into historical points');
+});
+
 test('investment summary uses lifetime performance rather than saved account cash', () => {
   const start = investments.indexOf('function renderInvestmentStats()');
   const end = investments.indexOf('\nfunction renderOtherStats()', start);
