@@ -1077,7 +1077,7 @@ function ensureInvestmentHoldingIds() {
       const unitsOf = tx => {
         const direct = Number(tx.shares);
         if (Number.isFinite(direct) && direct > 0) return direct;
-        const match = String(tx.notes || '').match(/(?:^|[·;])\\s*Units:\\s*([\\d,.]+)/i);
+        const match = String(tx.notes || '').match(/(?:^|[·;])\s*Units:\s*([\d,.]+)/i);
         return match ? Number(match[1].replace(/,/g, '')) : NaN;
       };
       const purchaseUnits = buys.reduce((sum, tx) => {
@@ -1100,7 +1100,7 @@ function ensureInvestmentHoldingIds() {
       const averageUnitCost = purchaseCost / purchaseUnits;
       let disposedCost = 0;
       for (const sale of sells) {
-        const noteCost = String(sale.notes || '').match(/Cost basis:\\s*£?([\\d,.]+)/i);
+        const noteCost = String(sale.notes || '').match(/Cost basis:\s*£?([\d,.]+)/i);
         const recordedCost = noteCost ? Number(noteCost[1].replace(/,/g, '')) : NaN;
         const saleUnits = unitsOf(sale);
         if (!Number.isFinite(saleUnits) || saleUnits <= 0) return;
