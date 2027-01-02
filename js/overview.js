@@ -1,3 +1,7 @@
+function _overviewEscHtml(value) {
+  return String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[char]));
+}
+
 // ── Overview page & charts
 // JS: OVERVIEW — Enhanced Edition
 // ═══════════════════════════════════════════════════
@@ -548,28 +552,28 @@ function _openStatModal(type, totals) {
     title = 'Net Worth Breakdown';
     // Holdings
     S.holdings.forEach(h => {
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: overviewHoldingCurrentValue(h), sub: `invested ${fmt(h.invested)}`, color: overviewHoldingCurrentValue(h) >= h.invested ? 'pos' : 'neg' });
+      rows.push({ label: `${_overviewEscHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(h.type || 'investment')}</span>`, value: overviewHoldingCurrentValue(h), sub: `invested ${fmt(h.invested)}`, color: overviewHoldingCurrentValue(h) >= h.invested ? 'pos' : 'neg' });
     });
     // Bank and cash accounts. Premium Bonds are shown once as a separate total.
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type)}</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type)}</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
     });
     (S.accounts || []).filter(a => a.type === 'other').forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Other account')} <span style="opacity:.5;font-size:11px;">other asset account</span>`, value: overviewAllocationAccountValue(a), color: 'neu' });
     });
     // Credit cards are liabilities and are displayed as negative balances.
     S.accounts.filter(a => a.type === 'credit-card').forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -Math.abs(Number(a.balance || 0)), color: 'neg' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -Math.abs(Number(a.balance || 0)), color: 'neg' });
     });
     // ISAs and pensions are separate account types in the Accounts store.
     (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => /pension|sipp/i.test(String(a.type || ''))).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Pension')} <span style="opacity:.5;font-size:11px;">pension</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'neu' });
     // Property equity includes owned and rented-out properties. Mortgage balances
@@ -578,7 +582,7 @@ function _openStatModal(type, totals) {
       const value = Number(p.estValue || p.currentValue || p.purchasePrice || 0);
       const mortgage = Math.max(0, Number(p.mortgageBalance || p.mortgage || p.outstandingMortgage || 0));
       if (value || mortgage) rows.push({
-        label: `${escHtml(p.name || p.nickname || p.address || 'Property')} <span style="opacity:.5;font-size:11px;">property equity</span>`,
+        label: `${_overviewEscHtml(p.name || p.nickname || p.address || 'Property')} <span style="opacity:.5;font-size:11px;">property equity</span>`,
         value: value - mortgage,
         sub: `value ${fmt(value)}${mortgage ? ` · mortgage ${fmt(mortgage)}` : ''}`,
         color: value >= mortgage ? 'pos' : 'neg'
@@ -589,7 +593,7 @@ function _openStatModal(type, totals) {
       const value = Math.max(0, Number(asset.currentValue || 0));
       const finance = Math.max(0, Number(asset.financeBalance || 0));
       rows.push({
-        label: `${escHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
+        label: `${_overviewEscHtml(asset.name || 'Personal asset')} <span style="opacity:.5;font-size:11px;">personal asset</span>`,
         value: value - finance,
         sub: `value ${fmt(value)}${finance ? ` · finance ${fmt(finance)}` : ''}`,
         color: value >= finance ? 'pos' : 'neg'
@@ -605,7 +609,7 @@ function _openStatModal(type, totals) {
         mortgageCoveredByProperty -= covered;
         amt -= covered;
       }
-      if (amt > 0) rows.push({ label: `${escHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
+      if (amt > 0) rows.push({ label: `${_overviewEscHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">debt</span>`, value: -amt, color: 'neg' });
     });
     // Divider + total
     rows.push({ divider: true });
@@ -618,7 +622,7 @@ function _openStatModal(type, totals) {
     sorted.forEach(h => {
       const current = overviewHoldingCurrentValue(h), pl = current - h.invested;
       const pctVal = h.invested ? ((pl / h.invested) * 100).toFixed(1) : 0;
-      rows.push({ label: `${escHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${escHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
+      rows.push({ label: `${_overviewEscHtml(h.ticker || h.name || 'Holding')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(h.type || 'investment')}</span>`, value: pl, sub: `${pctVal >= 0 ? '+' : ''}${pctVal}% · current ${fmt(current)}`, color: pl >= 0 ? 'pos' : 'neg', signed: true });
     });
     rows.push({ divider: true });
     const totalPl = totals.totCur - totals.totInv;
@@ -628,13 +632,13 @@ function _openStatModal(type, totals) {
   else if (type === 'liquid') {
     title = 'Liquid Assets';
     S.accounts.filter(a => ['current', 'savings', 'joint', 'cash'].includes(a.type)).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Account')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type || '')}</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     (S.accounts || []).filter(a => String(a.type || '').includes('isa')).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">ISA</span>`, value: Number(a.balance || 0), color: 'pos' });
     });
     (S.accounts || []).filter(a => ['investment', 'brokerage', 'trading', 'stocks'].includes(String(a.type || '').toLowerCase())).forEach(a => {
-      rows.push({ label: `${escHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'Investment account')} <span style="opacity:.5;font-size:11px;">investment account cash</span>`, value: overviewAllocationAccountValue(a), color: 'pos' });
     });
     if (totals.pbBal) rows.push({ label: 'Premium Bonds', value: totals.pbBal, color: 'pos' });
     rows.push({ divider: true });
@@ -648,7 +652,7 @@ function _openStatModal(type, totals) {
       const info = (typeof ISA_INFO !== 'undefined' && ISA_INFO[a.type]) || {};
       const used = Math.min(a.contrib || 0, info.limit || 20000);
       const limit = info.limit || 20000;
-      rows.push({ label: `${escHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${escHtml(a.type.replace('-', ' ').toUpperCase())}</span>`, value: overviewAllocationAccountValue(a), sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
+      rows.push({ label: `${_overviewEscHtml(a.name || 'ISA')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(a.type.replace('-', ' ').toUpperCase())}</span>`, value: overviewAllocationAccountValue(a), sub: `${fmt(used)} contributed · ${fmt(limit - used)} allowance left`, color: 'pos' });
     });
     rows.push({ divider: true });
     rows.push({ label: '<strong>Total ISA Value</strong>', value: totals.isaTot, color: 'pos', bold: true });
@@ -668,17 +672,17 @@ function _openStatModal(type, totals) {
         const covered = Math.min(amt, mortgageCoveredByProperty);
         mortgageCoveredByProperty -= covered;
         amt -= covered;
-        if (covered > 0) rows.push({ label: `${escHtml(d.name || 'Mortgage')} <span style="opacity:.5;font-size:11px;">mortgage</span>`, value: 0, sub: `${fmt(covered)} already reflected in property equity — not counted twice`, color: 'neu' });
+        if (covered > 0) rows.push({ label: `${_overviewEscHtml(d.name || 'Mortgage')} <span style="opacity:.5;font-size:11px;">mortgage</span>`, value: 0, sub: `${fmt(covered)} already reflected in property equity — not counted twice`, color: 'neu' });
       }
-      if (amt > 0) rows.push({ label: `${escHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">${escHtml(d.type || 'debt')}</span>`, value: -amt, sub: `${fmt(amt)} included in total${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
+      if (amt > 0) rows.push({ label: `${_overviewEscHtml(d.name || 'Debt')} <span style="opacity:.5;font-size:11px;">${_overviewEscHtml(d.type || 'debt')}</span>`, value: -amt, sub: `${fmt(amt)} included in total${rate}${month}`, color: 'neg', signed: false, absDisplay: true });
     });
     (S.accounts || []).filter(a => a.type === 'credit-card').forEach(a => {
       const amount = Math.abs(Number(a.balance || 0));
-      if (amount > 0) rows.push({ label: `${escHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
+      if (amount > 0) rows.push({ label: `${_overviewEscHtml(a.name || 'Credit card')} <span style="opacity:.5;font-size:11px;">credit card</span>`, value: -amount, sub: `${fmt(amount)} outstanding`, color: 'neg', signed: false, absDisplay: true });
     });
     (S.personalAssets || []).forEach(asset => {
       const finance = Math.max(0, Number(asset.financeBalance || 0));
-      if (finance > 0) rows.push({ label: `${escHtml(asset.name || 'Personal asset')} finance`, value: -finance, sub: 'Outstanding finance on a personal asset', color: 'neg', signed: false, absDisplay: true });
+      if (finance > 0) rows.push({ label: `${_overviewEscHtml(asset.name || 'Personal asset')} finance`, value: -finance, sub: 'Outstanding finance on a personal asset', color: 'neg', signed: false, absDisplay: true });
     });
     rows.push({ divider: true });
     rows.push({ label: '<strong>Total debt shown</strong>', value: -((totals.debtTot - (includeStudentDebt ? 0 : totals.studentDebtTot || 0)) + totals.creditCardBal), color: 'neg', bold: true, absDisplay: true });
@@ -1289,7 +1293,7 @@ function _renderGoalRings() {
         <circle cx="${SZ / 2}" cy="${SZ / 2}" r="${R}" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${dash.toFixed(1)} ${gap.toFixed(1)}" stroke-linecap="round"/>
       </svg>
       <div style="margin-top:-${SZ / 2 + 14}px;margin-bottom:${SZ / 2 - 4}px;font-size:13px;font-variation-settings:'wght' 700;color:${col};">${Math.round(p * 100)}%</div>
-      <div style="font-size:11px;color:var(--muted2);text-align:center;max-width:80px;">${escHtml(g.emoji || '')} ${escHtml(g.name || 'Goal')}</div>
+      <div style="font-size:11px;color:var(--muted2);text-align:center;max-width:80px;">${_overviewEscHtml(g.emoji || '')} ${_overviewEscHtml(g.name || 'Goal')}</div>
     </div>`;
   }).join('') + '</div>';
 }
@@ -1308,11 +1312,11 @@ function _renderISAMini() {
     const capReached = balance >= 12000 || lifetimeUsed >= 12000;
     const percent = capReached ? 100 : Math.min(lifetimeUsed / 12000 * 100, 100);
     const label = accounts.length === 1 ? (accounts[0].name || 'Help to Buy ISA') : accounts.length + ' Help to Buy ISA accounts';
-    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 limit reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? '<span class="lifetime-limit-label">Lifetime limit reached</span>' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${_overviewEscHtml(label)}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${capReached ? '£12,000 limit reached' : fmt(lifetimeUsed) + ' lifetime used'}</span><span style="color:var(--muted);">${capReached ? '<span class="lifetime-limit-label">Lifetime limit reached</span>' : `<span class="val">${fmt(Math.max(0, 12000 - lifetimeUsed))}</span> qualifying room left`}</span></div></div>`;
   });
   const otherCards = relevant.filter(a => a.type !== 'help-to-buy-isa').map(a => {
     const info = ISA_INFO[a.type], used = Math.min(Number(a.contrib || 0), info.limit), percent = Math.min(used / info.limit * 100, 100);
-    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${escHtml(a.name || 'ISA')}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span><span style="color:var(--muted);"><span class="val">${fmt(Math.max(0, info.limit - used))}</span> left</span></div></div>`;
+    return `<div><div style="font-size:11px;color:var(--muted2);margin-bottom:5px;font-variation-settings:'wght' 600;">${info.name} · ${_overviewEscHtml(a.name || 'ISA')}</div><div class="prog-outer"><div class="prog-fill" style="width:${percent.toFixed(1)}%;background:${info.color};"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;gap:8px;"><span style="color:${info.color};font-variation-settings:'wght' 600;" class="val">${fmt(used)} used</span><span style="color:var(--muted);"><span class="val">${fmt(Math.max(0, info.limit - used))}</span> left</span></div></div>`;
   });
   el.innerHTML = [...helpToBuyCards, ...otherCards].join('');
 }
