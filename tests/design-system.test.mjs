@@ -644,7 +644,7 @@ test('Cloud enhancement imports splitShares before exposing financeTools', () =>
 });
 
 test('Investments runtime dependency fix invalidates the cached script', () => {
-  assert.ok(htmlSource.includes('js/investments.js?v=20270102-portfolio-chart-live-snapshot-3'));
+  assert.ok(htmlSource.includes('js/investments.js?v=20270102-portfolio-chart-verified-snapshots-4'));
 });
 
 
